@@ -1529,6 +1529,24 @@
       "budget": 100
     },
     {
+      "module": "src/workbenches/canvas/flow/childEdgeHitClip.ts",
+      "owner": "canvas-flow-ui",
+      "responsibility": "计算子节点连线命中层中未被前景节点覆盖的区域。",
+      "owns": [
+        "世界坐标下的连线命中裁剪"
+      ],
+      "doesNotOwn": [
+        "画布手势处理"
+      ],
+      "publicApi": [
+        "childEdgeHitClip"
+      ],
+      "test": [
+        "src/workbenches/canvas/flow/FlowChildEdgeLayer.test.ts"
+      ],
+      "budget": 75
+    },
+    {
       "module": "src/workbenches/canvas/flow/nodeHeaderOcclusion.ts",
       "owner": "canvas-flow-ui",
       "responsibility": "Computes stacking-order occlusion and local clip paths for external node headers.",
@@ -1541,7 +1559,8 @@
         "React rendering"
       ],
       "publicApi": [
-        "nodeHeaderOcclusions"
+        "nodeHeaderOcclusions",
+        "subtractBox"
       ],
       "test": [
         "src/workbenches/canvas/flow/nodeHeaderOcclusion.test.ts"

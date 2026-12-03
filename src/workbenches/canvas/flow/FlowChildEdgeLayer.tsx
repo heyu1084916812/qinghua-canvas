@@ -1,7 +1,8 @@
-import { memo, useMemo, useRef } from 'react'
+import { memo, useId, useMemo, useRef } from 'react'
 import { useGraph, useSelection, useViewportState } from '../storeContext'
 import { useCanvasStore } from '../storeContext'
 import { childEdgeIdSet, childEdgePaths } from './childEdges'
+import { childEdgeHitClip } from './childEdgeHitClip'
 import styles from './FlowChildEdgeLayer.module.css'
 
 /**
@@ -16,18 +17,15 @@ import styles from './FlowChildEdgeLayer.module.css'
  * 视口换算挂在一个 `transform` 上 —— 平移 / 缩放帧只改一个属性，子树的 props 不变。
  */
 export function FlowChildEdgeLayer({
-  hitOnly = false,
+  hitOnly = false, isDomDragActive,
 }: {
   hitOnly?: boolean
+  isDomDragActive?: () => boolean
 }) {
   const store = useCanvasStore()
   const sourceGraph = useGraph()
   const frozenGraphRef = useRef(sourceGraph)
-  const draggingId = store.getDraggingId()
-  // 只有顶层拖动（由 DOM follower 接管连线）时冻结图快照；分组内子节点拖动走 store 实时更新，不能冻结
-  const freezeForDirectDrag =
-    draggingId !== null &&
-    !sourceGraph.nodes.some((node) => node.id === draggingId && node.parentId != null)
+  const freezeForDirectDrag = store.getDraggingId() !== null && isDomDragActive?.()
   if (!freezeForDirectDrag) frozenGraphRef.current = sourceGraph
   const graph = freezeForDirectDrag ? frozenGraphRef.current : sourceGraph
   const selection = useSelection()
@@ -47,6 +45,8 @@ const ChildEdgeViewport = memo(function ChildEdgeViewport({
 }) {
   const viewport = useViewportState()
   const store = useCanvasStore()
+  const clipId = useId()
+  const clip = useMemo(() => hitOnly ? childEdgeHitClip(graph.nodes) : undefined, [graph.nodes, hitOnly])
   const drawn = useMemo(
     () => childEdgePaths(graph, viewport, selection),
     [graph, viewport, selection],
@@ -58,35 +58,36 @@ const ChildEdgeViewport = memo(function ChildEdgeViewport({
       aria-hidden={hitOnly}
       data-flow-child-edge-hit-layer={hitOnly ? '1' : undefined}
     >
-      {drawn.map((p) => (
-        <g key={p.id}>
-          {/*
-            **视觉一层、命中一层**（`hitOnly` 分开渲染）：
-            线要画在**节点之下**（与 RF 自带边的层序一致），而"双击删线"的命中区
-            得在所有节点**之上**才收得到指针 —— 同一份路径画两遍，是最省的解法。
-          */}
-          {!hitOnly && (
-            <path
-              className={p.related ? `${styles.edge} ${styles.edgeActive}` : styles.edge}
-              d={p.d}
-              vectorEffect="non-scaling-stroke"
-              data-edge={p.id}
-              data-child-edge={p.id}
-              data-edge-source={p.source}
-              data-edge-target={p.target}
-            />
-          )}
-          {hitOnly && (
+      {clip && (
+        <defs>
+          <clipPath id={clipId} clipPathUnits="userSpaceOnUse">
+            <path d={clip} transform={`scale(${viewport.zoom}) translate(${-viewport.x} ${-viewport.y})`} />
+          </clipPath>
+        </defs>
+      )}
+      <g clipPath={clip ? `url(#${clipId})` : undefined}>
+        {drawn.map((p) => hitOnly ? (
           <path
+            key={p.id}
             className={styles.hit}
             d={p.d}
             vectorEffect="non-scaling-stroke"
             data-child-edge-hit={p.id}
             onDoubleClick={() => store.dispatch({ kind: 'edge.remove', id: p.id })}
           />
-          )}
-        </g>
-      ))}
+        ) : (
+          <path
+            key={p.id}
+            className={p.related ? `${styles.edge} ${styles.edgeActive}` : styles.edge}
+            d={p.d}
+            vectorEffect="non-scaling-stroke"
+            data-edge={p.id}
+            data-child-edge={p.id}
+            data-edge-source={p.source}
+            data-edge-target={p.target}
+          />
+        ))}
+      </g>
     </svg>
   )
 })

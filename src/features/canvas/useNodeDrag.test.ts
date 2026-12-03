@@ -155,8 +155,8 @@ describe('拖动目标集合判定', () => {
   })
 })
 
-describe('拖动后面板保持隐藏（§6.15：拖过 → 藏到下一次显式选中）', () => {
-  it('有位移的拖动：松手后 panelDismissed=true，重新选中后复位', () => {
+describe('拖动后恢复按下前的面板状态（§6.15）', () => {
+  it('先选中再拖恢复面板，直接拖未选中的节点则收起', () => {
     const store = makeStore()
     const { aId } = seedChain(store)
     store.setSelection([aId])
@@ -164,6 +164,9 @@ describe('拖动后面板保持隐藏（§6.15：拖过 → 藏到下一次显�
     expect(store.isPanelDismissed()).toBe(false)
     dragBy(drag, 40, 0, aId)
     expect(store.isDragging()).toBe(false)
+    expect(store.isPanelDismissed()).toBe(false)
+    store.setSelection([])
+    dragBy(drag, 40, 0, aId)
     expect(store.isPanelDismissed()).toBe(true)
     // 下一次显式选中（哪怕还是同一个节点）= 用户重新指向，面板恢复可显示
     store.setSelection([aId])

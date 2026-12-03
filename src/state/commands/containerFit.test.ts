@@ -83,6 +83,23 @@ describe('批量：贴住网格内容（#319 / 第 14 批第 2 条）', () => {
 })
 
 describe('分组：自由布局的贴合（第 14 批第 1 条）', () => {
+  it('手动依次收右下和左上时固定孩子的世界位置，并按最外侧的孩子留 20', () => {
+    const { g, containerId } = withContainer('group', { w: 900, h: 700 })
+    const nodes = g.nodes.map((node, i) => node.type === 'group' ? node : {
+      ...node, parentId: containerId, x: 50 + i * 60, y: 30 + i * 40, w: 120, h: 130,
+    })
+    const resize = (graph: GraphSnapshot, x: number, y: number, w: number, h: number) =>
+      reduce({ kind: 'node.resize', id: containerId, phase: 'move', rect: { x, y, w, h } }, graph).next
+    const se = resize({ ...g, nodes }, 0, 0, 240, 192)
+    expect(sizeOf(se, containerId)).toEqual({ x: 0, y: 0, w: 370, h: 300 })
+    const nw = resize(se, 180, 150, 190, 150)
+    expect(sizeOf(nw, containerId)).toEqual({ x: 90, y: 50, w: 280, h: 250 })
+    for (const original of nodes.filter((n) => n.parentId)) {
+      const moved = sizeOf(nw, original.id)
+      expect([90 + moved.x, 50 + moved.y]).toEqual([original.x, original.y])
+    }
+  })
+
   /**
    * ★★ 拖进组的节点：世界位置与尺寸一个字不变；框**长到包住它 + 四边 20**。
    *

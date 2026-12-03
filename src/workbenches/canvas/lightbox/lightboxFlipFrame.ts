@@ -31,20 +31,10 @@ export function resolveEntryTargetRect(
 export function lightboxEntryFrames(
   from: Pick<DOMRect, 'left' | 'top' | 'width' | 'height'>,
   to: Pick<DOMRect, 'left' | 'top' | 'width' | 'height'>,
-  sourceRadius: string,
-  targetRadius: string,
-  sourceShadow: string,
-  targetShadow: string,
 ) {
-  const transform = centerAnchoredFlipTransform(from, to)
   return [
-    { transform, borderRadius: sourceRadius, boxShadow: sourceShadow, opacity: '1' },
-    {
-      transform: 'translate(0px, 0px) scale(1, 1)',
-      borderRadius: targetRadius,
-      boxShadow: targetShadow,
-      opacity: '1',
-    },
+    { transform: centerAnchoredFlipTransform(from, to) },
+    { transform: 'translate(0px, 0px) scale(1, 1)' },
   ] as Keyframe[]
 }
 
@@ -86,7 +76,7 @@ export function flipClone(
     transform: 'none',
     opacity: '1',
     transformOrigin: 'center center',
-    willChange: 'transform, border-radius, box-shadow, opacity',
+    willChange: 'transform',
     ...rectStyle(rect),
     borderRadius,
     boxShadow,

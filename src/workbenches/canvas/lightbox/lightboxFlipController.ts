@@ -47,15 +47,13 @@ export function useDecodedUrl(url: string | null, skip = false): string | null {
   }, [url, skip])
   return skip ? url : decoded === url ? url : null
 }
-/**
- * Lightbox sources: node thumbnail → 1600 preview → original (direct `/asset/<hash>`),
- * each swapped in after decode. Editing modes that read pixels (rotate / annotate …)
- * also load the same-origin blob copy, so canvas reads never hit a cross-origin image.
- */
-export function useLightboxSources(assetHash: string | undefined, pixelMode: boolean, source?: { assetHash?: string; src?: string; kind?: 'image' | 'video' }) {
-  const direct = useLightboxAssetMeta(assetHash, { preferSource: true })
+/** During entry use the node image. Editors also need a same-origin copy for pixel reads. */
+export function useLightboxSources(assetHash: string | undefined, pixelMode: boolean, source?: { assetHash?: string; src?: string; kind?: 'image' | 'video' }, entering = false) {
+  const hasEntryImage = source?.assetHash === assetHash && source?.kind === 'image' && !!source.src
+  const loadHash = entering && hasEntryImage && !pixelMode ? undefined : assetHash
+  const direct = useLightboxAssetMeta(loadHash, { preferSource: true })
   const isVideo = (direct.mime ?? '').startsWith('video/') || (source?.assetHash === assetHash && source?.kind === 'video')
-  const preview = useLightboxAssetMeta(isVideo || pixelMode ? undefined : assetHash, { preferPreview: true })
+  const preview = useLightboxAssetMeta(isVideo || pixelMode ? undefined : loadHash, { preferPreview: true })
   const pixels = useLightboxAssetMeta(pixelMode ? assetHash : undefined)
   const full = useDecodedUrl(direct.url, isVideo)
   const previewReady = useDecodedUrl(preview.url && preview.url !== direct.url ? preview.url : null)
@@ -110,8 +108,9 @@ const rectOf = (id?: string) => usableRect(mediaOf(id)?.getBoundingClientRect() 
 const rectFromSnapshot = (value?: { left: number; top: number; width: number; height: number }) => usableRect(value ?? null)
 function computedRadius(element: HTMLElement | null) { return element ? getComputedStyle(element).borderRadius : null }
 function computedShadow(element: HTMLElement | null, fallback: string) { const shadow = element ? getComputedStyle(element).boxShadow : ''; return shadow && shadow !== 'none' ? shadow : fallback }
-export function useLightboxFlipController({ stageRef, store, assetHash, sourceNodeId, natural, open }: {
+export function useLightboxFlipController({ stageRef, store, assetHash, sourceNodeId, natural, open, onEntrySettled }: {
   stageRef: React.RefObject<HTMLElement | null>; store: CanvasStore; assetHash?: string; sourceNodeId?: string; natural?: { w: number; h: number } | null; open: boolean
+  onEntrySettled?: (hash: string | undefined) => void
 }) {
   const clone = useRef<HTMLElement | null>(null), source = useRef<HTMLElement | null>(null), first = useRef<DOMRect | null>(null), animation = useRef<Animation | null>(null), overlayAnimation = useRef<Animation | null>(null), closing = useRef(false), completionTimer = useRef<number | null>(null), enterTimer = useRef<number | null>(null), enteredAsset = useRef<string | undefined>(undefined)
   const naturalRef = useRef(natural)
@@ -139,16 +138,16 @@ export function useLightboxFlipController({ stageRef, store, assetHash, sourceNo
   }, [stageRef])
 
   useLayoutEffect(() => {
-    if (!open || !assetHash) { if (!open) { cleanup(); closing.current = false; enteredAsset.current = undefined }; return }
+    if (!open || !assetHash) { if (!open) { cleanup(); closing.current = false; enteredAsset.current = undefined; onEntrySettled?.(undefined) }; return }
     const mode = lightboxEntryMode(enteredAsset.current, assetHash)
     enteredAsset.current = assetHash
-    if (mode !== 'enter') return
-    if (clone.current || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
+    const settled = () => onEntrySettled?.(assetHash)
+    if (mode !== 'enter' || clone.current || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) { settled(); return }
     const lightbox = store.getLightbox()
     const sourceEl = mediaOf(sourceNodeId), storedRect = rectFromSnapshot(lightbox?.sourceRect), sourceRect = storedRect ?? usableRect(sourceEl?.getBoundingClientRect() ?? null)
-    if (!sourceRect || sourceRect.width <= 0 || sourceRect.height <= 0) return
+    if (!sourceRect || sourceRect.width <= 0 || sourceRect.height <= 0) { settled(); return }
     const sourceRadius = lightbox?.sourceRect?.borderRadius ?? computedRadius(sourceEl) ?? '0px'
-    const sourceShadow = computedShadow(sourceEl, SOURCE_SHADOW)
+    const sourceShadow = computedShadow(sourceEl, 'none')
     source.current = sourceEl
     first.current = sourceRect
     const floating = sourceEl
@@ -188,6 +187,7 @@ export function useLightboxFlipController({ stageRef, store, assetHash, sourceNo
           raf = requestAnimationFrame(play)
         } else {
           cleanup()
+          settled()
         }
         return
       }
@@ -211,18 +211,14 @@ export function useLightboxFlipController({ stageRef, store, assetHash, sourceNo
         }, () => undefined)
       }
       const targetRadius = computedRadius(target ?? null) ?? '0px'
-      const frames = lightboxEntryFrames(
-        first.current!,
-        to,
-        sourceRadius,
-        targetRadius,
-        sourceShadow,
-        TARGET_SHADOW,
-      )
+      const targetShadow = computedShadow(target ?? null, 'none')
+      const frames = lightboxEntryFrames(first.current!, to)
       const fromTransform = frames[0].transform as string
       Object.assign(floating.style, rectStyle(to), {
         transformOrigin: 'center center',
         transform: fromTransform,
+        borderRadius: targetRadius,
+        boxShadow: targetShadow,
       })
       const anim = floating.animate(frames, {
         duration: LIGHTBOX_MOTION.enterMs,
@@ -235,6 +231,7 @@ export function useLightboxFlipController({ stageRef, store, assetHash, sourceNo
         enterTimer.current = null
         if (closing.current || clone.current !== floating) return
         const latestTarget = stageRef.current?.querySelector<HTMLElement>('[data-lightbox-media]')
+        settled()
         if (!latestTarget?.isConnected) return
         latestTarget.style.opacity = ''
         overlay?.removeAttribute('data-lightbox-flipping')
@@ -244,6 +241,7 @@ export function useLightboxFlipController({ stageRef, store, assetHash, sourceNo
       anim.finished.then(() => {
         if (clone.current !== floating) return
         const latestTarget = stageRef.current?.querySelector<HTMLElement>('[data-lightbox-media]')
+        settled()
         const settledTarget =
           usableRect(latestTarget?.isConnected ? latestTarget.getBoundingClientRect() : null) ??
           settledMediaRect(latestTarget?.isConnected ? latestTarget : null) ??
@@ -258,7 +256,7 @@ export function useLightboxFlipController({ stageRef, store, assetHash, sourceNo
         } else {
           Object.assign(floating.style, rectStyle(settledTarget), {
             borderRadius: settledRadius,
-            boxShadow: TARGET_SHADOW,
+            boxShadow: targetShadow,
             transform: 'none',
           })
         }
@@ -268,7 +266,7 @@ export function useLightboxFlipController({ stageRef, store, assetHash, sourceNo
     // One frame lets the overlay stage settle; the clone already shows First.
     raf = requestAnimationFrame(play)
     return () => { cancelAnimationFrame(raf); cleanup() }
-  }, [assetHash, cleanup, open, sourceNodeId, stageRef, store])
+  }, [assetHash, cleanup, onEntrySettled, open, sourceNodeId, stageRef, store])
 
   const requestClose = useCallback(() => {
     if (closing.current) return

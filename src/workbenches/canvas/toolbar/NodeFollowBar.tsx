@@ -6,9 +6,7 @@
  *   栏目自身尺寸不随画布缩放（§6.8「缩放独立性」同源）；
  * - world → screen 用同一个换算：屏幕 = (世界 − 视口平移) × zoom；
  * - 显示/隐藏规则与面板**完全一致**（用户 2026-09-17：跟随栏要跟创作面板一个样）：
- *   §6.15「拖动期间立即隐藏；发生真实位移的拖动，松手后保持隐藏，
- *   直到下一次显式选中」。两个标记都从 store 读（`dragging` / `panelDismissed`），
- *   与 PanelLayer 同源，因此两者永远同时出现、同时消失。
+ *   §6.15 的 dragging 和 panelDismissed 控制拖动时收起和松手后恢复。
  *
  * 差别只有纵向位置：面板在节点**下方**，本栏在节点**上方**（标题之上），
  * 即纵向锚点 = 节点顶边再上移「栏高 + 间距」（用户 2026-09-17 起不再翻转到下方）。
@@ -104,8 +102,7 @@ export function NodeFollowBar({ onClose, onOpenSettings, onDownload }: NodeFollo
   const selectionMode = useSelectionMode()
   const exec = useCanvasExecution()
 
-  // §6.15：拖动期间立即隐藏；**真实位移**的拖动松手后保持隐藏，直到下一次显式选中
-  // （`setSelection` 会复位 panelDismissed）。普通单击（无位移）不算拖动，照常出现。
+  // 拖动时收起，松手恢复拖前单选节点已打开的栏。
   const dragging = useSyncExternalStore(store.subscribeDragging, store.isDragging, store.isDragging)
   const marqueeActive = useSyncExternalStore(store.subscribe, store.isSelectionMarqueeActive, store.isSelectionMarqueeActive)
   const dismissed = useSyncExternalStore(

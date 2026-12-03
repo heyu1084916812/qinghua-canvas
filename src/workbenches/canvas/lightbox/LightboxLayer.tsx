@@ -49,7 +49,7 @@ import {
   type LightboxEditorMode,
 } from './lightboxKeyboard'
 import {
-  galleryViewOf,
+  galleryViewOf, naturalHintOf, ownerNodeOf,
 } from './lightboxGallery'
 import { ANNOTATE_TOOLS, HANDLE_POS } from './lightboxCatalog'
 import { GalleryThumb } from './LightboxGalleryThumb'
@@ -115,7 +115,10 @@ export function LightboxLayer() {
   const sourceNodeId = lightbox?.sourceNodeId
   const { gallery, galleryIndex, galleryItem, hasGalleryNavigation } = galleryViewOf(lightbox)
   const [mode, setMode] = useState<LightboxEditorMode>('view')
-  const { url, pixelUrl, mime, primary: primarySource } = useLightboxSources(assetHash, mode !== 'view' && mode !== 'compare', lightbox?.sourceRect)
+  const [enteredHash, setEnteredHash] = useState<string>()
+  const nodes = store.getSnapshot().nodes
+  const hasEntrySize = !!naturalHintOf(ownerNodeOf(nodes, assetHash))
+  const { url, pixelUrl, mime, primary: primarySource } = useLightboxSources(assetHash, mode !== 'view' && mode !== 'compare', lightbox?.sourceRect, hasEntrySize && enteredHash !== assetHash)
   const isVideo = (mime ?? '').startsWith('video/')
   const stageRef = useRef<HTMLDivElement>(null)
   const {
@@ -151,7 +154,6 @@ export function LightboxLayer() {
   const [mirrorH, setMirrorH] = useState(false)
   const [mirrorV, setMirrorV] = useState(false)
   const [rotating2, setRotating2] = useState(false)
-  const nodes = store.getSnapshot().nodes
   const compareSource = lightboxCompareSourceOf({ nodes, assetHash, compareWith: lightbox?.compareWith, compareKind: lightbox?.compareKind })
   const compareAsset = useAssetMeta(compareSource.compareHash ?? undefined)
   const { compareHash, compareKind } = compareSource
@@ -179,9 +181,7 @@ export function LightboxLayer() {
     primaryUrl, primaryIsVideo, compareClipPath, box, normalizedAngle, mediaStyle, cropBox, canConfirm,
   } = mediaProjection
 
-  /* 打开 / 关闭的 FLIP 时序见 `useLightboxFlip`（这里是 1040 行预算，逻辑已抽出） */
-  const { requestClose } = useLightboxFlip({ stageRef, store, assetHash, sourceNodeId, natural: layoutNatural, open: !!lightbox })
-  /** 标注画布覆盖在媒体矩形上，累积原图像素动作；左键绘制，其余指针手势留给舞台。 */
+  const { requestClose } = useLightboxFlip({ stageRef, store, assetHash, sourceNodeId, natural: layoutNatural, open: !!lightbox, onEntrySettled: setEnteredHash })
   const [annTool, setAnnTool] = useState<AnnotateTool>('brush')
   const [annColor, setAnnColor] = useState<string>(ANNOTATE_COLORS[0])
   const [annSize, setAnnSize] = useState(6)

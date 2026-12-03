@@ -53,6 +53,7 @@ vi.mock('../storeContext', () => ({
 }))
 
 import { FlowChildEdgeLayer } from './FlowChildEdgeLayer'
+import { childEdgeHitClip } from './childEdgeHitClip'
 
 describe('FlowChildEdgeLayer anchors', () => {
   beforeAll(() => registerAllSpecs())
@@ -71,6 +72,21 @@ describe('FlowChildEdgeLayer anchors', () => {
     const html = renderToStaticMarkup(createElement(FlowChildEdgeLayer, { hitOnly: true }))
     expect(html).toContain('data-child-edge-hit="child-edge"')
     expect(html).not.toContain('data-edge=')
+    expect(html).toContain('clip-path="url(#')
+    expect(html).toContain('clipPathUnits="userSpaceOnUse"')
+  })
+
+  it('excludes overlapping node bodies and leaves empty group background clickable', () => {
+    const nodes = fixture.makeGraph(50, 60).nodes
+    const child = nodes[1]!
+    const clip = childEdgeHitClip([...nodes, { ...child, id: 'overlap', x: 100, y: 100 }])!
+    const visible = [...clip.matchAll(/M([\d.-]+) ([\d.-]+)H([\d.-]+)V([\d.-]+)/g)]
+    const hit = (x: number, y: number) => visible.some((r) =>
+      x > Number(r[1]) && x < Number(r[3]) && y > Number(r[2]) && y < Number(r[4]))
+    expect(hit(15, 15)).toBe(true)
+    expect(hit(110, 110)).toBe(false)
+    expect(hit(330, 260)).toBe(false)
+    expect(hit(400, 110)).toBe(true)
   })
 
   it('follows live graph updates when dragging a child node inside a group, but freezes for top-level drag', () => {
@@ -101,9 +117,11 @@ describe('FlowChildEdgeLayer anchors', () => {
     fixture.draggingId = 'group'
     fixture.graph = fixture.makeGraph(240, 160)
     act(() => {
-      renderer.update(createElement(FlowChildEdgeLayer))
+      renderer.update(createElement(FlowChildEdgeLayer, { isDomDragActive: () => true }))
     })
     expect(pathD()).toBe(movedChildD)
+    act(() => { renderer.update(createElement(FlowChildEdgeLayer, { isDomDragActive: () => false })) })
+    expect(pathD()).not.toBe(movedChildD)
 
     act(() => {
       renderer.unmount()

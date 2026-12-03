@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { getBezierPath, Position } from '@xyflow/react'
 import {
+  captureFlowDragFollowers,
   clearFlowDragFollowers,
   rebuildFlowEdgePath,
   writeFlowDragEdgePaths,
@@ -65,6 +66,20 @@ describe('flow drag DOM follower', () => {
       ),
     ).toBe(1)
     expect(style.transform).toBe('translate(75.5px, 48px)')
+  })
+
+  it('moves the separate group board in world coordinates and clears its offset on release', () => {
+    const style = { translate: '', removeProperty() { this.translate = '' } }
+    const host = {
+      querySelectorAll: (selector: string) => selector.includes('[data-group-board="group"]') ? [{ style }] : [],
+      querySelector: () => null,
+    } as unknown as ParentNode
+    const moving = new Set(['group'])
+    const followers = captureFlowDragFollowers(host, moving, 2)
+    writeFlowDragFollowers(followers, moving, 20, 15, 40, 30)
+    expect(style.translate).toBe('20px 15px')
+    clearFlowDragFollowers(followers, [], false)
+    expect(style.translate).toBe('')
   })
 
   it('moves the multi-select bar and shared endpoints by the screen delta', () => {

@@ -45,6 +45,7 @@ function refitGroupPatches(
   g: NodeSnapshot,
   kids: readonly { id: string; x: number; y: number; w: number; h: number }[],
   mode: 'hug' | 'tight' = 'hug',
+  requested?: Rect,
 ): void {
   /**
    * ★★ **空组：框一点都不动**（用户第 17 批 #2：「分组里面的节点全部拖出去之后，
@@ -63,11 +64,16 @@ function refitGroupPatches(
   const tightX = kids.length > 0 ? g.x + Math.min(...kids.map((k) => k.x)) - CONTAINER_PADDING : g.x
   const tightY = kids.length > 0 ? g.y + Math.min(...kids.map((k) => k.y)) - CONTAINER_PADDING : g.y
   /** 只长不缩：自动路径把"当前框"也并进来（负方向要挪原点、正方向只改尺寸）。空组在上面的早退里已经排除 */
+  const frame = requested ?? g
   const useHug = mode === 'hug'
-  const x = useHug ? Math.min(g.x, tightX) : tightX
-  const y = useHug ? Math.min(g.y, tightY) : tightY
-  const right = useHug ? Math.max(g.x + g.w, tightX + fit.w) : tightX + fit.w
-  const bottom = useHug ? Math.max(g.y + g.h, tightY + fit.h) : tightY + fit.h
+  const x = useHug ? Math.min(frame.x, tightX) : tightX
+  const y = useHug ? Math.min(frame.y, tightY) : tightY
+  // A manual resize has already applied the frame minimum at its fixed corner.
+  // Clamp the moving edge against the actual last child, even when the children span less than that minimum.
+  const tightRight = !requested ? tightX + fit.w : g.x + Math.max(...kids.map((k) => k.x + k.w)) + CONTAINER_PADDING
+  const tightBottom = !requested ? tightY + fit.h : g.y + Math.max(...kids.map((k) => k.y + k.h)) + CONTAINER_PADDING
+  const right = useHug ? Math.max(frame.x + frame.w, tightRight) : tightRight
+  const bottom = useHug ? Math.max(frame.y + frame.h, tightBottom) : tightBottom
   const nextW = Math.max(1, Math.ceil(right - x))
   const nextH = Math.max(1, Math.ceil(bottom - y))
   const shiftX = g.x - x
@@ -481,10 +487,12 @@ function handle(cmd: Command, graph: GraphSnapshot): Handled {
       const n = findNode(graph, cmd.id)
       if (!n) fail(cmd.kind, `节点不存在：${cmd.id}`)
       const r: Rect = cmd.rect
+      const kids = n.type === 'group' ? graph.nodes.filter((child) => child.parentId === n.id) : []
+      const patches: Patch[] = []
+      if (kids.length) refitGroupPatches(patches, n, kids, 'hug', r)
+      else patches.push({ op: 'patch', table: 'nodes', id: cmd.id, changes: { x: r.x, y: r.y, w: r.w, h: r.h } })
       return {
-        patches: [
-          { op: 'patch', table: 'nodes', id: cmd.id, changes: { x: r.x, y: r.y, w: r.w, h: r.h } },
-        ],
+        patches,
         transaction: { mode: 'coalesce', groupId: `resize:${cmd.id}`, label: '调整尺寸' },
       }
     }

@@ -148,7 +148,7 @@ export function captureFlowDragFollowers(
 ): FlowDragFollowers {
   const layers: HTMLElement[] = []
   for (const id of affectedIds) {
-    layers.push(...Array.from(host.querySelectorAll<HTMLElement>(`[data-flow-node-header="${esc(id)}"]`)))
+    layers.push(...Array.from(host.querySelectorAll<HTMLElement>(`[data-flow-node-header="${esc(id)}"], [data-group-board="${esc(id)}"]`)))
     layers.push(...Array.from(host.querySelectorAll<HTMLElement>(`[data-flow-port-hit^="${esc(id)}:"]`)))
   }
   const childEdges = Array.from(host.querySelectorAll('path[data-child-edge][data-edge-source]')).flatMap((visual) => {

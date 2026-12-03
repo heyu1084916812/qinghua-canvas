@@ -119,10 +119,7 @@ interface CanvasState {
   /**
    * 面板是否因**真实拖动**被收起（§6.15）。
    *
-   * 与 `dragging` 的分工：`dragging` 只管「进行中」；这个标记管「拖过之后的后遗症」——
-   * 发生过位移的拖动，松手后面板**保持隐藏**，直到下一次显式选中（`setSelection`）
-   * 才复位。没有它，松手瞬间 `dragging` 归 false 面板就会弹回来，而节点还停在
-   * 拖后的位置上，视觉上面板「追着人跑」。
+   * dragging 控制拖动中的隐藏。松手后，直接拖未选中的节点会继续收起两栏；拖动已展开的节点则恢复。
    * 纯展示态：不进撤销栈、不落库。
    */
   panelDismissed: boolean
@@ -258,7 +255,7 @@ export interface CanvasStore extends AppStore<GraphSnapshot, Command> {
   getDraggingId(): string | null
   isDragging(): boolean
   /**
-   * 拖动收尾（§6.15）：发生过位移的拖动，松手后面板保持隐藏，直到下一次显式选中。
+   * 拖动收尾（§6.15）：按拖前是否单选并展开来恢复面板。
    * 由 useNodeDrag 在 pointerup 时调用；普通单击（未移动）不调用，面板照常出现。
    */
   setPanelDismissed(on: boolean): void

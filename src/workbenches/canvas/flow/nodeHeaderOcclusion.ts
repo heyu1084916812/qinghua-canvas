@@ -41,7 +41,7 @@ function roundCoord(value: number): number {
   return Math.round(value * 100) / 100
 }
 
-function subtractBox(rects: readonly Box[], cut: Box): Box[] {
+export function subtractBox(rects: readonly Box[], cut: Box): Box[] {
   const out: Box[] = []
   for (const r of rects) {
     const ix1 = Math.max(r.x1, cut.x1)

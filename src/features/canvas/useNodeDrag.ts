@@ -18,7 +18,7 @@ interface DragState {
 
 export interface NodeDragController {
   /** 开始拖动；e 只需提供指针坐标与修饰键（便于单测直接构造） */
-  begin(e: DragStartEvent, nodeId: string): void
+  begin(e: DragStartEvent, nodeId: string, panelWasOpen?: boolean): void
   /** 本次拖动要移动的节点集合（单测与 画布表面 共用同一判定） */
   resolveDragIds(nodeId: string): string[]
   /** Alt 复制：原地生成副本并把选中切到副本，返回副本 id */
@@ -42,7 +42,7 @@ export interface DragStartEvent {
  * - 多选整体拖动：按下时该节点已在选中集合且集合 > 1 → 整组一起移动，选区不变
  * - Alt + 拖动：先**原地复制**出新节点（保留上下游连线），再拖动副本（§4.2）
  * - 拖动期间置 store.dragging，创作参数面板据此立即隐藏（§6.15）；
- *   发生过位移的拖动松手后置 store.panelDismissed，面板**保持隐藏**到下一次显式选中
+ *   松手后恢复按下前的面板状态；直接拖未选中的节点时保持收起
  */
 export function createNodeDragController(
   store: CanvasStore,
@@ -87,9 +87,12 @@ export function createNodeDragController(
     return newIds
   }
 
-  function begin(e: DragStartEvent, nodeId: string): void {
+  function begin(e: DragStartEvent, nodeId: string, panelWasOpen?: boolean): void {
     e.stopPropagation?.() // 不触发画布平移
     const zoom = store.getViewport().zoom
+    const selected = store.getSelection()
+    const wasSingle = store.getSelectionMode() === 'single' && selected.length === 1 && selected[0] === nodeId
+    const restorePanel = !e.altKey && (panelWasOpen ?? (wasSingle && !store.isPanelDismissed()))
     const ids = e.altKey ? duplicateForDrag(resolveDragIds(nodeId)) : resolveDragIds(nodeId)
 
     current = { ids, prevX: e.clientX, prevY: e.clientY, zoom, moved: false }
@@ -112,17 +115,14 @@ export function createNodeDragController(
     })
     const up = (ev: PointerEvent) => {
       const d = current
-      current = null
       move.flush() // 帧内待执行的 move 先落盘（终点不落后光标），再提交 end
+      current = null
       window.removeEventListener('pointermove', move)
       window.removeEventListener('pointerup', up)
       if (!d) return
       store.dispatch({ kind: 'node.move', ids: d.ids, dx: 0, dy: 0, phase: 'end' })
       store.setDragging(false)
-      // §6.15：真实拖动（有位移）松手后面板**保持隐藏**，直到下一次显式选中；
-      // 原地点击（无位移）不算拖动，面板照常出现。在 store 上置标记而非靠
-      // `dragging` 的下降沿——按下即 true 的单击也会产生下降沿，会把两者混淆。
-      if (d.moved) store.setPanelDismissed(true)
+      if (d.moved) store.setPanelDismissed(!restorePanel)
 
       // 归属判定（§6.11 / §6.12）只在**单节点**拖动时做：
       // 多选拖进容器的落点归属有歧义（谁进谁不进），不做猜测。

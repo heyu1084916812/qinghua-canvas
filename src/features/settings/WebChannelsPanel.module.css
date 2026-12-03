@@ -21,7 +21,7 @@
   flex-direction: column;
   gap: var(--space-2);
   padding: var(--space-3);
-  border: 1px solid var(--stroke);
+  border: 0;
   border-radius: var(--radius-control);
   background: var(--bg-surface);
 }

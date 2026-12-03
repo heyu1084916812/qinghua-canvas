@@ -239,6 +239,7 @@ function FlowSurfaceInner({
   const dragMovedRef = useRef(false)
   /** 锚点必须在 pointerdown 记录；RF 的 dragStart 已晚一步，会导致终点对齐偏移。 */
   const dragAnchorRef = useRef<FlowDragAnchor | null>(null)
+  const openPanelNodeAtPress = useRef<string | null>(null)
   const dragSelectionRef = useRef<string[]>([])
   const {
     begin: beginNodeDragDom, move: moveNodeDragDom, settle: settleNodeDragDom, isActive: isNodeDragDomActive,
@@ -363,7 +364,7 @@ function FlowSurfaceInner({
           { mode: 'coalesce', groupId: `move:${childId}`, label: '移动节点' },
         )
       }
-      if (plan.beginDrag) drag.begin(e, childId)
+      if (plan.beginDrag) drag.begin(e, childId, openPanelNodeAtPress.current === childId)
     },
     [store, drag],
   )
@@ -421,6 +422,8 @@ function FlowSurfaceInner({
       if (!surfaceEl) return
       const surface = surfaceEl.getBoundingClientRect()
       const selection = store.getSelection()
+      const wasSingle = store.getSelectionMode() === 'single' && selection.length === 1 && selection[0] === nodeId
+      openPanelNodeAtPress.current = wasSingle && !e.altKey && !store.isPanelDismissed() ? nodeId : null
       const plan = planSurfacePointerDown({
         button: e.button,
         /* 空格已改作美工刀（#1159），这里不再有"按住空格平移"；平移走中键 */
@@ -803,6 +806,7 @@ function FlowSurfaceInner({
           store.setSelectionAfterDrag(nextSelection)
         }
       }
+      if (movedByPointer) store.setPanelDismissed(openPanelNodeAtPress.current !== _n.id)
       draggingRef.current = null
     },
     [store, actionPorts, positionBatcher, didNodeDragDomMove, lastNodeDragDomPointer],
@@ -995,7 +999,7 @@ function FlowSurfaceInner({
         牵涉容器子节点的边（视觉层）：与 RF 自带边同一层序（节点之下），
         命中区在下面单独再画一层（`hitOnly`）。
       */}
-      <FlowChildEdgeLayer />
+      <FlowChildEdgeLayer isDomDragActive={isNodeDragDomActive} />
       <FlowDraftLayer draft={edgeDrag.draft} />
       {/* 吸附提示（对账 #257）：参考线 + 间距数字。屏幕空间、不吃指针，拖动结束即消失 */}
       <FlowSnapLayer />
@@ -1045,6 +1049,7 @@ function FlowSurfaceInner({
          * 拖线相关的自动平移如今已无对象（RF 不再接管连线手势，见上面那段注释），
          * 但拖节点 / 框选这两条仍然要关 —— 留住整条配置，免得日后有人只删一半。
          */
+        elevateEdgesOnSelect={false}
         autoPanOnConnect={false}
         autoPanOnNodeDrag={false}
         autoPanOnSelection={false}
@@ -1138,6 +1143,8 @@ function FlowSurfaceInner({
        * 换引擎不该把创作面板、跟随栏、右键菜单、提示与撤销条重写一遍。
        * 仍未接的：标注/旋转/宫格（挂在跟随栏里，见 P4）。
        */}
+      {/* 线的命中区避开节点，也让位于端口和浮动工具栏。 */}
+      <FlowChildEdgeLayer hitOnly isDomDragActive={isNodeDragDomActive} />
       <PanelLayer onOpenSettings={onOpenSettings} onOpenSkills={onOpenSkills} />
       <NodeFollowBar onOpenSettings={onOpenSettings} onDownload={handleDownload} />
       {/* 多选浮层（虚线框 + 六键栏 + 左右共有端点）：与老表面同一份实现，
@@ -1152,8 +1159,6 @@ function FlowSurfaceInner({
       {appearance.showMinimap ? <Minimap /> : null}
       {/* 端点命中层：在所有节点之上收拖线手势（见 FlowPortLayer 里的长注释） */}
       <FlowPortLayer onPortDown={beginEdgeDrag} />
-      {/* 子节点连线的**命中区**（双击删线）：必须在最上层才收得到指针，视觉是透明的 */}
-      <FlowChildEdgeLayer hitOnly />
       {/* 原生 CSS cursor 的实际绘制交给系统；这个隐藏锚点只供工具状态探针使用 */}
       <KnifeCursor active={knifeOn} />
     </div>

@@ -10,7 +10,7 @@ import {
 } from './lightboxFlipController'
 import {
   centerAnchoredFlipTransform,
-  rectStyle,
+  rectStyle, lightboxEntryFrames,
   resolveEntryTargetRect,
 } from './lightboxFlipFrame'
 import { predictedMediaRect } from './lightboxViewportMath'
@@ -65,6 +65,12 @@ describe('centerAnchoredFlipTransform', () => {
         { left: 200, top: 100, width: 300, height: 150 },
       ),
     ).toBe('translate(-290px, -130px) scale(0.3333333333333333, 0.3333333333333333)')
+  })
+
+  it('moves one composited image during entry without repainting the shadow or radius each frame', () => {
+    const source = { left: 0, top: 0, width: 150, height: 201 }
+    const target = { left: 100, top: 20, width: 600, height: 804 }
+    expect(lightboxEntryFrames(source, target).map(Object.keys)).toEqual([['transform'], ['transform']])
   })
 
   it('waits for a mounted media element to receive its final settled box', () => {

@@ -83,7 +83,7 @@
  */
 .frame[data-node-type='group'] {
   background: transparent;
-  border-color: transparent;
+  border: 0;
 }
 
 /* 标题浮在节点**外**左上方（§6.6 通用规则）。
