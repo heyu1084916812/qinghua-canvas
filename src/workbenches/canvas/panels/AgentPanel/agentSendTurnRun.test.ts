@@ -380,7 +380,7 @@ describe('A-5 #3 / #4 / #5 / #6 / #9：保存与准备之间的顺序', () => {
     expect(abortAtThinking).toBe(h.turnAbort)
   })
 
-  it('参考台账阶段事件先落库，再随收口一起写入，且置于本轮用户消息后', async () => {
+  it('#1298 阶段事件随 persistedTurn 并入同一次 handleOutcome 收口，不提前写库导致 CAS 冲突', async () => {
     const h = harness({
       prepare: async () => ready({
         contextTrace: {
@@ -407,39 +407,130 @@ describe('A-5 #3 / #4 / #5 / #6 / #9：保存与准备之间的顺序', () => {
 
     await runAgentSendTurn(h.input, h.ports)
 
-    const messages = vi.mocked(h.ports.savePhaseEventMessages).mock.calls[0]?.[1]
-    expect(messages?.map((message) => message.role)).toEqual([
+    expect(h.ports.savePhaseEventMessages).not.toHaveBeenCalled()
+    const passedTurn = vi.mocked(h.ports.handleOutcome).mock.calls[0]?.[2] as PersistedAgentUserTurn
+    expect(passedTurn.historyMessages.map((message) => message.role)).toEqual([
       'user',
       'assistant',
       'assistant',
-      'assistant',
     ])
-    expect((messages?.[1] as ChatMessage).phaseEvent).toEqual({
+    expect(passedTurn.historyMessages[1]!.phaseEvent).toEqual({
       phase: 'skillLoaded',
       title: '技能加载完成',
       detail: '已加载技能「品牌技能」。',
       evidence: ['skill-brand'],
     })
-    expect((messages?.[2] as ChatMessage).phaseEvent).toEqual({
+    expect(passedTurn.historyMessages[2]!.phaseEvent).toEqual({
       phase: 'referenceAnalysis',
       title: '参考素材分析结束 · 1 项依据',
       detail: '本轮怎么用：保持字形与颜色不变',
       evidence: ['r1:u1'],
     })
-    expect(h.ports.handleOutcome).toHaveBeenCalledWith(
-      h.input.session,
-      OUTCOME,
-      expect.objectContaining({
-        historyMessages: expect.arrayContaining([
-          expect.objectContaining({
-            phaseEvent: expect.objectContaining({
-              phase: 'referenceAnalysis',
-            }),
-          }),
-        ]),
-      }),
-      h.turnAbort,
-    )
+  })
+
+  it('#1298 带 skillPhaseEvent 且返回 updateNode 确认时，真实 store + coordinateAgentOutcome 正常落成 awaitingConfirm', async () => {
+    const { createMemoryPlatform } = await import('../../../../platform/memory')
+    const { createAgentSessionStore } = await import('../../../../state/agent/sessionStore')
+    const { persistAgentUserTurnBeforeRequest } = await import('./agentTurnPersistence')
+    const { coordinateAgentOutcome } = await import('./agentOutcomeCoordinator')
+
+    const sessions = createAgentSessionStore(createMemoryPlatform().storage)
+    const created = await sessions.create({
+      projectId: 'p1',
+      channelId: 'ch-1',
+      model: 'GPT-6 Astra',
+    })
+    const persistedReal = await persistAgentUserTurnBeforeRequest(sessions, created.id, {
+      history: [],
+      content: '帮我改参数',
+      display: '帮我改参数',
+      imageNodeIds: [],
+    })
+    const confirmRequest = {
+      callId: 'call-upd-1',
+      name: 'updateNode',
+      args: { nodeId: 'n1', data: { ratio: '9:16' } },
+    }
+    const confirmOutcome: AgentLoopOutcome = {
+      kind: 'confirm',
+      request: confirmRequest,
+      messages: [
+        ...persistedReal.modelWindow,
+        persistedReal.userMessage,
+        {
+          role: 'assistant',
+          content: '',
+          toolCalls: [{ id: 'call-upd-1', name: 'updateNode', args: '{"nodeId":"n1","data":{"ratio":"9:16"}}' }],
+        },
+      ],
+    }
+
+    let coordResult: string | undefined
+    const statuses: unknown[] = []
+    const h = harness({
+      session: persistedReal.saved,
+      prepare: async ({ hooks }) => {
+        hooks.onPersisted(persistedReal)
+        await hooks.onRouteReady('op-confirm')
+        return ready({
+          operationId: 'op-confirm',
+          persistedTurn: persistedReal,
+          contextTrace: {
+            digest: 'digest-skill',
+            memoryRefs: [],
+            kitVersionRefs: [],
+            assetRefs: [],
+            skillPhaseEvent: {
+              phase: 'skillLoaded',
+              title: '技能加载完成',
+              detail: '已加载技能「人像摄影」。',
+              evidence: ['skill-portrait'],
+            },
+          },
+        })
+      },
+    })
+    h.ports.runTurn = async () => confirmOutcome
+    h.ports.handleOutcome = async (sess, out, pTurn, ctrl) => {
+      coordResult = await coordinateAgentOutcome({
+        session: sess,
+        outcome: out,
+        persistedTurn: pTurn,
+        outcomeController: ctrl,
+        turnOrigin: { turnId: 'turn-1', messageRevision: pTurn.messageRevision },
+        currentOutcomeController: () => ctrl,
+        currentSessionId: () => sess.id,
+        confirmationApprovalActive: () => false,
+        sessions: {
+          applyOutcome: (id, apply) => sessions.applyAgentOutcome(id, apply),
+          refreshSession: async () => {},
+        },
+        transitionSessionJob: async () => ({}) as never,
+        clearLiveActivities: vi.fn(),
+        clearLiveProcess: vi.fn(),
+        clearRunTasks: vi.fn(),
+        setMessageReveal: vi.fn(),
+        setMessages: vi.fn(),
+        applySessionSnapshot: vi.fn(),
+        setStatusFor: (_id, st) => statuses.push(st),
+        idleStatus: { kind: 'idle' },
+        deleteAbortController: vi.fn(),
+        turnToolNames: () => ['updateNode'],
+        deliveredSteerIds: () => [],
+        clearDeliveredSteers: vi.fn(),
+        activeQueuedTurnId: () => undefined,
+        prefersReducedMotion: () => true,
+      })
+      return coordResult
+    }
+
+    await runAgentSendTurn(h.input, h.ports)
+
+    expect(coordResult).toBe('applied')
+    expect(statuses.at(-1)).toEqual({ kind: 'awaitingConfirm', request: confirmRequest })
+    const stored = await sessions.get(created.id)
+    expect(stored?.pendingConfirmation?.name).toBe('updateNode')
+    expect(stored?.messages.some((m) => m.phaseEvent?.phase === 'skillLoaded')).toBe(true)
   })
 })
 

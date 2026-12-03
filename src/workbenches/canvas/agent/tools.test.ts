@@ -2302,5 +2302,24 @@ describe('电商 Agent 硬门禁', () => {
       channelId: 'web:doubao',
       model: 'web:doubao:seedream-5.5',
     })
+
+    const videoId = addNode(store, 'generation', {
+      mode: 'video',
+      source: 'web',
+      channelId: 'web:flow',
+      model: 'web:flow:omni-1.2-flash',
+      size: '720p',
+      durationSec: 8,
+    })
+    const vidUpd = await executeConfirmedTool(
+      'updateNode',
+      { nodeId: videoId, data: { resolution: '360P', duration: '15s' } },
+      ctx,
+    )
+    expect(vidUpd).toEqual({ ok: true })
+    expect(store.getSnapshot().nodes.find((n) => n.id === videoId)!.data).toMatchObject({
+      size: '360p',
+      durationSec: 15,
+    })
   })
 })

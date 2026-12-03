@@ -15849,13 +15849,39 @@
         "ResolvedWebGenerationModel",
         "resolveWebGenerationModel",
         "formatAvailableGenerationModels",
+        "normalizeAgentUpdateData",
         "buildWebModelUpdatePatch"
       ],
       "test": [
         "src/workbenches/canvas/agent/agentAvailableModels.test.ts",
         "src/workbenches/canvas/agent/tools.test.ts"
       ],
-      "budget": 140
+      "budget": 180
+    },
+    {
+      "module": "src/domain/agent/generationParams.ts",
+      "owner": "canvas-agent",
+      "responsibility": "归一化 Agent 计划与节点更新中的生图/生视频字段别名、清晰度大小写与时长秒数。",
+      "owns": [
+        "parseDurationSec",
+        "normalizeVideoSizeValue",
+        "looksLikeVideoData",
+        "normalizeGenerationDataAliases"
+      ],
+      "doesNotOwn": [
+        "画布节点状态写入与渠道路由选择"
+      ],
+      "publicApi": [
+        "parseDurationSec",
+        "normalizeVideoSizeValue",
+        "looksLikeVideoData",
+        "normalizeGenerationDataAliases"
+      ],
+      "test": [
+        "src/domain/agent/generationParams.test.ts",
+        "src/domain/agent/plan.test.ts"
+      ],
+      "budget": 120
     }
   ]
 }

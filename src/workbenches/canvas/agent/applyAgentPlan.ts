@@ -36,6 +36,7 @@ export interface ApplyAgentPlanResult {
     type: AgentPlan['nodes'][number]['type']
     title?: string
     created: boolean
+    params?: Record<string, unknown>
   }[]
 }
 
@@ -166,6 +167,9 @@ export function applyAgentPlan(
     }
   }
 
+  const landedNodes = new Map(
+    store.getSnapshot().nodes.map((node) => [node.id, node]),
+  )
   return {
     ok: check.ok,
     problems: check.problems,
@@ -173,13 +177,26 @@ export function applyAgentPlan(
     resolvedNodes: plan.nodes.flatMap((node) => {
       const nodeId = idOf[node.localId]
       if (!nodeId) return []
+      const created = createdIds.has(nodeId)
+      const data = (landedNodes.get(nodeId)?.data ?? {}) as Record<string, unknown>
+      const echoed =
+        created && node.type === 'generation'
+          ? Object.fromEntries(
+              (
+                ['mode', 'model', 'ratio', 'size', 'durationSec', 'resolution', 'count', 'videoMode'] as const
+              )
+                .map((key) => [key, data[key]] as const)
+                .filter(([, value]) => value !== undefined && value !== ''),
+            )
+          : null
       return [
         {
           localId: node.localId,
           nodeId,
           type: node.type,
           ...(node.title ? { title: node.title } : {}),
-          created: createdIds.has(nodeId),
+          created,
+          ...(echoed && Object.keys(echoed).length > 0 ? { params: echoed } : {}),
         },
       ]
     }),

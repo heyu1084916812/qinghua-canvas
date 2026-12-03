@@ -1083,4 +1083,8 @@ describe('问题卡回合的正文与回答投影（2026-11-12 Lovart 样式）'
     expect(skipped.at(-1)).toMatchObject({ kind: 'user', questionAnswers: { skipped: true } })
     expect(toConversation([{ role: 'user', content: '3:4' }])[0]).not.toHaveProperty('questionAnswers')
   })
+
+  it('#1298 updateNode 未出结果时显示等待确认后修改参数，不再混淆为正在修改', () => {
+    expect(toolPendingLabel('updateNode')).toBe('等待确认后修改参数')
+  })
 })

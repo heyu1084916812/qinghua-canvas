@@ -7,7 +7,7 @@ import {
   agentToolDefinitionOf,
 } from '../../../domain/agent/toolRegistry'
 import type { ChannelAdapter } from '../../../platform/channels/types'
-import { errorTextOf } from '../../../shared/result'
+import { asAppError, errorTextOf } from '../../../shared/result'
 import { createId } from '../../../shared/id'
 import { AgentToolEffectBlockedError } from '../../../features/shared/agent/AgentToolEffectLedger'
 import {
@@ -308,7 +308,12 @@ export async function runAgentTurn(
       result = await askModel(messages, deps, activeTools)
     } catch (e) {
       // 渠道错误（401 / 限流）**不回填**：那是配置问题，模型改不了（§4）
-      return { kind: 'error', message: errText(e), messages }
+      const appErr = asAppError(e)
+      const message =
+        appErr?.kind === 'channel' && appErr.detail === 'upstreamAuth'
+          ? `当前对话模型「${deps.model}」请求失败（${errText(e)}）。请在输入框上方切换其他对话模型，或在设置中更换可用 Key / 分组后重试。`
+          : errText(e)
+      return { kind: 'error', message, messages }
     }
     if (result.reasoning?.trim()) {
       emitActivity({

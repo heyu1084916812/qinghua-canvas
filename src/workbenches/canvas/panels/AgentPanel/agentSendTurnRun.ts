@@ -103,7 +103,7 @@ export interface AgentLoopDepsArgs {
 
 export interface AgentSendTurnPorts {
   trackRun: TaskLifecycle['track']
-  savePhaseEventMessages: (
+  savePhaseEventMessages?: (
     sessionId: string,
     messages: readonly ChatMessage[],
   ) => Promise<AgentSession | null>
@@ -395,44 +395,29 @@ export async function runAgentSendTurn(
       ? [prepared.contextTrace.referencePhaseEvent]
       : []),
   ]
-  const savedPhaseEventMessages = phaseEvents.length > 0
-    ? await savePhaseEvents({
-        sessionId: session.id,
-        events: phaseEvents,
-        history: withFullHistory(outcome.messages),
-        saveMessages: ports.savePhaseEventMessages,
-      })
-    : null
+  const persistedTurnWithEvents =
+    phaseEvents.length > 0
+      ? withPhaseEventMessages(persistedUserTurn, phaseEvents)
+      : persistedUserTurn
   // A-5 #10：必须在 handleOutcome 之后才把 outcome 交回调用方。
+  // 阶段事件随 persistedTurnWithEvents 并入同一次 applyOutcome 事务，不再提前 saveMessages 破坏 messageRevision CAS（#1298）。
   await ports.handleOutcome(
     session,
     outcome,
-    savedPhaseEventMessages
-      ? { ...persistedUserTurn, historyMessages: savedPhaseEventMessages }
-      : persistedUserTurn,
+    persistedTurnWithEvents,
     turnAbort,
   )
-  if (savedPhaseEventMessages && ui.currentIdRef.current === session.id) {
-    ui.setMessages(savedPhaseEventMessages)
-  }
   return outcome
 }
 
-async function savePhaseEvents(input: {
-  sessionId: string
+function withPhaseEventMessages(
+  turn: PersistedAgentUserTurn,
   events: NonNullable<
     NonNullable<PreparedAgentTurnRequest['contextTrace']>['referencePhaseEvent']
-  >[]
-  history: ChatMessage[]
-  saveMessages: AgentSendTurnPorts['savePhaseEventMessages']
-}): Promise<ChatMessage[] | null> {
-  const userIndex = input.history.reduce(
-    (at, message, index) => message.role === 'user' ? index : at,
-    -1,
-  )
-  if (userIndex < 0) return null
+  >[],
+): PersistedAgentUserTurn {
   const startedAt = Date.now()
-  const eventMessages: ChatMessage[] = input.events.map((event, index) => ({
+  const eventMessages: ChatMessage[] = events.map((event, index) => ({
     role: 'assistant',
     content: '',
     createdAt: startedAt + index,
@@ -443,8 +428,8 @@ async function savePhaseEvents(input: {
       ...(event.evidence ? { evidence: [...event.evidence] } : {}),
     },
   }))
-  const history = [...input.history]
-  history.splice(userIndex + 1, 0, ...eventMessages)
-  const saved = await input.saveMessages(input.sessionId, history)
-  return saved?.messages ?? history
+  return {
+    ...turn,
+    historyMessages: [...turn.historyMessages, ...eventMessages],
+  }
 }

@@ -43,7 +43,10 @@ import {
 import type { VisualReviewResult } from '../../../domain/agent/visualReview'
 import type { ReferenceCurationResult } from '../../../domain/project/referenceCuration'
 import { readPageUrlOf, researchDesignArgsOf } from './agentToolArgs'
-import { buildWebModelUpdatePatch } from './agentAvailableModels'
+import {
+  buildWebModelUpdatePatch,
+  normalizeAgentUpdateData,
+} from './agentAvailableModels'
 import {
   approveAgentTaskPlanReview,
   markAgentTaskPlanResultsReady,
@@ -632,15 +635,16 @@ export async function executeConfirmedTool(
        * `channelId` 是内部实现，Agent 无权直接指定。先剥掉，再由模型反查补回。
        * 这样模型即使把某个内置渠道 id 写进 patch，也不会改变真实路由。
        */
-      const patch = { ...asRecord(a.data) }
-      delete patch.channelId
+      const rawPatch = { ...asRecord(a.data) }
+      delete rawPatch.channelId
+      const targets = graph.nodes.filter((node) => ids.includes(node.id))
       const requestedModel =
-        typeof patch.model === 'string' ? patch.model.trim() : undefined
+        typeof rawPatch.model === 'string' ? rawPatch.model.trim() : undefined
+      const patch = normalizeAgentUpdateData(rawPatch, targets, requestedModel)
       const requestedCategory = requestedModel
         ? ctx.categoryOfModel?.(requestedModel)
         : undefined
       if (requestedCategory) {
-        const targets = graph.nodes.filter((node) => ids.includes(node.id))
         const incompatible = targets.filter((node) => {
           const expected = expectedModelCategoryOfNode(node)
           return expected !== undefined && expected !== requestedCategory

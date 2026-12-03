@@ -206,7 +206,9 @@ export function describeError(e: AppError): string {
     case 'validation':
       return `这个设置不对（${e.field}）：${e.reason}`
     case 'channel':
-      return `渠道还没配好：${CHANNEL_TEXT[e.detail]}`
+      return e.detail === 'upstreamAuth'
+        ? `上游授权异常：${CHANNEL_TEXT[e.detail]}`
+        : `渠道还没配好：${CHANNEL_TEXT[e.detail]}`
     case 'execution': {
       const head = EXECUTION_TEXT[e.detail]
       return e.message ? `${head} —— ${e.message}` : head

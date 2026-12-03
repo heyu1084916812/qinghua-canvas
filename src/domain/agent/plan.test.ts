@@ -756,4 +756,24 @@ describe('normalizeAgentPlan · 连线端点别名', () => {
     const edges = (plan as AgentPlan).edges
     expect(edges[0]).toMatchObject({ source: 'p1', target: 'g1' })
   })
+
+  it('#1299 视频节点传 resolution / duration 字符串时归一到 size / durationSec', () => {
+    const { plan, notes } = normalizeAgentPlan({
+      summary: 'v',
+      nodes: [
+        {
+          localId: 'v1',
+          type: 'generation',
+          data: { mode: 'video', prompt: '海浪', aspectRatio: '16:9', resolution: '360p', duration: '15秒' },
+          order: 0,
+        },
+      ],
+      edges: [],
+    })
+    const d = (plan as AgentPlan).nodes[0]!.data
+    expect(d).toMatchObject({ mode: 'video', prompt: '海浪', ratio: '16:9', size: '360p', durationSec: 15 })
+    expect('resolution' in d).toBe(false)
+    expect('duration' in d).toBe(false)
+    expect(notes.join()).toContain('键名')
+  })
 })

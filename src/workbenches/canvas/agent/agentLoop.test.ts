@@ -1706,4 +1706,18 @@ describe('runAgentTurn · 问题卡（askQuestions）', () => {
     const toolMsg = r.messages.find((m) => m.role === 'tool')
     expect(String(toolMsg?.content)).toContain('至少要有 1 题')
   })
+
+  it('#1300 对话模型上游无可用账号时，明确指明当前对话模型并提示顶部切换', async () => {
+    const { deps } = depsWith([])
+    deps.model = 'Deepseek 4.1 Flash'
+    deps.adapter.completeText = vi.fn(async () => {
+      throw { appError: { kind: 'channel', detail: 'upstreamAuth' } }
+    })
+    const r = await runAgentTurn(user('在吗'), deps)
+    expect(r.kind).toBe('error')
+    if (r.kind !== 'error') return
+    expect(r.message).toContain('Deepseek 4.1 Flash')
+    expect(r.message).toContain('上游授权异常')
+    expect(r.message).toContain('输入框上方切换其他对话模型')
+  })
 })

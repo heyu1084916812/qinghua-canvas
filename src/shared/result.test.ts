@@ -171,4 +171,10 @@ describe('errorTextOf：任意抛出物 → 人能读的一句话', () => {
     expect(errorTextOf('直接是字符串')).toBe('直接是字符串')
     expect(errorTextOf({ message: '人话' })).toBe('人话')
   })
+
+  it('#1300 upstreamAuth 报上游授权异常，不误报成渠道还没配好', () => {
+    const msg = describeError({ kind: 'channel', detail: 'upstreamAuth' })
+    expect(msg).toContain('上游授权异常')
+    expect(msg).not.toContain('渠道还没配好')
+  })
 })

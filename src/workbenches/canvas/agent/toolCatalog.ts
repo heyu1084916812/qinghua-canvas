@@ -193,8 +193,9 @@ export const AGENT_TOOLS: readonly ToolDeclaration[] = [
                 type: 'object',
                 description:
                   '节点正文与参数，**必须用画布的键名**：提示词节点写 data.text，' +
-                  '生成 / 批量 / 分组节点写 data.prompt；比例 data.ratio、清晰度 data.resolution、' +
-                  '画质 data.quality、张数 data.count。写错不会报错，但那个框是空的、也跑不出图。',
+                  '生成 / 批量 / 分组节点写 data.prompt；比例 data.ratio；' +
+                  '生图写清晰度 data.resolution、画质 data.quality、数量 data.count；' +
+                  '生视频写 data.mode:"video"、清晰度 data.size（如 360p/720p/1080p/4K）、时长 data.durationSec（数字秒数，如 15）、视频模式 data.videoMode（如 ingredients/frames）。写错不会报错，但会落成默认值。',
               },
               order: { type: 'integer', description: '第几步，从 0 起（坐标不用给，系统自己排）' },
             },
@@ -258,7 +259,11 @@ export const AGENT_TOOLS: readonly ToolDeclaration[] = [
             '一次改多个节点（用户说「都改 / 全部 / 这几张都改」时**必须**用这个）。' +
             '同一个 data 会应用到每一个节点上，用户只需要确认一次。',
         },
-        data: { type: 'object' },
+        data: {
+          type: 'object',
+          description:
+            '要修改的字段。比例写 ratio；生图清晰度写 resolution；生视频清晰度写 size（如 360p/720p）、时长写 durationSec（数字秒数，如 15）、模式写 videoMode；换模型写 model。',
+        },
       },
       required: ['data'],
     },

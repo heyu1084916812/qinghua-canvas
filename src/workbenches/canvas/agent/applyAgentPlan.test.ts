@@ -273,4 +273,36 @@ describe('applyAgentPlan · 落地并自检', () => {
     expect(gen.channelId).toBe('ch-x')
     expect(gen.model).toBe('MJ')
   })
+
+  it('#1299 resolvedNodes 回显新生成节点实际落地的视频与比例参数供自检核对', () => {
+    const s = store()
+    const videoPlan: AgentPlan = {
+      summary: '生成 360p 15s 视频',
+      nodes: [
+        {
+          localId: 'v1',
+          type: 'generation',
+          data: {
+            mode: 'video',
+            prompt: '复古街头',
+            model: 'web:flow:omni-1.2-flash',
+            ratio: '16:9',
+            size: '360p',
+            durationSec: 15,
+          },
+          order: 0,
+        },
+      ],
+      edges: [],
+    }
+    const res = applyAgentPlan(s, videoPlan, { x: 0, y: 0 })
+    expect(res.ok).toBe(true)
+    expect(res.resolvedNodes[0]?.params).toMatchObject({
+      mode: 'video',
+      model: 'web:flow:omni-1.2-flash',
+      ratio: '16:9',
+      size: '360p',
+      durationSec: 15,
+    })
+  })
 })

@@ -258,9 +258,9 @@ const IDENTITY_AND_RULES = [
    */
   '- 节点正文的**字段名不能写错**：提示词节点写 `data.text`，生成 / 批量 / 分组节点写',
   '  `data.prompt`。写错不会报错，但画布上那个框是空的、生成节点也跑不出图。',
-  '- 生成参数也用**画布的键名**：比例是 `data.ratio`（**不是** `aspectRatio`）、清晰度',
-  '  `data.resolution`、画质 `data.quality`、数量 `data.count` —— 自己起名等于没写，',
-  '  参数会悄悄退回默认值（用户说了 1:1 却出 9:16，就是这么来的）。',
+  '- 生成参数也用**画布的键名**：比例是 `data.ratio`（**不是** `aspectRatio`）；生图清晰度',
+  '  `data.resolution`、画质 `data.quality`、数量 `data.count`；生视频写 `data.mode:"video"`、',
+  '  视频清晰度 `data.size`（如 `360p` / `720p` / `1080p`）、时长 `data.durationSec`（数字秒数，如 `15`）、视频模式 `data.videoMode` —— 自己起名会悄悄退回默认值。',
   '- **生成节点不要自己写 `channelId`**：用户只选择前端模型，渠道由系统按模型反查。',
   '- **不要为了“参考锚点”新建生成节点**：已有图片直接用 attach + 连边复用。',
   '  一个没有 `assetHash`、也没有任何下游的生成节点不是有效参考，不得写成工作流的一部分。',

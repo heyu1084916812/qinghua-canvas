@@ -8,6 +8,8 @@
  * 那是 `features` 的事；领域层保持纯函数，node 下就能测。
  */
 
+import { normalizeGenerationDataAliases } from './generationParams'
+
 /** agent 可以建的节点类型（与现有 7 种一致，不发明新类型） */
 export const AGENT_NODE_TYPES = [
   'prompt',
@@ -238,30 +240,28 @@ export function normalizeAgentPlan(raw: unknown): { plan: unknown; notes: string
    * （`aspectRatio: "1:1"`、正文一字不差），只是**键名按它自己的习惯起**。
    * 字段名在语义上唯一确定，所以归一化里确定性地搬一次，并记进 `notes`。
    */
-  const FIELD_ALIASES: Record<string, Record<string, readonly string[]>> = {
-    prompt: { text: ['prompt'] },
-    generation: { prompt: ['text'], ratio: ['aspectRatio', 'aspect_ratio', 'aspect'] },
-    batch: { prompt: ['text'], ratio: ['aspectRatio', 'aspect_ratio', 'aspect'] },
-    group: { prompt: ['text'], ratio: ['aspectRatio', 'aspect_ratio', 'aspect'] },
-  }
   let movedFields = 0
   for (const n of nodes) {
     if (!n || typeof n !== 'object') continue
     const row = n as Record<string, unknown>
-    const rules = typeof row.type === 'string' ? FIELD_ALIASES[row.type] : undefined
-    if (!rules) continue
+    if (typeof row.type !== 'string') continue
     const data = row.data
     if (!data || typeof data !== 'object' || Array.isArray(data)) continue
     const d = data as Record<string, unknown>
-    for (const [to, froms] of Object.entries(rules)) {
-      const own = d[to]
-      if (typeof own === 'string' && own.trim()) continue
-      /** 同一个目标只认**第一个**有值的别名：两个都存在时它们本来也该是一致的 */
-      const hit = froms.find((from) => typeof d[from] === 'string' && (d[from] as string).trim())
-      if (!hit) continue
-      d[to] = d[hit]
-      delete d[hit]
-      movedFields += 1
+    if (row.type === 'prompt') {
+      if (typeof d.text !== 'string' || !d.text.trim()) {
+        if (typeof d.prompt === 'string' && d.prompt.trim()) {
+          d.text = d.prompt
+          delete d.prompt
+          movedFields += 1
+        }
+      }
+      continue
+    }
+    if (row.type === 'generation' || row.type === 'batch' || row.type === 'group') {
+      const normalized = normalizeGenerationDataAliases(d)
+      row.data = normalized.data
+      movedFields += normalized.moved
     }
   }
   if (movedFields > 0) {

@@ -7,6 +7,7 @@ import {
   type Rect,
 } from '../../../domain/agent/landing'
 import type { AgentNodeType, AgentPlan } from '../../../domain/agent/plan'
+import { normalizeGenerationDataAliases } from '../../../domain/agent/generationParams'
 import type {
   GenerationContextAsset,
   NodeData,
@@ -363,6 +364,19 @@ export function buildLandingCommand(input: BuildLandingInput): LandingPayload {
     const webModel =
       webSite && parsedWeb ? findWebChannelModel(webSite, parsedWeb.modelId) : null
     const webDefaults = webModel ? defaultWebModelParams(webModel) : {}
+    const normalizedPlannedData =
+      node.type === 'generation' || node.type === 'batch' || node.type === 'group'
+        ? normalizeGenerationDataAliases(plannedData, {
+            ...(node.type === 'generation' && webModel
+              ? {
+                  isVideo: webModel.category === 'video' || plannedData.mode === 'video',
+                  allowedVideoSizes: webModel.videoSizes?.map((item) => item.value),
+                }
+              : plannedData.mode === 'video'
+                ? { isVideo: true }
+                : {}),
+          }).data
+        : plannedData
     const webPatch = parsedWeb
       ? {
           source: 'web' as const,
@@ -398,7 +412,7 @@ export function buildLandingCommand(input: BuildLandingInput): LandingPayload {
         ...defaultData,
         ...(parsedWeb ? webDefaults : {}),
         ...inheritedData,
-        ...plannedData,
+        ...normalizedPlannedData,
         ...explicitData,
         ...webPatch,
         ...(node.type === 'generation'

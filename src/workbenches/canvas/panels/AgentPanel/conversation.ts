@@ -187,6 +187,18 @@ const TOOL_RUNNING_LABEL: Record<string, string> = {
 
 const TOOL_PENDING_LABEL: Record<string, string> = {
   applyPlan: '准备创建节点和连线',
+  updateNode: '等待确认后修改参数',
+  renameNode: '等待确认后改名',
+  moveNodes: '等待确认后移动节点',
+  arrangeNodes: '等待确认后排列节点',
+  resizeNodes: '等待确认后调整尺寸',
+  deleteNodes: '等待确认后删除节点',
+  deleteEdges: '等待确认后取消连线',
+  applyCanvasBatch: '等待确认后批量修改',
+  compareNodes: '等待确认后创建对比',
+  sliceImage: '等待确认后处理选区',
+  splitGrid: '等待确认后宫格切分',
+  rememberMemory: '等待确认后保存记忆',
   runNode: '等待确认后生成',
   runFrom: '等待确认后运行下游链',
   requestTaskConfirmation: '等待你确认',

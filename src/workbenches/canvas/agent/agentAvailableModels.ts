@@ -12,6 +12,10 @@ import {
   type WebChannelSite,
 } from '../../../domain/shared/webChannels'
 import type { WebChannelPreflightSources } from './runPreflight'
+import {
+  looksLikeVideoData,
+  normalizeGenerationDataAliases,
+} from '../../../domain/agent/generationParams'
 
 export interface ResolvedWebGenerationModel {
   site: WebChannelSite
@@ -106,6 +110,40 @@ export function formatAvailableGenerationModels(input: {
 
   lines.push('使用网页渠道出图/生视频时，直接把节点 data.model 设为上面的完整 ID（如 web:doubao:seedream-5.5），data.channelId 可省略或写为 web:<站点ID>。')
   return lines.join('\n')
+}
+
+/**
+ * 按目标节点或新模型的媒体类型，把 `updateNode` 传入的字段别名归一为画布真实键名（#1299）。
+ */
+export function normalizeAgentUpdateData(
+  patch: Record<string, unknown>,
+  targetNodes: readonly { data?: unknown }[],
+  requestedModel?: string,
+): Record<string, unknown> {
+  const effectiveModel =
+    requestedModel ||
+    targetNodes
+      .map((node) => (node.data as { model?: unknown } | undefined)?.model)
+      .find((value): value is string => typeof value === 'string' && value.trim() !== '')
+  const parsedWeb = effectiveModel ? parseWebModelId(effectiveModel) : null
+  const webModel = parsedWeb
+    ? findWebChannelModel(
+        defaultWebChannels().find((item) => item.id === parsedWeb.siteId),
+        parsedWeb.modelId,
+      )
+    : null
+  const targetIsVideo = targetNodes.some(
+    (node) => (node.data as { mode?: unknown } | undefined)?.mode === 'video',
+  )
+  const isVideo = Boolean(
+    webModel?.category === 'video' || targetIsVideo || looksLikeVideoData(patch),
+  )
+  return normalizeGenerationDataAliases(patch, {
+    isVideo,
+    ...(webModel?.videoSizes
+      ? { allowedVideoSizes: webModel.videoSizes.map((item) => item.value) }
+      : {}),
+  }).data
 }
 
 /**

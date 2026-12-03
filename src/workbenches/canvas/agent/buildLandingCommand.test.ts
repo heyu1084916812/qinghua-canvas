@@ -614,5 +614,24 @@ describe('buildLandingCommand：Agent 生成只用 API 来源（#1133 逻辑 6�
       model: 'web:doubao:seedance-2.0',
       mode: 'video',
     })
+    expect(
+      landedData(
+        planOf({
+          model: 'web:flow:omni-1.2-flash',
+          prompt: '复古街拍',
+          resolution: '360P',
+          duration: '15秒',
+          aspectRatio: '16:9',
+        }),
+      ),
+    ).toMatchObject({
+      source: 'web',
+      channelId: 'web:flow',
+      model: 'web:flow:omni-1.2-flash',
+      mode: 'video',
+      size: '360p',
+      durationSec: 15,
+      ratio: '16:9',
+    })
   })
 })
