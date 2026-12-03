@@ -11,6 +11,7 @@ import {
   IMAGE_GENERATE_TIMEOUT_MS,
 } from '../openaiCommon'
 import type { ImageRunRequest } from '../types'
+import { readReferenceImage } from '../readReferenceImage'
 import type {
   ImageFile,
   InlineImage,
@@ -45,8 +46,7 @@ export async function readImageFiles(
   if (wanted.length === 0) return []
   const files: ImageFile[] = []
   for (const item of wanted) {
-    const payload = await core.deps.assets.read(item.assetHash)
-    if (!payload) continue
+    const payload = await readReferenceImage(core.deps.assets, item, files.length + 1)
     const prepared = await prepareModelImageInput({
       bytes: payload.bytes,
       mime: payload.mime,

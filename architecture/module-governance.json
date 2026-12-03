@@ -14838,6 +14838,26 @@
       "budget": 150
     },
     {
+      "module": "src/platform/channels/readReferenceImage.ts",
+      "owner": "channels",
+      "responsibility": "从新导入缓存或素材库读取画布参考图原件，并按输入位置报告缺图。",
+      "owns": ["读取原图字节与标识缺失素材的顺序"],
+      "doesNotOwn": ["图片压缩、模型选择和请求发送"],
+      "publicApi": ["readReferenceImage"],
+      "test": ["src/platform/channels/openaiImages.test.ts"],
+      "budget": 30
+    },
+    {
+      "module": "src/platform/channels/webReferenceUpload.ts",
+      "owner": "web-channels-adapter",
+      "responsibility": "处理网页参考图的文件输入框、原生选择菜单与单选控件连续上传。",
+      "owns": ["按上传控件能力分批并在下张前等待预览"],
+      "doesNotOwn": ["生成按钮定位及发送前的整体验证"],
+      "publicApi": ["WEB_REFERENCE_UPLOAD", "CHAT_REFERENCE_UPLOAD"],
+      "test": ["src/platform/channels/webSites/chatRuntime.test.ts"],
+      "budget": 90
+    },
+    {
       "module": "src/platform/channels/webChannelDomHelpers.ts",
       "owner": "web-channels-adapter",
       "responsibility": "注入页面的通用 DOM 辅助片段：可见性、文字匹配、输入框 / 发送按钮定位、图片取数与人机校验识别。",
