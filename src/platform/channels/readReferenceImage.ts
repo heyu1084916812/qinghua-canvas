@@ -1,3 +1,4 @@
+import { resolveMediaMime } from '../../domain/shared/mimeSniff'
 import { freshAssetOf } from '../freshAssets'
 import type { AssetPayload, AssetPort } from '../ports'
 import { ChannelError } from './types'
@@ -9,9 +10,15 @@ export async function readReferenceImage(
   position: number,
 ): Promise<AssetPayload> {
   const fresh = freshAssetOf(input.assetHash)
-  if (fresh) return { bytes: new Uint8Array(await fresh.arrayBuffer()), mime: fresh.type || input.mime }
-  const payload = await assets.read(input.assetHash)
-  if (payload?.bytes.length) return payload
+  const payload = fresh
+    ? { bytes: new Uint8Array(await fresh.arrayBuffer()), mime: fresh.type }
+    : await assets.read(input.assetHash)
+  if (payload?.bytes.length) {
+    const mime = resolveMediaMime(payload.bytes, payload.mime || input.mime)
+    if (mime.startsWith('image/')) return { bytes: payload.bytes, mime }
+    throw new ChannelError({ kind: 'validation', field: '参考图',
+      reason: `无法识别参考图 ${position} 的图片格式，请重新导入该图` })
+  }
   throw new ChannelError({
     kind: 'validation', field: '参考图',
     reason: `无法读取画布参考图 ${position} 的原图，请重新关联该素材后再生成`,

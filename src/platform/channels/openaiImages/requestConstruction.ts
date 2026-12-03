@@ -1,4 +1,4 @@
-import { imageInputsOf } from '../../../domain/shared/execution/inputs'
+import { referenceImageInputsOf } from '../../../domain/shared/execution/inputs'
 import type { ImageParamSpec } from '../../../domain/canvas/layout/imageParams'
 import { imageParamsFor } from '../../../domain/canvas/layout/imageParams'
 import { mjFlags } from '../../../domain/canvas/layout/mjParams'
@@ -42,15 +42,12 @@ export async function readImageFiles(
   core: Pick<OpenAiImagesCore, 'deps'>,
   request: ImageRunRequest,
 ): Promise<ImageFile[]> {
-  const wanted = imageInputsOf(request.inputs)
+  const wanted = referenceImageInputsOf(request.inputs)
   if (wanted.length === 0) return []
   const files: ImageFile[] = []
   for (const item of wanted) {
     const payload = await readReferenceImage(core.deps.assets, item, files.length + 1)
-    const prepared = await prepareModelImageInput({
-      bytes: payload.bytes,
-      mime: payload.mime,
-    })
+    const prepared = await prepareModelImageInput(payload)
     const copy = new Uint8Array(prepared.bytes)
     files.push({
       blob: new Blob([copy as BlobPart], { type: prepared.mime }),
@@ -169,13 +166,9 @@ export async function toDataUris(
   request: ImageRunRequest,
 ): Promise<string[]> {
   const out: string[] = []
-  for (const item of imageInputsOf(request.inputs)) {
-    const payload = await core.deps.assets.read(item.assetHash).catch(() => null)
-    if (!payload || payload.bytes.length === 0) continue
-    const prepared = await prepareModelImageInput({
-      bytes: payload.bytes,
-      mime: payload.mime || item.mime,
-    })
+  for (const item of referenceImageInputsOf(request.inputs)) {
+    const payload = await readReferenceImage(core.deps.assets, item, out.length + 1)
+    const prepared = await prepareModelImageInput(payload)
     out.push(`data:${prepared.mime};base64,${bytesToBase64(prepared.bytes)}`)
   }
   return out
@@ -190,13 +183,9 @@ export async function toInlineImages(
    * 就会静默变成「只按提示词重画」，且耗时更短，极难从 UI 发现。
    */
   const out: InlineImage[] = []
-  for (const item of imageInputsOf(request.inputs)) {
-    const payload = await core.deps.assets.read(item.assetHash).catch(() => null)
-    if (!payload || payload.bytes.length === 0) continue
-    const prepared = await prepareModelImageInput({
-      bytes: payload.bytes,
-      mime: payload.mime || item.mime,
-    })
+  for (const item of referenceImageInputsOf(request.inputs)) {
+    const payload = await readReferenceImage(core.deps.assets, item, out.length + 1)
+    const prepared = await prepareModelImageInput(payload)
     out.push({ mimeType: prepared.mime, data: bytesToBase64(prepared.bytes) })
   }
   return out

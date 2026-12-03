@@ -14838,6 +14838,16 @@
       "budget": 150
     },
     {
+      "module": "src/platform/channels/referenceImageUrls.ts",
+      "owner": "channels",
+      "responsibility": "将节点的原图按序编码成图片 URL 列表，供支持图片地址的渠道使用。",
+      "owns": ["参考图顺序与图床或内联 URL 编码"],
+      "doesNotOwn": ["节点连线与模型选择"],
+      "publicApi": ["referenceImageUrls"],
+      "test": ["src/platform/channels/asyncTask.test.ts", "src/platform/channels/openaiVideo.test.ts"],
+      "budget": 35
+    },
+    {
       "module": "src/platform/channels/readReferenceImage.ts",
       "owner": "channels",
       "responsibility": "从新导入缓存或素材库读取画布参考图原件，并按输入位置报告缺图。",

@@ -1159,6 +1159,32 @@ describe('openaiImages adapter / 图生图（M6-12）', () => {
     expect(await Promise.all(files.map(async (file) => [...new Uint8Array(await file.arrayBuffer())]))).toEqual([[1], [2]])
   })
 
+  it('旧画布缺类型、标错 PNG 及超过四张的混合参考图，按节点顺序进入 multipart', async () => {
+    const calls: { url: string; body: unknown }[] = []
+    const rows = [
+      { id: 'scene', mime: 'application/octet-stream', bytes: Uint8Array.of(255, 216, 255, 224) },
+      { id: 'product', mime: 'image/png', bytes: Uint8Array.of(71, 73, 70, 56, 57, 97) },
+      { id: 'third', mime: 'image/png', bytes: Uint8Array.of(1) },
+      { id: 'fourth', mime: 'image/webp', bytes: Uint8Array.of(2) },
+      { id: 'last', mime: 'image/jpeg', bytes: Uint8Array.of(3) },
+    ]
+    const a = createOpenAiImagesAdapter(cfg, { assets: platformWithAssets(rows).assets, network: networkSeeing('/v1/images/edits', calls) })
+    await a.generateImage(request(rows.map(r => ({ kind: 'asset', nodeId: r.id, assetHash: r.id, mime: r.mime }))), signal)
+    const files = (calls[0]!.body as FormData).getAll('image') as File[]
+    expect(files.map(file => file.name)).toEqual(['scene.jpg', 'product.gif', 'third.png', 'fourth.webp', 'last.jpg'])
+    expect(files.map(file => file.type)).toEqual(['image/jpeg', 'image/gif', 'image/png', 'image/webp', 'image/jpeg'])
+    expect(await Promise.all(files.map(async file => new Uint8Array(await file.arrayBuffer())))).toEqual(rows.map(r => r.bytes))
+  })
+
+  it('旧画布类型缺失且原件无法识别时指明序号，不会少图提交', async () => {
+    const calls: { url: string; body: unknown }[] = []
+    const rows = [{ id: 'bad', mime: 'application/octet-stream', bytes: Uint8Array.of(99) }]
+    const a = createOpenAiImagesAdapter(cfg, { assets: platformWithAssets(rows).assets, network: networkSeeing('/v1/images/edits', calls) })
+    await expect(a.generateImage(request([{ kind: 'asset', nodeId: 'n', assetHash: 'bad', mime: '' }]), signal))
+      .rejects.toMatchObject({ appError: { kind: 'validation', reason: expect.stringContaining('参考图 1') } })
+    expect(calls).toHaveLength(0)
+  })
+
   it('超大参考图先压缩成 ≤2MB WebP，再把副本放进 multipart', async () => {
     const calls: { url: string; body: unknown }[] = []
     const original = new Uint8Array(CHAT_IMAGE_MAX_BYTES + 1)

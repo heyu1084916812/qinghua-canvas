@@ -1,4 +1,5 @@
 import { assetNodeSize } from '../../domain/canvas/layout/assetNodeSize'
+import { isUnspecifiedMime, resolveMediaMime } from '../../domain/shared/mimeSniff'
 import type { Point } from '../../domain/canvas/geometry/rect'
 import {
   createAssetNode,
@@ -78,19 +79,16 @@ export interface DropImportResult {
 export function clipboardMediaFiles(data: DataTransfer | null): File[] {
   if (!data) return []
   const out: File[] = []
-  const seen = new Set<string>()
+  const seen = new Set<File>()
   const push = (file: File | null): void => {
     if (!file) return
     // 与拖入同一口径：类型为空时不拦，交给后续按字节判断
-    if (file.type && !isImportableMedia(file.type)) return
-    /** 有的来源会在 `files` 与 `items` 里各报一遍同一个文件，按身份去重 */
-    const key = `${file.name}:${file.size}:${file.lastModified}`
-    if (seen.has(key)) return
-    seen.add(key)
+    if (!isUnspecifiedMime(file.type) && !isImportableMedia(file.type)) return
+    if (seen.has(file)) return
+    seen.add(file)
     out.push(file)
   }
   for (const file of Array.from(data.files ?? [])) push(file)
-  /** 只有 `files` 一个都没取到时才看 `items`（否则同一个文件会被算两遍） */
   /** 只有 `files` 一个都没取到时才看 `items`（否则同一个文件会被算两遍） */
   if (out.length === 0) {
     for (const item of Array.from(data.items ?? [])) {
@@ -120,12 +118,13 @@ export async function importDroppedFiles(
   let rejected = 0
   for (const file of files) {
     // 类型未知（空 type）时不拦，交给后续按字节判断
-    if (file.type && !isImportableMedia(file.type)) {
+    if (!isUnspecifiedMime(file.type) && !isImportableMedia(file.type)) {
       rejected += 1
       continue
     }
     const asset = await importAssetFile(deps, file)
     if (asset) assets.push(asset)
+    else rejected += 1
   }
   if (assets.length === 0) return { ids: [], rejected }
 
@@ -176,7 +175,11 @@ export async function dropReferenceToCanvas(
     includePayload: false,
     fields: ['id', 'mime', 'width', 'height'],
   })
-  const mime = typeof asset?.mime === 'string' ? asset.mime : ''
+  let mime = typeof asset?.mime === 'string' ? asset.mime : ''
+  if (asset && isUnspecifiedMime(mime)) {
+    const original = await deps.platform.assets.read(item.assetHash)
+    if (original) mime = resolveMediaMime(original.bytes, original.mime)
+  }
   if (!asset || !isImportableMedia(mime)) {
     return { ok: false, reason: '参考素材内容不存在或格式已损坏' }
   }

@@ -20,15 +20,12 @@
 import { base64ToBytes } from '../../domain/shared/base64'
 import { fingerprintBytes } from '../../domain/shared/hash'
 import { imageSizeFromHeader } from '../../domain/shared/imageSize'
-import { imageInputsOf } from '../../domain/shared/execution/inputs'
+import { referenceImageUrls } from './referenceImageUrls'
 import type { SafeChannelConfig } from '../ports'
 import { asAppError, errorTextOf } from '../../shared/result'
-import { bytesToBase64 } from './base64'
-import { prepareModelImageInput } from './chatImageInput'
 import {
   authHeader,
   classifyError,
-  fileExtensionOf,
   IMAGE_ASSET_DOWNLOAD_TIMEOUT_MS,
   isModelListBody,
   openAiBaseUrl,
@@ -40,7 +37,6 @@ import {
   type ChannelAdapter,
   type ChannelDeps,
   type GeneratedAsset,
-  type ImageRunRequest,
   type VerifyResult,
 } from './types'
 
@@ -379,36 +375,8 @@ export function createS65535TaskAdapter(
     return assets
   }
 
-  const referenceUrls = async (request: ImageRunRequest): Promise<string[]> => {
-    const refs: string[] = []
-    for (const input of imageInputsOf(request.inputs)) {
-      const payload = await deps.assets.read(input.assetHash).catch(() => null)
-      if (!payload || payload.bytes.length === 0) {
-        throw new ChannelError({
-          kind: 'http',
-          status: 400,
-          body: `参考素材（${input.assetHash.slice(0, 8)}…）的字节不在本地素材库里，无法随生图任务发出。`,
-        })
-      }
-      const prepared = await prepareModelImageInput({
-        bytes: payload.bytes,
-        mime: payload.mime || input.mime,
-      })
-      const hosted = await deps.hosting
-        ?.upload({
-          blob: new Blob([prepared.bytes as unknown as BlobPart], { type: prepared.mime }),
-          name: `${input.assetHash.slice(0, 12)}.${fileExtensionOf(prepared.mime)}`,
-        })
-        .catch(() => null)
-      refs.push(
-        hosted?.url ?? `data:${prepared.mime};base64,${bytesToBase64(prepared.bytes)}`,
-      )
-    }
-    return refs
-  }
-
   const generateImage: ChannelAdapter['generateImage'] = async (request, signal) => {
-    const refs = await referenceUrls(request)
+    const refs = await referenceImageUrls(deps, request.inputs)
     const count = Math.max(1, Math.floor(Number(request.params.count) || 1))
     const ratio =
       typeof request.params.ratio === 'string' && request.params.ratio !== 'auto'

@@ -35,6 +35,7 @@ export const CHAT_TIMEOUT_MS = 60_000
 export function fileExtensionOf(mime: string): string {
   const sub = mime.toLowerCase().split('/')[1] ?? 'png'
   if (sub === 'jpeg') return 'jpg'
+  if (sub === 'svg+xml') return 'svg'
   return /^[a-z0-9]+$/.test(sub) ? sub : 'png'
 }
 

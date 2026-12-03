@@ -9,6 +9,8 @@ import {
   type WebChannelSite,
 } from '../../domain/shared/webChannels'
 import type { ModelCapability } from '../../domain/shared/capability'
+import { referenceImageInputsOf } from '../../domain/shared/execution/inputs'
+import { fileExtensionOf } from './openaiCommon'
 import type { NodeInput } from '../../domain/shared/execution/types'
 import type { ResolvedChannelConfig } from './registry'
 import { ChannelError, type ChannelAdapter, type ChannelDeps, type GeneratedAsset } from './types'
@@ -138,14 +140,11 @@ export function createWebChannelAdapter(config: ResolvedChannelConfig, deps: Cha
 
     const imageInputs: WebChannelInputImage[] = []
     const hashes: string[] = []
-    for (const input of inputs) {
-      if (input.kind !== 'asset' || !input.assetHash) continue
-      if (input.mime && !input.mime.startsWith('image/')) continue
+    for (const input of referenceImageInputsOf(inputs)) {
       const asset = await readReferenceImage(deps.assets, input, imageInputs.length + 1)
-      const rawMime = asset.mime || input.mime || 'image/png'
-      const normalized = await normalizeWebUploadImage(asset.bytes, rawMime)
+      const normalized = await normalizeWebUploadImage(asset.bytes, asset.mime)
       const mime = normalized.mime
-      const ext = mime.includes('jpeg') || mime.includes('jpg') ? 'jpg' : mime.includes('webp') ? 'webp' : 'png'
+      const ext = fileExtensionOf(mime)
       hashes.push(input.assetHash)
       imageInputs.push({
         name: `${input.assetHash.slice(0, 8)}.${ext}`,
