@@ -9,6 +9,7 @@ import { deflateSync, crc32 } from 'node:zlib'
 /* CDP 的 `dragData.files` **只认绝对路径**（相对路径会以 NotReadableError 抛成页面异常） */
 import { resolve as resolvePath } from 'node:path'
 import { assertIsolatedStore } from './storeIsolation.mjs'
+import { checkToolbarCradle } from './toolbarCradleChecks.mjs'
 import { checkCanvasSelectionPorts } from './selectionPortChecks.mjs'
 import { checkFolderTabs } from './folderTabChecks.mjs'
 
@@ -10832,13 +10833,11 @@ async function g62(browser) {
     !!nodeEdge && nodeEdge.step > 6,
     nodeEdge ? `内=${nodeEdge.inside.toFixed(1)} 外=${nodeEdge.outside.toFixed(1)} 差=${nodeEdge.step.toFixed(1)}` : 'null',
   )
-  const barEdge = await edgeOf('[data-canvas-toolbar]')
-  rec(
-    g,
-    '★ 底部工具栏与画布没糊成一片',
-    !!barEdge && barEdge.step > 6,
-    barEdge ? `内=${barEdge.inside.toFixed(1)} 外=${barEdge.outside.toFixed(1)} 差=${barEdge.step.toFixed(1)}` : 'null',
-  )
+  // 工具栏底边与壳体连为一体，按壳色取样；肩弧与月牙的边界像素由 G1294 验证。
+  const bar = await page.locator('[data-canvas-toolbar]').boundingBox()
+  const railLuma = await statsOfClip({ x: bar.x + 64, y: bar.y + 42, width: 24, height: 3 })
+  const shellLuma = await statsOfClip({ x: bar.x + 64, y: (await page.viewportSize()).height - 4, width: 24, height: 3 })
+  rec(g, '底座与桌面壳同色', !!railLuma && !!shellLuma && Math.abs(railLuma.mean - shellLuma.mean) < 1)
 
   // 4) 选中节点：选中描边在深色下必须**变亮**（近黑描边在深底上等于看不见）
   const gen = page.locator('[data-node-type="generation"]').first()
@@ -42110,9 +42109,9 @@ async function g735(browser) {
   const orbWhenOpen = await orb.boundingBox()
   rec(
     g,
-    'Agent 壳层展开不改变浮球坐标',
+    'Agent 展开时圆球随画布工具栏居中',
     (await orb.isVisible()) &&
-      Math.abs(orbWhenOpen.x - orbDragged.x) <= 1 &&
+      Math.abs(orbWhenOpen.x + orbWhenOpen.width / 2 - workspaceAfterOpen.x - workspaceAfterOpen.width / 2) <= 1 &&
       Math.abs(orbWhenOpen.y - orbDragged.y) <= 1,
     `展开后=${Math.round(orbWhenOpen.x)},${Math.round(orbWhenOpen.y)}`,
   )
@@ -47631,7 +47630,12 @@ async function g1293(browser) {
   rec('G1293', 'selection hover, pan and batch links in both themes and sizes', true)
 }
 
-const ALL_GROUPS = [g1, g2, g3, g4, g5, g6, g7, g8, g9, g10, g11, g12, g13, g14, g15, g16, g17, g18, g19, g23, g24, g37, g42, g43, g44, g45, g46, g47, g48, g49, g51, g52, g53, g55, g56, g57, g58, g59, g60, g61, g62, g63, g64, g65, g66, g67, g68, g69, g70, g71, g72, g73, g74, g75, g76, g77, g78, g79, g80, g81, g82, g83, g84, g85, g86, g87, g88, g89, g90, g91, g92, g93, g94, g95, g96, g97, g98, g99, g100, g101, g102, g103, g104, g105, g106, g107, g108, g109, g110, g111, g112, g113, g114, g115, g116, g117, g118, g119, g120, g121, g122, g123, g125, g126, g127, g128, g129, g130, g131, g132, g133, g134, g135, g136, g137, g138, g139, g140, g141, g142, g143, g144, g145, g146, g147, g148, g149, g150, g151, g152, g153, g154, g155, g156, g157, g158, g159, g160, g161, g162, g164, g165, g166, g167, g168, g169, g170, g171, g735, g769, g795, g798, g800, g865, g1182, g1195, g1196, g1201, g1203, g1204, g1205, g1293]
+async function g1294(browser) {
+  await checkToolbarCradle(browser, { newCtx, createProject, out: OUT })
+  rec('G1294', '浅月牙槽像素、同心肩弧、固定球及鼠标键盘开合', true)
+}
+
+const ALL_GROUPS = [g1, g2, g3, g4, g5, g6, g7, g8, g9, g10, g11, g12, g13, g14, g15, g16, g17, g18, g19, g23, g24, g37, g42, g43, g44, g45, g46, g47, g48, g49, g51, g52, g53, g55, g56, g57, g58, g59, g60, g61, g62, g63, g64, g65, g66, g67, g68, g69, g70, g71, g72, g73, g74, g75, g76, g77, g78, g79, g80, g81, g82, g83, g84, g85, g86, g87, g88, g89, g90, g91, g92, g93, g94, g95, g96, g97, g98, g99, g100, g101, g102, g103, g104, g105, g106, g107, g108, g109, g110, g111, g112, g113, g114, g115, g116, g117, g118, g119, g120, g121, g122, g123, g125, g126, g127, g128, g129, g130, g131, g132, g133, g134, g135, g136, g137, g138, g139, g140, g141, g142, g143, g144, g145, g146, g147, g148, g149, g150, g151, g152, g153, g154, g155, g156, g157, g158, g159, g160, g161, g162, g164, g165, g166, g167, g168, g169, g170, g171, g735, g769, g795, g798, g800, g865, g1182, g1195, g1196, g1201, g1203, g1204, g1205, g1293, g1294]
 // ────────────────────────────────────────────────────────────
 // G169 框选多节点拖动：**松手那一刻不许再有人挪**（用户 2026-11-18 偶发：
 //      「框选多个节点，移动的时候松开鼠标会有一张图片移动了位置，好像多了一个步骤」）

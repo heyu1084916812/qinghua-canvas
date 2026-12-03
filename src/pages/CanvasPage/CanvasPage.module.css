@@ -23,6 +23,7 @@
 
 /* 左右分栏发生在画布工作区内部；打开「我的素材」时由抽屉占位，画布真实变窄。 */
 .canvasStage {
+  container: canvas-stage / inline-size;
   position: relative;
   flex: 1 1 auto;
   min-width: 0;

@@ -1,5 +1,5 @@
 # CanvasFlow 不变量详表
-
+> 2026-12-03 #1294 取代下文旧浮球定位条款。Agent 入口常驻画布工具栏浅月牙槽，面板开合与缩放后随栏居中。历史球位字段只用于兼容读取旧记录中的面板宽度。
 ## 执行 prompt、循环与批量结果投影（2026-11-11）
 - 最终发送文案只能由 `actualPromptOf(task, request)` / `applyCallOrdinal(task, request)` 计算。渠道请求、RunRecord 的 `params.prompt`、日志显示和结果节点 `lastRunPrompt` 必须来自同一份结果，禁止任一层再补序号或重新拼接。
 - 循环节点的上游提示词每轮都保留为共享上下文；本节点 `prompts` 按轮次取模后追加。`generationSpec.collectInputs` 按最终文本去重，循环文本已含某条直连提示词时不能二次发送。

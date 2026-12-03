@@ -78,7 +78,7 @@
  * 这里只上移小地图，不隐藏功能，也不靠提高层级互相覆盖。
  * 1024px 是桌面壳的最小宽度，所以正常桌面布局保持原规格。
  */
-@media (max-width: 1000px) {
+@container canvas-stage (max-width: 900px) {
   .minimap {
     bottom: calc(var(--space-3) + 48px + var(--space-2) + 32px + var(--space-2));
   }

@@ -475,9 +475,6 @@ function CanvasProject({ projectId }: { projectId: string }) {
       {/* 执行宿主上提一层包住整页：顶栏的「仅刷新陈旧 / 全图重跑」需要与画布共用同一份
           执行状态（原先只包住 Surface，顶栏拿不到 useCanvasExecution）。 */}
       <CanvasExecutionProvider>
-        <Suspense fallback={null}>
-          <CanvasAgentHostBridge projectId={projectId} />
-        </Suspense>
         {/*
           水合完成标记（冒烟 / 探针用）。
 
@@ -580,6 +577,7 @@ function CanvasProject({ projectId }: { projectId: string }) {
             onOpenSkills={() => navigate('/skills')}
           />
           <CanvasToolbar
+            agentButton={<Suspense fallback={null}><CanvasAgentHostBridge projectId={projectId} /></Suspense>}
             onCreateNode={addNodeAtCenter}
             onImportAsset={() => void importAssetAtCenter()}
           />

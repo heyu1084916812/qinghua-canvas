@@ -202,7 +202,7 @@
 }
 
 /* 窄窗口下为底部居中工具栏留出一条完整操作带。 */
-@media (max-width: 1000px) {
+@container canvas-stage (max-width: 900px) {
   .hud {
     bottom: calc(var(--space-3) + 48px + var(--space-2));
   }

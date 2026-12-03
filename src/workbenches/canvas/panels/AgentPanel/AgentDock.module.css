@@ -1,12 +1,10 @@
 .orb {
-  position: fixed;
-  right: 24px;
-  bottom: 24px;
-  z-index: 48;
-  width: 64px;
-  height: 64px;
+  position: relative;
+  width: 54px;
+  height: 54px;
+  flex: none;
   padding: 0;
-  border: 1px solid var(--agent-orb-edge);
+  border: 0;
   border-radius: 50%;
   background:
     radial-gradient(circle at 35% 28%, var(--agent-orb-glint) 0 4%, transparent 25%),
@@ -20,11 +18,9 @@
       var(--agent-orb-cyan)
     );
   box-shadow:
-    0 14px 30px var(--agent-orb-shadow),
     inset -8px -10px 18px var(--agent-orb-shade),
     inset 5px 7px 12px var(--agent-orb-glint);
-  cursor: grab;
-  touch-action: none;
+  cursor: pointer;
 }
 
 .orb::before {
@@ -63,26 +59,9 @@
   pointer-events: none;
 }
 
-.orb:hover {
-  cursor: pointer;
-  box-shadow:
-    0 17px 34px var(--agent-orb-shadow),
-    inset -8px -10px 18px var(--agent-orb-shade),
-    inset 5px 7px 12px var(--agent-orb-glint);
-}
-
-.orb:active {
-  cursor: grabbing;
-}
-
 .orb:focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 4px;
-}
-
-.orb[data-agent-expanded='true'] {
-  /* 面板打开后，浮球仍停在原位但退到壳层栏后面，避免挡住输入与发送按钮。 */
-  z-index: 46;
 }
 
 .orbSwirl,
@@ -113,10 +92,9 @@
 
 .orbLabel {
   position: absolute;
-  right: 0;
+  left: 50%;
   bottom: calc(100% + 10px);
   padding: 5px 9px;
-  border: 1px solid var(--stroke);
   border-radius: 7px;
   background: var(--bg-surface);
   box-shadow: var(--shadow-float);
@@ -127,7 +105,7 @@
   line-height: 1.2;
   opacity: 0;
   pointer-events: none;
-  transform: translateY(4px);
+  transform: translate(-50%, 4px);
   transition:
     opacity 140ms ease-out,
     transform 140ms ease-out;
@@ -137,7 +115,7 @@
 .orb:hover .orbLabel,
 .orb:focus-visible .orbLabel {
   opacity: 1;
-  transform: translateY(0);
+  transform: translate(-50%, 0);
 }
 
 .panelFrame {

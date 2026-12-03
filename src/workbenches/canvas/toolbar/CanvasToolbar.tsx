@@ -93,9 +93,11 @@ const ARRANGE_ICON: Record<ArrangeMode, ReactNode> = {
  * 对齐与整理都要求 ≥ 2 个节点选中，不满足时按钮禁用（§6.5）。
  */
 export function CanvasToolbar({
+  agentButton,
   onCreateNode,
   onImportAsset,
 }: {
+  agentButton?: ReactNode
   onCreateNode: (type: NodeType) => void
   /** 导入本地图片 / 视频，落成生成节点（顶栏改版后迁入工具栏） */
   onImportAsset?: () => void
@@ -181,7 +183,8 @@ export function CanvasToolbar({
     if (r.kind === 'too-few') store.notify('至少选中 2 个节点才能排列', 'error')
     setOpenMenu(null)
   }
-
+
+
 
   /**
    * 工具的统一定义：一个图标 + 一个名称 + 一个动作。
@@ -261,95 +264,93 @@ export function CanvasToolbar({
       : []),
   ]
 
-  return (
-    <div className={styles.bar} ref={rootRef} data-canvas-toolbar>
-      {tools.map((t) => {
-        /**
-         * 浮层开关由**鼠标进入按钮范围**驱动（用户 2026-09-19）。
-         * 用 `onPointerEnter/Leave` 而不是 CSS `:hover`：浮层要跟着按钮一起存在，
-         * 纯 CSS 会在指针移向浮层途中就把它收掉（两点之间有一段空隙）。
-         */
-        const open = t.menu ? openMenu === t.key : false
-        return (
-          <div
-            key={t.key}
-            className={styles.toolWrap}
-            data-toolbar-tool={t.key}
-            onPointerEnter={() => {
-              if (!t.menu) return
-              /** 指针落回按钮 / 桥：取消正在倒计时的关闭 */
-              cancelClose()
+  const renderTool = (t: (typeof tools)[number]) => {
+    /**
+     * 浮层开关由**鼠标进入按钮范围**驱动（用户 2026-09-19）。
+     * 用 `onPointerEnter/Leave` 而不是 CSS `:hover`：浮层要跟着按钮一起存在，
+     * 纯 CSS 会在指针移向浮层途中就把它收掉（两点之间有一段空隙）。
+     */
+    const open = t.menu ? openMenu === t.key : false
+    return (
+      <div
+        key={t.key}
+        className={styles.toolWrap}
+        data-toolbar-tool={t.key}
+        onPointerEnter={() => {
+          if (!t.menu) return
+          /** 指针落回按钮 / 桥：取消正在倒计时的关闭 */
+          cancelClose()
+          setOpenMenu(t.key)
+        }}
+        onPointerLeave={() => {
+          /** 离开不立刻关（会点不中浮层），交给宽限期 */
+          if (t.menu) scheduleClose(t.key)
+        }}
+      >
+        <button
+          type="button"
+          className={`${styles.iconBtn} ${t.solid ? styles.solid : ''} ${t.pressed ? styles.pressed : ''}`}
+          aria-label={t.label}
+          aria-expanded={t.menu ? open : undefined}
+          aria-pressed={t.pressed}
+          data-pressed={t.pressed ? 'true' : undefined}
+          disabled={t.disabled}
+          data-toolbar-icon
+          {...{ [t.attr!]: '' }}
+          onClick={() => {
+            if (t.menu) {
+              /**
+               * 浮层的主触发已是「指针进入」（onPointerEnter），点击只是**兜底**：
+               * 键盘用户 Tab 到按钮后按 Enter、或触屏点击（无 hover）时用它打开。
+               * 因此点击**只开不关**——若写成 toggle，会与 hover 打架：
+               * 指针进入已展开、随后的点击会立刻把它关掉，用户看到「点了没反应」。
+               * 收起交给「指针离开」与 Esc。
+               */
               setOpenMenu(t.key)
-            }}
-            onPointerLeave={() => {
-              /** 离开不立刻关（会点不中浮层），交给宽限期 */
-              if (t.menu) scheduleClose(t.key)
-            }}
+              return
+            }
+            t.onClick?.()
+          }}
+          {...keepCanvasFocus}
+        >
+          {/*
+            ★ 旋转挂在**图标本体**上，不挂在按钮上（用户 2026-09-22）：
+            按钮有内距与 26px 的图标容器，挂在按钮上会绕按钮中心转；
+            挂在图标上则绕**图标自己的几何中心**转——这正是「绕图标中心旋转」
+            的字面实现，与按钮内距无关。
+          */}
+          <span className={open && t.key === 'add' ? styles.rotated : styles.iconSpin}>
+            {t.icon}
+          </span>
+        </button>
+        {/*
+          名称标签：圆角矩形（按钮本体是圆形，标签才用圆角矩形）。
+          只在 hover 该按钮时出现，所以**必须可键盘到达**——否则纯键盘用户
+          永远看不到这些按钮叫什么。`:focus-visible` 也显示同一份标签。
+        */}
+        <span className={styles.tip} data-toolbar-tip>
+          {t.label}
+        </span>
+
+        {/*
+          按钮与浮层之间的不可见「桥」：让两者成为连续的 hover 区域，
+          指针穿过渡过 8px 空隙时不会掉出 wrap（见 CSS 注释）。
+        */}
+        {open && t.menu && <span className={styles.bridge} aria-hidden="true" />}
+
+        {open && t.menu === 'add' && (
+          <div
+            className={styles.menu}
+            role="menu"
+            data-toolbar-menu
+            /** 指针在浮层里时持续取消关闭；离开浮层才开始倒计时 */
+            onPointerEnter={cancelClose}
+            onPointerLeave={() => scheduleClose(t.key)}
           >
-            <button
-              type="button"
-              className={`${styles.iconBtn} ${t.solid ? styles.solid : ''} ${t.pressed ? styles.pressed : ''}`}
-              aria-label={t.label}
-              aria-expanded={t.menu ? open : undefined}
-              aria-pressed={t.pressed}
-              data-pressed={t.pressed ? 'true' : undefined}
-              disabled={t.disabled}
-              data-toolbar-icon
-              {...{ [t.attr!]: '' }}
-              onClick={() => {
-                if (t.menu) {
-                  /**
-                   * 浮层的主触发已是「指针进入」（onPointerEnter），点击只是**兜底**：
-                   * 键盘用户 Tab 到按钮后按 Enter、或触屏点击（无 hover）时用它打开。
-                   * 因此点击**只开不关**——若写成 toggle，会与 hover 打架：
-                   * 指针进入已展开、随后的点击会立刻把它关掉，用户看到「点了没反应」。
-                   * 收起交给「指针离开」与 Esc。
-                   */
-                  setOpenMenu(t.key)
-                  return
-                }
-                t.onClick?.()
-              }}
-              {...keepCanvasFocus}
-            >
-              {/*
-                ★ 旋转挂在**图标本体**上，不挂在按钮上（用户 2026-09-22）：
-                按钮有内距与 26px 的图标容器，挂在按钮上会绕按钮中心转；
-                挂在图标上则绕**图标自己的几何中心**转——这正是「绕图标中心旋转」
-                的字面实现，与按钮内距无关。
-              */}
-              <span className={open && t.key === 'add' ? styles.rotated : styles.iconSpin}>
-                {t.icon}
-              </span>
-            </button>
-            {/*
-              名称标签：圆角矩形（按钮本体是圆形，标签才用圆角矩形）。
-              只在 hover 该按钮时出现，所以**必须可键盘到达**——否则纯键盘用户
-              永远看不到这些按钮叫什么。`:focus-visible` 也显示同一份标签。
-            */}
-            <span className={styles.tip} data-toolbar-tip>
-              {t.label}
-            </span>
-
-            {/*
-              按钮与浮层之间的不可见「桥」：让两者成为连续的 hover 区域，
-              指针穿过渡过 8px 空隙时不会掉出 wrap（见 CSS 注释）。
-            */}
-            {open && t.menu && <span className={styles.bridge} aria-hidden="true" />}
-
-            {open && t.menu === 'add' && (
-              <div
-                className={styles.menu}
-                role="menu"
-                data-toolbar-menu
-                /** 指针在浮层里时持续取消关闭；离开浮层才开始倒计时 */
-                onPointerEnter={cancelClose}
-                onPointerLeave={() => scheduleClose(t.key)}
-              >
-                {NODE_MENU.map((item) => (
-                  <button
-                    key={item.type}
-                    className={styles.menuItem}
+            {NODE_MENU.map((item) => (
+              <button
+                key={item.type}
+                className={styles.menuItem}
                 role="menuitem"
                 data-toolbar-menu-item={item.type}
                 onClick={() => {
@@ -363,58 +364,68 @@ export function CanvasToolbar({
                 </span>
                 {item.label}
               </button>
-                ))}
-              </div>
-            )}
-
-            {open && t.menu === 'arrange' && (
-              <div
-                className={styles.menu}
-                role="menu"
-                data-toolbar-arrange-menu
-                onPointerEnter={cancelClose}
-                onPointerLeave={() => scheduleClose(t.key)}
-              >
-                {ARRANGE_MODES.map(({ mode, label }) => (
-                  <button
-                    key={mode}
-                    className={styles.menuItem}
-                    role="menuitem"
-                    data-toolbar-arrange-mode={mode}
-                    onClick={() => onArrangeMode(mode)}
-                    {...keepCanvasFocus}
-                  >
-                    <span className={styles.menuIcon} aria-hidden="true">
-                      {ARRANGE_ICON[mode]}
-                    </span>
-                    {label}
-                  </button>
-                ))}
-                {/*
-                  整理节点并入本面板（用户 2026-09-19）：它和三种排列同属
-                  「按某种规则重排选中节点」，分两个按钮只是让工具栏更长。
-                  它与排列的区别是**看连线**（按上下游层级重排）而不是纯按位置，
-                  放在同一面板里，用户按需求挑一个即可。
-                */}
-                <button
-                  type="button"
-                  className={styles.menuItem}
-                  role="menuitem"
-                  data-toolbar-arrange
-                  disabled={!canArrange(count) || dragging}
-                  onClick={onArrange}
-                  {...keepCanvasFocus}
-                >
-                  <span className={styles.menuIcon} aria-hidden="true">
-                    <IconTidy size={ICON_SIZE} />
-                  </span>
-                  整理节点
-                </button>
-              </div>
-            )}
+            ))}
           </div>
-        )
-      })}
+        )}
+
+        {open && t.menu === 'arrange' && (
+          <div
+            className={styles.menu}
+            role="menu"
+            data-toolbar-arrange-menu
+            onPointerEnter={cancelClose}
+            onPointerLeave={() => scheduleClose(t.key)}
+          >
+            {ARRANGE_MODES.map(({ mode, label }) => (
+              <button
+                key={mode}
+                className={styles.menuItem}
+                role="menuitem"
+                data-toolbar-arrange-mode={mode}
+                onClick={() => onArrangeMode(mode)}
+                {...keepCanvasFocus}
+              >
+                <span className={styles.menuIcon} aria-hidden="true">
+                  {ARRANGE_ICON[mode]}
+                </span>
+                {label}
+              </button>
+            ))}
+            {/*
+              整理节点并入本面板（用户 2026-09-19）：它和三种排列同属
+              「按某种规则重排选中节点」，分两个按钮只是让工具栏更长。
+              它与排列的区别是**看连线**（按上下游层级重排）而不是纯按位置，
+              放在同一面板里，用户按需求挑一个即可。
+            */}
+            <button
+              type="button"
+              className={styles.menuItem}
+              role="menuitem"
+              data-toolbar-arrange
+              disabled={!canArrange(count) || dragging}
+              onClick={onArrange}
+              {...keepCanvasFocus}
+            >
+              <span className={styles.menuIcon} aria-hidden="true">
+                <IconTidy size={ICON_SIZE} />
+              </span>
+              整理节点
+            </button>
+          </div>
+        )}
+      </div>
+    )
+  }
+
+  return (
+    <div className={styles.dock}>
+      <div className={styles.bar} ref={rootRef} data-canvas-toolbar>
+        {/* 两端上弧 R24 与端钮 R18 同心，下弧相切接入通栏底座。中央 R30.5 承托 R27 的球。 */}
+        <span className={styles.cradle} data-toolbar-cradle aria-hidden="true" />
+        <div className={styles.tools}>{tools.slice(0, 4).map(renderTool)}</div>
+        <div className={styles.orbSlot}>{agentButton}</div>
+        <div className={styles.tools}>{tools.slice(4).map(renderTool)}</div>
+      </div>
     </div>
   )
 }

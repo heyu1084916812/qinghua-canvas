@@ -1,69 +1,74 @@
-/*
- * 画布底部水平工具栏（产品文档 §6.1 / §6.5，2026-09-19 改版为「长胶囊」）。
- *
- * 三条形态规则：
- *   1. 外形容器是一条胶囊（`--radius-pill`），内部按钮**之间没有分割线**；
- *   2. 只有第一个按钮是常驻实色，其余是隐性按钮（无边框、无底色）；
- *   3. 鼠标进入某个按钮范围时，上方浮出它的名称（圆角矩形标签）。
- */
-/*
- * ★ 口径更新（2026-10-07，对账 #318）：用户第 13 批第 6 条「画布区域左边的工具栏可以缩小三分之一了」
- * ⇒ 整套从"zoom:1.5 的换算值"回到 **1×**：按钮 54 → **36**、图标 27 → **18**、
- * 内距 9 → **6**、间距 12 → **8**、加号留白 9 → **6**、菜单 240/6 → **160/4**、
- * 菜单项 12/18 → **8/12**、菜单图标槽 24 → **16**；标签与菜单文字从换算值 18px 回到
- * **`--fs-label`**（设计系统那一档），不再跟着 1.5 倍走。
- *
- * 同心关系仍然成立：容器宽 = 36 + 2×6 = 48，半宽 24 正是 `--radius-pill` 的弧心。
- *
- * ⚠️ 下面各段注释里出现的 54 / 27 / 9 / 12 / 18 / 240 都是 **×1.5 那一版的历史值**，
- * 保留它们是为了留住"为什么当初要那么写"的由来，**不是现行尺寸**。
- */
+.dock {
+  position: absolute;
+  inset: auto 0 0;
+  height: 57px;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+  container-type: inline-size;
+  /* 创作面板位于 20，打开新建菜单时仍需命中工具项。 */
+  z-index: 21;
+}
+
+.dock::before {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 9px;
+  background: var(--bg-app);
+}
+
 .bar {
   position: absolute;
-  left: 50%;
-  bottom: var(--space-4);
-  transform: translateX(-50%);
-  z-index: 15;
-  /*
-   * 用户 2026-09-19 第 7 条：功能栏**加大一半**。
-   *
-   * ★ 2026-09-22 改用**显式尺寸**（按钮 36 → 54、内距 6 → 9、间距 8 → 12），
-   * 不再用 `zoom: 1.5`。
-   *
-   * 为什么必须去掉 zoom：用户三次反馈「加号旋转时偏心」，最终在他截的图上
-   * 量到实据（偏左 1.5px、偏下 2px）。根因是**半像素取整**——
-   * 工具栏自身 `zoom:1.5` 与**浏览器页面缩放**（他截图里出现过 67% / 86% / 141%）
-   * 两道非整数倍率相乘，元素落回屏幕时取整方向不一致。
-   * 实测：页面缩放 0.8 时偏 1px、1.1 时偏 0.5px，而 100% 时正好为 0
-   * （所以我最初在 DPR=4 下怎么都量不出来）。
-   *
-   * 把 1.5 倍烘进具体数值后，**祖先不再有非整数缩放**，只要用户页面缩放是常见档位
-   * 就不会再落在半像素上。同心关系仍然成立：容器宽 = 54 + 9×2 = 72，半宽 36 = 按钮半径。
-   */
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  justify-content: center;
-  max-width: calc(100% - var(--space-4) - var(--space-4));
-  /* 间距 8 × 1.5 = 12（原 zoom 后的观感） */
-  gap: 8px;
-  /**
-   * 内距（四边**同一个值**）必须与按钮直径配合，首尾两个圆才与胶囊同心。
-   *
-   * 之前左右和上下用了同一个变量、按钮又是固定尺寸，三处凑不出同心——
-   * 用户看到「第一个和最后一个圆偏出去一点」（2026-09-19）。
-   * 现在：容器宽度 = 按钮 54 + 2×9 = 72px，半宽 36px 正是 `--radius-pill` 的弧心，
-   * 首尾圆心与胶囊中心线重合。
-   *
-   * **上下必须与左右取同一个值**（用户 2026-09-19 第二次反馈「第一个按钮看起来
-   * 和顶部的距离偏大」）：圆角同心了、**间距却不匀**，肉眼读成「偏心 / 顶得太多」。
-   * 同心与间距匀是两件事，这里两者都要满足。
-   */
+  bottom: 9px;
+  width: 408px;
+  height: 48px;
   padding: 6px;
-  background: var(--bg-surface);
-  /* 长胶囊而不是圆角矩形：容器宽度固定、圆角取半宽即成一整条胶囊 */
-  border-radius: var(--radius-pill);
-  box-shadow: var(--shadow-float);
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: 1fr 80px 1fr;
+  align-items: center;
+}
+
+.cradle {
+  position: absolute;
+  top: 0;
+  left: -24px;
+  width: 456px;
+  height: 50px;
+  background: var(--bg-app);
+  clip-path: path('M0 48 A24 24 0 0 0 24 24 A24 24 0 0 1 48 0 H188.51 A9 9 0 0 1 197.51 8.77 A30.5 30.5 0 0 0 258.49 8.77 A9 9 0 0 1 267.49 0 H408 A24 24 0 0 1 432 24 A24 24 0 0 0 456 48 V50 H0 Z');
+  pointer-events: none;
+}
+
+.tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.orbSlot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 36px;
+}
+.orbSlot > button {
+  position: absolute;
+  bottom: 7px;
+  pointer-events: auto;
+}
+
+@container (max-width: 420px) {
+  .bar { zoom: .82; }
+}
+
+@container (max-width: 340px) {
+  .bar { zoom: .67; }
+}
+
+@container (max-width: 280px) {
+  .bar { zoom: .55; }
 }
 
 /*
@@ -72,6 +77,7 @@
  * 指针从旁边掠过时不会误触发名称浮层。
  */
 .toolWrap {
+  pointer-events: auto;
   position: relative;
   display: flex;
   justify-content: center;
@@ -372,16 +378,6 @@
   display: flex;
   align-items: center;
   justify-content: center;
-}
-
-/*
- * 窄窗口下弹出菜单要压过已上移的小地图/HUD。
- * 菜单是临时作业面，环境控件在它打开期间让位；桌面宽度下仍维持原层级。
- */
-@media (max-width: 1000px) {
-  .bar {
-    z-index: 19;
-  }
 }
 
 /* 入场动画（#1161）：CSS Modules 会给 animation-name 加哈希，故必须在本模块定义同名 keyframes。 */
