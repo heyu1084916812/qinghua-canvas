@@ -490,9 +490,7 @@ export function AgentConversationPane({
 
         {runTasks &&
           runTasks.length > 0 &&
-          status.kind === 'executing' &&
-          (status.tool === 'runNode' || status.tool === 'runFrom') &&
-          // 修复：只有当还有未完成的任务时才显示任务列表
+          // 后台并发出图期间会话已释放，只要仍有未完成任务就持续展示进度卡。
           runTasks.some((task) => task.status === 'running' || task.status === 'queued') && (
             <AgentGenerationTasks tasks={runTasks} />
           )}

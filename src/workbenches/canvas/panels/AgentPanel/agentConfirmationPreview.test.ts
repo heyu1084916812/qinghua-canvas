@@ -241,4 +241,33 @@ describe('previewOf', () => {
     expect(preview?.lines).toEqual(['A → B', 'B → C'])
     expect(preview?.action).toBe('取消这些连线')
   })
+
+  it('#1297 runNode 确认卡能显示网页渠道站点与模型名', () => {
+    const preview = previewOf(
+      {
+        kind: 'awaitingConfirm',
+        request: {
+          callId: 'call-web',
+          name: 'runNode',
+          args: { nodeIds: ['gen-web'] },
+        },
+      },
+      storeOf({
+        nodes: [
+          {
+            id: 'gen-web',
+            title: '豆包生成',
+            type: 'generation',
+            data: {
+              mode: 'image',
+              source: 'web',
+              channelId: 'web:doubao',
+              model: 'web:doubao:seedream-5.5',
+            },
+          },
+        ],
+      }),
+    )
+    expect(preview?.lines).toContain('「豆包生成」：渠道 网页 · 豆包 · 模型 Seedream 5.5')
+  })
 })

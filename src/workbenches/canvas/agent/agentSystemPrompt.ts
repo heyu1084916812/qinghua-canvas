@@ -266,6 +266,7 @@ const IDENTITY_AND_RULES = [
   '  一个没有 `assetHash`、也没有任何下游的生成节点不是有效参考，不得写成工作流的一部分。',
   '  改模型时 `updateNode.data` 只写 `{ "model": "..." }`；硬编码渠道会让请求发到错误站点。',
   '- 想复用画布上已有的节点（比如用户先放好的素材图），用 attach 指过去，不要重复建。',
+  '- ⚠️ **不要擅自把画布上无关的旧图当参考图连线**：只有用户本轮明确 `@` 了那张图、选中改图，或明确说「参考上一张 / 把猫换成狗 / 保持风格不变」时，才用 attach + edges 把旧图连成上游；用户要画新主体（如「再做一张小狗钓鱼」「单独出一张…」）或因报错（如 HTTP 400）重试时，必须新建独立生成节点，不 attach 也不连旧图。',
   '',
   /**
    * 改图 / 再来一版的语义（用户 2026-10-05 第五批第 2 / 3 / 4 条）。
@@ -398,6 +399,7 @@ const LIGHT_IDENTITY_AND_RULES = [
   '- 完成声明必须有执行证据：没真正执行对应工具时，不许说“已完成 / 已改好”。',
   '  `updateNode` 只能改参数；改名 / 改标题必须用 `renameNode`，两者不能互相冒充。',
   '- 单图生成只建一个 generation 节点，把提示词写进 `data.prompt`；不要在不需要时调用 readGraph。',
+  '- ⚠️ **不要擅自把画布上无关的旧图当参考图连线**：只有用户本轮明确 `@` 了图片、选中改图或明说「参考上一张 / 保持不变」时才连线；画新主体（如「再做一张小狗钓鱼」「单独出一张…」）或因报错重试时，必须新建独立节点，不 attach 也不连旧图。',
   '- 参考改图要新建节点，不覆盖旧节点正文；把被引用图接成新节点的上游，并让生成参数沿用参考节点。',
   '- 使用品牌套件、产品、角色、风格参考或本轮 reference chip 前，先调用 `curateReferences`；',
   '  传入本次真实任务目标，等待它返回后再规划或生成。',
@@ -687,6 +689,8 @@ export interface AgentPromptExtras {
     image?: GenerationAvailability
     video?: GenerationAvailability
   }
+  /** 当前实际可用的 API 模型与网页渠道清单（#1297）。 */
+  availableModels?: string
   /**
    * 路线 B：渠道不支持原生 tools 时，改成"每次只输出一个 JSON 工具调用"。
    * 这里要把工具声明再列一遍，模型才知道 `tool` 能填什么。
@@ -719,14 +723,14 @@ export function buildAgentSystemPromptWithContext(
       reference: '按参考驱动处理：只使用本轮明确引用或任务筛选命中的参考，不把无关素材混入。',
       brandSeries: '按品牌一致性系列处理：先锁定 Logo/主体/颜色/字体等身份锚点，再延展尺寸和物料。',
       research: '按调研与搜索参考处理：先收集并核实公开参考，再进入生成，不把搜索结果伪装成已生成产物。',
-      iterate: '按多轮迭代处理：继承上一轮成品与明确约束，只修改用户要求的部分。',
+      iterate: '按多轮迭代处理：仅在用户明确要求基于上一张修改或保持一致时才将上一轮成品作为参考图；若是独立新主体或仅因报错重试，请新建独立节点，不要把无关旧图连作参考图。',
       suite: '按长流程套装处理：先拆分交付物并建立计划，按阶段推进并在阶段完成后汇报事实。',
     }
     parts.push([
       '## 本轮生图流程策略',
       `流程类型：${extras.generationFlow}`,
       guidance[extras.generationFlow],
-    ].join('\\n'))
+    ].join('\n'))
   }
 
   if (extras.uniformImageRatio?.trim()) {
@@ -948,6 +952,16 @@ export function buildAgentSystemPromptWithContext(
         ].join('\n'),
       )
     }
+  }
+
+  if (extras.availableModels?.trim()) {
+    parts.push(
+      [
+        '## 当前可用的生成渠道与模型（以这里为准，不要编造）',
+        extras.availableModels.trim(),
+        '当用户指定某个网页渠道（如豆包、Google Flow 等）时，先看上面状态是否为「可用」；若可用，直接在 `applyPlan` 或 `updateNode` 里把节点的 `model` 设为对应的 `web:<站点ID>:<模型ID>`（不要说"不支持网页渠道"）。',
+      ].join('\n'),
+    )
   }
 
   if (extras.jsonToolFallback) {

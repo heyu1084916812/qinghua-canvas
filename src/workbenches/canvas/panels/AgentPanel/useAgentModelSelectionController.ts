@@ -13,6 +13,7 @@ import {
 import type { AgentSession } from '../../../../state/agent/sessionStore'
 import type { ChannelStore } from '../../../../state/channel/channelStore'
 import { parseMentions } from '../../text/MentionEditor'
+import { resolveWebGenerationModel } from '../../agent/agentAvailableModels'
 import { pickSessionChatModel } from './agentChatModelDefault'
 
 export interface AgentModelSelectionControllerInput {
@@ -185,10 +186,9 @@ export function useAgentModelSelectionController(
         const model =
           typeof data.model === 'string' ? data.model.trim() : ''
         if (!model) continue
-        const category = capabilityOfLogical(
-          input.allChannels,
-          model,
-        )?.category
+        const category =
+          resolveWebGenerationModel(model)?.category ??
+          capabilityOfLogical(input.allChannels, model)?.category
         if (
           kind === 'video'
             ? category === 'video'

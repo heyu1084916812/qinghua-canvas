@@ -20,6 +20,8 @@ export interface AgentRunOutcome {
    */
   title?: string
   ok: boolean
+  /** 后台并发启动：节点已交由画布执行引擎异步生成，Agent 回合可立即收口。 */
+  background?: boolean
   partial?: boolean
   requestedOutputs?: number
   materializedOutputs?: number

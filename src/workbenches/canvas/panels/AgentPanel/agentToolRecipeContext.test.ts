@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import type { GenerationContextAsset } from '../../../../domain/canvas/model/node'
 import type { Channel } from '../../../../domain/project/channel'
 import type { ModelCapability } from '../../../../domain/shared/capability'
+import { defaultWebChannels } from '../../../../domain/shared/webChannels'
+import type { WebChannelPreflightSources } from '../../agent/runPreflight'
 import {
   createAgentToolRecipeContext,
   type AgentToolRecipeContextInput,
@@ -58,6 +60,7 @@ interface HarnessInit {
   contextAssets?: GenerationContextAsset[]
   allChannels?: Channel[]
   enabledChannels?: Channel[]
+  webChannels?: WebChannelPreflightSources | null
 }
 
 const harness = (init: HarnessInit = {}) => {
@@ -81,6 +84,7 @@ const harness = (init: HarnessInit = {}) => {
     selectedModelOf: (kind) => state.selected[kind] ?? '',
     allChannels: init.allChannels ?? [],
     enabledChannels: init.enabledChannels ?? [],
+    webChannels: init.webChannels,
     getContextAssets: () => state.contextAssets,
     rememberStickyModel: (id, kind, model) => {
       calls.push(`remember:${id}:${kind}:${model}`)
@@ -486,5 +490,31 @@ describe('Agent 只用 API 来源（#1133 逻辑 6）', () => {
     })
     expect(ctx.recipeForGenerated('generation', genNode({ model: 'app:1' }))).toEqual({ channelId: 'ch-a', model: 'selected-img' })
     expect(ctx.explicitRecipeForGenerated('generation', genNode({}))).toBeUndefined()
+  })
+
+  it('网页渠道启用且已登录时允许作为生成/编辑配方并规范化别名（#1297）', () => {
+    const sites = defaultWebChannels().map((site) =>
+      site.id === 'doubao' ? { ...site, enabled: true } : site,
+    )
+    const { ctx } = harness({
+      explicit: { image: 'web:doubao:seedream' },
+      webChannels: { desktop: true, sites },
+    })
+    expect(ctx.categoryOfModel('web:doubao:seedream-5.5')).toBe('image')
+    expect(ctx.categoryOfModel('web:doubao:seedance-2.0')).toBe('video')
+    expect(ctx.channelIdForModel('web:doubao:seedream-5.5')).toBe('web:doubao')
+    expect(ctx.recipeForGenerated('generation', genNode({ mode: 'image' }))).toEqual({
+      channelId: 'web:doubao',
+      model: 'web:doubao:seedream-5.5',
+    })
+    expect(ctx.explicitRecipeForGenerated('generation', genNode({ mode: 'image' }))).toEqual({
+      channelId: 'web:doubao',
+      model: 'web:doubao:seedream-5.5',
+    })
+
+    const unlogged = harness({
+      webChannels: { desktop: true, sites, unavailable: new Set(['doubao']) },
+    })
+    expect(unlogged.ctx.channelIdForModel('web:doubao:seedream-5.5')).toBeUndefined()
   })
 })

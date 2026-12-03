@@ -11,11 +11,13 @@ import {
 } from '../../../../domain/agent/seriesAnchors'
 import { imageContextAssets } from './agentToolContextAssets'
 import { preferredGeneratedModel } from './mediaMentions'
-import { NON_API_MODEL } from '../../../../domain/canvas/model/generationSource'
+import { AGENT_DISALLOWED_MODEL } from '../../../../domain/canvas/model/generationSource'
+import { resolveWebGenerationModel } from '../../agent/agentAvailableModels'
+import type { WebChannelPreflightSources } from '../../agent/runPreflight'
 
-/** Agent 只用 API 来源（#1133）：条目 / 本机 CLI 模型不进候选，落到下一层 */
-const apiModel = (model: string | undefined): string | undefined =>
-  model && !NON_API_MODEL.test(model) ? model : undefined
+/** Agent 允许 API 与网页渠道来源（#1297）：仅工作流条目 / 本机 CLI 模型不进候选，落到下一层 */
+const allowedAgentModel = (model: string | undefined): string | undefined =>
+  model && !AGENT_DISALLOWED_MODEL.test(model) ? model : undefined
 
 export interface AgentToolRecipeSession {
   id: string
@@ -27,6 +29,7 @@ export interface AgentToolRecipeSession {
 export interface AgentToolRecipeContextInput {
   sessionId: string
   session?: AgentToolRecipeSession
+  webChannels?: WebChannelPreflightSources | null
   getExplicitMediaModels: () =>
     | { image?: string; video?: string }
     | undefined
@@ -86,32 +89,45 @@ export function createAgentToolRecipeContext(
           : input.session?.imageModel
       const stored = input.getStickyModels()[kind]
       const model = preferredGeneratedModel({
-        explicit: apiModel(explicit),
-        sessionPicked: apiModel(sessionPicked),
-        planned: apiModel(planned),
-        sticky: apiModel(stored),
-        selected: apiModel(input.selectedModelOf(kind)),
+        explicit: allowedAgentModel(explicit),
+        sessionPicked: allowedAgentModel(sessionPicked),
+        planned: allowedAgentModel(planned),
+        sticky: allowedAgentModel(stored),
+        selected: allowedAgentModel(input.selectedModelOf(kind)),
       })
       if (!model) return undefined
-      const channelId = channelIdForLogical(
-        input.enabledChannels,
-        model,
-        input.session?.channelId,
-      )
+      const web = resolveWebGenerationModel(model, input.webChannels)
+      const resolvedModel = web ? web.canonicalId : model
+      const channelId = web
+        ? web.available && web.category === kind
+          ? web.channelId
+          : undefined
+        : channelIdForLogical(
+            input.enabledChannels,
+            model,
+            input.session?.channelId,
+          )
       if (!channelId) return undefined
-      if (model !== stored) {
-        input.rememberStickyModel(input.sessionId, kind, model)
+      if (resolvedModel !== stored) {
+        input.rememberStickyModel(input.sessionId, kind, resolvedModel)
         if (input.session) {
-          input.persistStickyModel(input.sessionId, kind, model)
+          input.persistStickyModel(input.sessionId, kind, resolvedModel)
         }
       }
-      return { channelId, model }
+      return { channelId, model: resolvedModel }
     },
     explicitRecipeForGenerated: (type, node) => {
       if (type !== 'generation') return undefined
       const kind = node.data.mode === 'video' ? 'video' : 'image'
-      const model = apiModel(input.getExplicitMediaModels()?.[kind])
+      const model = allowedAgentModel(input.getExplicitMediaModels()?.[kind])
       if (!model) return undefined
+      const web = resolveWebGenerationModel(model, input.webChannels)
+      if (web) {
+        return {
+          channelId: web.available && web.category === kind ? web.channelId : '',
+          model: web.canonicalId,
+        }
+      }
       const channelId = channelIdForLogical(
         input.enabledChannels,
         model,
@@ -128,6 +144,8 @@ export function createAgentToolRecipeContext(
       )
     },
     categoryOfModel: (model) => {
+      const web = resolveWebGenerationModel(model, input.webChannels)
+      if (web) return web.category
       const category = capabilityOfLogical(
         input.allChannels,
         model,
@@ -136,7 +154,10 @@ export function createAgentToolRecipeContext(
         ? undefined
         : category
     },
-    channelIdForModel: (model) =>
-      channelIdForLogical(input.enabledChannels, model),
+    channelIdForModel: (model) => {
+      const web = resolveWebGenerationModel(model, input.webChannels)
+      if (web) return web.available ? web.channelId : undefined
+      return channelIdForLogical(input.enabledChannels, model)
+    },
   }
 }

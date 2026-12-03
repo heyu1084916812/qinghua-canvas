@@ -2270,4 +2270,37 @@ describe('电商 Agent 硬门禁', () => {
     expect(runResult.problems?.join(' ')).toContain('不能开始生成')
     expect(runNodes).not.toHaveBeenCalled()
   })
+
+  it('readCapabilities 询问渠道/模型时附带 availableModels，updateNode 支持切换网页渠道（#1297）', async () => {
+    const { store, ctx } = setup()
+    const readRes = (await executeReadTool(
+      'readCapabilities',
+      { query: '豆包网页渠道 模型' },
+      { ...ctx, describeAvailableModels: () => '豆包（可用）：Seedream 5.5（生图：web:doubao:seedream-5.5）' },
+    )) as { availableModels?: string }
+    expect(readRes.availableModels).toContain('web:doubao:seedream-5.5')
+
+    const id = addNode(store, 'generation', {
+      mode: 'image',
+      source: 'api',
+      channelId: 'ch-api',
+      model: 'GPT Image 2',
+    })
+    const routed = {
+      ...ctx,
+      categoryOfModel: () => 'image' as const,
+      channelIdForModel: () => 'web:doubao',
+    } satisfies AgentToolContext
+    const updRes = await executeConfirmedTool(
+      'updateNode',
+      { nodeId: id, data: { model: 'web:doubao:seedream' } },
+      routed,
+    )
+    expect(updRes).toEqual({ ok: true })
+    expect(store.getSnapshot().nodes.find((n) => n.id === id)!.data).toMatchObject({
+      source: 'web',
+      channelId: 'web:doubao',
+      model: 'web:doubao:seedream-5.5',
+    })
+  })
 })

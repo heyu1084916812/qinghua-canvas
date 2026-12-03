@@ -134,6 +134,7 @@ export function AgentPanel({
     modelOptionsByKind: session.modelOptionsByKind,
     globalImageModels: session.globalImageModels,
     globalVideoModels: session.globalVideoModels,
+    webChannels: session.webChannels,
     mentionedModels: session.mentionedModels,
     pickModel: session.pickModel,
     setModelKind: session.setModelKind,

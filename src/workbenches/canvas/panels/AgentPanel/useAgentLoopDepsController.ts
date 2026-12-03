@@ -47,6 +47,7 @@ export type AgentLoopDepsFor = (args: AgentLoopDepsArgs) => AgentLoopDeps
 export interface AgentLoopDepsControllerInput {
   store: AgentLoopAssemblyPorts['store']
   channels: AgentLoopAssemblyPorts['channels']
+  webChannels?: AgentLoopAssemblyPorts['webChannels']
   platform: PlatformKit
   modelRoute: AgentLoopAssemblyPorts['modelRoute']
   routeExecution: AgentLoopAssemblyPorts['routeExecution']
@@ -89,6 +90,7 @@ export function useAgentLoopDepsController(
         {
           store: input.store,
           channels: input.channels,
+          webChannels: input.webChannels,
           platform: {
             storage: input.platform.storage,
             assets: input.platform.assets,
@@ -172,6 +174,7 @@ export function useAgentLoopDepsController(
       input.toolCtx,
       input.turnToolsRef,
       input.viewport,
+      input.webChannels,
     ],
   )
 }

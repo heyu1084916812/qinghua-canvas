@@ -271,6 +271,41 @@ describe('runAgentConfirmation', () => {
     )
   })
 
+  it('★★ 无任务计划的后台并发生成启动后立即本地收口并释放会话，不阻塞等待出图完成', async () => {
+    const h = harness({
+      localGenerationSummary: true,
+      executeConfirmedTool: vi.fn(async () => ({
+        ok: true,
+        background: true,
+        started: true,
+        outcomes: [
+          { nodeId: 'node-1', title: '小猫钓鱼', ok: true, background: true },
+        ],
+      })),
+    })
+
+    const result = await runAgentConfirmation(h.input)
+
+    expect(result).toBe('applied')
+    expect(h.input.ensureRoute).not.toHaveBeenCalled()
+    expect(h.input.resumeAgentTurn).not.toHaveBeenCalled()
+    expect(h.input.handleOutcome).toHaveBeenCalledWith(
+      session,
+      expect.objectContaining({
+        kind: 'message',
+        text: expect.stringContaining('已开始并发生成「小猫钓鱼」'),
+      }),
+      undefined,
+      h.controller,
+      origin,
+    )
+    expect(h.input.settleSessionOutcome).toHaveBeenCalledWith(
+      session.id,
+      expect.objectContaining({ kind: 'message' }),
+      origin,
+    )
+  })
+
   it('★★ 工具已成功后路由失效时保留结果并按部分成功收口', async () => {
     const h = harness({
       ensureRoute: vi.fn(async () => ({

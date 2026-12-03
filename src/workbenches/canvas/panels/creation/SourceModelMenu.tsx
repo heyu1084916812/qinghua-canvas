@@ -34,6 +34,10 @@ export interface SourceModelMenuProps {
   activeTabId?: string
   selected: Partial<Record<GenerationSource, string>>
   selectedValues?: ReadonlySet<string>
+  mediaMode?: {
+    value: 'image' | 'video'
+    onChange: (next: 'image' | 'video') => void
+  }
   label: string
   icon?: ReactNode
   iconFor: (icon: SourceMenuIcon) => ReactNode
@@ -59,15 +63,16 @@ export function SourceModelMenu(props: SourceModelMenuProps) {
     if (open) { setActive(preferredKey); setQuery('') } else { setThumb(null) }
   }, [open, preferredKey])
 
+  const tab = tabs.find((item) => tabKeyOf(item) === active) ?? tabs[0]!
+  const activeKey = tabKeyOf(tab)
+
   useIsoLayoutEffect(() => {
     if (!open) return
     const list = tabListRef.current
-    const el = list?.querySelector<HTMLElement>(`button[data-source-tab="${active}"]`)
+    const el = list?.querySelector<HTMLElement>(`button[data-source-tab="${activeKey}"]`)
     if (!list || !el || el.offsetHeight <= 0) return
     setThumb((prev) => ({ top: el.offsetTop, height: el.offsetHeight, animate: prev !== null }))
-  }, [open, active, tabs.length])
-
-  const tab = tabs.find((item) => tabKeyOf(item) === active) ?? tabs[0]!
+  }, [open, activeKey, tabs.length])
   const trimmed = query.trim().toLowerCase()
   const groups = useMemo(() => {
     if (!trimmed) return tab.groups
@@ -85,8 +90,8 @@ export function SourceModelMenu(props: SourceModelMenuProps) {
   const pick = (row: SourceMenuRow) => { props.onPick(row); props.onClose() }
   const openSettings = (action: SourceSettingsAction) => { props.onClose(); props.onSettings(action) }
 
-  const body = (
-    <div className={props.size === 'compact' ? `${styles.menu} ${styles.menuCompact}` : styles.menu} data-source-menu={active}>
+  const menuBody = (
+    <div className={props.size === 'compact' ? `${styles.menu} ${styles.menuCompact}` : styles.menu} data-source-menu={activeKey}>
       <div className={styles.tabs}>
         <div
           ref={tabListRef}
@@ -111,8 +116,8 @@ export function SourceModelMenu(props: SourceModelMenuProps) {
                 <button
                   type="button"
                   role="tab"
-                  aria-selected={key === active}
-                  className={key === active ? `${styles.tab} ${styles.tabOn}` : styles.tab}
+                  aria-selected={key === activeKey}
+                  className={key === activeKey ? `${styles.tab} ${styles.tabOn}` : styles.tab}
                   data-source-tab={key}
                   data-source-tab-locked={item.locked ? 'true' : undefined}
                   disabled={Boolean(item.locked)}
@@ -157,7 +162,7 @@ export function SourceModelMenu(props: SourceModelMenuProps) {
             {query && <button type="button" className={styles.searchClear} aria-label="清空搜索" onClick={() => setQuery('')}>×</button>}
           </div>
         )}
-        <div key={active} className={styles.contentBody}>
+        <div key={activeKey} className={styles.contentBody}>
           {tab.count === 0 ? (
             <div className={styles.empty} data-source-empty={tab.source}>
               <span>{tab.empty}</span>
@@ -174,7 +179,10 @@ export function SourceModelMenu(props: SourceModelMenuProps) {
                 <div key={group.label || 'all'} className={styles.group} data-source-group={group.label}>
                   {group.label ? <span className={picker.sectionTitle}>{group.label}</span> : null}
                   {group.rows.map((row) => {
-                    const on = props.selectedValues ? props.selectedValues.has(row.label) : props.selected[tab.source] === row.value
+                    const on = props.selectedValues
+                      ? props.selectedValues.has(row.label) ||
+                        (row.pick.model ? props.selectedValues.has(row.pick.model) : false)
+                      : props.selected[tab.source] === row.value
                     return (
                       <button
                         key={row.value}
@@ -212,20 +220,30 @@ export function SourceModelMenu(props: SourceModelMenuProps) {
     </div>
   )
 
+  const body = props.mediaMode ? (
+    <div className={styles.menuRoot}>
+      <div className={styles.modeBar} role="tablist" aria-label="生成类型" data-source-media-bar>
+        {([['image', '图片'], ['video', '视频']] as const).map(([mode, text]) => {
+          const on = props.mediaMode!.value === mode
+          return (
+            <button key={mode} type="button" role="tab" aria-selected={on} data-source-media-mode={mode}
+              className={on ? `${styles.modeBtn} ${styles.modeBtnOn}` : styles.modeBtn}
+              onClick={() => { setQuery(''); props.mediaMode!.onChange(mode) }}>
+              {text}
+            </button>
+          )
+        })}
+      </div>
+      {menuBody}
+    </div>
+  ) : menuBody
+
   return (
-    <ParamPicker
-      name={props.name ?? 'model'} size={props.size}
-      ariaLabel={props.ariaLabel ?? '模型与来源'} label={props.label}
-      triggerIcon={props.icon} body={body} open={open}
-      onToggle={props.onToggle} onClose={props.onClose} disabled={props.disabled === true}
-    />
+    <ParamPicker name={props.name ?? 'model'} size={props.size} ariaLabel={props.ariaLabel ?? '模型与来源'}
+      label={props.label} triggerIcon={props.icon} body={body} open={open}
+      onToggle={props.onToggle} onClose={props.onClose} disabled={props.disabled === true} />
   )
 }
 
-export function channelIconFor(protocol: string): ReactNode {
-  return <ChannelIcon protocol={protocol} size={18} />
-}
-
-export function vendorIconFor(vendor: PresetVendor): ReactNode {
-  return <ModelIcon vendor={vendor} size={18} />
-}
+export function channelIconFor(protocol: string): ReactNode { return <ChannelIcon protocol={protocol} size={18} /> }
+export function vendorIconFor(vendor: PresetVendor): ReactNode { return <ModelIcon vendor={vendor} size={18} /> }

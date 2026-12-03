@@ -89,6 +89,7 @@ export interface AgentPanelViewPropsInput {
   modelOptionsByKind: Composer['modelOptionsByKind']
   globalImageModels: Composer['globalImageModels']
   globalVideoModels: Composer['globalVideoModels']
+  webChannels?: Composer['webChannels']
   mentionedModels: Composer['mentionedModels']
   graph: Composer['graph']
   libraryAssets: Composer['libraryAssets']
@@ -221,6 +222,7 @@ export function useAgentPanelViewProps(
       modelOptionsByKind: input.modelOptionsByKind,
       globalImageModels: input.globalImageModels,
       globalVideoModels: input.globalVideoModels,
+      webChannels: input.webChannels,
       mentionedModels: input.mentionedModels,
       graph: input.graph,
       libraryAssets: input.libraryAssets,

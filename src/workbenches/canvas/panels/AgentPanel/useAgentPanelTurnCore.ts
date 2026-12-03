@@ -74,6 +74,7 @@ export function useAgentPanelTurnCore({
     canvasReviewEnabled,
     activeAgentTools,
     generationAvailability,
+    webChannels,
     modelRoute,
     routeExecution,
     cachedChatRoute,
@@ -142,6 +143,7 @@ export function useAgentPanelTurnCore({
   const loopDeps = useAgentLoopDepsController({
     store,
     channels,
+    webChannels,
     platform,
     modelRoute,
     routeExecution,
@@ -262,6 +264,7 @@ export function useAgentPanelTurnCore({
     canvasReviewEnabled,
     activeAgentTools,
     generationAvailability,
+    webChannels,
     routeExecution,
     prepare: prepareAgentTurnRequest,
   })

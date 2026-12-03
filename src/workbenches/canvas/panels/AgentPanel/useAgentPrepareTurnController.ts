@@ -40,6 +40,7 @@ export interface AgentPrepareTurnControllerInput {
   canvasReviewEnabled: PrepInput['canvasReviewEnabled']
   activeAgentTools: PrepInput['activeAgentTools']
   generationAvailability: PrepInput['generationAvailability']
+  webChannels?: PrepInput['webChannels']
   routeExecution: PrepInput['routeExecution']
   prepare: (
     input: PrepInput,
@@ -81,6 +82,7 @@ export function useAgentPrepareTurnController(
         canvasReviewEnabled: input.canvasReviewEnabled,
         activeAgentTools: input.activeAgentTools,
         generationAvailability: input.generationAvailability,
+        webChannels: input.webChannels,
         routeExecution: input.routeExecution,
         notifyRecordWarning: (warning) =>
           input.store.notify(
@@ -127,6 +129,7 @@ export function useAgentPrepareTurnController(
       input.allSkills,
       input.canvasReviewEnabled,
       input.generationAvailability,
+      input.webChannels,
       input.memory,
       input.platform,
       input.prepare,

@@ -148,4 +148,14 @@ describe('emptyPlanReason · 计划为空时必须给出可读理由', () => {
   it('节点不存在 → 返回 null（由调用方决定是否提示，不编理由）', () => {
     expect(emptyPlanReason(undefined, [channel()], graph([]))).toBeNull()
   })
+
+  it('#1297 网页渠道节点不要求配置 API 渠道', () => {
+    const node = genNode({
+      source: 'web',
+      channelId: 'web:doubao',
+      model: 'web:doubao:seedream-5.5',
+      prompt: '画一只小猫',
+    })
+    expect(emptyPlanReason(node, [], graph([node]))).not.toBe('还没有配置任何渠道')
+  })
 })

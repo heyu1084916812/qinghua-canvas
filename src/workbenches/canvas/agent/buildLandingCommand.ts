@@ -15,7 +15,14 @@ import type {
 import { getSpec } from '../../../domain/canvas/nodeSpecs/registry'
 import { toWorldRectInGraph } from '../../../domain/canvas/geometry/coords'
 import { RECIPE_TRACKED_KEYS } from '../../../domain/project/generationPreset'
-import { NON_API_MODEL } from '../../../domain/canvas/model/generationSource'
+import { AGENT_DISALLOWED_MODEL } from '../../../domain/canvas/model/generationSource'
+import {
+  defaultWebChannels,
+  defaultWebModelParams,
+  findWebChannelModel,
+  parseWebModelId,
+  webModelId,
+} from '../../../domain/shared/webChannels'
 import type { Command } from '../../../state/commands'
 
 /**
@@ -111,11 +118,11 @@ function nonEmptyPlannedData(data: Record<string, unknown>): Record<string, unkn
 }
 
 /**
- * Agent 生成**只用 API 来源**（对账 #1133 逻辑 6）：哪一层带来的是工作流条目 / 本机 CLI 模型
- * （计划里写的、参考图节点继承的、会话选过的），这一层的渠道 + 模型都不要，交给下一层 / 渠道默认。
+ * Agent 生成允许 API 与网页渠道来源（#1297）：仅剥除工作流条目 / 本机 CLI 模型，
+ * 交给下一层或渠道默认。
  */
 function apiOnly(data: Record<string, unknown> | undefined): Record<string, unknown> {
-  if (!data || typeof data.model !== 'string' || !NON_API_MODEL.test(data.model)) return data ?? {}
+  if (!data || typeof data.model !== 'string' || !AGENT_DISALLOWED_MODEL.test(data.model)) return data ?? {}
   const { channelId: _channelId, model: _model, ...rest } = data
   void _channelId
   void _model
@@ -339,6 +346,33 @@ export function buildLandingCommand(input: BuildLandingInput): LandingPayload {
     const rect = rects[node.localId]
     if (!rect) continue // 布局给不出坐标就是计划本身有问题，交给校验器拦
     const spec = getSpec(node.type)
+    const specDefaults = spec?.createDefaultData() ?? {}
+    const defaultData = apiOnly(input.dataFor?.(node.type, node))
+    const inheritedData = apiOnly(recipeFromAttached({ plan, graph, node }))
+    const plannedData = apiOnly(nonEmptyPlannedData(node.data))
+    const explicitData = apiOnly(input.explicitFor?.(node.type, node))
+    const provisionalModel =
+      [explicitData.model, plannedData.model, inheritedData.model, defaultData.model].find(
+        (value): value is string => typeof value === 'string' && value.trim() !== '',
+      ) ?? ''
+    const parsedWeb =
+      node.type === 'generation' ? parseWebModelId(provisionalModel) : null
+    const webSite = parsedWeb
+      ? defaultWebChannels().find((site) => site.id === parsedWeb.siteId)
+      : undefined
+    const webModel =
+      webSite && parsedWeb ? findWebChannelModel(webSite, parsedWeb.modelId) : null
+    const webDefaults = webModel ? defaultWebModelParams(webModel) : {}
+    const webPatch = parsedWeb
+      ? {
+          source: 'web' as const,
+          channelId: `web:${parsedWeb.siteId}`,
+          model: webModel ? webModelId(parsedWeb.siteId, webModel.id) : provisionalModel,
+          ...(webModel?.category === 'video' ? { mode: 'video' as const } : {}),
+        }
+      : node.type === 'generation' || node.type === 'batch'
+        ? { source: 'api' as const }
+        : {}
     nodes.push({
       id: idOf[node.localId]!,
       projectId: graph.projectId,
@@ -351,7 +385,7 @@ export function buildLandingCommand(input: BuildLandingInput): LandingPayload {
       title: node.title ?? spec?.label ?? node.type,
       disabled: false,
       /**
-       * 分层合并：spec 默认 → 渠道解出来的默认 → 参考图继承 → 计划数据 → 本轮显式模型。
+       * 分层合并：spec 默认 → 渠道解出来的默认 →（网页渠道默认参数）→ 参考图继承 → 计划数据 → 本轮显式模型。
        *
        * 与 `node.create` 同口径（有 data 用 data、没有用 createDefaultData），
        * 但这里**合并**而不是二选一：模型通常只给几个关键字段（比例、张数），
@@ -360,16 +394,13 @@ export function buildLandingCommand(input: BuildLandingInput): LandingPayload {
        * 显式模型必须最后压上去：参考图旧模型不能盖掉用户本轮刚选的模型。
        */
       data: {
-        ...(spec?.createDefaultData() ?? {}),
-        ...apiOnly(input.dataFor?.(node.type, node)),
-        /**
-         * 「沿用你 @ 的那张图的模型与参数」——压在渠道默认**之上**、计划数据**之下**。
-         * 所以用户点名要换的东西照样赢，只有他没提的那些才继承。
-         */
-        ...apiOnly(recipeFromAttached({ plan, graph, node })),
-        ...apiOnly(nonEmptyPlannedData(node.data)),
-        ...apiOnly(input.explicitFor?.(node.type, node)),
-        ...(node.type === 'generation' || node.type === 'batch' ? { source: 'api' } : {}),
+        ...specDefaults,
+        ...defaultData,
+        ...(parsedWeb ? webDefaults : {}),
+        ...inheritedData,
+        ...plannedData,
+        ...explicitData,
+        ...webPatch,
         ...(node.type === 'generation'
           ? (() => {
               const contextAssets = input.contextAssetsFor?.(node.type, node)

@@ -57,6 +57,7 @@ import { useAgentPanelRunLifecycle } from './useAgentPanelRunLifecycle'
 import { useAgentPanelSessionPresentation } from './useAgentPanelSessionPresentation'
 import { useAgentResearchReferenceController } from './useAgentResearchReferenceController'
 import { useAgentWebResearchPersistence } from './useAgentWebResearchPersistence'
+import { useWebChannelPanelSources } from '../creation/useWebChannelPanelSources'
 import type { AgentPanelRefs } from './useAgentPanelRefs'
 
 /**
@@ -355,13 +356,26 @@ export function useAgentPanelSessionModel({
    * `useCallback` 的依赖永不相等，回调每帧重建。
    */
   const enabled = useMemo(() => channels.enabledChannels(), [channels, allChannels])
-  const generationAvailability = useMemo(
-    () => ({
-      image: generationAvailabilityOf(allChannels, 'image', channels.protocolCatalog()),
-      video: generationAvailabilityOf(allChannels, 'video', channels.protocolCatalog()),
-    }),
-    [allChannels, channels],
-  )
+  const webChannels = useWebChannelPanelSources(true)
+  const generationAvailability = useMemo(() => {
+    const hasReadyWebKind = (kind: 'image' | 'video'): boolean =>
+      Boolean(
+        webChannels?.desktop &&
+          webChannels.sites.some(
+            (site) =>
+              site.ready &&
+              site.enabled &&
+              !webChannels.unavailable?.has(site.id) &&
+              site.models.some((model) => model.category === kind),
+          ),
+      )
+    const image = generationAvailabilityOf(allChannels, 'image', channels.protocolCatalog())
+    const video = generationAvailabilityOf(allChannels, 'video', channels.protocolCatalog())
+    return {
+      image: !image.ready && hasReadyWebKind('image') ? { ready: true, reason: null } : image,
+      video: !video.ready && hasReadyWebKind('video') ? { ready: true, reason: null } : video,
+    }
+  }, [allChannels, channels, webChannels])
   /** 技能列表：内置 + 我的。放在 `send` 之前 —— 它要在拼系统提示词时用到 */
   const allSkills = useMemo(
     () => [...skills.builtinSkills, ...skills.userSkills],
@@ -680,6 +694,7 @@ export function useAgentPanelSessionModel({
     writeDraftForSession,
     clearDraftForSession,
     enabled,
+    webChannels,
     generationAvailability,
     allChannels,
     globalImageModels,

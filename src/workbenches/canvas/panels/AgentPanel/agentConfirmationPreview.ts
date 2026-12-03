@@ -2,6 +2,11 @@ import {
   channelIdForLogical,
   type CatalogChannelLike,
 } from '../../../../domain/project/modelCatalog'
+import {
+  defaultWebChannels,
+  findWebChannelModel,
+  parseWebModelId,
+} from '../../../../domain/shared/webChannels'
 import type { CanvasStore } from '../../../../state/workbenches/canvas/store'
 import { runFromNodeIds } from '../../agent/tools'
 import type { AgentPanelStatus } from './AgentActivityViews'
@@ -26,6 +31,12 @@ export type PreviewChannel = CatalogChannelLike & { name: string }
 function runRouteLine(title: string, data: unknown, channels: readonly PreviewChannel[]): string {
   const row = (data && typeof data === 'object' ? data : {}) as Record<string, unknown>
   const model = typeof row.model === 'string' ? row.model.trim() : ''
+  const web = parseWebModelId(model)
+  if (web) {
+    const site = defaultWebChannels().find((item) => item.id === web.siteId)
+    const webModel = findWebChannelModel(site, web.modelId)
+    return `「${title}」：渠道 网页 · ${site?.name ?? web.siteId} · 模型 ${webModel?.name ?? model}`
+  }
   const owned = typeof row.channelId === 'string' ? row.channelId : undefined
   const enabled = channels.filter((channel) => channel.enabled)
   const channelId = model ? channelIdForLogical(enabled, model, owned) : undefined

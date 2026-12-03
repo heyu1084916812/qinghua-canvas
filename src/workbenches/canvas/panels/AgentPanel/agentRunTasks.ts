@@ -32,6 +32,27 @@ export function createAgentRunTasks(
   })
 }
 
+export function mergeAgentRunTasks(
+  current: readonly AgentRunTask[],
+  incoming: readonly AgentRunTask[],
+): AgentRunTask[] {
+  const incomingById = new Map(incoming.map((task) => [task.nodeId, task]))
+  const activeKept = current.filter(
+    (task) =>
+      !incomingById.has(task.nodeId) &&
+      (task.status === 'running' || task.status === 'queued'),
+  )
+  return [...activeKept, ...incoming]
+}
+
+export function retainActiveAgentRunTasks(
+  tasks: readonly AgentRunTask[],
+): AgentRunTask[] {
+  return tasks.filter(
+    (task) => task.status === 'running' || task.status === 'queued',
+  )
+}
+
 export function startAgentRunWave(
   tasks: readonly AgentRunTask[],
   nodeIds: readonly string[],

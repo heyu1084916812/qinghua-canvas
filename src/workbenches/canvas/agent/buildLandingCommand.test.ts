@@ -596,4 +596,23 @@ describe('buildLandingCommand：Agent 生成只用 API 来源（#1133 逻辑 6�
     expect(landedData(planOf({}), [], { explicitFor: () => ({ channelId: 'rh', model: 'app:1' }) })).toMatchObject({ model: '默认模型' })
     expect(landedData(planOf({}), [], { explicitFor: () => ({ channelId: 'ch-u', model: 'GPT Image 2' }) })).toMatchObject({ model: 'GPT Image 2', channelId: 'ch-u' })
   })
+
+  it('#1297 计划或显式指定网页渠道模型时规范落成 source: web 并补齐默认参数与视频 mode', () => {
+    expect(
+      landedData(planOf({ model: 'web:doubao:seedream', prompt: '小猫钓鱼' })),
+    ).toMatchObject({
+      source: 'web',
+      channelId: 'web:doubao',
+      model: 'web:doubao:seedream-5.5',
+      ratio: '自动',
+    })
+    expect(
+      landedData(planOf({ model: 'web:doubao:seedance-2.0', prompt: '动起来' })),
+    ).toMatchObject({
+      source: 'web',
+      channelId: 'web:doubao',
+      model: 'web:doubao:seedance-2.0',
+      mode: 'video',
+    })
+  })
 })

@@ -30,6 +30,8 @@ const ALWAYS_KEYS = [
 ]
 
 const CONDITIONAL_KEYS = [
+  'describeAvailableModels',
+  'detachGeneration',
   'ecommerceArtDirection',
   'ecommerceTypographyRequired',
   'perImage',
@@ -108,12 +110,14 @@ function harness(
 }
 
 describe('composeAgentToolContext / 键集合', () => {
-  it('27 个键一个不多一个不少（条件键全开）', () => {
+  it('29 个键一个不多一个不少（条件键全开）', () => {
     const { ctx } = harness({
       uniformImageRatio: '1:1',
       ecommerceArtDirection: true,
       ecommerceTypographyRequired: true,
       referenceAnalysisBlockedIds: ['ref-1'],
+      detachGeneration: true,
+      describeAvailableModels: () => '',
     })
 
     expect(Object.keys(ctx).sort()).toEqual(
@@ -139,6 +143,8 @@ describe('composeAgentToolContext / 键集合', () => {
     expect('ecommerceArtDirection' in ctx).toBe(false)
     expect('ecommerceTypographyRequired' in ctx).toBe(false)
     expect('referenceAnalysisBlockedIds' in ctx).toBe(false)
+    expect('detachGeneration' in ctx).toBe(false)
+    expect('describeAvailableModels' in ctx).toBe(false)
   })
 })
 

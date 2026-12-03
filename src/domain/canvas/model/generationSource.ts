@@ -85,8 +85,16 @@ export function toolIdOfCliModel(model: string | undefined): string | null {
   return id === '' ? null : id
 }
 
-/** 只有 API 来源能出现在「新建节点默认」与 Agent 生成里（条目 / CLI / 网页渠道要用户自己挑） */
+/** 只有 API 来源能出现在「新建节点默认」（条目 / CLI / 网页渠道要用户自己挑） */
 export const NON_API_MODEL = /^(workflow|app|cli|web):/
+
+/** Agent 生成只排除工作流 / AI 应用 / 本机 CLI（允许 API 模型与已启用网页渠道模型）。 */
+export const AGENT_DISALLOWED_MODEL = /^(workflow|app|cli):/
+
+export function isAgentAllowedGenerationModel(model: string | undefined): boolean {
+  const text = String(model ?? '').trim()
+  return Boolean(text && !AGENT_DISALLOWED_MODEL.test(text))
+}
 
 /**
  * 由模型 id 推来源（**不看节点字段**）：`workflow:` → 工作流、`cli:` → CLI、`web:` → 网页渠道、其余 API。

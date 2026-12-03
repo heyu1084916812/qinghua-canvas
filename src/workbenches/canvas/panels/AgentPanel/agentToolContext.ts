@@ -44,6 +44,10 @@ export interface AgentToolBase {
   ecommerceTypographyRequired?: boolean
   /** 显式参考分析失败；存在时不出写画布 / 生成工具。 */
   referenceAnalysisBlockedIds?: readonly string[]
+  /** 无任务计划时后台发起生成，不阻塞 Agent 会话；false 时不出键。 */
+  detachGeneration?: boolean
+  /** 读取当前可用模型与网页渠道清单。 */
+  describeAvailableModels?: () => string
 }
 
 export interface ComposeAgentToolContextInput {
@@ -97,6 +101,10 @@ export function composeAgentToolContext(
       : {}),
     ...(base.referenceAnalysisBlockedIds?.length
       ? { referenceAnalysisBlockedIds: base.referenceAnalysisBlockedIds }
+      : {}),
+    ...(base.detachGeneration ? { detachGeneration: true } : {}),
+    ...(base.describeAvailableModels
+      ? { describeAvailableModels: base.describeAvailableModels }
       : {}),
     resolveNodeIds: (ids) => {
       const aliases = input.resolveAliases()

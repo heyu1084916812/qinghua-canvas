@@ -733,3 +733,32 @@ describe('工具选择：搜索优先、问题卡不抢跑', () => {
     expect(text).toContain('调用 `askQuestions` 发一个问题卡问「接下来推进哪个方向」')
   })
 })
+
+describe('#1295 独立新图与报错重试禁止误连无关旧图', () => {
+  it('完整档与轻量档均明确禁止擅自把画布无关旧图当参考图连线', () => {
+    for (const prompt of [
+      buildAgentSystemPrompt(summarizeForPrompt([])),
+      buildLightAgentSystemPrompt(summarizeForPrompt([])),
+    ]) {
+      expect(prompt).toContain('不要擅自把画布上无关的旧图当参考图连线')
+      expect(prompt).toContain('不 attach 也不连旧图')
+    }
+  })
+
+  it('iterate 流程提示词使用真实换行符且区分修改与独立新主体', () => {
+    const prompt = buildAgentSystemPromptWithContext(summarizeForPrompt([]), undefined, {
+      generationFlow: 'iterate',
+    })
+    expect(prompt).toContain('## 本轮生图流程策略\n流程类型：iterate\n')
+    expect(prompt).toContain('若是独立新主体或仅因报错重试，请新建独立节点')
+  })
+
+  it('#1297 availableModels 会把网页渠道与 API 清单注入系统提示词', () => {
+    const prompt = buildAgentSystemPromptWithContext(summarizeForPrompt([]), undefined, {
+      availableModels: '· 豆包（可用）：Seedream 5.5（生图：web:doubao:seedream-5.5）',
+    })
+    expect(prompt).toContain('## 当前可用的生成渠道与模型（以这里为准，不要编造）')
+    expect(prompt).toContain('web:doubao:seedream-5.5')
+    expect(prompt).toContain('不要说"不支持网页渠道"')
+  })
+})

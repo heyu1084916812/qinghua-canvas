@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import type {
   Dispatch,
   KeyboardEvent as ReactKeyboardEvent,
@@ -35,7 +35,13 @@ import {
 import { AssetMenu } from '../AssetMenu'
 import { ParamPicker } from '../ParamPicker'
 import { channelIconFor, SourceModelMenu, vendorIconFor } from '../creation/SourceModelMenu'
-import type { SourceMenuIcon, SourceMenuTab, SourceSettingsAction } from '../creation/sourceMenuModel'
+import {
+  buildSourceMenu,
+  type SourceMenuIcon,
+  type SourceMenuTab,
+  type SourceSettingsAction,
+  type WebChannelPanelSources,
+} from '../creation/sourceMenuModel'
 import { withModelIcons } from './agentPanelViewHelpers'
 import {
   MentionEditor,
@@ -67,6 +73,7 @@ export interface AgentComposerPaneProps {
   }
   globalImageModels: readonly string[]
   globalVideoModels: readonly string[]
+  webChannels?: WebChannelPanelSources | null
   mentionedModels: ReadonlySet<string>
   graph: {
     nodes: readonly { id: string; title?: string; type: string; data?: unknown }[]
@@ -130,6 +137,7 @@ export function AgentComposerPane({
   shownModel,
   chatModelOptions,
   modelOptionsByKind,
+  webChannels,
   mentionedModels,
   graph,
   libraryAssets,
@@ -172,6 +180,8 @@ export function AgentComposerPane({
       else openGlobalSettings('channels')
     } else if (action === 'cli') {
       openGlobalSettings('cli')
+    } else if (action === 'webChannels') {
+      openGlobalSettings('webChannels')
     } else {
       openGlobalSettings('channels')
     }
@@ -198,52 +208,27 @@ export function AgentComposerPane({
     settings: { label: '渠道设置', action: 'channels' },
   }], [chatModelOptions])
 
-  /** 生成模型双栏菜单（与生成节点同款方案 A 双栏结构，#1234） */
+  const [genMediaKind, setGenMediaKind] = useState<'image' | 'video'>('image')
+  /** 生成模型双栏菜单（图片 / 视频切换 + API 与网页渠道，#1297） */
   const genTabs = useMemo<SourceMenuTab[]>(() => {
-    const imgRows = modelOptionsByKind.image.map((name) => ({
-      value: `api::image::${name}`,
-      label: name,
-      hint: '',
-      icon: { kind: 'model' as const, name },
-      pick: { source: 'api' as const, model: name, channelId: 'image' },
-    }))
-    const vidRows = modelOptionsByKind.video.map((name) => ({
-      value: `api::video::${name}`,
-      label: name,
-      hint: '',
-      icon: { kind: 'model' as const, name },
-      pick: { source: 'api' as const, model: name, channelId: 'video' },
-    }))
-    return [
-      {
-        source: 'api',
-        label: 'API',
-        count: imgRows.length + vidRows.length,
-        groups: [
-          ...(imgRows.length ? [{ label: '图片', rows: imgRows }] : []),
-          ...(vidRows.length ? [{ label: '视频', rows: vidRows }] : []),
-        ],
-        empty: '没有可用的图片或视频模型：去渠道设置里勾选',
-        settings: { label: '渠道设置', action: 'channels' },
-      },
-      {
-        source: 'workflow',
-        label: '工作流',
-        count: 0,
-        groups: [],
-        empty: '在画布生成节点中可直接选用已导入的工作流',
-        settings: { label: '工作流设置', action: 'workflows' },
-      },
-      {
-        source: 'cli',
-        label: 'CLI',
-        count: 0,
-        groups: [],
-        empty: '在画布生成节点中可直接选用本机 CLI 工具',
-        settings: { label: 'CLI 设置', action: 'cli' },
-      },
-    ]
-  }, [modelOptionsByKind.image, modelOptionsByKind.video])
+    const names =
+      genMediaKind === 'video' ? modelOptionsByKind.video : modelOptionsByKind.image
+    return buildSourceMenu({
+      apiModels: names.map((name) => ({
+        name,
+        channelId: 'api',
+        channelName: '',
+      })),
+      workflowRows: [],
+      siteOf: () => '',
+      cli: null,
+      webChannels: webChannels ?? null,
+      wantedCategory: genMediaKind,
+      apiOnly: true,
+      currentModel: '',
+      currentInstance: 'default',
+    })
+  }, [genMediaKind, modelOptionsByKind.image, modelOptionsByKind.video, webChannels])
 
   const iconForSource = (item: SourceMenuIcon) =>
     item.kind === 'model'
@@ -469,6 +454,7 @@ export function AgentComposerPane({
               name="agent-model"
               size="compact"
               tabs={genTabs}
+              mediaMode={{ value: genMediaKind, onChange: setGenMediaKind }}
               ariaLabel={`这次用哪些模型生成（已放进对话 ${mentionedModels.size} 枚）`}
               source="api"
               selected={{}}
@@ -480,9 +466,17 @@ export function AgentComposerPane({
               onToggle={() => setOpenPicker(openPicker === 'agent-model' ? null : 'agent-model')}
               onClose={() => setOpenPicker(null)}
               onPick={(row) => {
-                const kind = row.pick.channelId === 'video' ? 'videoModel' : 'imageModel'
-                void setModelKind(kind, row.label)
-                if (row.label) insertMention('model', row.label, row.label)
+                const kind = genMediaKind === 'video' ? 'videoModel' : 'imageModel'
+                const modelValue = row.pick.model || row.label
+                void setModelKind(kind, modelValue)
+                if (modelValue) {
+                  const siteLabel =
+                    row.pick.source === 'web'
+                      ? (genTabs.find((tab) => tab.id === row.pick.channelId)?.label ?? '')
+                      : ''
+                  const mentionLabel = siteLabel ? `${siteLabel} · ${row.label}` : row.label
+                  insertMention('model', modelValue, mentionLabel)
+                }
               }}
               onSettings={openMenuSettings}
             />

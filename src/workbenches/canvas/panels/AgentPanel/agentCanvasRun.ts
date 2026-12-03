@@ -14,8 +14,10 @@ import type { AgentRunTask } from './agentRunTasks'
 import {
   createAgentRunTasks,
   finishAgentRunTask,
+  mergeAgentRunTasks,
   startAgentRunWave,
 } from './agentRunTasks'
+import type { WebChannelPanelSources } from '../creation/sourceMenuModel'
 
 export interface AgentCanvasRunDeps {
   store: Pick<CanvasStore, 'getSnapshot' | 'flush'>
@@ -23,6 +25,7 @@ export interface AgentCanvasRunDeps {
   channels: Pick<ChannelStore, 'getState' | 'protocolCatalog'>
   platform: Pick<PlatformKit, 'storage'>
   contextAssets: readonly GenerationContextAsset[]
+  webChannels?: WebChannelPanelSources | null
   setRunTasksFor(
     sessionId: string,
     update:
@@ -49,10 +52,11 @@ export async function runAgentCanvasNodes(
     sessionId: string
     nodeIds: readonly string[]
     signal?: AbortSignal
+    detach?: boolean
   },
 ): Promise<AgentRunNodesResult> {
   const { store, execution, channels, platform, setRunTasksFor } = deps
-  const { sessionId, nodeIds: ids, signal } = input
+  const { sessionId, nodeIds: ids, signal, detach = false } = input
   const titleOf = (id: string): string => {
     const node = store.getSnapshot().nodes.find((item) => item.id === id)
     const data = (node?.data ?? {}) as { title?: unknown }
@@ -65,19 +69,27 @@ export async function runAgentCanvasNodes(
     problem.includes('无法运行：')
       ? problem.slice(problem.indexOf('无法运行：') + '无法运行：'.length)
       : problem
+  const preflightFor = (id: string): string | undefined =>
+    runPreflightProblems(
+      [id],
+      store.getSnapshot(),
+      channels.getState().channels,
+      channels.protocolCatalog(),
+      deps.webChannels,
+    )[0]
 
   const waves = runWaves(ids, store.getSnapshot().edges)
-  setRunTasksFor(
-    sessionId,
-    createAgentRunTasks(
-      ids.map((id) => ({
-        nodeId: id,
-        title: titleOf(id) || id,
-      })),
-    ),
+  const initialTasks = createAgentRunTasks(
+    ids.map((id) => ({
+      nodeId: id,
+      title: titleOf(id) || id,
+    })),
   )
-  const out: AgentRunNodesResult = []
-  for (const wave of waves) {
+
+  const executeWave = async (
+    wave: readonly string[],
+    waveSignal: AbortSignal | undefined,
+  ): Promise<AgentRunNodesResult> => {
     setRunTasksFor(sessionId, (current) => startAgentRunWave(current, wave))
     const projectId = store.getSnapshot().projectId
     const beforeRows = (await platform.storage.query('runRecords', {
@@ -86,12 +98,7 @@ export async function runAgentCanvasNodes(
     const beforeIds = new Set(beforeRows.map((record) => record.id))
     const thrown = await Promise.all(
       wave.map(async (id) => {
-        const problem = runPreflightProblems(
-          [id],
-          store.getSnapshot(),
-          channels.getState().channels,
-          channels.protocolCatalog(),
-        )[0]
+        const problem = preflightFor(id)
         if (problem) {
           setRunTasksFor(sessionId, (current) =>
             finishAgentRunTask(current, id, {
@@ -107,7 +114,7 @@ export async function runAgentCanvasNodes(
         }
         try {
           const launched = await execution.runNode(id, {
-            signal,
+            ...(waveSignal ? { signal: waveSignal } : {}),
             ...(deps.contextAssets.length > 0
               ? { contextAssets: deps.contextAssets }
               : {}),
@@ -151,12 +158,7 @@ export async function runAgentCanvasNodes(
         const fallbackProblem = failure
           && !('targetNodeIds' in failure)
           ? undefined
-          : runPreflightProblems(
-              [id],
-              store.getSnapshot(),
-              channels.getState().channels,
-              channels.protocolCatalog(),
-            )[0]
+          : preflightFor(id)
         const base =
           (failure && !('targetNodeIds' in failure)
             ? { nodeId: id, ok: false, error: failure.error }
@@ -190,7 +192,86 @@ export async function runAgentCanvasNodes(
         }),
       )
     }
-    out.push(...outcomes)
+    return outcomes
+  }
+
+  if (detach) {
+    const preflightErrors = new Map<string, string>()
+    for (const id of ids) {
+      const problem = preflightFor(id)
+      if (problem) preflightErrors.set(id, preflightFailureText(problem))
+    }
+    const runnableIds = ids.filter((id) => !preflightErrors.has(id))
+    if (runnableIds.length === 0) {
+      setRunTasksFor(sessionId, (current) => {
+        let next = mergeAgentRunTasks(current, initialTasks)
+        for (const [id, error] of preflightErrors) {
+          next = finishAgentRunTask(next, id, { ok: false, error })
+        }
+        return next
+      })
+      await store.flush()
+      return ids.map((id) => {
+        const title = titleOf(id)
+        return {
+          nodeId: id,
+          ...(title ? { title } : {}),
+          ok: false,
+          error: preflightErrors.get(id) ?? '无法运行',
+        }
+      })
+    }
+    const firstRunnableWave = (waves[0] ?? []).filter((id) => !preflightErrors.has(id))
+    setRunTasksFor(sessionId, (current) => {
+      let next = mergeAgentRunTasks(current, initialTasks)
+      for (const [id, error] of preflightErrors) {
+        next = finishAgentRunTask(next, id, { ok: false, error })
+      }
+      return firstRunnableWave.length > 0
+        ? startAgentRunWave(next, firstRunnableWave)
+        : next
+    })
+    void (async () => {
+      try {
+        for (const wave of waves) {
+          const waveRunnable = wave.filter((id) => !preflightErrors.has(id))
+          if (waveRunnable.length === 0) continue
+          await executeWave(waveRunnable, undefined)
+        }
+      } catch (error) {
+        const message = agentCanvasFailureText(error)
+        setRunTasksFor(sessionId, (current) =>
+          runnableIds.reduce(
+            (acc, id) => finishAgentRunTask(acc, id, { ok: false, error: message }),
+            current,
+          ),
+        )
+      }
+    })()
+    return ids.map((id) => {
+      const title = titleOf(id)
+      const error = preflightErrors.get(id)
+      if (error) {
+        return {
+          nodeId: id,
+          ...(title ? { title } : {}),
+          ok: false,
+          error,
+        }
+      }
+      return {
+        nodeId: id,
+        ...(title ? { title } : {}),
+        ok: true,
+        background: true,
+      }
+    })
+  }
+
+  setRunTasksFor(sessionId, initialTasks)
+  const out: AgentRunNodesResult = []
+  for (const wave of waves) {
+    out.push(...(await executeWave(wave, signal)))
   }
   return out
 }

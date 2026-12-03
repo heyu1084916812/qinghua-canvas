@@ -27,6 +27,7 @@ import { createAgentToolExecution } from './agentToolExecution'
 import { createAgentToolResearch } from './agentToolResearch'
 import { createAgentToolDefaults } from './agentToolDefaults'
 import { runAgentCanvasNodes } from './agentCanvasRun'
+import { formatAvailableGenerationModels } from '../../agent/agentAvailableModels'
 import { originOf, viewportWorldOf } from './agentPanelViewHelpers'
 import type { AgentPanelRefs } from './useAgentPanelRefs'
 import type { AgentPanelSessionModel } from './useAgentPanelSessionModel'
@@ -61,6 +62,7 @@ export function useAgentPanelToolModel({
     channels,
     current,
     enabled,
+    webChannels,
     allChannels,
     selectedModelOf,
     sessions,
@@ -100,6 +102,7 @@ export function useAgentPanelToolModel({
       const recipeContext = createAgentToolRecipeContext({
         sessionId,
         session,
+        webChannels,
         getExplicitMediaModels: () =>
           explicitMediaModelsRef.current.get(sessionId),
         getStickyModels: () =>
@@ -163,6 +166,7 @@ export function useAgentPanelToolModel({
         platform,
         execution,
         channels,
+        webChannels,
         setRunTasksFor,
         runCanvasNodes: runAgentCanvasNodes,
         cropAsset,
@@ -184,6 +188,13 @@ export function useAgentPanelToolModel({
           // 建 ctx 时现读：批准后才执行的工具要跟随**本回合**的停止信号。
           abortSignal: abortRefs.current.get(sessionId)?.signal,
           perImage: sessionRuntimeRef.current.isPerImage(sessionId),
+          detachGeneration: !session?.taskPlan,
+          describeAvailableModels: () =>
+            formatAvailableGenerationModels({
+              channels: allChannels,
+              webChannels,
+              protocolCatalog: channels.protocolCatalog(),
+            }),
           ...(session?.agentTask?.uniformImageRatio
             ? { uniformImageRatio: session.agentTask.uniformImageRatio }
             : {}),
@@ -232,6 +243,7 @@ export function useAgentPanelToolModel({
       channels,
       current,
       enabled,
+      webChannels,
       allChannels,
       selectedModelOf,
       sessions,

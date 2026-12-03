@@ -28,7 +28,10 @@ import {
   type AgentToolContext,
 } from '../../agent/tools'
 import { getAgentWebResearch } from '../../../../state/ui/agentWebResearch'
-import { runPreflightProblems } from '../../agent/runPreflight'
+import {
+  runPreflightProblems,
+  type WebChannelPreflightSources,
+} from '../../agent/runPreflight'
 import { stripMentionMarkup } from '../../text/MentionEditor'
 import { originOf } from './agentPanelViewHelpers'
 import { collectAgentLoopInputs } from './agentLoopInputs'
@@ -54,6 +57,7 @@ import {
 export interface AgentLoopAssemblyPorts {
   store: AgentToolContext['store']
   channels: Pick<ChannelStore, 'getState' | 'protocolCatalog'>
+  webChannels?: WebChannelPreflightSources | null
   platform: Pick<PlatformKit, 'storage' | 'assets'>
   modelRoute: ModelRoutePort
   routeExecution: RouteExecutionPort
@@ -401,6 +405,7 @@ export function assembleAgentLoopDeps(
           graph,
           ports.channels.getState().channels,
           ports.channels.protocolCatalog(),
+          ports.webChannels,
         )
         if (problems.length > 0) {
           return { ok: false as const, result: { ok: false, problems } }

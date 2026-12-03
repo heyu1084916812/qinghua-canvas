@@ -166,6 +166,7 @@ function inputFor(args: {
   memory?: PrepareAgentTurnRequestInput['memory']
   routeExecution?: PrepareAgentTurnRequestInput['routeExecution']
   autoCurateReferences?: PrepareAgentTurnRequestInput['autoCurateReferences']
+  webChannels?: PrepareAgentTurnRequestInput['webChannels']
 }): PrepareAgentTurnRequestInput {
   const memory =
     args.memory ?? {
@@ -214,6 +215,7 @@ function inputFor(args: {
       image: { ready: true, reason: null },
       video: { ready: true, reason: null },
     },
+    ...(args.webChannels ? { webChannels: args.webChannels } : {}),
     routeExecution,
     ...(args.autoCurateReferences
       ? { autoCurateReferences: args.autoCurateReferences }
@@ -1489,5 +1491,27 @@ describe('prepareAgentTurnRequest · @ 套件', () => {
       text: '再出一张横版',
     }))
     expect(second.kind === 'ready' && second.systemPrompt).toContain('v1 指南：主色墨绿。')
+  })
+
+  it('#1297 @ 网页模型与 webChannels 会进入系统提示词与 mediaModels', async () => {
+    const { defaultWebChannels } = await import('../../../../domain/shared/webChannels')
+    const { sessions, session } = await createSession()
+    const sites = defaultWebChannels().map((site) =>
+      site.id === 'doubao' ? { ...site, enabled: true } : site,
+    )
+    clearToolSupportCache()
+    const res = await prepareAgentTurnRequest(
+      inputFor({
+        sessions,
+        session,
+        webChannels: { desktop: true, sites },
+        text: `用 ${mentionToken('model', 'web:doubao:seedream-5.5', '豆包 · Seedream 5.5')} 画一只猫`,
+      }),
+    )
+    expect(res.kind).toBe('ready')
+    if (res.kind !== 'ready') return
+    expect(res.systemPrompt).toContain('web:doubao:seedream-5.5')
+    expect(res.systemPrompt).toContain('图片：web:doubao:seedream-5.5')
+    expect(res.systemPrompt).toContain('豆包（可用）')
   })
 })

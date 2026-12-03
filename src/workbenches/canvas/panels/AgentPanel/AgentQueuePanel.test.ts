@@ -1,3 +1,5 @@
+// @ts-expect-error -- tests read source CSS without adding Node types to the app
+import fs from 'node:fs'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
@@ -76,5 +78,12 @@ describe('AgentQueuePanel', () => {
 
   it('没有排队项时不渲染空容器', () => {
     expect(renderQueue({ turns: [] })).toBe('')
+  })
+
+  it('首条排队项顶部不画分隔线，只在相邻排队项之间保留分隔线', () => {
+    const css = fs.readFileSync(new URL('./AgentQueuePanel.module.css', import.meta.url), 'utf8')
+    const baseBlock = css.match(/\.queueItem\s*\{[^}]*\}/)?.[0] ?? ''
+    expect(baseBlock).not.toContain('border-top')
+    expect(css).toMatch(/\.queueItem\s*\+\s*\.queueItem\s*\{[^}]*border-top:\s*1px solid var\(--stroke\)/)
   })
 })

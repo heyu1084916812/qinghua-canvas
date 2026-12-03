@@ -40,6 +40,11 @@ import {
 import type { AgentMemoryPort } from '../../../../features/shared/agent/MemoryPort'
 import type { RouteExecutionPort } from '../../../../features/shared/agent/RouteExecutionPort'
 import { directTextTrace } from '../../../../state/shared/directRun'
+import {
+  formatAvailableGenerationModels,
+  resolveWebGenerationModel,
+} from '../../agent/agentAvailableModels'
+import type { WebChannelPreflightSources } from '../../agent/runPreflight'
 import type {
   AgentSession,
   AgentSessionStore,
@@ -164,6 +169,7 @@ export interface PrepareAgentTurnRequestInput {
     image?: GenerationAvailability
     video?: GenerationAvailability
   }
+  webChannels?: WebChannelPreflightSources | null
   routeExecution: RouteExecutionPort
   signal: AbortSignal
   notifyRecordWarning: (message: string) => void
@@ -762,7 +768,9 @@ export async function prepareAgentTurnRequest(
   }
   const explicitMediaModels = explicitMediaModelsFromMentions(
     mentions,
-    (model) => capabilityOfLogical(input.channels, model)?.category,
+    (model) =>
+      resolveWebGenerationModel(model, input.webChannels)?.category ??
+      capabilityOfLogical(input.channels, model)?.category,
   )
   const mediaModels = {
     ...(input.session.imageModel
@@ -878,6 +886,10 @@ export async function prepareAgentTurnRequest(
       ...(mentions.length > 0 ? { mentions } : {}),
       ...(Object.keys(mediaModels).length > 0 ? { mediaModels } : {}),
       generationAvailability: input.generationAvailability,
+      availableModels: formatAvailableGenerationModels({
+        channels: input.channels,
+        webChannels: input.webChannels,
+      }),
       autoRun: input.session.autoRun === true,
       ...(contextPrompt ? { contextBundle: contextPrompt } : {}),
       ...(activeTaskPlan

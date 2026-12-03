@@ -343,4 +343,17 @@ describe('AgentConversationPane', () => {
     const skipped = { ...answered, questionAnswers: { ...answered.questionAnswers, skipped: true, answeredCount: 0 } }
     expect(renderPane({ items: [skipped], visibleItems: [skipped] })).toContain('已跳过')
   })
+
+  it('#1294 会话已释放（idle）但画布仍有后台并发生成任务时持续展示进度卡', () => {
+    const html = renderPane({
+      status: { kind: 'idle' },
+      runTasks: [
+        { nodeId: 'n1', title: '小猫钓鱼', status: 'running', startedAt: 1000 },
+        { nodeId: 'n2', title: '小狗钓鱼', status: 'running', startedAt: 2000 },
+      ],
+    })
+    expect(html).toContain('data-agent-run-tasks')
+    expect(html).toContain('小猫钓鱼')
+    expect(html).toContain('小狗钓鱼')
+  })
 })

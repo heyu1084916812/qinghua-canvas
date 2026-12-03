@@ -1,4 +1,17 @@
 /* 模型菜单（方案 A · 双栏侧边源切换 + 滑块动画，对账 #1133 / #1222），全部颜色走主题令牌。 */
+.menuRoot { display: flex; flex-direction: column; gap: 8px; max-width: 100%; }
+.modeBar {
+  display: inline-flex; align-items: center; gap: 4px; padding: 3px; align-self: flex-start;
+  border-radius: calc(var(--radius-control) - 2px); border: 1px solid var(--stroke); background: var(--bg-subtle);
+}
+.modeBtn {
+  height: 26px; padding: 0 12px; border: none; border-radius: calc(var(--radius-control) - 4px);
+  background: transparent; color: var(--text-2); font-family: var(--font-sans); font-size: var(--fs-label); font-weight: 500;
+  cursor: pointer; transition: background var(--dur-hover) var(--ease-out), color var(--dur-hover) var(--ease-out);
+}
+.modeBtn:hover:not(.modeBtnOn) { background: var(--bg-hover); color: var(--text-1); }
+.modeBtn:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
+.modeBtnOn { background: var(--bg-selected); color: var(--text-1); font-weight: 600; }
 .menu {
   display: grid;
   grid-template-columns: 124px minmax(0, 1fr);

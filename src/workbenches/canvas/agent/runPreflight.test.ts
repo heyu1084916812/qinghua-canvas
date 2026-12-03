@@ -106,4 +106,36 @@ describe('runPreflightProblems', () => {
       '节点不存在：missing',
     ])
   })
+
+  it('#1297 网页渠道预检校验桌面端、启用态、登录态与模型类别', async () => {
+    const { defaultWebChannels } = await import('../../../domain/shared/webChannels')
+    const sites = defaultWebChannels().map((site) =>
+      site.id === 'doubao' ? { ...site, enabled: true } : site,
+    )
+    const webNode = node({
+      source: 'web',
+      channelId: 'web:doubao',
+      model: 'web:doubao:seedream-5.5',
+      mode: 'image',
+    })
+    expect(
+      runPreflightProblems(['gen-1'], graph([webNode]), [], undefined, {
+        desktop: true,
+        sites,
+      }),
+    ).toEqual([])
+    expect(
+      runPreflightProblems(['gen-1'], graph([webNode]), [], undefined, {
+        desktop: false,
+        sites,
+      }),
+    ).toEqual(['「婴童泳圈三视图」无法运行：网页登录渠道只能在桌面版运行：请切换到桌面版或换回 API 来源'])
+    expect(
+      runPreflightProblems(['gen-1'], graph([webNode]), [], undefined, {
+        desktop: true,
+        sites,
+        unavailable: new Set(['doubao']),
+      }),
+    ).toEqual(['「婴童泳圈三视图」无法运行：网页渠道「豆包」还没有登录账号，请先在「全局设置 → 网页渠道」登录'])
+  })
 })

@@ -115,6 +115,15 @@ describe('runNodes / 上下文素材', () => {
     const second = h.runCanvasNodes.mock.calls[1]![1]!
     expect(second).toEqual({ sessionId: 's1', nodeIds: ['n2'] })
     expect('signal' in second).toBe(false)
+    expect('detach' in second).toBe(false)
+
+    await h.ops.runNodes(['n3'], signal, { detach: true })
+    expect(h.runCanvasNodes.mock.calls[2]![1]).toEqual({
+      sessionId: 's1',
+      nodeIds: ['n3'],
+      signal,
+      detach: true,
+    })
   })
 })
 

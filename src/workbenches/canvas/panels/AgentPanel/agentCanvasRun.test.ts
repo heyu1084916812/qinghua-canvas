@@ -221,4 +221,114 @@ describe('runAgentCanvasNodes', () => {
     )
     expect(outcomes[0]).toMatchObject({ nodeId: 'source-node', ok: false })
   })
+
+  it('#1294 detach=true 时预检通过即刻返回 background=true，并在后台完成与保留并发任务', async () => {
+    let resolveRun!: (v: undefined) => void
+    const runNode = vi.fn(() => new Promise<undefined>((resolve) => { resolveRun = resolve }))
+    let taskState: import('./agentRunTasks').AgentRunTask[] = []
+    const setRunTasksFor = vi.fn((_sid: string, update: import('./agentRunTasks').AgentRunTask[] | ((cur: import('./agentRunTasks').AgentRunTask[]) => import('./agentRunTasks').AgentRunTask[])) => {
+      taskState = typeof update === 'function' ? update(taskState) : update
+    })
+    const store = {
+      getSnapshot: () => ({
+        projectId: 'project-1',
+        nodes: [
+          { id: 'n1', title: '小猫钓鱼', type: 'generation', data: {} },
+          { id: 'n2', title: '小狗钓鱼', type: 'generation', data: {} },
+        ],
+        edges: [],
+      }) as unknown as ReturnType<CanvasStore['getSnapshot']>,
+      flush: vi.fn(async () => undefined),
+    } as unknown as CanvasStore
+    const channels = {
+      getState: () => ({ channels: [] }),
+      protocolCatalog: () => ({}),
+    } as unknown as ChannelStore
+    const platform = {
+      storage: {
+        query: vi.fn(async () => [
+          {
+            id: 'run-n2',
+            nodeId: 'n2',
+            projectId: 'project-1',
+            version: 1,
+            createdAt: 2,
+            status: 'succeeded',
+            inputs: [],
+            params: {},
+            outputHashes: ['h2'],
+            fingerprint: 'fp2',
+            taskId: 't2',
+            durationMs: 1,
+          },
+        ]),
+      },
+    } as unknown as PlatformKit
+    // Seed an existing concurrent running task n1
+    taskState = [{ nodeId: 'n1', title: '小猫钓鱼', status: 'running', startedAt: 1 }]
+
+    const outcomes = await runAgentCanvasNodes(
+      {
+        store,
+        execution: { runNode },
+        channels,
+        platform,
+        contextAssets: [],
+        setRunTasksFor,
+      },
+      {
+        sessionId: 'session-1',
+        nodeIds: ['n2'],
+        signal: new AbortController().signal,
+        detach: true,
+      },
+    )
+
+    expect(outcomes).toEqual([
+      { nodeId: 'n2', title: '小狗钓鱼', ok: true, background: true },
+    ])
+    // Merged concurrent tasks: both n1 and n2 are running
+    expect(taskState.map((t) => `${t.nodeId}:${t.status}`)).toEqual([
+      'n1:running',
+      'n2:running',
+    ])
+    // Detached run does not bind the turn signal
+    expect(runNode).toHaveBeenCalledWith('n2', {})
+    resolveRun(undefined)
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(taskState.find((t) => t.nodeId === 'n2')?.status).toBe('done')
+  })
+
+  it('#1294 detach=true 且全部节点 preflight 失败时同步返回失败，不进后台', async () => {
+    mockedPreflight.mockReturnValue(['所选渠道已停用'])
+    const runNode = vi.fn(async () => undefined)
+    const store = {
+      getSnapshot: () => graph,
+      flush: vi.fn(async () => undefined),
+    } as unknown as CanvasStore
+    const channels = {
+      getState: () => ({ channels: [] }),
+      protocolCatalog: () => ({}),
+    } as unknown as ChannelStore
+    const platform = {
+      storage: { query: vi.fn(async () => []) },
+    } as unknown as PlatformKit
+
+    const outcomes = await runAgentCanvasNodes(
+      {
+        store,
+        execution: { runNode },
+        channels,
+        platform,
+        contextAssets: [],
+        setRunTasksFor: vi.fn(),
+      },
+      { sessionId: 'session-1', nodeIds: ['n1'], detach: true },
+    )
+
+    expect(runNode).not.toHaveBeenCalled()
+    expect(outcomes).toEqual([
+      { nodeId: 'n1', ok: false, error: '所选渠道已停用' },
+    ])
+  })
 })

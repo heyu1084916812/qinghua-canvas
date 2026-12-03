@@ -467,4 +467,17 @@ describe('useAgentModelSelectionController', () => {
       'Video A',
     )
   })
+
+  it('selectedModelOf 能按网页模型类别识别选中节点上的 web: 模型', () => {
+    const props = input({
+      selection: ['n-img', 'n-vid'],
+      getCanvasNodes: () => [
+        { id: 'n-img', data: { model: 'web:doubao:seedream-5.5' } },
+        { id: 'n-vid', data: { model: 'web:doubao:seedance-2.0' } },
+      ],
+    })
+    const { viewRef } = render(props)
+    expect(viewRef.current!.selectedModelOf('image')).toBe('web:doubao:seedream-5.5')
+    expect(viewRef.current!.selectedModelOf('video')).toBe('web:doubao:seedance-2.0')
+  })
 })

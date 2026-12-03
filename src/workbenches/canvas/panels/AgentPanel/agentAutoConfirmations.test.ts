@@ -201,4 +201,23 @@ describe('continueAgentAutoConfirmations', () => {
     expect(args.finishConfirmedTool).not.toHaveBeenCalled()
     expect(args.resumeAgentTurn).not.toHaveBeenCalled()
   })
+
+  it('★★ 无任务计划的自动模式在后台启动出图后直接返回 message 收口，不阻塞等待 resume', async () => {
+    const initial = confirmOutcome('runNode', { nodeIds: ['node-1'] })
+    const args = input(initial, {
+      executeConfirmedTool: vi.fn(async () => ({
+        ok: true,
+        background: true,
+        started: true,
+        outcomes: [
+          { nodeId: 'node-1', title: '小猫钓鱼', ok: true, background: true },
+        ],
+      })),
+    })
+    const result = await continueAgentAutoConfirmations(args)
+    expect(result.kind).toBe('message')
+    expect(result.kind === 'message' ? result.text : '').toContain('已开始并发生成「小猫钓鱼」')
+    expect(args.finishConfirmedTool).toHaveBeenCalledTimes(1)
+    expect(args.resumeAgentTurn).not.toHaveBeenCalled()
+  })
 })

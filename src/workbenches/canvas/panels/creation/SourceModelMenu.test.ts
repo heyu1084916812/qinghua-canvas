@@ -214,4 +214,51 @@ describe('模型菜单（内嵌来源切换）', () => {
     expect(css).toMatch(/\.tabs\s*\{[^}]*min-height:\s*0;[^}]*overflow:\s*hidden;/s)
     expect(css).toMatch(/\.railFooter\s*\{[^}]*flex:\s*0\s+0\s+auto;/s)
   })
+
+  it('#1297 mediaMode 支持图片/视频顶部切换、网页 tab 回退与 model ID 选中回显', () => {
+    const onChange = vi.fn()
+    const webTabs = buildSourceMenu({
+      apiModels: [{ name: 'GPT Image 2', channelId: 'api', channelName: '' }],
+      workflowRows: [],
+      siteOf: () => '国内站',
+      cli: null,
+      webChannels: { desktop: true, sites: defaultWebChannels().map((s) => (s.id === 'doubao' ? { ...s, enabled: true } : s)) },
+      wantedCategory: 'image',
+      apiOnly: true,
+      currentModel: '',
+      currentInstance: 'default',
+    })
+    const { find, renderer } = mount({
+      tabs: webTabs,
+      source: 'api',
+      selected: {},
+      selectedValues: new Set(['web:doubao:seedream-5.5']),
+      mediaMode: { value: 'image', onChange },
+    })
+    expect(find('data-source-media-bar')).toHaveLength(1)
+    expect(find('data-source-media-mode', 'image')[0]!.props['aria-selected']).toBe(true)
+    expect(find('data-source-media-mode', 'video')[0]!.props['aria-selected']).toBe(false)
+    act(() => find('data-source-tab', 'web:doubao')[0]!.props.onClick())
+    expect(find('data-source-option', 'web::doubao:seedream-5.5')[0]!.props['aria-selected']).toBe(true)
+    act(() => find('data-source-media-mode', 'video')[0]!.props.onClick())
+    expect(onChange).toHaveBeenCalledWith('video')
+    act(() => {
+      renderer.update(
+        createElement(SourceModelMenu, {
+          tabs: webTabs.filter((t) => (t.id ?? t.source) !== 'web:doubao'),
+          source: 'api',
+          selected: {},
+          label: '',
+          iconFor: () => null,
+          open: true,
+          onToggle: () => {},
+          onClose: () => {},
+          onPick: () => {},
+          onSettings: () => {},
+          mediaMode: { value: 'video', onChange },
+        }),
+      )
+    })
+    expect(find('data-source-menu')[0]!.props['data-source-menu']).toBe('api')
+  })
 })

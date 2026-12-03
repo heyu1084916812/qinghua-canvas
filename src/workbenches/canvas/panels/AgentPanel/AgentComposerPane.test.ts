@@ -164,4 +164,21 @@ describe('AgentComposerPane', () => {
     expect(off).toContain('aria-pressed="false"')
     __resetAgentWebResearchForTest()
   })
+
+  it('#1297 生成模型选择器展示图片/视频切换并包含已启用网页渠道', async () => {
+    const { defaultWebChannels } = await import('../../../../domain/shared/webChannels')
+    const sites = defaultWebChannels().map((site) =>
+      site.id === 'doubao' ? { ...site, enabled: true } : site,
+    )
+    const html = renderComposer({
+      openPicker: 'agent-model',
+      webChannels: { desktop: true, sites },
+    })
+    expect(html).toContain('data-source-media-mode="image"')
+    expect(html).toContain('data-source-media-mode="video"')
+    expect(html).toContain('data-source-tab="api"')
+    expect(html).toContain('data-source-tab="web:doubao"')
+    expect(html).toContain('data-source-option="api::GPT Image 2"')
+    expect(html).not.toContain('data-source-tab="workflow"')
+  })
 })

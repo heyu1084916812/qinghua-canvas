@@ -15834,6 +15834,28 @@
         "src/platform/channels/webSites/chatRuntime.test.ts"
       ],
       "budget": 120
+    },
+    {
+      "module": "src/workbenches/canvas/agent/agentAvailableModels.ts",
+      "owner": "canvas-agent",
+      "responsibility": "汇总当前可用的 API 模型与网页渠道清单，解析规范化网页模型 ID 与更新补丁。",
+      "owns": [
+        "网页生成模型解析、规范化补丁与可用模型清单格式化"
+      ],
+      "doesNotOwn": [
+        "画布节点状态写入与会话持久化"
+      ],
+      "publicApi": [
+        "ResolvedWebGenerationModel",
+        "resolveWebGenerationModel",
+        "formatAvailableGenerationModels",
+        "buildWebModelUpdatePatch"
+      ],
+      "test": [
+        "src/workbenches/canvas/agent/agentAvailableModels.test.ts",
+        "src/workbenches/canvas/agent/tools.test.ts"
+      ],
+      "budget": 140
     }
   ]
 }

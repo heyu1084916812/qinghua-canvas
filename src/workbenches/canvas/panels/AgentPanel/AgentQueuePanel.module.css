@@ -90,6 +90,10 @@
   align-items: center;
   gap: 6px;
   padding: 4px 0;
+
+}
+
+.queueItem + .queueItem {
   border-top: 1px solid var(--stroke);
 }
 

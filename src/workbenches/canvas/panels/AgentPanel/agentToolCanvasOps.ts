@@ -9,6 +9,7 @@ import type {
 } from '../../../../features/canvas/splitToGrid'
 import type { AgentToolContext } from '../../agent/tools'
 import type { AgentCanvasRunDeps } from './agentCanvasRun'
+import type { WebChannelPanelSources } from '../creation/sourceMenuModel'
 import { imageContextAssets } from './agentToolContextAssets'
 
 type RunNodes = NonNullable<AgentToolContext['runNodes']>
@@ -21,6 +22,7 @@ export interface AgentToolCanvasOpsInput {
   platform: ExtractDeps['platform']
   execution: AgentCanvasRunDeps['execution']
   channels: AgentCanvasRunDeps['channels']
+  webChannels?: WebChannelPanelSources | null
   setRunTasksFor: AgentCanvasRunDeps['setRunTasksFor']
   runCanvasNodes: (
     deps: AgentCanvasRunDeps,
@@ -28,6 +30,7 @@ export interface AgentToolCanvasOpsInput {
       sessionId: string
       nodeIds: readonly string[]
       signal?: AbortSignal
+      detach?: boolean
     },
   ) => ReturnType<RunNodes>
   cropAsset: (
@@ -70,12 +73,13 @@ export function createAgentToolCanvasOps(
   input: AgentToolCanvasOpsInput,
 ): AgentToolCanvasOps {
   return {
-    runNodes: (ids, signal) =>
+    runNodes: (ids, signal, opts) =>
       input.runCanvasNodes(
         {
           store: input.store,
           execution: input.execution,
           channels: input.channels,
+          ...(input.webChannels !== undefined ? { webChannels: input.webChannels } : {}),
           platform: input.platform,
           contextAssets: imageContextAssets(input.getContextAssets()),
           setRunTasksFor: input.setRunTasksFor,
@@ -84,6 +88,7 @@ export function createAgentToolCanvasOps(
           sessionId: input.sessionId,
           nodeIds: ids,
           ...(signal ? { signal } : {}),
+          ...(opts?.detach ? { detach: true } : {}),
         },
       ),
     sliceImage: (nodeId, mode, rect, ratio) => {

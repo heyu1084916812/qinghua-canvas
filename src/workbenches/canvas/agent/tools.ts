@@ -43,6 +43,7 @@ import {
 import type { VisualReviewResult } from '../../../domain/agent/visualReview'
 import type { ReferenceCurationResult } from '../../../domain/project/referenceCuration'
 import { readPageUrlOf, researchDesignArgsOf } from './agentToolArgs'
+import { buildWebModelUpdatePatch } from './agentAvailableModels'
 import {
   approveAgentTaskPlanReview,
   markAgentTaskPlanResultsReady,
@@ -95,7 +96,12 @@ export interface AgentToolContext {
   runNodes: (
     nodeIds: string[],
     signal?: AbortSignal,
+    opts?: { detach?: boolean },
   ) => Promise<AgentRunOutcome[]>
+  /** 无任务计划时后台发起出图并立即返回，支持并发发送下一轮。 */
+  detachGeneration?: boolean
+  /** 实时读取当前可用的 API 与网页渠道生成模型清单，供 readCapabilities 返回。 */
+  describeAvailableModels?: () => string
   /** Agent 回合取消信号；确认后执行的付费/写操作也必须跟随停止。 */
   signal?: AbortSignal
   /** 把本轮 applyPlan 产生的 localId 别名解析成真实节点 id（确定性兜底） */
@@ -286,10 +292,14 @@ export async function executeReadTool(
 ): Promise<unknown> {
   const a = asRecord(args)
   switch (name) {
-    case 'readCapabilities':
-      return discoverAgentTools(
-        typeof a.query === 'string' ? a.query : '',
-      ).result
+    case 'readCapabilities': {
+      const query = typeof a.query === 'string' ? a.query : ''
+      const base = discoverAgentTools(query).result
+      const wantsModels = !query.trim() || /渠道|模型|网页|豆包|flow|grok|元宝|gemini|chatgpt|deepseek|生图|视频|image|video|channel|model/i.test(query)
+      return ctx.describeAvailableModels && wantsModels
+        ? { ...base, availableModels: ctx.describeAvailableModels() }
+        : base
+    }
     case 'readGraph':
       return readGraphSummary(ctx.store, a.scope, ctx.selectedIds?.() ?? [])
     case 'readAsset':
@@ -364,6 +374,29 @@ async function markCurrentPlanResultsReady(
   const marked = markAgentTaskPlanResultsReady(plan, Date.now())
   if (!marked.ok) return undefined
   return (await ctx.taskPlan.save(marked.plan)) ?? undefined
+}
+
+async function runTargetsInTools(
+  ctx: AgentToolContext,
+  ids: string[],
+  activePlan: AgentTaskPlan | undefined,
+): Promise<unknown> {
+  const ratioProblems = generationRatioProblems(ctx.store.getSnapshot().nodes, ids, ctx.uniformImageRatio)
+  if (ratioProblems.length > 0) return { ok: false, problems: ratioProblems }
+  const outcomes = ctx.detachGeneration
+    ? await ctx.runNodes(ids, ctx.signal, { detach: true })
+    : await ctx.runNodes(ids, ctx.signal)
+  const background = outcomes.some((o) => o.background)
+  const savedPlan =
+    !background && outcomes.some((outcome) => outcome.ok)
+      ? await markCurrentPlanResultsReady(ctx, activePlan)
+      : undefined
+  return {
+    ok: outcomes.every((o) => o.ok),
+    ...(background ? { background: true, started: true } : {}),
+    outcomes,
+    ...(savedPlan ? { plan: savedPlan } : {}),
+  }
 }
 
 export async function executeConfirmedTool(
@@ -634,7 +667,7 @@ export async function executeConfirmedTool(
             ? (() => {
                 const channelId = ctx.channelIdForModel?.(requestedModel)
                 return channelId
-                  ? { ...patch, model: requestedModel, channelId }
+                  ? buildWebModelUpdatePatch(requestedModel, channelId, patch)
                   : null
               })()
             : { ...patch, model: '' }
@@ -688,17 +721,7 @@ export async function executeConfirmedTool(
       const rawIds = asStringArray(a.nodeIds)
       const ids = ctx.resolveNodeIds ? ctx.resolveNodeIds(rawIds) : rawIds
       if (ids.length === 0) return { ok: false, problems: ['没有指定要跑的节点'] }
-      const ratioProblems = generationRatioProblems(ctx.store.getSnapshot().nodes, ids, ctx.uniformImageRatio)
-      if (ratioProblems.length > 0) return { ok: false, problems: ratioProblems }
-      const outcomes = await ctx.runNodes(ids, ctx.signal)
-      const savedPlan = outcomes.some((outcome) => outcome.ok)
-        ? await markCurrentPlanResultsReady(ctx, activePlan)
-        : undefined
-      return {
-        ok: outcomes.every((o) => o.ok),
-        outcomes,
-        ...(savedPlan ? { plan: savedPlan } : {}),
-      }
+      return runTargetsInTools(ctx, ids, activePlan)
     }
     case 'runFrom': {
       const blocked = referenceAnalysisBlockedProblems('runFrom', ctx)
@@ -707,32 +730,14 @@ export async function executeConfirmedTool(
       const ids = ctx.resolveNodeIds ? ctx.resolveNodeIds(rawIds) : rawIds
       const resolved = runFromNodeIds(ctx.store, ids)
       if (!resolved.ok) return resolved
-      const ratioProblems = generationRatioProblems(ctx.store.getSnapshot().nodes, resolved.ids, ctx.uniformImageRatio)
-      if (ratioProblems.length > 0) return { ok: false, problems: ratioProblems }
-      const outcomes = await ctx.runNodes(resolved.ids, ctx.signal)
-      const savedPlan = outcomes.some((outcome) => outcome.ok)
-        ? await markCurrentPlanResultsReady(ctx, activePlan)
-        : undefined
-      return {
-        ok: outcomes.every((o) => o.ok),
-        outcomes,
-        ...(savedPlan ? { plan: savedPlan } : {}),
-      }
+      return runTargetsInTools(ctx, resolved.ids, activePlan)
     }
     case 'rememberMemory': {
-      if (!ctx.rememberMemory) {
-        return { ok: false, reason: '当前会话没有接入个人记忆存储' }
-      }
+      if (!ctx.rememberMemory) return { ok: false, reason: '当前会话没有接入个人记忆存储' }
       const candidate = normalizeMemoryCandidate(a, {
-        ...(ctx.memoryContext?.workbench
-          ? { workbench: ctx.memoryContext.workbench }
-          : {}),
-        ...(ctx.memoryContext?.projectId
-          ? { projectId: ctx.memoryContext.projectId }
-          : {}),
-        ...(ctx.memoryContext?.sessionId
-          ? { sessionId: ctx.memoryContext.sessionId }
-          : {}),
+        ...(ctx.memoryContext?.workbench ? { workbench: ctx.memoryContext.workbench } : {}),
+        ...(ctx.memoryContext?.projectId ? { projectId: ctx.memoryContext.projectId } : {}),
+        ...(ctx.memoryContext?.sessionId ? { sessionId: ctx.memoryContext.sessionId } : {}),
       })
       const problems = memoryCandidateProblems(candidate)
       if (problems.length > 0) return { ok: false, reason: problems.join('；') }
@@ -761,18 +766,10 @@ export async function executeConfirmedTool(
       const assetHash = (node.data as { assetHash?: string } | undefined)?.assetHash
       if (!assetHash) return { ok: false, problems: ['这个节点还没有图片'] }
       const rect = asRecord(a.rect)
-      const x = Number(rect.x)
-      const y = Number(rect.y)
-      const w = Number(rect.w)
-      const h = Number(rect.h)
+      const [x, y, w, h] = [Number(rect.x), Number(rect.y), Number(rect.w), Number(rect.h)]
       if ([x, y, w, h].every(Number.isFinite) && w > 0 && h > 0) {
         if (!ctx.sliceImage) return { ok: false, problems: ['当前画布没有接入裁剪能力'] }
-        const result = await ctx.sliceImage(
-          nodeId,
-          mode,
-          { x, y, w, h },
-          typeof a.ratio === 'string' ? a.ratio : undefined,
-        )
+        const result = await ctx.sliceImage(nodeId, mode, { x, y, w, h }, typeof a.ratio === 'string' ? a.ratio : undefined)
         if (result.ok && result.nodeId) {
           const created = ctx.store.getSnapshot().nodes.find((item) => item.id === result.nodeId)
           if (created) placeNodeWithoutOverlap(ctx.store, created.id, created)
@@ -782,25 +779,12 @@ export async function executeConfirmedTool(
       }
       const sourceRect = lightboxSourceRectForNode(nodeId, assetHash)
       ctx.store.openCropLightbox(nodeId, { plain: mode === 'crop', sourceRect })
-      return {
-        ok: true,
-        waitingForSelection: true,
-        message: `已在灯箱打开「${mode === 'crop' ? '裁剪' : '提取选区'}」，请在图上框选后确认`,
-      }
+      return { ok: true, waitingForSelection: true, message: `已在灯箱打开「${mode === 'crop' ? '裁剪' : '提取选区'}」，请在图上框选后确认` }
     }
     case 'splitGrid': {
       const nodeId = typeof a.nodeId === 'string' ? a.nodeId : ''
-      const rows = Math.floor(Number(a.rows))
-      const cols = Math.floor(Number(a.cols))
-      if (
-        !nodeId ||
-        !Number.isFinite(rows) ||
-        !Number.isFinite(cols) ||
-        rows < 1 ||
-        cols < 1 ||
-        rows > 64 ||
-        cols > 64
-      ) {
+      const [rows, cols] = [Math.floor(Number(a.rows)), Math.floor(Number(a.cols))]
+      if (!nodeId || !Number.isFinite(rows) || !Number.isFinite(cols) || rows < 1 || cols < 1 || rows > 64 || cols > 64) {
         return { ok: false, problems: ['需要 nodeId、rows 与 cols，且行列数必须在 1–64'] }
       }
       if (!ctx.splitGrid) return { ok: false, problems: ['当前画布没有接入宫格切分能力'] }
