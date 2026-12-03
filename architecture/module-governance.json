@@ -15610,6 +15610,26 @@
       "budget": 80
     },
     {
+      "module": "src/platform/channels/webSites/flowConfig.ts",
+      "owner": "web-channels-adapter",
+      "responsibility": "Google Flow 设置面板定位、图标感知控件匹配、下拉模型切换与视频时长滑块配置。",
+      "owns": [
+        "Flow 参数面板展开与模式/比例/模型/清晰度/时长切换"
+      ],
+      "doesNotOwn": [
+        "参考图上传",
+        "提交与结果下载"
+      ],
+      "publicApi": [
+        "FLOW_CONFIG"
+      ],
+      "test": [
+        "src/platform/channels/webSites/chatRuntime.test.ts",
+        "src/platform/channels/webSites/webSites.test.ts"
+      ],
+      "budget": 260
+    },
+    {
       "module": "src/platform/channels/webSites/doubaoControls.ts",
       "owner": "web-channels-adapter",
       "responsibility": "豆包网页输入区的模式识别、参数选择和结果回读。",

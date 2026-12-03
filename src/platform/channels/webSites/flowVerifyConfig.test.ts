@@ -1,8 +1,9 @@
 import { parseHTML } from 'linkedom'
 import { describe, expect, it } from 'vitest'
+import { FLOW_CONFIG } from './flowConfig'
 import { FLOW_VERIFY_CONFIG } from './flowVerifyConfig'
 
-function load(html: string) {
+function load(html: string, options: { flowVerifiedVideo?: unknown; withConfigHelpers?: boolean } = {}) {
   const { document, window } = parseHTML(`<html><body>${html}</body></html>`)
   for (const element of document.querySelectorAll('*') as unknown as Element[]) {
     element.getBoundingClientRect = () => ({
@@ -14,7 +15,7 @@ function load(html: string) {
   })
   const clicks: string[] = []
   const escapeRegExp = (value: string) => String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-  const factory = new Function('document', 'window', 'clicks', 'escapeRegExp', `
+  const factory = new Function('document', 'window', 'clicks', 'escapeRegExp', 'initialVerifiedVideo', `
     const visible = el => Boolean(el && el.isConnected);
     const normText = el => (el && (el.innerText || el.textContent) || '').trim();
     const escRe = escapeRegExp;
@@ -23,21 +24,27 @@ function load(html: string) {
     const sleep = async () => undefined;
     const tClick = async el => { clicks.push(normText(el) || el.getAttribute('aria-label') || el.tagName); };
     const tEscape = async () => undefined;
+    const flowComposerButtons = () => [];
+    const flowOpenLayer = () => null;
+    const flowPicker = () => null;
+    ${options.withConfigHelpers ? FLOW_CONFIG : `
+    const flowPromptSettings = () => document.querySelector('flow-prompt-box-settings');
+    const flowPanel = () => flowPromptSettings();
     const flowSettingsChip = () => document.querySelector('[data-flow-chip]');
-    const flowPanel = () => document.querySelector('flow-prompt-box-settings');
     const waitFlowControl = async read => read();
     const flowCloseLayers = async () => undefined;
     const flowRatioOf = el => {
       const match = normText(el).match(/(?:^|[^0-9])([0-9]+)\\s*[:∶]\\s*([0-9]+)(?![0-9])/);
       return match ? match[1] + ':' + match[2] : '';
     };
+    const flowVerifiedVideo = initialVerifiedVideo ?? null;`}
     ${FLOW_VERIFY_CONFIG}
     return verifyFlowConfig;
   `)
   return {
     document,
     clicks,
-    verify: factory(document, window, clicks, escapeRegExp) as (
+    verify: factory(document, window, clicks, escapeRegExp, options.flowVerifiedVideo ?? null) as (
       cfg: Record<string, unknown>,
       editor: Element,
     ) => Promise<void>,
@@ -69,5 +76,52 @@ describe('Flow 发送前参数回读', () => {
       { kind: 'image', modelLabel: 'Nano Banana 2.1', ratio: '3:4', count: 3 },
       document.querySelector('[contenteditable]')!,
     )).rejects.toThrow('Flow 未确认数量 3')
+  })
+
+  it('视频模式收起芯片无模型名时：已确认 flowVerifiedVideo 则通过，未确认则拒绝', async () => {
+    const html = `
+      <button data-flow-chip>视频 · 360p · 15 秒 x1</button>
+      <div contenteditable="true"></div>`
+    const cfg = { kind: 'video', modelLabel: 'Omni 1.2 Flash', videoMode: 'ingredients', ratio: '16:9', size: '360p', durationSec: 15, count: 1 }
+    const ok = load(html, { flowVerifiedVideo: { modelLabel: 'Omni 1.2 Flash', videoMode: 'ingredients' } })
+    await expect(ok.verify(cfg, ok.document.querySelector('[contenteditable]')!)).resolves.toBeUndefined()
+    const missing = load(html, { flowVerifiedVideo: null })
+    await expect(missing.verify(cfg, missing.document.querySelector('[contenteditable]')!)).rejects.toThrow('Flow 未确认模型 Omni 1.2 Flash')
+  })
+
+  it('视频模式收起芯片清晰度或时长漂移时拒绝提交', async () => {
+    const html = `
+      <button data-flow-chip>视频 · 720p · 8 秒 x1</button>
+      <div contenteditable="true"></div>`
+    const verified = { flowVerifiedVideo: { modelLabel: 'Omni 1.2 Flash', videoMode: 'ingredients' } }
+    const badSize = load(html, verified)
+    await expect(badSize.verify(
+      { kind: 'video', modelLabel: 'Omni 1.2 Flash', size: '360p', durationSec: 8, count: 1 },
+      badSize.document.querySelector('[contenteditable]')!,
+    )).rejects.toThrow('Flow 未确认视频基础分辨率')
+    const badDur = load(html, verified)
+    await expect(badDur.verify(
+      { kind: 'video', modelLabel: 'Omni 1.2 Flash', size: '720p', durationSec: 15, count: 1 },
+      badDur.document.querySelector('[contenteditable]')!,
+    )).rejects.toThrow('Flow 未确认视频时长')
+  })
+
+  it('视频模式面板展开（含 mat-button-toggle-checked、图标与模型下拉及滑块）时全部通过', async () => {
+    const { document, verify } = load(`
+      <flow-prompt-box><button data-flow-chip class="settings-trigger-button">视频 · 360p · 15 秒 x1</button></flow-prompt-box>
+      <flow-prompt-box-settings>
+        <mat-button-toggle class="mat-button-toggle-checked"><button><mat-icon>videocam</mat-icon><span>视频</span></button></mat-button-toggle>
+        <mat-button-toggle class="mat-button-toggle-checked"><button><mat-icon>extension</mat-icon><span>素材</span></button></mat-button-toggle>
+        <mat-button-toggle class="mat-button-toggle-checked"><button>crop_16_9<span>16:9</span></button></mat-button-toggle>
+        <button aria-haspopup="menu">Omni 1.2 Flash</button>
+        <mat-button-toggle class="mat-button-toggle-checked"><button><span>360p</span><mat-icon>info</mat-icon></button></mat-button-toggle>
+        <div><span>时长</span><span>15 秒</span><input type="range" value="15"></div>
+        <button class="selected">x1</button>
+      </flow-prompt-box-settings>
+      <div contenteditable="true"></div>`, { withConfigHelpers: true })
+    await expect(verify(
+      { kind: 'video', modelLabel: 'Omni 1.2 Flash', videoMode: 'ingredients', ratio: '16:9', size: '360p', durationSec: 15, count: 1 },
+      document.querySelector('[contenteditable]')!,
+    )).resolves.toBeUndefined()
   })
 })

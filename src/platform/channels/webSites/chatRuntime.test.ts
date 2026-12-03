@@ -621,6 +621,174 @@ describe('对话站点运行时（假页面）', () => {
     expect(clicks).toHaveLength(2)
   })
 
+  it('Flow 从图片模式切换至视频模式（含图标按钮、Omni 1.2 Flash 下拉、360p 防误点提示图标、ArrowUp 滑块至 15 秒及收起芯片提交）', async () => {
+    const steps: string[] = []
+    const prompt = '男主回头看'
+    let duration = 8
+    let selectedModel = 'Veo 3.1 - Lite'
+    let selectedSize = '720p'
+    const controls = new Map<string, number>()
+    const setRect = (el: Element | null, left: number, width = 40) => {
+      if (!el) return
+      el.getBoundingClientRect = () => ({ left, right: left + width, top: 10, bottom: 42, width, height: 32 } as DOMRect)
+    }
+    const renderVideoPanel = (panel: Element) => {
+      panel.innerHTML = `
+        <mat-button-toggle><button id="tab-img"><span>图片</span></button></mat-button-toggle>
+        <mat-button-toggle class="mat-button-toggle-checked"><button id="tab-vid" aria-selected="true"><mat-icon>videocam</mat-icon><span>视频</span></button></mat-button-toggle>
+        <mat-button-toggle class="mat-button-toggle-checked"><button id="vm-frames"><mat-icon>crop_free</mat-icon><span>帧</span></button></mat-button-toggle>
+        <mat-button-toggle><button id="vm-ing"><mat-icon>extension</mat-icon><span>素材</span></button></mat-button-toggle>
+        <flow-toggles aria-label="宽高比">
+          <mat-button-toggle class="mat-button-toggle-checked"><button id="r-16-9" aria-pressed="true">crop_16_9<span>16:9</span></button></mat-button-toggle>
+          <mat-button-toggle><button id="r-9-16">crop_portrait<span>9:16</span></button></mat-button-toggle>
+        </flow-toggles>
+        <button id="model-dd" aria-haspopup="menu">${selectedModel}</button>
+        <mat-button-toggle><button id="sz-360"><span id="sz-360-text" class="toggle-text">360p</span><mat-icon id="sz-360-info">info</mat-icon></button></mat-button-toggle>
+        <mat-button-toggle class="mat-button-toggle-checked"><button id="sz-720" aria-pressed="true">720p</button></mat-button-toggle>
+        <div id="dur-row"><span>时长</span><span id="dur-label">${duration} 秒</span><input id="dur-slider" type="range" min="4" max="15" value="${duration}" aria-valuenow="${duration}"></div>
+        <button id="cnt-1" aria-pressed="true">x1</button>`
+      setRect(panel.querySelector('#tab-vid'), 60, 40)
+      setRect(panel.querySelector('#vm-ing'), 100, 40)
+      setRect(panel.querySelector('#r-16-9'), 140, 40)
+      setRect(panel.querySelector('#model-dd'), 180, 60)
+      setRect(panel.querySelector('#sz-360'), 260, 100)
+      setRect(panel.querySelector('#sz-360-text'), 265, 44)
+      setRect(panel.querySelector('#sz-360-info'), 320, 20)
+      setRect(panel.querySelector('#dur-slider'), 380, 40)
+    }
+    const bridge = {
+      done: false,
+      set need(raw: string) {
+        const action = JSON.parse(raw)
+        if (action.kind === 'type') {
+          expect(action.text).toBe(prompt)
+          document.querySelector('textarea')!.value = action.text
+          steps.push('填词')
+        } else if (action.kind === 'key') {
+          expect(action.key).toBe('ArrowUp')
+          const seq = [8, 10, 12, 15]
+          const nextIdx = Math.min(seq.length - 1, seq.indexOf(duration) + 1)
+          duration = seq[nextIdx] ?? 15
+          const slider = document.querySelector('#dur-slider') as HTMLInputElement | null
+          if (slider) {
+            slider.value = String(duration)
+            slider.setAttribute('aria-valuenow', String(duration))
+          }
+          const lbl = document.querySelector('#dur-label')
+          if (lbl) lbl.textContent = `${duration} 秒`
+          steps.push(`升时长:${duration}`)
+        } else if (action.kind === 'click') {
+          const x = action.x as number
+          if (x === controls.get('settings')) {
+            const existing = document.querySelector('flow-prompt-box-settings')
+            if (!existing) {
+              steps.push('展开')
+              document.body.insertAdjacentHTML('beforeend', `
+                <flow-prompt-box-settings>
+                  <mat-button-toggle class="mat-button-toggle-checked"><button id="tab-img" aria-selected="true"><mat-icon>image</mat-icon><span>图片</span></button></mat-button-toggle>
+                  <mat-button-toggle><button id="tab-vid"><mat-icon>videocam</mat-icon><span>视频</span></button></mat-button-toggle>
+                  <button id="img-dd" aria-haspopup="menu">Nano Banana 2.1</button>
+                </flow-prompt-box-settings>`)
+              setRect(document.querySelector('#tab-img'), 20, 40)
+              setRect(document.querySelector('#tab-vid'), 60, 40)
+            } else {
+              steps.push('收起')
+              existing.remove()
+              document.querySelector('#settings')!.textContent = `视频 · ${selectedSize} · ${duration} 秒 x1`
+            }
+          } else if (x === 80) {
+            steps.push('切视频')
+            renderVideoPanel(document.querySelector('flow-prompt-box-settings')!)
+          } else if (x === 120) {
+            steps.push('选素材')
+            document.querySelector('#vm-ing')?.parentElement?.classList.add('mat-button-toggle-checked')
+            document.querySelector('#vm-ing')?.setAttribute('aria-pressed', 'true')
+          } else if (x === 210) {
+            steps.push('开模型菜单')
+            document.body.insertAdjacentHTML('beforeend', '<div role="menu"><button id="opt-omni" role="menuitemradio">Omni 1.2 Flash</button><button id="opt-veo" role="menuitemradio">Veo 3.1 - Lite</button></div>')
+            setRect(document.querySelector('#opt-omni'), 440, 40)
+          } else if (x === 460) {
+            steps.push('选Omni1.2Flash')
+            selectedModel = 'Omni 1.2 Flash'
+            document.querySelector('#model-dd')!.textContent = selectedModel
+            document.querySelector('[role="menu"]')?.remove()
+          } else if (x === 287) {
+            steps.push('选360p文字')
+            selectedSize = '360p'
+            document.querySelector('#sz-360')?.parentElement?.classList.add('mat-button-toggle-checked')
+            document.querySelector('#sz-360')?.setAttribute('aria-pressed', 'true')
+            document.querySelector('#sz-720')?.parentElement?.classList.remove('mat-button-toggle-checked')
+            document.querySelector('#sz-720')?.setAttribute('aria-pressed', 'false')
+          } else if (x === 400) {
+            steps.push('点滑块')
+          } else if (x === 520) {
+            steps.push('提交')
+            document.querySelector('textarea')!.value = ''
+          } else if (x !== 110) {
+            throw new Error(`意外点击位置 x=${x}`)
+          }
+        }
+        this.done = true
+      },
+    }
+    const { site, document } = loadSite(
+      FLOW_DRIVER.runtime,
+      '<flow-prompt-box><form><textarea></textarea><button id="settings" class="settings-trigger-button">Nano Banana 2.1 · 16:9 x1</button><button id="send" class="generate-icon-button">arrow_forward</button></form></flow-prompt-box>',
+      bridge,
+    )
+    setRect(document.querySelector('#settings'), 130, 40)
+    controls.set('settings', 150)
+    setRect(document.querySelector('#send'), 500, 40)
+    document.elementFromPoint = () => document.querySelector('#send')
+    const editor = await site.findEditor({}) as Element
+    const cfg = {
+      kind: 'video',
+      modelId: 'omni-1.2-flash',
+      modelLabel: 'Omni 1.2 Flash',
+      videoMode: 'ingredients',
+      ratio: '16:9',
+      size: '360p',
+      durationSec: 15,
+      count: 1,
+      inputs: [],
+    }
+    await site.applyConfig(cfg, editor)
+    await site.submit(editor, prompt, cfg)
+    expect(steps).toEqual(['展开', '切视频', '选素材', '开模型菜单', '选Omni1.2Flash', '选360p文字', '点滑块', '升时长:10', '升时长:12', '升时长:15', '收起', '填词', '提交'])
+  })
+
+  it.each(['missing-video-tab', 'locked-model'])('Flow 视频模式缺少切换按钮或模型无法选中时立即中止：%s', async (mode) => {
+    const bridge = {
+      done: false,
+      set need(raw: string) {
+        const action = JSON.parse(raw)
+        if (action.kind === 'click') {
+          if (action.x === 150 && !document.querySelector('flow-prompt-box-settings')) {
+            const tabHtml = mode === 'missing-video-tab'
+              ? '<button id="tab-img" aria-selected="true">图片</button>'
+              : '<button id="tab-img">图片</button><button id="tab-vid" aria-selected="true"><mat-icon>videocam</mat-icon><span>视频</span></button><button id="r-16-9" aria-pressed="true">16:9</button><button id="model-dd" aria-haspopup="menu">Veo 3.1 - Lite</button>'
+            document.body.insertAdjacentHTML('beforeend', `<flow-prompt-box-settings>${tabHtml}</flow-prompt-box-settings>`)
+            document.querySelector('#model-dd')?.setAttribute('style', '')
+            const dd = document.querySelector('#model-dd')
+            if (dd) dd.getBoundingClientRect = () => ({ left: 200, right: 260, top: 10, bottom: 42, width: 60, height: 32 } as DOMRect)
+          } else if (action.x === 230) {
+            document.body.insertAdjacentHTML('beforeend', '<div role="menu"><button role="menuitemradio">Veo 3.1 - Lite</button></div>')
+          }
+        }
+        this.done = true
+      },
+    }
+    const { site, document } = loadSite(
+      FLOW_DRIVER.runtime,
+      '<flow-prompt-box><textarea></textarea><button id="settings" class="settings-trigger-button">Nano Banana 2.1</button></flow-prompt-box>',
+      bridge,
+    )
+    document.querySelector('#settings')!.getBoundingClientRect = () => ({ left: 130, right: 170, top: 10, bottom: 42, width: 40, height: 32 } as DOMRect)
+    const editor = await site.findEditor({}) as Element
+    const run = site.applyConfig({ kind: 'video', modelLabel: 'Omni 1.2 Flash', ratio: '16:9', size: '360p', durationSec: 15, count: 1 }, editor)
+    await expect(run).rejects.toThrow(mode === 'missing-video-tab' ? '未在 Google Flow 参数面板找到「视频」模式切换按钮' : 'Google Flow 未选中视频模型 Omni 1.2 Flash')
+  })
+
   it('豆包非 /rc_gen_image/ 地址与实际出图少于预期时仍回收全部已完成图片', async () => {
     const { site, document } = loadSite(DOUBAO_DRIVER.runtime, '<main></main><textarea></textarea>')
     const snap = site.snapshot()
