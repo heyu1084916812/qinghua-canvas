@@ -1,7 +1,7 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from 'react'
-import type { CSSProperties, PointerEvent as ReactPointerEvent } from 'react'
+import type { CSSProperties, PointerEvent as ReactPointerEvent, RefObject } from 'react'
 import { useStore } from '@xyflow/react'
-import { useCanvasStore, useGraph, useSelection } from '../storeContext'
+import { useCanvasStore, useGraph, useSelection, useSelectionMode } from '../storeContext'
 import type { NodeSnapshot } from '../../../domain/canvas/model/node'
 import {
   PORT_EDGE_GAP,
@@ -20,12 +20,13 @@ import {
   portHitsInView,
   portHitsOfNode,
   portInverseScale,
+  selectionPortHits,
   type PortHit,
 } from './portHits'
 import styles from './FlowPortLayer.module.css'
 import { coalescePointerMove } from '../../../shared/rafThrottle'
 
-type PortDown = (e: ReactPointerEvent, nodeId: string, portId: string) => void
+type PortDown = (e: ReactPointerEvent, nodeId: string, portId: string, also?: readonly string[]) => void
 interface PortHitCacheEntry {
   node: NodeSnapshot
   parent: NodeSnapshot | null
@@ -59,6 +60,7 @@ export function FlowPortLayer({
   const graph = freezeForDirectDrag ? frozenGraphRef.current : sourceGraph
   /** 容器子节点的端点只在选中时出现（理由见 `portHitsOf` 的 `selection` 参数） */
   const selection = useSelection()
+  const multi = useSelectionMode() === 'multi'
   /** 端点在世界坐标里是常量（节点不动就不动）⇒ 只跟图走，**不跟视口走** */
   const hitCache = useRef<Map<string, PortHitCacheEntry>>(new Map())
   const hits = useMemo<PortHit[]>(() => {
@@ -67,6 +69,7 @@ export function FlowPortLayer({
     const all: PortHit[] = []
     for (const node of graph.nodes) {
       const selected = selection.includes(node.id)
+      if (multi && selected) continue
       const parent = node.parentId ? (byId.get(node.parentId) ?? null) : null
       const previous = hitCache.current.get(node.id)
       const nodeHits =
@@ -78,9 +81,13 @@ export function FlowPortLayer({
       nextCache.set(node.id, { node, parent, selected, hits: nodeHits })
       all.push(...nodeHits)
     }
+    if (multi) {
+      const members = selection.flatMap(id => byId.get(id) ?? [])
+      all.push(...selectionPortHits(members, graph))
+    }
     hitCache.current = nextCache
     return all
-  }, [graph, selection])
+  }, [graph, selection, multi])
   return <PortHitViewport hits={hits} onPortDown={onPortDown} />
 }
 
@@ -192,7 +199,7 @@ const PortHitViewport = memo(function PortHitViewport({
           '--port-inverse-scale': String(portInverseScale(zoom)),
         } as CSSProperties}
       >
-        <PortDots hits={visibleHits} onPortDown={onPortDown} />
+        <PortDots layerRef={layerRef} hits={visibleHits} onPortDown={onPortDown} />
       </div>
     </div>
   )
@@ -240,13 +247,17 @@ const PORT_PLUS_SIZE = Math.round(PORT_SIZE * (26 / 36))
  * 换回世界单位再交给 `portReveal`（详见 `portReveal` 顶部"单位只有一套"那段）。
  */
 const PortDots = memo(function PortDots({
+  layerRef,
   hits,
   onPortDown,
 }: {
+  layerRef: RefObject<HTMLDivElement | null>
   hits: PortHit[]
   onPortDown: PortDown
 }) {
   const refs = useRef(new Map<string, HTMLSpanElement | null>())
+  const lastPointer = useRef<PointerEvent | null>(null)
+  const refresh = useRef<() => void>(() => {})
   const hitsRef = useRef(hits)
   hitsRef.current = hits
   const hitsByNodeRef = useRef<Map<string, PortHit[]>>(new Map())
@@ -259,6 +270,7 @@ const PortDots = memo(function PortDots({
       else byNode.set(hit.nodeId, [hit])
     }
     hitsByNodeRef.current = byNode
+    refresh.current()
   }, [hits])
 
   /**
@@ -307,7 +319,9 @@ const PortDots = memo(function PortDots({
   useEffect(() => {
     let lastActiveNodeId: string | null = null
 
+    const surface = layerRef.current?.closest('[data-canvas-surface]')
     const reset = () => {
+      lastActiveNodeId = null
       for (const el of refs.current.values()) {
         if (!el) continue
         el.dataset.portOpen = '0'
@@ -323,10 +337,9 @@ const PortDots = memo(function PortDots({
 
     const onMove = (e: PointerEvent) => {
       const map = refs.current
-      /** 任何一个端点元素都行：它的父级就是那个带 transform 的世界层 */
-      const sample = map.values().next().value
-      const layer = sample?.parentElement
-      if (!layer) return
+      const layer = layerRef.current
+      // 平移时整层 display:none，其空矩形不能用于鼠标命中。
+      if (!layer || surface?.hasAttribute('data-viewport-moving')) return
       const box = layer.getBoundingClientRect()
       /** `clientWidth` 是**布局**宽度（不含 transform）⇒ 比值就是 zoom，不必再从 store 传一个进来 */
       const zoom = layer.clientWidth > 0 ? box.width / layer.clientWidth || 1 : 1
@@ -388,13 +401,14 @@ const PortDots = memo(function PortDots({
               })
           : { progress: 0, hot: false, scale: PORT_MIN_SCALE, pop: PORT_EDGE_GAP }
         el.dataset.portOpen = reveal.progress > 0 ? '1' : '0'
+        const dotCenter = {
+          x: box.left + hit.edgeX * zoom + (hit.x - hit.edgeX),
+          y: box.top + hit.y * zoom,
+        }
         el.dataset.portPointer = portHitAcceptsPointer({
           zoom,
           pointer: { x: e.clientX, y: e.clientY },
-          dotCenter: {
-            x: box.left + hit.x * zoom,
-            y: box.top + hit.y * zoom,
-          },
+          dotCenter,
         })
           ? '1'
           : '0'
@@ -409,7 +423,7 @@ const PortDots = memo(function PortDots({
 
         const magnet = reveal.hot
           ? portMagnet(
-              { x: box.left + hit.x * zoom, y: box.top + hit.y * zoom },
+              dotCenter,
               { x: e.clientX, y: e.clientY },
               { radius: PORT_REVEAL_FULL, maxPull: MAX_PULL },
             )
@@ -427,17 +441,41 @@ const PortDots = memo(function PortDots({
     }
 
     const move = coalescePointerMove(onMove)
-    window.addEventListener('pointermove', move)
-    /** 指针离开窗口（切标签 / 移出视口）也要复位，否则端点停在展开或吸附的位置 */
-    window.addEventListener('pointerleave', reset)
-    window.addEventListener('blur', reset)
-    return () => {
-      move.cancel()
-      window.removeEventListener('pointermove', move)
-      window.removeEventListener('pointerleave', reset)
-      window.removeEventListener('blur', reset)
+    const update = (event: PointerEvent) => {
+      lastPointer.current = event
+      move(event)
     }
-  }, [])
+    refresh.current = () => {
+      if (lastPointer.current) move(lastPointer.current)
+    }
+    const leave = () => {
+      lastPointer.current = null
+      move.cancel()
+      reset()
+    }
+    const observer = new MutationObserver(() => {
+      if (surface?.hasAttribute('data-viewport-moving')) {
+        move.cancel()
+        if (lastActiveNodeId !== null) reset()
+      } else {
+        refresh.current()
+      }
+    })
+    if (surface) observer.observe(surface, { attributes: true, attributeFilter: ['data-viewport-moving'] })
+    window.addEventListener('pointermove', update)
+    window.addEventListener('pointerup', update)
+    window.addEventListener('pointerleave', leave)
+    window.addEventListener('blur', leave)
+    return () => {
+      observer.disconnect()
+      refresh.current = () => {}
+      move.cancel()
+      window.removeEventListener('pointermove', update)
+      window.removeEventListener('pointerup', update)
+      window.removeEventListener('pointerleave', leave)
+      window.removeEventListener('blur', leave)
+    }
+  }, [layerRef])
 
   return (
     <>
@@ -450,6 +488,7 @@ const PortDots = memo(function PortDots({
             key={hit.key}
             className={styles.hit}
             data-flow-port-hit={`${hit.nodeId}:${hit.portId}`}
+            data-multi-endpoint={hit.also ? hit.portId : undefined}
             data-port-side={hit.side}
             data-port-kind={hit.kind}
             data-port-open="0"
@@ -475,7 +514,7 @@ const PortDots = memo(function PortDots({
               e.stopPropagation()
               /** 叠在一起时按"离指针最近"的那只算（见 `nearestPortAt` 的说明） */
               const target = nearestPortAt(e.clientX, e.clientY) ?? hit
-              onPortDown(e, target.nodeId, target.portId)
+              onPortDown(e, target.nodeId, target.portId, target.also)
             }}
           >
             {/* 看得见的那颗圆点（含中间的加号）：尺寸与 `portReveal.PORT_SIZE` 同一份口径 */}

@@ -9,6 +9,7 @@ import { deflateSync, crc32 } from 'node:zlib'
 /* CDP 的 `dragData.files` **只认绝对路径**（相对路径会以 NotReadableError 抛成页面异常） */
 import { resolve as resolvePath } from 'node:path'
 import { assertIsolatedStore } from './storeIsolation.mjs'
+import { checkCanvasSelectionPorts } from './selectionPortChecks.mjs'
 import { checkFolderTabs } from './folderTabChecks.mjs'
 
 const BASE = process.env.SMOKE_BASE ?? 'http://127.0.0.1:1420'
@@ -24840,9 +24841,9 @@ async function g103(browser) {
     .evaluateAll((els) => els.map((e) => e.getAttribute('data-multi-action')))
   rec(
     g,
-    '★★ 功能栏七枚动作齐全（排列整理 / 保存到资产 / 创建副本 / 打组 / 批量 / 下载 / 添加到 agent）',
+    '★★ 功能栏八枚动作齐全（含图库）',
     JSON.stringify(actions) ===
-      JSON.stringify(['arrange', 'library', 'duplicate', 'group', 'batch', 'download', 'agent']),
+      JSON.stringify(['arrange', 'library', 'duplicate', 'group', 'batch', 'gallery', 'download', 'agent']),
     actions.join(','),
   )
 
@@ -47625,7 +47626,12 @@ async function g1205(browser) {
   }
 }
 
-const ALL_GROUPS = [g1, g2, g3, g4, g5, g6, g7, g8, g9, g10, g11, g12, g13, g14, g15, g16, g17, g18, g19, g23, g24, g37, g42, g43, g44, g45, g46, g47, g48, g49, g51, g52, g53, g55, g56, g57, g58, g59, g60, g61, g62, g63, g64, g65, g66, g67, g68, g69, g70, g71, g72, g73, g74, g75, g76, g77, g78, g79, g80, g81, g82, g83, g84, g85, g86, g87, g88, g89, g90, g91, g92, g93, g94, g95, g96, g97, g98, g99, g100, g101, g102, g103, g104, g105, g106, g107, g108, g109, g110, g111, g112, g113, g114, g115, g116, g117, g118, g119, g120, g121, g122, g123, g125, g126, g127, g128, g129, g130, g131, g132, g133, g134, g135, g136, g137, g138, g139, g140, g141, g142, g143, g144, g145, g146, g147, g148, g149, g150, g151, g152, g153, g154, g155, g156, g157, g158, g159, g160, g161, g162, g164, g165, g166, g167, g168, g169, g170, g171, g735, g769, g795, g798, g800, g865, g1182, g1195, g1196, g1201, g1203, g1204, g1205]
+async function g1293(browser) {
+  await checkCanvasSelectionPorts(browser, { newCtx, gotoProjects, createProject, storeBase: STORE_BASE, out: OUT })
+  rec('G1293', 'selection hover, pan and batch links in both themes and sizes', true)
+}
+
+const ALL_GROUPS = [g1, g2, g3, g4, g5, g6, g7, g8, g9, g10, g11, g12, g13, g14, g15, g16, g17, g18, g19, g23, g24, g37, g42, g43, g44, g45, g46, g47, g48, g49, g51, g52, g53, g55, g56, g57, g58, g59, g60, g61, g62, g63, g64, g65, g66, g67, g68, g69, g70, g71, g72, g73, g74, g75, g76, g77, g78, g79, g80, g81, g82, g83, g84, g85, g86, g87, g88, g89, g90, g91, g92, g93, g94, g95, g96, g97, g98, g99, g100, g101, g102, g103, g104, g105, g106, g107, g108, g109, g110, g111, g112, g113, g114, g115, g116, g117, g118, g119, g120, g121, g122, g123, g125, g126, g127, g128, g129, g130, g131, g132, g133, g134, g135, g136, g137, g138, g139, g140, g141, g142, g143, g144, g145, g146, g147, g148, g149, g150, g151, g152, g153, g154, g155, g156, g157, g158, g159, g160, g161, g162, g164, g165, g166, g167, g168, g169, g170, g171, g735, g769, g795, g798, g800, g865, g1182, g1195, g1196, g1201, g1203, g1204, g1205, g1293]
 // ────────────────────────────────────────────────────────────
 // G169 框选多节点拖动：**松手那一刻不许再有人挪**（用户 2026-11-18 偶发：
 //      「框选多个节点，移动的时候松开鼠标会有一张图片移动了位置，好像多了一个步骤」）

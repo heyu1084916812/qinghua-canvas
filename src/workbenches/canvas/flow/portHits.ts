@@ -1,5 +1,6 @@
+import type { NodeSnapshot } from '../../../domain/canvas/model/node'
 import type { GraphSnapshot } from '../../../domain/canvas/model/graph'
-import { portDeclsOf } from '../../../domain/canvas/nodeSpecs/ports'
+import { INPUT_PORT, OUTPUT_PORT, portDeclsOf, type PortDecl } from '../../../domain/canvas/nodeSpecs/ports'
 import { getSpec } from '../../../domain/canvas/nodeSpecs/registry'
 import {
   PORT_CENTER_OFFSET,
@@ -7,7 +8,8 @@ import {
   PORT_HIT_RADIUS,
   PORT_SIZE,
 } from '../../../domain/canvas/geometry/portReveal'
-import { toWorldRectInGraph } from '../../../domain/canvas/geometry/coords'
+import { selectionWorldBounds, toWorldRectInGraph } from '../../../domain/canvas/geometry/coords'
+import type { Rect } from '../../../domain/canvas/geometry/rect'
 import { visibleWorldRect } from '../../../domain/canvas/layout/culling'
 
 /**
@@ -60,6 +62,7 @@ export function portHitAcceptsPointer(input: {
 }
 
 export interface PortHit {
+  also?: readonly string[]
   key: string
   nodeId: string
   portId: string
@@ -148,32 +151,47 @@ export function portHitsOfNode(
    * 不会出现「顶层对、组内偏一截」。
    */
   const rect = toWorldRectInGraph(node, graph)
-  return portDeclsOf(spec.ports).map((decl) => {
-    const edgeX = decl.side === 'left' ? rect.x : rect.x + rect.w
-    const outward = decl.side === 'left' ? -1 : 1
-    const cx = edgeX + outward * PORT_CENTER_OFFSET
-    const cy = rect.y + rect.h * decl.y
-    const inner = -outward * PORT_HIT_INNER_PAD
-    const hitX = edgeX + (inner + outward * PORT_HIT_REACH) / 2
-    return {
-      key: `${node.id}:${decl.id}`,
-      nodeId: node.id,
-      portId: decl.id,
-      label: decl.label ?? '拖出连线',
-      side: decl.side,
-      kind: decl.kind,
-      x: cx,
-      y: cy,
-      hitX,
-      hitY: cy,
-      edgeX,
-      nodeLeft: rect.x,
-      nodeRight: rect.x + rect.w,
-      nodeTop: rect.y,
-      nodeBottom: rect.y + rect.h,
-      size: PORT_HIT_SIZE,
-    }
-  })
+  return portDeclsOf(spec.ports).map(decl => hitForRect(node.id, rect, decl))
+}
+
+export function selectionPortHits(nodes: readonly NodeSnapshot[], graph: GraphSnapshot): PortHit[] {
+  const bounds = selectionWorldBounds(nodes, graph)
+  if (!bounds) return []
+  const [first, ...others] = nodes
+  const also = others.map(node => node.id)
+  return [INPUT_PORT, OUTPUT_PORT].map(decl => ({
+    ...hitForRect(first.id, bounds, decl),
+    key: `selection:${first.id}:${decl.id}`,
+    label: decl.side === 'left' ? '连上游' : '连下游',
+    also,
+  }))
+}
+
+function hitForRect(nodeId: string, rect: Rect, decl: PortDecl): PortHit {
+  const edgeX = decl.side === 'left' ? rect.x : rect.x + rect.w
+  const outward = decl.side === 'left' ? -1 : 1
+  const cx = edgeX + outward * PORT_CENTER_OFFSET
+  const cy = rect.y + rect.h * decl.y
+  const inner = -outward * PORT_HIT_INNER_PAD
+  const hitX = edgeX + (inner + outward * PORT_HIT_REACH) / 2
+  return {
+    key: `${nodeId}:${decl.id}`,
+    nodeId,
+    portId: decl.id,
+    label: decl.label ?? '拖出连线',
+    side: decl.side,
+    kind: decl.kind,
+    x: cx,
+    y: cy,
+    hitX,
+    hitY: cy,
+    edgeX,
+    nodeLeft: rect.x,
+    nodeRight: rect.x + rect.w,
+    nodeTop: rect.y,
+    nodeBottom: rect.y + rect.h,
+    size: PORT_HIT_SIZE,
+  }
 }
 
 export function portHitsInView(

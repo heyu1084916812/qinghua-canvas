@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import type { PointerEvent as ReactPointerEvent, ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { usePlatform } from '../../../app/providers/PlatformProvider'
 import { ARRANGE_MODES } from '../../../domain/canvas/layout/arrangeModes'
 import { useArrangeTools } from '../../../features/canvas/useArrangeTools'
@@ -11,7 +11,8 @@ import { sendSelectionToAgent } from '../../../features/canvas/agentHandoff'
 import { lightboxSourceRectForNode } from '../../../features/canvas/lightboxSourceRect'
 import { createId } from '../../../shared/id'
 import { useCanvasStore, useGraph, useSelection, useSelectionMode, useViewportStateWhen } from '../storeContext'
-import { FOLLOW_BAR_HEIGHT } from './followBarAnchor'
+import { selectionWorldBounds } from '../../../domain/canvas/geometry/coords'
+import { FOLLOW_BAR_GAP, FOLLOW_BAR_HEIGHT } from './followBarAnchor'
 import {
   IconDownload,
   IconDuplicate,
@@ -24,44 +25,11 @@ import {
 } from './icons'
 import styles from './MultiSelectBar.module.css'
 
-/**
- * 多选 HUD 与节点内容之间的留白（屏幕 px）。
- *
- * 上边 30：让出节点标题带；左右下 22：让出节点内容与共有端点。
- * 功能栏和端点共用这组几何偏移，避免各自漂移。
- */
-export const MULTI_BOX_INSET = { top: 30, side: 22, bottom: 22 } as const
-/** 端点直径（与 `.endpoint` 的 width/height 一致）：居中到框沿要用它的一半 */
-const ENDPOINT_SIZE = 14
-/**
- * 端点的纵向位置：**虚线框的纵向中点**，不是选区的中点。
- *
- * 框的外扩上下不对称（上面多让 30px 给标题带、下面 22px），两者的中点因此差
- * `(bottom − top) / 2` —— 端点若不补这个差值，就会比框的中线低 4px（G103 抓到过）。
- */
-const ENDPOINT_TOP_OFFSET = (MULTI_BOX_INSET.bottom - MULTI_BOX_INSET.top) / 2
-
-/**
- * **多选浮层**：上方功能栏 + 左右两个「共有端点」（用户 2026-10-05 第 11 / 12 条，
- * 参考图四）。虚线框已按最终确认移除。
- *
- * 功能栏与端点各自接管自己的交互；端点拖出去落在一个节点上 = 把**每个**选中节点都
- * 连到它（右侧 = 连下游、左侧 = 连上游）。
- */
-
 export function MultiSelectBar({
   onDownload,
-  onStartLink,
 }: {
   /** 单个节点的下载（与单选跟随栏同一个实现，由画布表面注入） */
   onDownload?: (nodeId: string) => void
-  /** 拖端点建连：`side` 决定「连下游（output）」还是「连上游（input）」 */
-  onStartLink: (
-    e: ReactPointerEvent,
-    nodeId: string,
-    portId: string,
-    also: readonly string[],
-  ) => void
 }) {
   const store = useCanvasStore()
   const graph = useGraph()
@@ -175,20 +143,15 @@ export function MultiSelectBar({
     })
   }, [nodes, store])
 
-  if (selectionMode !== 'multi' || nodes.length < 1) return null
+  if (selectionMode !== 'multi') return null
 
   /** 选区在**屏幕坐标**下的外框（与跟随栏同一套换算：屏幕 =（世界 − 视口）× zoom） */
-  const minX = Math.min(...nodes.map((n) => n.x))
-  const minY = Math.min(...nodes.map((n) => n.y))
-  const maxX = Math.max(...nodes.map((n) => n.x + n.w))
-  const maxY = Math.max(...nodes.map((n) => n.y + n.h))
-  const left = (minX - viewport.x) * viewport.zoom
-  const top = (minY - viewport.y) * viewport.zoom
-  const width = (maxX - minX) * viewport.zoom
-  const height = (maxY - minY) * viewport.zoom
-
-  const [first, ...rest] = nodes
-  const others = rest.map((n) => n.id)
+  const bounds = selectionWorldBounds(nodes, graph)
+  if (!bounds) return null
+  const left = (bounds.x - viewport.x) * viewport.zoom
+  const top = (bounds.y - viewport.y) * viewport.zoom
+  const width = bounds.w * viewport.zoom
+  const height = bounds.h * viewport.zoom
 
   return (
     <div
@@ -205,7 +168,7 @@ export function MultiSelectBar({
         /**
          * 功能栏挂在选区上沿之上再留 6px，避免压住节点内容。
          */
-        style={{ top: -(MULTI_BOX_INSET.top + FOLLOW_BAR_HEIGHT + 6) }}
+        style={{ top: -(FOLLOW_BAR_GAP + FOLLOW_BAR_HEIGHT + 6) }}
       >
         {/*
           六枚按钮都走「图标 + 常驻中文」——与单选跟随栏同一条口径（用户 2026-09-17：
@@ -278,34 +241,6 @@ export function MultiSelectBar({
         )}
       </div>
 
-      {/*
-        左右两个**共有端点**：拖出去落在某个节点上 = 把每个选中节点都连上它。
-        左侧 >（连上游）、右侧 >（连下游）都走 `onStartLink`，方向由 portId 决定。
-      */}
-      <button
-        type="button"
-        className={`${styles.endpoint} ${styles.endpointLeft}`}
-        style={{
-          left: -(MULTI_BOX_INSET.side + ENDPOINT_SIZE / 2),
-          top: `calc(50% + ${ENDPOINT_TOP_OFFSET}px)`,
-        }}
-        data-multi-endpoint="input"
-        title="连上游（把每个选中节点都接到它）"
-        aria-label="连上游"
-        onPointerDown={(e) => onStartLink(e, first.id, 'input', others)}
-      />
-      <button
-        type="button"
-        className={`${styles.endpoint} ${styles.endpointRight}`}
-        style={{
-          right: -(MULTI_BOX_INSET.side + ENDPOINT_SIZE / 2),
-          top: `calc(50% + ${ENDPOINT_TOP_OFFSET}px)`,
-        }}
-        data-multi-endpoint="output"
-        title="连下游（每个选中节点都连到它）"
-        aria-label="连下游"
-        onPointerDown={(e) => onStartLink(e, first.id, 'output', others)}
-      />
     </div>
   )
 }

@@ -7,6 +7,7 @@ import {
   portHitsOf,
   portHitsOfNode,
   portInverseScale,
+  selectionPortHits,
 } from './portHits'
 import {
   PORT_CENTER_OFFSET,
@@ -43,6 +44,22 @@ describe('端点命中层几何', () => {
   beforeEach(() => {
     resetSpecs()
     registerAllSpecs()
+  })
+
+  it('多选两侧各一个端点，共用世界外框与拖线成员，支持组内节点', () => {
+    const parent = node('parent', 300, 130, 400, 300, 'group')
+    const child = node('child', 40, 20, 80, 100, 'generation', 'parent')
+    const other = node('other', 80, 60, 100, 50)
+    const graph = graphOf([parent, child, other])
+    const hits = selectionPortHits([child, other], graph)
+    expect(hits.map(h => [h.portId, h.edgeX, h.y])).toEqual([
+      ['input', 80, 155], ['output', 420, 155],
+    ])
+    for (const hit of hits) {
+      expect([hit.nodeLeft, hit.nodeTop, hit.nodeRight, hit.nodeBottom]).toEqual([80, 60, 420, 250])
+      expect([hit.nodeId, ...hit.also!]).toEqual(['child', 'other'])
+    }
+    expect(selectionPortHits([], graph)).toEqual([])
   })
 
   /**
