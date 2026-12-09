@@ -30,7 +30,7 @@ describe('webChannelRoute', () => {
       loadSites: async () => defaultWebChannels(),
     })
     expect(resLegacy.failures).toEqual([])
-    expect(legacy[0]?.request.model).toBe('nano-banana-2.1')
+    expect(legacy[0]?.request.model).toBe('nano-banana-3')
   })
 
   it('严禁串类：视频模型放到生图任务时明确拦截', async () => {

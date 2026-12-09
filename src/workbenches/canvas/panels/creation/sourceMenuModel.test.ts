@@ -96,7 +96,7 @@ describe('标签', () => {
     const flowImgTab = imgTabs.find((t) => t.id === 'web:flow')!
     expect(flowImgTab.count).toBe(3)
     expect(flowImgTab.groups[0]!.rows.map((r) => r.label)).toEqual([
-      'Nano Banana Pro',
+      'Nano Banana 3',
       'Nano Banana 2 Lite',
       'Nano Banana 2.1',
     ])
@@ -116,10 +116,7 @@ describe('标签', () => {
     )
     expect(videoTabs.find((t) => t.id === 'web:flow')?.groups[0]!.rows.map((r) => [r.label, r.icon])).toEqual([
       ['Omni 1.2 Flash', { kind: 'vendor', vendor: 'google' }],
-      ['Omni 1.1 Flash', { kind: 'vendor', vendor: 'google' }],
       ['Veo 3.1 - Lite', { kind: 'vendor', vendor: 'google' }],
-      ['Veo 3.1 - Fast', { kind: 'vendor', vendor: 'google' }],
-      ['Veo 3.1 - Quality', { kind: 'vendor', vendor: 'google' }],
     ])
     expect(videoTabs.find((t) => t.id === 'web:doubao')?.groups[0]!.rows.map((r) => r.label)).toEqual([
       'Seedance 2.0 Mini', 'Seedance 2.0 Fast', 'Seedance 2.0',

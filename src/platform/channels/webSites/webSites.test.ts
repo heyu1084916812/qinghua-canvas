@@ -125,6 +125,33 @@ describe('网页站点驱动（webSites/*）', () => {
   it('探测脚本按站点给出登录结论（解析层）', () => {
     expect(parseWebChannelProbe('{"loggedIn":false,"reason":" Grok 尚未登录 "}')).toEqual({ loggedIn: false, reason: 'Grok 尚未登录' })
     expect(webChannelProbeScript('grok')).toContain('anon-paywall-sign-up-card')
-    expect(webChannelProbeScript('flow')).toContain('Nano Banana 2.1')
+    expect(webChannelProbeScript('flow')).toContain('Nano Banana 3')
+  })
+
+  it('Flow 驱动源码覆盖香蕉 3、智能体关闭、14 档比例、跨项目复用与多参清理，且严禁出现合成 dispatchEvent', () => {
+    const flowScript = buildWebChannelRunScript({
+      siteId: 'flow',
+      kind: 'image',
+      modelId: 'nano-banana-3',
+      modelLabel: 'Nano Banana 3',
+      prompt: 'test',
+      indexUrl: 'https://flow.google.com/',
+      dailyName: '2026-12-09-轻画',
+      dailyAccount: 'web-flow',
+      ratio: '8:1',
+      resolution: '2K',
+      count: 2,
+      thinkingLevel: 'high',
+      inputs: [],
+      timeoutMs: 120000,
+      bridgeMode: 'bridge',
+    })
+    expect(flowScript).not.toContain('dispatchEvent(')
+    expect(flowScript).toContain('flow-agent-mode-switch')
+    expect(flowScript).toContain('aspect-ratio-menu-trigger')
+    expect(flowScript).toContain('sidebar-project-selector')
+    expect(flowScript).toContain('cdk-virtual-scroll-viewport')
+    expect(flowScript).toContain('sidebar-footer-btn-text')
+    expect(flowScript).toContain('clearStaleFlowChips')
   })
 })

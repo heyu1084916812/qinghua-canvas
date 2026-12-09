@@ -70,9 +70,16 @@ export function buildWebImageSections(
     })
   }
   if (model.resolutions?.length) {
+    const resLabel = model.promptQuality
+      ? '画质要求（随提示词发送）'
+      : model.nativeResolutions?.includes('2K')
+        ? '分辨率（1K/2K 原生直出，4K 重塑下载）'
+        : model.nativeResolutions?.length
+          ? '分辨率（1K 原生，2K/4K 重塑下载）'
+          : '分辨率'
     sections.push({
       name: 'resolution',
-      label: model.promptQuality ? '画质要求（随提示词发送）' : '分辨率',
+      label: resLabel,
       variant: 'pill',
       options: model.resolutions.map((r) => ({ value: r.value, label: r.label, title: r.hint })),
       value: resolution,
@@ -100,7 +107,7 @@ export function buildWebImageSections(
   if (model.thinkingLevels?.length) {
     sections.push({
       name: 'thinkingLevel',
-      label: '思考等级（仅 2.1 支持）',
+      label: '思考等级',
       variant: 'pill',
       options: model.thinkingLevels.map((o) => ({ value: o.value, label: o.label, title: o.hint })),
       value: thinking,

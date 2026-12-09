@@ -1,6 +1,9 @@
+import { FLOW_CONFIG_PICKERS } from './flowConfigPickers'
+
 /** Google Flow 参数面板定位、图标感知控件匹配、下拉模型与视频滑块控制。 */
 export const FLOW_CONFIG = String.raw`
   let flowVerifiedVideo = null;
+  let flowVerifiedImage = null;
   const FLOW_CHIP_RE = /Nano Banana|Imagen|Veo|Omni|\bx[1-4]\b|图片|视频|Image|Video|360p|720p/i;
   const FLOW_ICON_SEL = 'mat-icon, i, svg, [aria-hidden="true"], .material-icons, .material-symbols-outlined, .google-symbols, [class*="icon" i]:not(button), [class*="symbol" i]';
   const flowSettingsChip = (editor) => {
@@ -152,52 +155,13 @@ export const FLOW_CONFIG = String.raw`
     for (let i = 0; i < 3 && (flowOpenLayer() || flowPicker()); i += 1) { await tEscape(); await sleep(200); }
     if (chip && visible(chip) && (chip.getAttribute('aria-expanded') === 'true' || chip.getAttribute('data-state') === 'open')) { await tClick(chip); await sleep(200); }
   };
-  const pickFlowRatio = async (chip, wantRatio) => {
-    if (!/^[0-9]+:[0-9]+$/.test(wantRatio || '')) return;
-    const findRatio = () => findFlowRatio(flowPanel(chip) || document, chip, wantRatio);
-    let ratio = await waitFlowControl(findRatio);
-    if (!ratio) {
-      const panel = flowPanel(chip);
-      const picker = panel && [...panel.querySelectorAll('flow-aspect-ratio-menu button, button.aspect-ratio-menu-trigger, [aria-haspopup], [role="combobox"]')]
-        .find((el) => visible(el) && /比例|宽高比|aspect ratio/i.test([el.getAttribute('aria-label'), el.title, normText(el)].join(' ')) && el.getAttribute('aria-expanded') !== 'true');
-      if (picker) { await tClick(picker); ratio = await waitFlowControl(() => findFlowRatio(flowOpenLayer(), chip, wantRatio)); }
-    }
-    if (!ratio) throw new Error('未在 Google Flow 参数面板找到比例 ' + wantRatio);
-    if (!flowIsOn(ratio)) {
-      try { await tClick(ratio); }
-      catch (err) { if (!String(err).includes('响应超时') || !(flowIsOn(findRatio()) || flowIsOn(ratio))) throw err; }
-      if (ratio.isConnected && ['aria-checked', 'aria-pressed', 'aria-selected'].some((k) => ratio.hasAttribute(k))) {
-        if (!(await waitFlowControl(() => !ratio.isConnected || flowIsOn(findRatio()) || flowIsOn(ratio)))) throw new Error('Google Flow 未选中比例 ' + wantRatio);
-      }
-      await sleep(240);
-    }
-  };
-  const selectModel = async (chip, cfg, ddRe, required) => {
-    if (!cfg.modelLabel) return true;
-    const modelRe = flowExactRe(cfg.modelLabel);
-    const findDd = () => [...(flowPanel(chip) || flowOpenLayer() || document).querySelectorAll('button, [role="combobox"], mat-select, [aria-haspopup]')]
-      .filter((el) => visible(el) && el !== chip && !chip.contains(el) && !el.closest('flow-toggles, mat-button-toggle-group, [role="radiogroup"]'))
-      .find((el) => ddRe.test(normText(el)) || modelRe.test(flowVisibleLabel(el) || normText(el))) || null;
-    const dd = findDd();
-    if (dd && modelRe.test(flowVisibleLabel(dd) || normText(dd))) return true;
-    if (!dd && modelRe.test(normText(chip))) return true;
-    const opts = 'button, [role="tab"], [role="radio"], [role="option"], [role="menuitem"], [role="menuitemradio"], label, div[tabindex]';
-    const findModelOpt = (scope) => flowFindExact(scope, opts, [cfg.modelLabel], chip)
-      || [...scope.querySelectorAll(opts)].find((el) => visible(el) && el !== chip && el !== dd && !(dd && dd.contains(el)) && modelRe.test(flowVisibleLabel(el) || normText(el))) || null;
-    let hit = findModelOpt(flowPanel(chip) || flowOpenLayer() || document);
-    if (!hit && dd) {
-      await tClick(dd); await sleep(320);
-      hit = await waitFlowControl(() => findModelOpt(flowOpenLayer() || document.querySelector('.cdk-overlay-pane:last-of-type') || document));
-    }
-    if (hit) { await tClick(hit); await sleep(260); }
-    if (!required) return Boolean(hit);
-    const ok = await waitFlowControl(() => { const c = findDd(); return modelRe.test(c ? (flowVisibleLabel(c) || normText(c)) : normText(chip)); });
-    if (!ok) throw new Error('Google Flow 未选中视频模型 ' + cfg.modelLabel);
-    return true;
-  };
+  ${FLOW_CONFIG_PICKERS}
   const applyFlowConfig = async (cfg, editor) => {
     flowVerifiedVideo = null;
-    const chip = await waitFlowControl(() => flowSettingsChip(editor.isConnected ? editor : flowPickEditor() || editor));
+    flowVerifiedImage = null;
+    const curEditor = editor.isConnected ? editor : (flowPickEditor() || editor);
+    await disableFlowAgentMode(curEditor);
+    const chip = await waitFlowControl(() => flowSettingsChip(curEditor.isConnected ? curEditor : flowPickEditor() || curEditor));
     if (!chip) throw new Error('未找到 Google Flow 提示框旁的模型设置按钮');
     const settingsOpen = () => chip && (chip.getAttribute('aria-expanded') === 'true' || chip.getAttribute('data-state') === 'open');
     if (!flowPromptSettings() && !settingsOpen()) {
@@ -208,13 +172,40 @@ export const FLOW_CONFIG = String.raw`
     const btns = 'button, [role="radio"], [role="option"], [role="menuitemradio"], label';
     if (cfg.kind === 'image') {
       await flowPick(chip, 'button, [role="tab"], [role="radio"]', ['图片', 'Image']);
-      await selectModel(chip, cfg, /Nano Banana|Imagen|模型|Model/i, false);
+      await selectModel(chip, cfg, /Nano Banana|Imagen|模型|Model/i, Boolean(cfg.modelLabel));
       await pickFlowRatio(chip, cfg.ratio);
-      if (cfg.count) await flowPick(chip, btns, ['x' + cfg.count]);
-      if (cfg.modelId === 'nano-banana-2.1' && cfg.thinkingLevel) {
-        const map = { low: ['低', 'Low'], medium: ['中', 'Medium'], high: ['高', 'High'] };
-        await flowPick(chip, btns, map[cfg.thinkingLevel] || ['高', 'High']);
+      let panelRes = '';
+      const panel = flowPanel(chip) || document;
+      const resGroup = panel.querySelector('flow-toggles[aria-label="图片分辨率"], flow-toggles[aria-label="Image resolution" i]');
+      if (cfg.resolution && (resGroup || (cfg.modelId === 'nano-banana-3' && flowFindExact(panel, btns, ['1K', '2K'], chip)))) {
+        const targetRes = cfg.resolution === '1K' ? '1K' : '2K';
+        const resHit = flowFindExact(resGroup || panel, btns, [targetRes], chip);
+        if (resHit) {
+          await flowClickPick(resHit, [targetRes]);
+          if (!flowIsOn(resHit)) throw new Error('Google Flow 未选中图片分辨率 ' + targetRes);
+          panelRes = targetRes;
+        }
       }
+      if (cfg.count) await flowPick(chip, btns, ['x' + cfg.count]);
+      let verifiedThinking = '';
+      if (cfg.thinkingLevel) {
+        const thinkGroup = panel.querySelector('flow-toggles[aria-label="思考等级"], flow-toggles[aria-label="Thinking level" i]');
+        const map = { low: ['低', 'Low'], medium: ['中', 'Medium'], high: ['高', 'High'] };
+        const labels = map[cfg.thinkingLevel] || ['高', 'High'];
+        const thinkHit = flowFindExact(thinkGroup || panel, btns, labels, chip);
+        if (thinkHit) {
+          await flowClickPick(thinkHit, labels);
+          if (!flowIsOn(thinkHit)) throw new Error('Google Flow 未选中思考等级 ' + labels[0]);
+          verifiedThinking = cfg.thinkingLevel;
+        }
+      }
+      flowVerifiedImage = {
+        modelLabel: cfg.modelLabel || '',
+        ratio: cfg.ratio || '',
+        resolution: panelRes,
+        thinkingLevel: verifiedThinking,
+        count: cfg.count || 0,
+      };
     } else if (cfg.kind === 'video') {
       const tabSel = 'button, [role="tab"], [role="radio"]';
       const findTab = (labels) => {

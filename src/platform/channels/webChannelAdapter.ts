@@ -208,7 +208,7 @@ export function createWebChannelAdapter(config: ResolvedChannelConfig, deps: Cha
               : await agentRunner!(runViewId, page.url, script, runTimeoutMs, { navigate: true })
             return JSON.parse(raw) as RawAsyncOutput
           }, fresh ? undefined : initialPage)
-          if (output.status === 'ok' && output.dailySessionUrl && /^https?:[/][/]/i.test(output.dailySessionUrl)) {
+          if (output.status !== 'needs-auth' && output.dailySessionUrl && /^https?:[/][/]/i.test(output.dailySessionUrl)) {
             dailySessionUrlCache.set(cacheKey, { day: dailyName, url: output.dailySessionUrl })
           }
           if (site.id === 'flow' && Array.isArray(output.inputRefs)) {

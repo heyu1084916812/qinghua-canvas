@@ -931,8 +931,8 @@ function RatioGlyph({ ratio }: { ratio: string }) {
   const w = ok ? rawW : 1
   const h = ok ? rawH : 1
   const long = 18
-  const width = w >= h ? long : Math.round((w / h) * long)
-  const height = h >= w ? long : Math.round((h / w) * long)
+  const width = w >= h ? long : Math.max(4, Math.round((w / h) * long))
+  const height = h >= w ? long : Math.max(4, Math.round((h / w) * long))
   return (
     <span
       className={styles.ratioGlyph}

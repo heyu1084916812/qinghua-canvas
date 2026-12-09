@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { FLOW_CONFIG } from './flowConfig'
 import { FLOW_VERIFY_CONFIG } from './flowVerifyConfig'
 
-function load(html: string, options: { flowVerifiedVideo?: unknown; withConfigHelpers?: boolean } = {}) {
+function load(html: string, options: { flowVerifiedVideo?: unknown; flowVerifiedImage?: unknown; withConfigHelpers?: boolean } = {}) {
   const { document, window } = parseHTML(`<html><body>${html}</body></html>`)
   for (const element of document.querySelectorAll('*') as unknown as Element[]) {
     element.getBoundingClientRect = () => ({
@@ -15,7 +15,7 @@ function load(html: string, options: { flowVerifiedVideo?: unknown; withConfigHe
   })
   const clicks: string[] = []
   const escapeRegExp = (value: string) => String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-  const factory = new Function('document', 'window', 'clicks', 'escapeRegExp', 'initialVerifiedVideo', `
+  const factory = new Function('document', 'window', 'clicks', 'escapeRegExp', 'initialVerifiedVideo', 'initialVerifiedImage', `
     const visible = el => Boolean(el && el.isConnected);
     const normText = el => (el && (el.innerText || el.textContent) || '').trim();
     const escRe = escapeRegExp;
@@ -37,14 +37,15 @@ function load(html: string, options: { flowVerifiedVideo?: unknown; withConfigHe
       const match = normText(el).match(/(?:^|[^0-9])([0-9]+)\\s*[:∶]\\s*([0-9]+)(?![0-9])/);
       return match ? match[1] + ':' + match[2] : '';
     };
-    const flowVerifiedVideo = initialVerifiedVideo ?? null;`}
+    const flowVerifiedVideo = initialVerifiedVideo ?? null;
+    const flowVerifiedImage = initialVerifiedImage ?? null;`}
     ${FLOW_VERIFY_CONFIG}
     return verifyFlowConfig;
   `)
   return {
     document,
     clicks,
-    verify: factory(document, window, clicks, escapeRegExp, options.flowVerifiedVideo ?? null) as (
+    verify: factory(document, window, clicks, escapeRegExp, options.flowVerifiedVideo ?? null, options.flowVerifiedImage ?? null) as (
       cfg: Record<string, unknown>,
       editor: Element,
     ) => Promise<void>,
@@ -122,6 +123,36 @@ describe('Flow 发送前参数回读', () => {
     await expect(verify(
       { kind: 'video', modelLabel: 'Omni 1.2 Flash', videoMode: 'ingredients', ratio: '16:9', size: '360p', durationSec: 15, count: 1 },
       document.querySelector('[contenteditable]')!,
+    )).resolves.toBeUndefined()
+  })
+
+  it('Nano Banana 3 面板展开核对 2K 分辨率与思考等级，收起态芯片无分辨率/思考等级时不误报', async () => {
+    const open = load(`
+      <flow-prompt-box><button data-flow-chip class="settings-trigger-button">🍌 Nano Banana 3 8:1 x2</button></flow-prompt-box>
+      <flow-prompt-box-settings>
+        <mat-button-toggle class="mat-button-toggle-checked"><button><span>图片</span></button></mat-button-toggle>
+        <button aria-label="选择模型系列">🍌 Nano Banana 3</button>
+        <button class="aspect-ratio-menu-trigger" aria-label="宽高比：8:1">8:1</button>
+        <flow-toggles aria-label="图片分辨率"><button class="selected">2K</button></flow-toggles>
+        <flow-toggles aria-label="思考等级"><button class="selected">高</button></flow-toggles>
+        <button class="selected">x2</button>
+      </flow-prompt-box-settings>
+      <div contenteditable="true"></div>`, {
+      flowVerifiedImage: { modelLabel: 'Nano Banana 3', ratio: '8:1', resolution: '2K', thinkingLevel: 'high', count: 2 },
+    })
+    await expect(open.verify(
+      { kind: 'image', modelId: 'nano-banana-3', modelLabel: 'Nano Banana 3', ratio: '8:1', resolution: '2K', thinkingLevel: 'high', count: 2 },
+      open.document.querySelector('[contenteditable]')!,
+    )).resolves.toBeUndefined()
+
+    const collapsed = load(`
+      <button data-flow-chip>🍌 Nano Banana 3 crop_16_9 x2</button>
+      <div contenteditable="true"></div>`, {
+      flowVerifiedImage: { modelLabel: 'Nano Banana 3', ratio: '16:9', resolution: '2K', thinkingLevel: 'high', count: 2 },
+    })
+    await expect(collapsed.verify(
+      { kind: 'image', modelId: 'nano-banana-3', modelLabel: 'Nano Banana 3', ratio: '16:9', resolution: '2K', thinkingLevel: 'high', count: 2 },
+      collapsed.document.querySelector('[contenteditable]')!,
     )).resolves.toBeUndefined()
   })
 })

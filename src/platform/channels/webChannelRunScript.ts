@@ -57,7 +57,14 @@ export function buildWebChannelRunScript(payload: WebChannelRunPayload): string 
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     ${buildBridgeRuntime({ mode: bridgeMode, strict: driver.strictTrusted })}
     const inputRefs = [];
-    const complete = (obj) => finish(inputRefs.length ? { ...obj, inputRefs } : obj);
+    const complete = (obj) => {
+      const next = { ...obj };
+      if (!next.dailySessionUrl && typeof dailyReadyUrl === 'string' && dailyReadyUrl) {
+        next.dailySessionUrl = dailyReadyUrl;
+      }
+      if (inputRefs.length) next.inputRefs = inputRefs;
+      finish(next);
+    };
     try {
       const host = (location.hostname || '').toLowerCase();
       const path = (location.pathname || '/').toLowerCase();

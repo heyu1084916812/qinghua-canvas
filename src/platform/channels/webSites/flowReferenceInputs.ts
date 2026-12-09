@@ -1,33 +1,10 @@
 import { FLOW_REFERENCE_READINESS } from './flowReferenceReadiness'
 import { FLOW_REFERENCE_PICKER } from './flowReferencePicker'
+import { FLOW_REFERENCE_CLEANUP } from './flowReferenceCleanup'
 
 /** Flow 站内素材选择与上传，拼入同一个网页驱动作用域。 */
 export const FLOW_REFERENCE_INPUTS = `
-  const flowMediaKey = (src) => {
-    try {
-      const u = new URL(src, location.href);
-      // Flow 的 /asb/ 签名路径标识素材；画廊和选择器可请求不同尺寸。
-      if (u.hostname === 'flow.google.com' && u.pathname.startsWith('/asb/')) {
-        u.pathname = u.pathname.replace(/=s[0-9]+(?:-[a-z0-9-]+)?$/i, '');
-        for (const param of ['w', 'h', 'width', 'height', 'sz']) u.searchParams.delete(param);
-        u.searchParams.sort();
-        return u.origin + u.pathname + u.search;
-      }
-      if (u.hostname === 'storage.googleapis.com') return u.origin + u.pathname;
-    } catch { /* 本地 URL 仍可精确匹配 */ }
-    return src;
-  };
-  const matchFlowImage = (images, ref) => {
-    if (!ref.cardUrl) return null;
-    const key = flowMediaKey(ref.cardUrl);
-    return images.find((img) => flowMediaKey(img.currentSrc || img.src) === key) || null;
-  };
-  const findFlowCardMedia = (ref) => {
-    if (!ref || (ref.projectUrl && new URL(ref.projectUrl).pathname !== location.pathname)) return null;
-    const imgs = listFlowGalleryImages();
-    if (ref.cardUrl) return matchFlowImage(imgs, ref);
-    return null; // A gallery position can point to a different image after a new generation.
-  };
+${FLOW_REFERENCE_CLEANUP}
   const flowComposerScope = (editor) => {
     const box = editor.closest('flow-base-prompt-box, flow-prompt-box');
     if (box) return box;
@@ -132,6 +109,9 @@ ${FLOW_REFERENCE_PICKER}
     throw new Error('Flow 未在提示框中确认本次参考图，请检查网页草稿后重试');
   };
   const attachFlowInputs = async (editor, inputs, cfg, learned = []) => {
+    if (!editor.isConnected) editor = flowPickEditor();
+    if (editor) await clearStaleFlowChips(editor, inputs);
+    const curProjectName = currentFlowProjectName(cfg);
     for (const [inputIndex, item] of (inputs || []).entries()) {
       if (!editor.isConnected) editor = flowPickEditor();
       if (!editor) throw new Error('未找到 Google Flow 提示词输入框');
@@ -140,12 +120,21 @@ ${FLOW_REFERENCE_PICKER}
       if (ref && await attachFlowCardToPrompt(editor, ref)) continue;
       const before = flowAttachments(editor).map(attachmentSrc);
       const addBtn = flowAddButton(editor);
-      if (ref && addBtn && await pickKnownFlowImage(editor, addBtn, ref)) {
+      if (ref && addBtn && await pickKnownFlowImage(editor, addBtn, ref, false)) {
+        await waitForFlowAttachment(editor, before, ref);
+      } else if (ref && addBtn && ref.projectName && ref.projectName !== curProjectName && await pickKnownFlowImage(editor, addBtn, ref, true)) {
         await waitForFlowAttachment(editor, before, ref);
       } else {
         if (!item.base64) throw new Error('缺少这张参考图的画布文件，已停止上传');
         const cardUrl = await uploadFlowReference(editor, addBtn, before, item, cfg);
-        if (/^https?:[/][/]/i.test(cardUrl || '')) learned.push({ inputIndex, cardUrl, projectUrl: location.href });
+        if (/^https?:[/][/]/i.test(cardUrl || '')) {
+          learned.push({
+            inputIndex,
+            cardUrl,
+            projectUrl: location.href,
+            ...(curProjectName ? { projectName: curProjectName } : {}),
+          });
+        }
       }
       await flowCloseLayers(null);
     }

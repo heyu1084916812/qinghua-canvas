@@ -38,10 +38,17 @@ export const FLOW_VERIFY_CONFIG = String.raw`
       const sliderHit = panel ? [...panel.querySelectorAll('input[type="range"],[role="slider"]')].some(el => readSlider(el) === cfg.durationSec) : false;
       check('视频时长', new RegExp('(?:^|[^0-9])' + cfg.durationSec + '\\s*(?:s|秒)', 'i'), sliderHit);
     }
+    const verifiedImg = typeof flowVerifiedImage !== 'undefined' ? flowVerifiedImage : null;
+    if (image && cfg.resolution && panel) {
+      const targetPanelRes = verifiedImg?.resolution;
+      if (targetPanelRes) check('图片分辨率 ' + targetPanelRes, exact(targetPanelRes));
+    }
     if (panel) {
       if (cfg.thinkingLevel) check('思考等级', { low: /低|\blow\b/, medium: /中|\bmedium\b/, high: /高|\bhigh\b/ }[cfg.thinkingLevel]);
       if (!image && cfg.videoMode) check('参考模式', cfg.videoMode === 'frames' ? /帧|frames/i : /素材|ingredients/i);
       await flowCloseLayers(chip);
+    } else if (image && cfg.thinkingLevel && !verifiedImg?.thinkingLevel) {
+      // 未在面板验证过思考等级时（例如老界面直接在外部），仅当芯片可见该项时核对
     }
   };
 `

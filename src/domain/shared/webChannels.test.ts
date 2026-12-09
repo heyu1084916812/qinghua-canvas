@@ -70,25 +70,31 @@ describe('webChannels', () => {
     const doubao = sites.find((s) => s.id === 'doubao')!
 
     expect(flow.models.filter((m) => m.category === 'image').map((m) => m.name)).toEqual([
-      'Nano Banana Pro',
+      'Nano Banana 3',
       'Nano Banana 2 Lite',
       'Nano Banana 2.1',
     ])
     expect(flow.models.filter((m) => m.category === 'video').map((m) => m.name)).toEqual([
       'Omni 1.2 Flash',
-      'Omni 1.1 Flash',
       'Veo 3.1 - Lite',
-      'Veo 3.1 - Fast',
-      'Veo 3.1 - Quality',
     ])
     expect(flow.models.filter((m) => m.category === 'chat')).toEqual([])
 
-    const nbPro = findWebChannelModel(flow, 'nano-banana-pro')!
+    const nb3 = findWebChannelModel(flow, 'nano-banana-3')!
+    const nb2Lite = findWebChannelModel(flow, 'nano-banana-2-lite')!
     const nb21 = findWebChannelModel(flow, 'nano-banana-2.1')!
-    expect(nbPro.thinkingLevels).toBeUndefined()
+    expect(nb3.ratios).toHaveLength(14)
+    expect(nb3.ratios).toEqual(['16:9', '4:3', '3:2', '5:4', '21:9', '4:1', '8:1', '1:1', '9:16', '3:4', '2:3', '4:5', '1:4', '1:8'])
+    expect(nb3.nativeResolutions).toEqual(['1K', '2K'])
+    expect(nb3.thinkingLevels?.map((o) => o.value)).toEqual(['low', 'medium', 'high'])
+    expect(defaultWebModelParams(nb3)).toEqual({ ratio: '16:9', resolution: '1K', count: 1, quality: 'high' })
+    expect(nb2Lite.thinkingLevels).toBeUndefined()
     expect(nb21.thinkingLevels?.map((o) => o.value)).toEqual(['low', 'medium', 'high'])
-    expect(defaultWebModelParams(nbPro)).toEqual({ ratio: '16:9', resolution: '1K', count: 1 })
+    expect(defaultWebModelParams(nb2Lite)).toEqual({ ratio: '16:9', resolution: '1K', count: 1 })
     expect(defaultWebModelParams(nb21)).toEqual({ ratio: '16:9', resolution: '1K', count: 1, quality: 'high' })
+    const veoLite = findWebChannelModel(flow, 'veo-3.1-lite')!
+    expect(veoLite.videoSizes).toBeUndefined()
+    expect(veoLite.durations).toBeUndefined()
 
     const doubaoImages = doubao.models.filter((m) => m.category === 'image')
     expect(doubaoImages.map((m) => m.name)).toEqual([
@@ -109,8 +115,13 @@ describe('webChannels', () => {
   it('findWebChannelModel 兼容旧版模型 ID 别名', () => {
     const flow = defaultWebChannels().find((s) => s.id === 'flow')!
     const doubao = defaultWebChannels().find((s) => s.id === 'doubao')!
-    expect(findWebChannelModel(flow, 'imagen4')?.id).toBe('nano-banana-2.1')
+    expect(findWebChannelModel(flow, 'imagen4')?.id).toBe('nano-banana-3')
+    expect(findWebChannelModel(flow, 'nano-banana-pro')?.id).toBe('nano-banana-3')
+    expect(findWebChannelModel(flow, 'nano-banana-2')?.id).toBe('nano-banana-2.1')
+    expect(findWebChannelModel(flow, 'omni-1.1-flash')?.id).toBe('omni-1.2-flash')
     expect(findWebChannelModel(flow, 'veo3')?.id).toBe('veo-3.1-lite')
+    expect(findWebChannelModel(flow, 'veo-3.1-fast')?.id).toBe('veo-3.1-lite')
+    expect(findWebChannelModel(flow, 'veo-3.1-quality')?.id).toBe('veo-3.1-lite')
     expect(findWebChannelModel(doubao, 'seedream')?.id).toBe('seedream-5.5')
     expect(findWebChannelModel(doubao, 'seedream-5')?.id).toBe('seedream-5.5')
     expect(findWebChannelModel(doubao, 'chat')?.id).toBe('chat-fast')

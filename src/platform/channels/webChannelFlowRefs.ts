@@ -2,7 +2,9 @@ import type { StoragePort } from '../ports'
 
 export interface FlowCardRef {
   cardUrl: string
+  mediaId?: string
   projectUrl?: string
+  projectName?: string
   fromEndIndex?: number
   prompt?: string
 }
@@ -23,13 +25,17 @@ function normalizeRef(raw: unknown): FlowCardRef | null {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null
   const o = raw as Record<string, unknown>
   const cardUrl = typeof o.cardUrl === 'string' ? o.cardUrl.trim() : ''
+  const mediaId = typeof o.mediaId === 'string' && o.mediaId.trim() ? o.mediaId.trim() : undefined
+  const projectName = typeof o.projectName === 'string' && o.projectName.trim() ? o.projectName.trim().slice(0, 120) : undefined
   const fromEndIndex = typeof o.fromEndIndex === 'number' && Number.isInteger(o.fromEndIndex) && o.fromEndIndex >= 0
     ? o.fromEndIndex
     : undefined
-  if (!cardUrl && fromEndIndex === undefined) return null
+  if (!cardUrl && !mediaId && fromEndIndex === undefined) return null
   return {
     cardUrl,
+    ...(mediaId ? { mediaId } : {}),
     ...(typeof o.projectUrl === 'string' && isPersistableUrl(o.projectUrl.trim()) ? { projectUrl: o.projectUrl.trim() } : {}),
+    ...(projectName ? { projectName } : {}),
     ...(fromEndIndex !== undefined ? { fromEndIndex } : {}),
     ...(typeof o.prompt === 'string' && o.prompt.trim() ? { prompt: o.prompt.trim().slice(0, 120) } : {}),
   }
@@ -90,11 +96,13 @@ export async function rememberFlowCardRef(
   if (!storage) return
   const persistable: FlowCardRef = {
     cardUrl: isPersistableUrl(norm.cardUrl) ? norm.cardUrl : '',
+    ...(norm.mediaId ? { mediaId: norm.mediaId } : {}),
     ...(norm.projectUrl ? { projectUrl: norm.projectUrl } : {}),
+    ...(norm.projectName ? { projectName: norm.projectName } : {}),
     ...(norm.fromEndIndex !== undefined ? { fromEndIndex: norm.fromEndIndex } : {}),
     ...(norm.prompt ? { prompt: norm.prompt } : {}),
   }
-  if (!persistable.cardUrl && persistable.fromEndIndex === undefined) return
+  if (!persistable.cardUrl && !persistable.mediaId && persistable.fromEndIndex === undefined) return
   pendingWrite = pendingWrite.then(async () => {
     const map = await readPersistedMap(storage)
     delete map[assetHash]

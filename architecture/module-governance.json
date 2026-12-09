@@ -15630,6 +15630,62 @@
       "budget": 260
     },
     {
+      "module": "src/platform/channels/webSites/flowConfigPickers.ts",
+      "owner": "web-channels-adapter",
+      "responsibility": "Google Flow 参数面板的比例菜单、模型下拉选择器与智能体开关控制。",
+      "owns": [
+        "Flow 14 档比例菜单、模型系列下拉与智能体关闭控制"
+      ],
+      "doesNotOwn": [
+        "面板展开与视频滑块",
+        "发送前参数回读"
+      ],
+      "publicApi": [
+        "FLOW_CONFIG_PICKERS"
+      ],
+      "test": [
+        "src/platform/channels/webSites/webSites.test.ts",
+        "src/platform/channels/webSites/flowVerifyConfig.test.ts"
+      ],
+      "budget": 100
+    },
+    {
+      "module": "src/platform/channels/webSites/flowReferenceCleanup.ts",
+      "owner": "web-channels-adapter",
+      "responsibility": "Flow 多参生图前清理提示框残留参考芯片、素材键归一与当前项目名称读取。",
+      "owns": [
+        "提示框残留参考芯片清理、/asb/ 素材键归一与当前项目名读取"
+      ],
+      "doesNotOwn": [
+        "站内素材选择与文件上传"
+      ],
+      "publicApi": [
+        "FLOW_REFERENCE_CLEANUP"
+      ],
+      "test": [
+        "src/platform/channels/webSites/webSites.test.ts"
+      ],
+      "budget": 80
+    },
+    {
+      "module": "src/platform/channels/webSites/flowReferenceProjectSwitch.ts",
+      "owner": "web-channels-adapter",
+      "responsibility": "Flow 素材选择器的跨项目下拉切换与虚拟滚动列表查找。",
+      "owns": [
+        "素材选择器项目下拉切换与虚拟滚动扫描"
+      ],
+      "doesNotOwn": [
+        "文件拖入上传与画布资产持久化"
+      ],
+      "publicApi": [
+        "FLOW_REFERENCE_PROJECT_SWITCH"
+      ],
+      "test": [
+        "src/platform/channels/webSites/webSites.test.ts"
+      ],
+      "budget": 80
+    },
+    {
       "module": "src/platform/channels/webSites/doubaoControls.ts",
       "owner": "web-channels-adapter",
       "responsibility": "豆包网页输入区的模式识别、参数选择和结果回读。",

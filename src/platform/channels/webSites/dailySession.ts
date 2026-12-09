@@ -35,6 +35,9 @@ export function buildDailySessionRuntime(siteId: WebChannelId): string {
   const dailyIsOptionsBtn = el => Boolean(el && el.matches?.('button[aria-label$="的操作"],button[aria-label$=" actions"]'));
   const dailyNewPattern = dailyFlow ? /^(?:add(?:_2)?\s*|新建\s*)?(?:新建项目|新项目|创建项目|new project|create project|start a project)$/i
     : /^(?:新建对话|新的对话|新对话|新建聊天|新聊天|开启新对话|创建新对话|发起新对话|new chat|start new chat|new conversation)(?:\s*(?:ctrl|cmd|alt|shift|⌘|⌥|⇧).*)?$/i;
+  const dailyFindNewButton = () => (dailyFlow
+    ? dailyAll(document, 'button.new-project-button')[0]
+    : null) || dailyControl(dailyRoot(), dailyNewPattern) || dailyControl(document, dailyNewPattern);
   const dailyAll = (root, selector) => root ? [...root.querySelectorAll(selector)].filter(visible) : [];
   const dailyCompact = value => String(value || '').replace(/\s+/g, '').toLowerCase();
   const dailyText = el => ((el && el.textContent) || '').replace(/\s+/g, ' ').trim();
@@ -235,6 +238,7 @@ export function buildDailySessionRuntime(siteId: WebChannelId): string {
   let dailyDraft = null;
   let dailyExpectedPath = '';
   let dailyStartupNotice = '';
+  let dailyReadyUrl = '';
   const armDailySession = () => {
     const current = dailyPath(location.href);
     if (!dailyExpectedPath && current && (!dailyDraft || !dailyDraft.before.includes(current))) {
@@ -262,9 +266,7 @@ export function buildDailySessionRuntime(siteId: WebChannelId): string {
         dailyClear();
         throw new Error('网页整页跳转后未确认刚创建的 Flow 项目，请检查项目列表');
       }
-      dailyDraft = { before: pending?.before || [], path: settled, newSession: true, promptText: cfg.prompt, promptHash: await dailyHash(cfg.prompt) };
-      dailyExpectedPath = settled;
-      dailyWrite(dailyDraft);
+      await renameNewFlowProjectNow(settled);
       return null;
     }
     if (cfg.dailyPage?.action === 'open') {
@@ -337,7 +339,7 @@ export function buildDailySessionRuntime(siteId: WebChannelId): string {
       // 找不到待恢复会话时清理陈旧标记，避免永久阻断后续全部生成
       dailyClear();
     }
-    const add = dailyControl(document, dailyNewPattern);
+    const add = dailyFindNewButton();
     const before = [...paths];
     const beforeNew = dailyPath(location.href);
     if (dailyFlow) {
@@ -346,10 +348,8 @@ export function buildDailySessionRuntime(siteId: WebChannelId): string {
       await tClick(add);
       const path = await dailyWait(() => dailyPath(location.href), 60);
       if (!path || paths.has(path)) { dailyClear(); throw new Error('未能确认 Flow 刚创建的项目，请在网页检查新项目'); }
-      // 已直接进入刚创建的 Flow /project/<uuid>：就地保留并开始生图，不再跳回项目列表触发死循环
-      dailyDraft = { before, path, newSession: true, promptText: cfg.prompt, promptHash: await dailyHash(cfg.prompt) };
-      dailyExpectedPath = path;
-      dailyWrite(dailyDraft);
+      // 进入新项目后立即先改名为 YYYY-MM-DD-轻画 并确认生效，再继续调参/挂图/生图
+      await renameNewFlowProjectNow(path);
       return null;
     }
     if (add || beforeNew || dailyCurrentRow() || !pickEditor()) {

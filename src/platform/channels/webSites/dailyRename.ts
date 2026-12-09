@@ -20,6 +20,9 @@ export const DAILY_RENAME_RUNTIME = String.raw`
     return dailyControl(document, dailyRenamePattern) || dailyControl(rowContainer, dailyRenamePattern);
   };
   const dailyFlowHeaderMore = () => {
+    const explicit = dailyAll(document, 'button.more-options-button[aria-label="更多项目选项"], button.more-options-button')
+      .find(el => !el.closest('nav,aside,[role="menu"],[role="listbox"],form,flow-prompt-box,flow-base-prompt-box') && el.getBoundingClientRect().top <= 120);
+    if (explicit) return explicit;
     const forbid = /库|集合|collection|folder|工具|tool|新建|create|home|首页|返回|back|media|image|video|download|下载|zoom|scale|aspect|\badd\b|add_2/i;
     const candidates = dailyAll(document, 'button,[role="button"]').filter(el => {
       if (el.closest('nav,aside,[role="menu"],[role="listbox"],form,flow-prompt-box,flow-base-prompt-box')) return false;
@@ -45,8 +48,16 @@ export const DAILY_RENAME_RUNTIME = String.raw`
     const save = dailyControl(field.closest(dailyDialogSel + ',form'), /^(save|rename|confirm|ok|保存|确认|确定|重命名)$/i);
     if (save) await tClick(save); else await tKey('Enter');
   };
+  const dailyFlowInlineField = () => dailyAll(document, 'flow-editable-text input.editable-text-input[aria-label="可编辑文本"], flow-editable-text input.editable-text-input, input.editable-text-input')
+    .find(el => !el.closest('nav,aside,form,flow-prompt-box,flow-base-prompt-box') && el.getBoundingClientRect().top <= 120);
   const dailyFlowProjectRename = async () => {
     if (dailyPageNamed()) return;
+    const inline = await dailyWait(dailyFlowInlineField, 6);
+    if (inline) {
+      await tClick(inline);
+      await dailyApplyRenameField(inline);
+      return;
+    }
     let rename = dailyAll(document, 'button,[role="button"],[role^="menuitem"],[role="option"]').find(el =>
       !el.closest('nav,aside,form,flow-prompt-box,flow-base-prompt-box') &&
       el.getBoundingClientRect().top <= 120 &&
@@ -111,5 +122,15 @@ export const DAILY_RENAME_RUNTIME = String.raw`
       }
     }
     await dailyApplyRenameField(field);
+  };
+  const renameNewFlowProjectNow = async (settledPath) => {
+    try {
+      await dailyFlowProjectRename();
+      if (!(await dailyWait(() => dailyPageNamed(), 16))) throw new Error('Flow 新建项目未能确认重命名为 ' + dailyName);
+      dailyClear(); dailyExpectedPath = settledPath; dailyReadyUrl = location.href; dailyDraft = null;
+    } catch (err) {
+      dailyClear();
+      throw new Error('Flow 新建项目先改名失败（已中止生成以防在未命名项目扣点）：' + String(err && err.message ? err.message : err));
+    }
   };
 `

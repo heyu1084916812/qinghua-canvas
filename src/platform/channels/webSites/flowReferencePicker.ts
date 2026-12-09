@@ -1,3 +1,5 @@
+import { FLOW_REFERENCE_PROJECT_SWITCH } from './flowReferenceProjectSwitch'
+
 /** Flow 素材选择器的列表、详情确认与文件上传入口。 */
 export const FLOW_REFERENCE_PICKER = `
   const flowFileInput = (editor) => {
@@ -7,16 +9,19 @@ export const FLOW_REFERENCE_PICKER = `
     return inputs.find((el) => ownsInput(el) && (acceptsImage(el) || !el.accept))
       || (inputs.length === 1 && acceptsImage(inputs[0]) ? inputs[0] : null);
   };
+  const flowAssetItemSel = 'flow-add-menu-asset-item, flow-add-menu-asset-list [role="option"], button.asset-item';
   const flowPicker = () => [...document.querySelectorAll('flow-add-menu-popover-content')].find(visible)
-    || [...document.querySelectorAll('.cdk-overlay-pane')].find((pane) => visible(pane) && pane.querySelector('button.asset-item'));
+    || [...document.querySelectorAll('.cdk-overlay-pane')].find((pane) => visible(pane) && pane.querySelector(flowAssetItemSel));
   const flowUploadButton = (picker) => picker && [...picker.querySelectorAll('button.upload-button, flow-add-menu-side-nav button')]
     .find((button) => {
       if (!visible(button) || button.disabled) return false;
       if (button.matches('.sidebar-upload-btn, .upload-button')) return true;
-      const label = button.getAttribute('aria-label') || normText(button.querySelector('.upload-text'));
-      return /^(上传媒体|上传文件|upload media|upload files?)$/i.test(label);
+      const footerText = normText(button.querySelector('.sidebar-footer-btn-text, .upload-text'));
+      const label = button.getAttribute('aria-label') || footerText || normText(button);
+      if (/^(上传媒体|上传文件|upload media|upload files?)$/i.test(label)) return true;
+      return Boolean(button.querySelector('mat-icon') && /upload/i.test(normText(button.querySelector('mat-icon'))) && /上传|upload/i.test(label));
     });
-  const flowAddButton = (editor) => [...flowComposerScope(editor).querySelectorAll('button.add-ingredient-button')].find(visible) || flowComposerButtons(editor).find((b) =>
+  const flowAddButton = (editor) => [...flowComposerScope(editor).querySelectorAll('button.add-menu-trigger, flow-add-menu button, button.add-ingredient-button')].find(visible) || flowComposerButtons(editor).find((b) =>
     /^([+]|add|add_2|add_circle|添加)$/i.test(normText(b)) ||
     /添加|Add|上传|Upload|attach/i.test([b.getAttribute('aria-label'), b.title].join(' ')));
   const uploadThroughFlowPicker = async (editor, addBtn, file) => {
@@ -34,7 +39,7 @@ export const FLOW_REFERENCE_PICKER = `
     return nativeCall({ kind: 'chooseFiles', ...centerOf(upload), files: [file] }, 65000);
   };
   const selectFlowOption = async (editor, picker, option, ref) => {
-    const selected = '[role="option"][aria-selected="true"], button.asset-item-active';
+    const selected = '[role="option"][aria-selected="true"], button.asset-item-active, flow-add-menu-asset-item[aria-selected="true"]';
     if (!option.matches(selected)) await tClick(option);
     if (picker) {
       for (let n = 0; n < 32 && visible(picker) && picker.isConnected; n++) {
@@ -52,27 +57,28 @@ export const FLOW_REFERENCE_PICKER = `
       }
     }
   };
-  const pickKnownFlowImage = async (editor, addBtn, ref) => {
+  ${FLOW_REFERENCE_PROJECT_SWITCH}
+  const pickKnownFlowImage = async (editor, addBtn, ref, crossProject = false) => {
     const existing = new Set(document.querySelectorAll('img'));
     if (!flowPicker()) await tClick(addBtn);
     for (let n = 0; n < 12; n++) {
       await sleep(200);
       const picker = flowPicker();
-      const layer = picker || flowOpenLayer();
-      const list = layer?.querySelector('flow-add-menu-asset-list') || layer;
-      const candidates = [...(list || document).querySelectorAll('img')].filter((img) => visible(img) && (layer || !existing.has(img)));
-      const hit = matchFlowImage(candidates, ref);
-      if (hit) {
-        await selectFlowOption(editor, picker, hit.closest('button, [role="option"], [role="button"]') || hit, ref);
-        return true;
+      if (!picker && !flowOpenLayer()) continue;
+      if (crossProject) {
+        if (!ref?.projectName) return false;
+        const switched = await switchFlowPickerProject(picker, ref.projectName);
+        if (!switched) return false;
       }
+      if (await scanFlowPickerAssets(editor, picker, existing, ref)) return true;
+      if (crossProject) return false;
     }
     return false;
   };
   const uploadedOption = (picker, name = 'ref.png') => {
     const stem = name.replace(/\\.[^.]+$/, '');
     const titles = [name, stem, '0-' + name, '0-' + stem];
-    const matches = [...picker.querySelectorAll('flow-add-menu-asset-list [role="option"], button.asset-item')].filter((el) => {
+    const matches = [...picker.querySelectorAll(flowAssetItemSel)].filter((el) => {
       const title = el.querySelector('.asset-title');
       const lines = title ? [normText(title)] : (el.innerText || '').split('\\n').map((line) => line.trim());
       return visible(el) && !el.disabled && lines.some((line) => titles.includes(line));

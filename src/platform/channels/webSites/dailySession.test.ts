@@ -231,25 +231,45 @@ describe('按账号、当地日期查找网页会话', () => {
       else { await expect(resumed.runtime.prepare()).rejects.toThrow('无法确认'); expect(resumed.click).not.toHaveBeenCalled() }
     }
   })
-  it('Flow 点击新建项目后直接停留在刚创建的新项目里生图（不再跳回列表引发死循环），整页跳转也可直接恢复', async () => {
+  it('Flow 点击新建项目后立刻先改名为当天项目名再进入生图，整页跳转也可恢复后先改名', async () => {
     for (const hardNavigation of [false, true]) {
       const stored = new Map<string, string>()
       let runs = 0
       const result = await runDailyWebPages('flow', home, async page => {
-        const f = fixture('flow', '<main><button>新建项目</button><a href="/project/old">昨天</a></main>', stored, page)
-        f.document.querySelector('button')!.addEventListener('click', () => {
-          f.location.pathname = '/project/new'
-        })
+        const html = page?.action === 'recover-project'
+          ? '<main><flow-editable-text><input class="editable-text-input" aria-label="可编辑文本" value="未命名项目" /></flow-editable-text></main>'
+          : '<main><button class="new-project-button">新建项目</button><a href="/project/old">昨天</a></main>'
+        const f = fixture('flow', html, stored, page)
+        const newBtn = f.document.querySelector('button.new-project-button')
+        if (newBtn) {
+          newBtn.addEventListener('click', () => {
+            f.location.pathname = '/project/new'
+            f.document.body.innerHTML = '<main><flow-editable-text><input class="editable-text-input" aria-label="可编辑文本" value="未命名项目" /></flow-editable-text></main>'
+            const box = f.document.querySelector('input.editable-text-input') as HTMLInputElement
+            box.getBoundingClientRect = () => ({ left: 80, top: 20, right: 320, bottom: 52, width: 240, height: 32 }) as DOMRect
+          })
+        }
+        const box = f.document.querySelector('input.editable-text-input') as HTMLInputElement | null
+        if (box) box.getBoundingClientRect = () => ({ left: 80, top: 20, right: 320, bottom: 52, width: 240, height: 32 }) as DOMRect
         const transition = await f.runtime.prepare()
         if (hardNavigation && runs++ === 0) {
           return { status: 'web-document-changed', url: home + 'project/new' }
         }
         if (transition) return transition
+        expect((f.document.querySelector('input.editable-text-input') as HTMLInputElement).value).toBe(name)
         f.runtime.arm()
         return { status: 'ok', url: f.location.href }
       })
       expect(result).toEqual({ status: 'ok', url: home + 'project/new' })
     }
+
+    // 若新建后无法改名，必须中止生成而不盲目扣点
+    const abortF = fixture('flow', '<main><button class="new-project-button">新建项目</button></main>')
+    abortF.document.querySelector('button.new-project-button')!.addEventListener('click', () => {
+      abortF.location.pathname = '/project/unnamed'
+      abortF.document.body.innerHTML = '<main></main>'
+    })
+    await expect(abortF.runtime.prepare()).rejects.toThrow('Flow 新建项目先改名失败')
 
     // 遗留 pending.path（且卡片无 <a> 时）直接进入已知项目，不再清空重建
     const storedPending = new Map([[key('flow'), JSON.stringify({ name, before: [], path: '/project/existing' })]])
