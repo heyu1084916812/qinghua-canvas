@@ -155,4 +155,127 @@ describe('Flow 发送前参数回读', () => {
       collapsed.document.querySelector('[contenteditable]')!,
     )).resolves.toBeUndefined()
   })
+
+  it('收起芯片为 crop_portrait 时：要求 16:9 必拦截报错，要求 4:5 且 flowVerifiedImage 匹配时放行', async () => {
+    const html = `
+      <button data-flow-chip>🍌 Nano Banana 3 <mat-icon>crop_portrait</mat-icon> x1</button>
+      <div contenteditable="true"></div>`
+    const mismatch = load(html, {
+      flowVerifiedImage: { modelLabel: 'Nano Banana 3', ratio: '16:9', resolution: '1K', thinkingLevel: 'high', count: 1 },
+    })
+    await expect(mismatch.verify(
+      { kind: 'image', modelId: 'nano-banana-3', modelLabel: 'Nano Banana 3', ratio: '16:9', resolution: '1K', thinkingLevel: 'high', count: 1 },
+      mismatch.document.querySelector('[contenteditable]')!,
+    )).rejects.toThrow('发送前校验失败：Flow 未确认比例 16:9')
+
+    const matched = load(html, {
+      flowVerifiedImage: { modelLabel: 'Nano Banana 3', ratio: '4:5', resolution: '1K', thinkingLevel: 'high', count: 1 },
+    })
+    await expect(matched.verify(
+      { kind: 'image', modelId: 'nano-banana-3', modelLabel: 'Nano Banana 3', ratio: '4:5', resolution: '1K', thinkingLevel: 'high', count: 1 },
+      matched.document.querySelector('[contenteditable]')!,
+    )).resolves.toBeUndefined()
+  })
+
+  it('disableFlowAgentMode：点击关闭后卸载旧 creative-agent 容器并挂载全新 base 容器时正常通过，未关闭则报错', async () => {
+    const { parseHTML } = await import('linkedom')
+    const runAgentCase = async (succeed: boolean) => {
+      const { document, window } = parseHTML(`
+        <flow-prompt-box>
+          <flow-creative-agent-prompt-box>
+            <div role="textbox" contenteditable="true"></div>
+            <flow-agent-mode-switch><button aria-label="Flow 智能体" aria-pressed="true"></button></flow-agent-mode-switch>
+          </flow-creative-agent-prompt-box>
+        </flow-prompt-box>`)
+      const rect = () => ({ left: 10, top: 600, right: 200, bottom: 640, width: 190, height: 40 }) as DOMRect
+      for (const el of document.querySelectorAll('*') as unknown as Element[]) el.getBoundingClientRect = rect
+      Object.assign(window, { getComputedStyle: () => ({ display: 'block', visibility: 'visible', opacity: '1' }) })
+      const oldBtn = document.querySelector('flow-agent-mode-switch button')!
+      const escapeRegExp = (value: string) => String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+      const fn = new Function('document', 'window', 'escapeRegExp', `
+        const visible = el => Boolean(el && el.isConnected);
+        const normText = el => (el && (el.innerText || el.textContent) || '').trim();
+        const escRe = escapeRegExp;
+        const isOn = () => false;
+        const sleep = async () => {};
+        const flowOpenLayer = () => null;
+        const flowPicker = () => null;
+        const flowComposerButtons = () => [];
+        const flowPickEditor = () => document.querySelector('[contenteditable="true"]');
+        const tClick = async el => {
+          if (el.closest('flow-agent-mode-switch')) {
+            const box = document.querySelector('flow-prompt-box');
+            if (${succeed}) {
+              box.innerHTML = '<flow-base-prompt-box><div role="textbox" contenteditable="true"></div><button class="settings-trigger-button">🍌 Nano Banana 3</button><flow-agent-mode-switch><button aria-label="Flow 智能体" aria-pressed="false"></button></flow-agent-mode-switch></flow-base-prompt-box>';
+              for (const n of box.querySelectorAll('*')) n.getBoundingClientRect = () => ({ left: 10, top: 600, right: 200, bottom: 640, width: 190, height: 40 });
+            }
+          }
+        };
+        const tEscape = async () => {};
+        ${FLOW_CONFIG}
+        return disableFlowAgentMode;
+      `)
+      const disable = fn(document, window, escapeRegExp) as () => Promise<void>
+      await disable()
+      expect(oldBtn.isConnected).toBe(false)
+      expect(oldBtn.getAttribute('aria-pressed')).toBe('true')
+    }
+    await expect(runAgentCase(true)).resolves.toBeUndefined()
+    await expect(runAgentCase(false)).rejects.toThrow('未能关闭误开启的「Flow 智能体」开关')
+  })
+
+  it('pickFlowRatio：忽略设置面板所在的 cdk-overlay-pane、禁止 !isConnected 假确认，失败自动重试一次并在两轮失败后抛错', async () => {
+    const { parseHTML } = await import('linkedom')
+    const runRatioCase = async (succeedOnAttempt: number) => {
+      const { document, window } = parseHTML(`
+        <flow-prompt-box><button data-flow-chip class="settings-trigger-button">🍌 Nano Banana 3</button></flow-prompt-box>
+        <div class="cdk-overlay-pane">
+          <flow-prompt-box-settings>
+            <flow-aspect-ratio-menu><button class="aspect-ratio-menu-trigger" aria-label="宽高比：4:5">4:5</button></flow-aspect-ratio-menu>
+          </flow-prompt-box-settings>
+        </div>`)
+      const rect = () => ({ left: 10, top: 600, right: 200, bottom: 640, width: 190, height: 40 }) as DOMRect
+      for (const el of document.querySelectorAll('*') as unknown as Element[]) el.getBoundingClientRect = rect
+      Object.assign(window, { getComputedStyle: () => ({ display: 'block', visibility: 'visible', opacity: '1' }) })
+      const escapeRegExp = (value: string) => String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+      const fn = new Function('document', 'window', 'escapeRegExp', `
+        const visible = el => Boolean(el && el.isConnected);
+        const normText = el => (el && (el.innerText || el.textContent) || '').trim();
+        const escRe = escapeRegExp;
+        const isOn = el => Boolean(el && el.getAttribute('aria-checked') === 'true');
+        const sleep = async () => {};
+        const flowOpenLayer = () => null;
+        const flowPicker = () => null;
+        const flowComposerButtons = () => [];
+        let openAttempts = 0;
+        const tClick = async el => {
+          if (el.matches('button.aspect-ratio-menu-trigger')) {
+            openAttempts += 1;
+            const pane = document.createElement('div');
+            pane.className = 'cdk-overlay-pane';
+            pane.innerHTML = '<div class="aspect-ratio-menu-panel" role="menu"><button role="menuitemradio" aria-checked="false">16:9</button><button role="menuitemradio" aria-checked="true">4:5</button></div>';
+            for (const n of pane.querySelectorAll('*')) n.getBoundingClientRect = () => ({ left: 10, top: 500, right: 120, bottom: 540, width: 110, height: 40 });
+            pane.getBoundingClientRect = () => ({ left: 10, top: 500, right: 120, bottom: 540, width: 110, height: 40 });
+            document.body.appendChild(pane);
+            return;
+          }
+          if (el.matches('[role="menuitemradio"]')) {
+            const pane = el.closest('.cdk-overlay-pane');
+            if (pane) pane.remove();
+            if (openAttempts >= ${succeedOnAttempt}) {
+              document.querySelector('button.aspect-ratio-menu-trigger').setAttribute('aria-label', '宽高比：16:9');
+            }
+          }
+        };
+        const tEscape = async () => {};
+        ${FLOW_CONFIG}
+        return { pickFlowRatio, chip: document.querySelector('[data-flow-chip]'), getAttempts: () => openAttempts };
+      `)
+      const res = fn(document, window, escapeRegExp) as { pickFlowRatio: (chip: Element, ratio: string) => Promise<void>; chip: Element; getAttempts: () => number }
+      await res.pickFlowRatio(res.chip, '16:9')
+      return res.getAttempts()
+    }
+    await expect(runRatioCase(2)).resolves.toBe(2)
+    await expect(runRatioCase(99)).rejects.toThrow('Google Flow 未选中比例 16:9（当前仍为 4:5）')
+  })
 })

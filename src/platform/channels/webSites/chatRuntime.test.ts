@@ -562,6 +562,8 @@ describe('对话站点运行时（假页面）', () => {
           } else if (id === 'ratio') {
             steps.push('3:4')
             document.querySelector('#ratio')!.setAttribute('aria-pressed', 'true')
+            const picker = document.querySelector('#picker')
+            if (picker) { picker.setAttribute('aria-label', '宽高比：3:4'); picker.textContent = '3:4' }
             document.querySelector('[role="menu"]')?.remove()
           } else if (id === 'settings') {
             steps.push('收起')

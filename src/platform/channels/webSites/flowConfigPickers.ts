@@ -2,27 +2,38 @@
 export const FLOW_CONFIG_PICKERS = String.raw`
   const pickFlowRatio = async (chip, wantRatio) => {
     if (!/^[0-9]+:[0-9]+$/.test(wantRatio || '')) return;
-    const panel = flowPanel(chip);
-    const trigger = panel && [...panel.querySelectorAll('flow-aspect-ratio-menu button.aspect-ratio-menu-trigger, button.aspect-ratio-menu-trigger, flow-aspect-ratio-menu button')]
-      .find((el) => visible(el));
-    if (trigger) {
-      if (flowRatioOf(trigger) === wantRatio) return;
-      await tClick(trigger);
-      const menuRoot = () => [...document.querySelectorAll('.aspect-ratio-menu-panel, .cdk-overlay-pane, [role="menu"]')].filter(visible).pop() || flowOpenLayer();
-      const ratio = await waitFlowControl(() => findFlowRatio(menuRoot(), chip, wantRatio));
-      if (!ratio) throw new Error('未在 Google Flow 比例菜单找到比例 ' + wantRatio);
-      if (!flowIsOn(ratio)) {
-        try { await tClick(ratio); }
-        catch (err) { if (!String(err).includes('响应超时') || flowRatioOf(trigger) !== wantRatio) throw err; }
-        const confirmed = await waitFlowControl(() => flowRatioOf(trigger) === wantRatio || !ratio.isConnected || flowIsOn(ratio));
-        if (!confirmed) throw new Error('Google Flow 未选中比例 ' + wantRatio);
-        await sleep(200);
+    const findRatioTrigger = () => {
+      const p = flowPanel(chip);
+      return p && [...p.querySelectorAll('flow-aspect-ratio-menu button.aspect-ratio-menu-trigger, button.aspect-ratio-menu-trigger, flow-aspect-ratio-menu button')].find((el) => visible(el));
+    };
+    const findRatioMenu = () => [...document.querySelectorAll('.aspect-ratio-menu-panel, [role="menu"]')]
+      .find((el) => visible(el) && !el.querySelector('flow-prompt-box-settings')
+        && (el.classList.contains('aspect-ratio-menu-panel') || Boolean(el.querySelector('[role="menuitemradio"]')))) || null;
+    if (findRatioTrigger()) {
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        const trigger = findRatioTrigger();
+        if (!trigger) break;
+        if (flowRatioOf(trigger) === wantRatio) return;
+        await tClick(trigger);
+        const menu = await waitFlowControl(findRatioMenu);
+        if (!menu) continue;
+        await sleep(220);
+        const ratio = await waitFlowControl(() => findFlowRatio(findRatioMenu() || menu, chip, wantRatio));
+        if (!ratio) throw new Error('未在 Google Flow 比例菜单找到比例 ' + wantRatio);
+        if (!flowIsOn(ratio)) {
+          try { await tClick(ratio); }
+          catch (err) { if (!String(err).includes('响应超时') || flowRatioOf(findRatioTrigger() || trigger) !== wantRatio) throw err; }
+        }
+        const confirmed = await waitFlowControl(() => flowRatioOf(findRatioTrigger() || trigger) === wantRatio);
+        if (confirmed) { await sleep(160); return; }
       }
-      return;
+      const actual = flowRatioOf(findRatioTrigger());
+      throw new Error('Google Flow 未选中比例 ' + wantRatio + '（当前仍为 ' + (actual || '未知') + '）');
     }
     const findRatio = () => findFlowRatio(flowPanel(chip) || document, chip, wantRatio);
     let ratio = await waitFlowControl(findRatio);
     if (!ratio) {
+      const panel = flowPanel(chip);
       const picker = panel && [...panel.querySelectorAll('flow-aspect-ratio-menu button, button.aspect-ratio-menu-trigger, [aria-haspopup], [role="combobox"]')]
         .find((el) => visible(el) && /比例|宽高比|aspect ratio/i.test([el.getAttribute('aria-label'), el.title, normText(el)].join(' ')) && el.getAttribute('aria-expanded') !== 'true');
       if (picker) { await tClick(picker); ratio = await waitFlowControl(() => findFlowRatio(flowOpenLayer(), chip, wantRatio)); }
@@ -32,7 +43,7 @@ export const FLOW_CONFIG_PICKERS = String.raw`
       try { await tClick(ratio); }
       catch (err) { if (!String(err).includes('响应超时') || !(flowIsOn(findRatio()) || flowIsOn(ratio))) throw err; }
       if (ratio.isConnected && ['aria-checked', 'aria-pressed', 'aria-selected'].some((k) => ratio.hasAttribute(k))) {
-        if (!(await waitFlowControl(() => !ratio.isConnected || flowIsOn(findRatio()) || flowIsOn(ratio)))) throw new Error('Google Flow 未选中比例 ' + wantRatio);
+        if (!(await waitFlowControl(() => flowIsOn(findRatio()) || flowIsOn(ratio)))) throw new Error('Google Flow 未选中比例 ' + wantRatio);
       }
       await sleep(240);
     }
@@ -67,15 +78,19 @@ export const FLOW_CONFIG_PICKERS = String.raw`
     if (!ok) throw new Error('Google Flow 未选中' + (cfg.kind === 'video' ? '视频' : '图片') + '模型 ' + cfg.modelLabel);
     return true;
   };
-  const disableFlowAgentMode = async (editor) => {
-    const scope = editor?.closest?.('flow-prompt-box, flow-base-prompt-box') || document;
-    const agentBtn = [...scope.querySelectorAll('flow-agent-mode-switch button[aria-label="Flow 智能体"], flow-agent-mode-switch button')]
-      .find((el) => visible(el));
-    if (agentBtn && agentBtn.getAttribute('aria-pressed') === 'true') {
-      await tClick(agentBtn);
-      const off = await waitFlowControl(() => agentBtn.getAttribute('aria-pressed') === 'false');
-      if (!off) throw new Error('未能关闭误开启的「Flow 智能体」开关，已停止提交');
-      await sleep(160);
-    }
+  const findFlowAgentSwitch = () => [...document.querySelectorAll('flow-agent-mode-switch button[aria-label="Flow 智能体"], flow-agent-mode-switch button')]
+    .find((el) => visible(el));
+  const disableFlowAgentMode = async () => {
+    const btn = findFlowAgentSwitch();
+    if (!btn || btn.getAttribute('aria-pressed') !== 'true') return;
+    await tClick(btn);
+    const off = await waitFlowControl(() => {
+      const creative = [...document.querySelectorAll('flow-creative-agent-prompt-box')].some(visible);
+      const nextBtn = findFlowAgentSwitch();
+      const ed = flowPickEditor();
+      return !creative && nextBtn && nextBtn.getAttribute('aria-pressed') === 'false' && Boolean(ed && (flowSettingsChip(ed) || visible(ed)));
+    });
+    if (!off) throw new Error('未能关闭误开启的「Flow 智能体」开关，已停止提交');
+    await sleep(160);
   };
 `

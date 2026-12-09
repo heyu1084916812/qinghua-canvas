@@ -14,7 +14,7 @@ export const FLOW_VERIFY_CONFIG = String.raw`
       .filter(Boolean).join(' ').normalize('NFKC').toLowerCase();
     const chipLabel = label(chip);
     const selected = [chipLabel, ...controls.filter(el => on(el)
-      || el.matches('[role="combobox"],[aria-haspopup],mat-select,select')
+      || el.matches('[role="combobox"],[aria-haspopup],mat-select,select,button.aspect-ratio-menu-trigger')
       || (!el.closest('flow-toggles,mat-button-toggle-group,[role="radiogroup"]') && /nano banana|imagen|omni|veo/i.test(label(el)))).map(label)].join(' | ');
     const check = (name, pattern, extra = false) => {
       if (!extra && !pattern.test(selected)) throw new Error('发送前校验失败：Flow 未确认' + name);
@@ -27,8 +27,20 @@ export const FLOW_VERIFY_CONFIG = String.raw`
     check('模型 ' + cfg.modelLabel, exact(cfg.modelLabel), !image && !panel && !chipHasModel && Boolean(verifiedModel));
     check('生成模式', image ? /图片|image|nano banana|imagen/i : /视频|video|omni|veo/i);
     if (cfg.count) check('数量 ' + cfg.count, new RegExp('(?:x|×)\\s*' + cfg.count + '(?![0-9])', 'i'));
-    if (cfg.ratio && (panel || flowRatioOf(chip))) {
-      check('比例 ' + cfg.ratio, exact(cfg.ratio), [chip, ...controls.filter(on)].some(el => flowRatioOf(el) === cfg.ratio));
+    const verifiedImg = typeof flowVerifiedImage !== 'undefined' ? flowVerifiedImage : null;
+    const ratioParts = String(cfg.ratio || '').match(/^([0-9]+):([0-9]+)$/);
+    const chipOrientationConflict = !panel && ratioParts && (
+      (/crop_portrait/.test(chipLabel) && !(Number(ratioParts[1]) < Number(ratioParts[2])))
+      || (/crop_landscape/.test(chipLabel) && !(Number(ratioParts[1]) > Number(ratioParts[2])))
+      || (/crop_square/.test(chipLabel) && !(Number(ratioParts[1]) === Number(ratioParts[2])))
+    );
+    if (chipOrientationConflict) throw new Error('发送前校验失败：Flow 未确认比例 ' + cfg.ratio);
+    const chipRatio = flowRatioOf(chip);
+    if (cfg.ratio && (panel || chipRatio || (image && ratioParts))) {
+      const ratioMatched = panel
+        ? [chip, ...controls.filter(el => on(el) || el.matches('button.aspect-ratio-menu-trigger'))].some(el => flowRatioOf(el) === cfg.ratio)
+        : (chipRatio ? chipRatio === cfg.ratio : verifiedImg?.ratio === cfg.ratio);
+      check('比例 ' + cfg.ratio, exact(cfg.ratio), ratioMatched);
     }
     if (!image && cfg.size && (panel || /360p|720p/i.test(chipLabel))) {
       check('视频基础分辨率', exact(cfg.size === '360p' ? '360p' : '720p'));
@@ -38,7 +50,6 @@ export const FLOW_VERIFY_CONFIG = String.raw`
       const sliderHit = panel ? [...panel.querySelectorAll('input[type="range"],[role="slider"]')].some(el => readSlider(el) === cfg.durationSec) : false;
       check('视频时长', new RegExp('(?:^|[^0-9])' + cfg.durationSec + '\\s*(?:s|秒)', 'i'), sliderHit);
     }
-    const verifiedImg = typeof flowVerifiedImage !== 'undefined' ? flowVerifiedImage : null;
     if (image && cfg.resolution && panel) {
       const targetPanelRes = verifiedImg?.resolution;
       if (targetPanelRes) check('图片分辨率 ' + targetPanelRes, exact(targetPanelRes));

@@ -159,9 +159,11 @@ export const FLOW_CONFIG = String.raw`
   const applyFlowConfig = async (cfg, editor) => {
     flowVerifiedVideo = null;
     flowVerifiedImage = null;
-    const curEditor = editor.isConnected ? editor : (flowPickEditor() || editor);
-    await disableFlowAgentMode(curEditor);
-    const chip = await waitFlowControl(() => flowSettingsChip(curEditor.isConnected ? curEditor : flowPickEditor() || curEditor));
+    await disableFlowAgentMode();
+    const chip = await waitFlowControl(() => {
+      const ed = flowPickEditor() || (editor.isConnected ? editor : null);
+      return ed ? flowSettingsChip(ed) : null;
+    });
     if (!chip) throw new Error('未找到 Google Flow 提示框旁的模型设置按钮');
     const settingsOpen = () => chip && (chip.getAttribute('aria-expanded') === 'true' || chip.getAttribute('data-state') === 'open');
     if (!flowPromptSettings() && !settingsOpen()) {
