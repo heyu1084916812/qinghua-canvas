@@ -15632,12 +15632,12 @@
     {
       "module": "src/platform/channels/webSites/flowConfigPickers.ts",
       "owner": "web-channels-adapter",
-      "responsibility": "Google Flow 参数面板的比例菜单、模型下拉选择器与智能体开关控制。",
+      "responsibility": "Google Flow 参数面板的比例菜单与模型下拉选择器控制。",
       "owns": [
-        "Flow 14 档比例菜单、模型系列下拉与智能体关闭控制"
+        "Flow 14 档比例菜单与模型系列下拉控制"
       ],
       "doesNotOwn": [
-        "面板展开与视频滑块",
+        "面板展开、智能体开关与视频滑块",
         "发送前参数回读"
       ],
       "publicApi": [
@@ -15648,6 +15648,25 @@
         "src/platform/channels/webSites/flowVerifyConfig.test.ts"
       ],
       "budget": 100
+    },
+    {
+      "module": "src/platform/channels/webSites/flowSettingsOpen.ts",
+      "owner": "web-channels-adapter",
+      "responsibility": "Google Flow 关闭误开智能体开关并等待普通设置芯片就绪，以及带清场重试的设置面板展开。",
+      "owns": [
+        "Flow 智能体关闭等待与设置面板 3 次清场重开"
+      ],
+      "doesNotOwn": [
+        "比例/模型/分辨率/思考等级具体切换",
+        "发送前参数回读"
+      ],
+      "publicApi": [
+        "FLOW_SETTINGS_OPEN"
+      ],
+      "test": [
+        "src/platform/channels/webSites/flowVerifyConfig.test.ts"
+      ],
+      "budget": 80
     },
     {
       "module": "src/platform/channels/webSites/flowReferenceCleanup.ts",

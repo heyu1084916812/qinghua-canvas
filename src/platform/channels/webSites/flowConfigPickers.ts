@@ -9,6 +9,7 @@ export const FLOW_CONFIG_PICKERS = String.raw`
     const findRatioMenu = () => [...document.querySelectorAll('.aspect-ratio-menu-panel, [role="menu"]')]
       .find((el) => visible(el) && !el.querySelector('flow-prompt-box-settings')
         && (el.classList.contains('aspect-ratio-menu-panel') || Boolean(el.querySelector('[role="menuitemradio"]')))) || null;
+    if (flowPromptSettings()) await waitFlowControl(findRatioTrigger);
     if (findRatioTrigger()) {
       for (let attempt = 0; attempt < 2; attempt += 1) {
         const trigger = findRatioTrigger();
@@ -27,7 +28,8 @@ export const FLOW_CONFIG_PICKERS = String.raw`
         const confirmed = await waitFlowControl(() => flowRatioOf(findRatioTrigger() || trigger) === wantRatio);
         if (confirmed) { await sleep(160); return; }
       }
-      const actual = flowRatioOf(findRatioTrigger());
+      const cur = findRatioTrigger();
+      const actual = cur ? flowRatioOf(cur) : '';
       throw new Error('Google Flow 未选中比例 ' + wantRatio + '（当前仍为 ' + (actual || '未知') + '）');
     }
     const findRatio = () => findFlowRatio(flowPanel(chip) || document, chip, wantRatio);
@@ -77,20 +79,5 @@ export const FLOW_CONFIG_PICKERS = String.raw`
     const ok = await waitFlowControl(() => { const c = findDd(); return modelRe.test(c ? (flowVisibleLabel(c) || normText(c)) : normText(chip)); });
     if (!ok) throw new Error('Google Flow 未选中' + (cfg.kind === 'video' ? '视频' : '图片') + '模型 ' + cfg.modelLabel);
     return true;
-  };
-  const findFlowAgentSwitch = () => [...document.querySelectorAll('flow-agent-mode-switch button[aria-label="Flow 智能体"], flow-agent-mode-switch button')]
-    .find((el) => visible(el));
-  const disableFlowAgentMode = async () => {
-    const btn = findFlowAgentSwitch();
-    if (!btn || btn.getAttribute('aria-pressed') !== 'true') return;
-    await tClick(btn);
-    const off = await waitFlowControl(() => {
-      const creative = [...document.querySelectorAll('flow-creative-agent-prompt-box')].some(visible);
-      const nextBtn = findFlowAgentSwitch();
-      const ed = flowPickEditor();
-      return !creative && nextBtn && nextBtn.getAttribute('aria-pressed') === 'false' && Boolean(ed && (flowSettingsChip(ed) || visible(ed)));
-    });
-    if (!off) throw new Error('未能关闭误开启的「Flow 智能体」开关，已停止提交');
-    await sleep(160);
   };
 `

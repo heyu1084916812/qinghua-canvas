@@ -1,4 +1,5 @@
 import { FLOW_CONFIG_PICKERS } from './flowConfigPickers'
+import { FLOW_SETTINGS_OPEN } from './flowSettingsOpen'
 
 /** Google Flow 参数面板定位、图标感知控件匹配、下拉模型与视频滑块控制。 */
 export const FLOW_CONFIG = String.raw`
@@ -156,21 +157,11 @@ export const FLOW_CONFIG = String.raw`
     if (chip && visible(chip) && (chip.getAttribute('aria-expanded') === 'true' || chip.getAttribute('data-state') === 'open')) { await tClick(chip); await sleep(200); }
   };
   ${FLOW_CONFIG_PICKERS}
+  ${FLOW_SETTINGS_OPEN}
   const applyFlowConfig = async (cfg, editor) => {
     flowVerifiedVideo = null;
     flowVerifiedImage = null;
-    await disableFlowAgentMode();
-    const chip = await waitFlowControl(() => {
-      const ed = flowPickEditor() || (editor.isConnected ? editor : null);
-      return ed ? flowSettingsChip(ed) : null;
-    });
-    if (!chip) throw new Error('未找到 Google Flow 提示框旁的模型设置按钮');
-    const settingsOpen = () => chip && (chip.getAttribute('aria-expanded') === 'true' || chip.getAttribute('data-state') === 'open');
-    if (!flowPromptSettings() && !settingsOpen()) {
-      try { await tClick(chip); }
-      catch (err) { if (!String(err).includes('响应超时') || !(settingsOpen() || flowPromptSettings())) throw err; }
-      await waitFlowControl(() => flowPanel(chip) || (cfg.ratio && findFlowRatio(document, chip, cfg.ratio)));
-    }
+    const chip = await openFlowSettingsPanel(cfg, editor);
     const btns = 'button, [role="radio"], [role="option"], [role="menuitemradio"], label';
     if (cfg.kind === 'image') {
       await flowPick(chip, 'button, [role="tab"], [role="radio"]', ['图片', 'Image']);

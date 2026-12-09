@@ -278,4 +278,90 @@ describe('Flow 发送前参数回读', () => {
     await expect(runRatioCase(2)).resolves.toBe(2)
     await expect(runRatioCase(99)).rejects.toThrow('Google Flow 未选中比例 16:9（当前仍为 4:5）')
   })
+
+  it('applyFlowConfig：关完智能体后首次点设置被杂散浮层挡住，清场重试打开并延迟挂载比例菜单后成功切到 21:9；连续 3 次打不开则报设置面板未打开', async () => {
+    const { parseHTML } = await import('linkedom')
+    const runApply = async (openOnAttempt: number) => {
+      const { document, window } = parseHTML(`
+        <flow-prompt-box>
+          <flow-creative-agent-prompt-box>
+            <div role="textbox" contenteditable="true"></div>
+            <flow-agent-mode-switch><button aria-label="Flow 智能体" aria-pressed="true"></button></flow-agent-mode-switch>
+          </flow-creative-agent-prompt-box>
+        </flow-prompt-box>
+        <div role="dialog" class="stray-overlay">tooltip</div>`)
+      const rect = () => ({ left: 10, top: 600, right: 200, bottom: 640, width: 190, height: 40 }) as DOMRect
+      for (const el of document.querySelectorAll('*') as unknown as Element[]) el.getBoundingClientRect = rect
+      Object.assign(window, { getComputedStyle: () => ({ display: 'block', visibility: 'visible', opacity: '1' }) })
+      const escapeRegExp = (value: string) => String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+      const fn = new Function('document', 'window', 'escapeRegExp', `
+        const visible = el => Boolean(el && el.isConnected);
+        const normText = el => (el && (el.innerText || el.textContent) || '').trim();
+        const escRe = escapeRegExp;
+        const isOn = el => Boolean(el && (el.getAttribute('aria-checked') === 'true' || el.getAttribute('aria-selected') === 'true' || el.getAttribute('aria-pressed') === 'true'));
+        const sleep = async () => {};
+        const flowOpenLayer = () => document.querySelector('.stray-overlay, .cdk-overlay-pane');
+        const flowPicker = () => null;
+        const flowComposerButtons = () => [];
+        const flowPickEditor = () => document.querySelector('[contenteditable="true"]');
+        let settingsClicks = 0;
+        const tEscape = async () => { document.querySelector('.stray-overlay')?.remove(); };
+        const tClick = async el => {
+          if (el.closest('flow-agent-mode-switch')) {
+            const box = document.querySelector('flow-prompt-box');
+            box.innerHTML = '<flow-base-prompt-box><div role="textbox" contenteditable="true"></div><button class="settings-trigger-button">🍌 Nano Banana 3</button><flow-agent-mode-switch><button aria-label="Flow 智能体" aria-pressed="false"></button></flow-agent-mode-switch></flow-base-prompt-box>';
+            for (const n of box.querySelectorAll('*')) n.getBoundingClientRect = () => ({ left: 10, top: 600, right: 200, bottom: 640, width: 190, height: 40 });
+            return;
+          }
+          if (el.matches('button.settings-trigger-button')) {
+            if (document.querySelector('flow-prompt-box-settings')) {
+              document.querySelector('flow-prompt-box-settings').remove();
+              return;
+            }
+            settingsClicks += 1;
+            if (settingsClicks >= ${openOnAttempt}) {
+              const pane = document.createElement('div');
+              pane.className = 'cdk-overlay-pane';
+              pane.innerHTML = '<flow-prompt-box-settings><button role="tab" aria-selected="true">图片</button><button aria-label="选择模型系列">🍌 Nano Banana 3</button></flow-prompt-box-settings>';
+              for (const n of pane.querySelectorAll('*')) n.getBoundingClientRect = () => ({ left: 10, top: 400, right: 300, bottom: 580, width: 290, height: 180 });
+              pane.getBoundingClientRect = () => ({ left: 10, top: 400, right: 300, bottom: 580, width: 290, height: 180 });
+              document.body.appendChild(pane);
+              queueMicrotask(() => {
+                const s = pane.querySelector('flow-prompt-box-settings');
+                if (s) {
+                  s.insertAdjacentHTML('beforeend', '<flow-aspect-ratio-menu><button class="aspect-ratio-menu-trigger" aria-label="宽高比：16:9">16:9</button></flow-aspect-ratio-menu>');
+                  for (const n of s.querySelectorAll('*')) n.getBoundingClientRect = () => ({ left: 10, top: 400, right: 300, bottom: 580, width: 290, height: 180 });
+                }
+              });
+            }
+            return;
+          }
+          if (el.matches('button.aspect-ratio-menu-trigger')) {
+            const pane = document.createElement('div');
+            pane.className = 'cdk-overlay-pane';
+            pane.innerHTML = '<div class="aspect-ratio-menu-panel" role="menu"><button role="menuitemradio" aria-checked="false">21:9</button></div>';
+            for (const n of pane.querySelectorAll('*')) n.getBoundingClientRect = () => ({ left: 10, top: 300, right: 120, bottom: 340, width: 110, height: 40 });
+            pane.getBoundingClientRect = () => ({ left: 10, top: 300, right: 120, bottom: 340, width: 110, height: 40 });
+            document.body.appendChild(pane);
+            return;
+          }
+          if (el.matches('[role="menuitemradio"]')) {
+            el.closest('.cdk-overlay-pane')?.remove();
+            document.querySelector('button.aspect-ratio-menu-trigger')?.setAttribute('aria-label', '宽高比：21:9');
+          }
+        };
+        ${FLOW_CONFIG}
+        return { applyFlowConfig, getEditor: () => document.querySelector('[contenteditable="true"]'), getVerified: () => flowVerifiedImage };
+      `)
+      const { applyFlowConfig, getEditor, getVerified } = fn(document, window, escapeRegExp) as {
+        applyFlowConfig: (cfg: Record<string, unknown>, editor: Element) => Promise<void>
+        getEditor: () => Element
+        getVerified: () => Record<string, unknown> | null
+      }
+      await applyFlowConfig({ kind: 'image', modelId: 'nano-banana-3', modelLabel: 'Nano Banana 3', ratio: '21:9' }, getEditor())
+      return getVerified()
+    }
+    await expect(runApply(2)).resolves.toMatchObject({ modelLabel: 'Nano Banana 3', ratio: '21:9' })
+    await expect(runApply(99)).rejects.toThrow('未能打开 Google Flow 参数设置面板')
+  })
 })
