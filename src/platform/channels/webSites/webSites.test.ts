@@ -481,4 +481,115 @@ describe('网页站点驱动（webSites/*）', () => {
       projectName: '2026-12-09-轻画',
     }])
   })
+
+  it('跨天项目因 token 轮换复用命中时，learned 保留原属 projectName/projectUrl 且不匹配伪扩展名', async () => {
+    const { FLOW_REFERENCE_INPUTS } = await import('./flowReferenceInputs')
+    const { parseHTML } = await import('linkedom')
+    const { document, window } = parseHTML(`<!doctype html><html><body>
+      <flow-prompt-box>
+        <div contenteditable="true"></div>
+        <flow-ingredient-bar></flow-ingredient-bar>
+        <button class="add-menu-trigger">+</button>
+      </flow-prompt-box>
+      <flow-add-menu-popover-content style="display:none">
+        <mat-select class="sidebar-project-selector" aria-label="选择项目">2026-12-09-轻画</mat-select>
+        <flow-add-menu-asset-list></flow-add-menu-asset-list>
+        <flow-add-menu-detail-pane><button class="detail-add-to-prompt-btn">添加到提示</button></flow-add-menu-detail-pane>
+      </flow-add-menu-popover-content>
+    </body></html>`)
+    const rect = () => ({ left: 10, top: 10, right: 130, bottom: 130, width: 120, height: 120 }) as DOMRect
+    for (const el of document.querySelectorAll('*') as unknown as Element[]) el.getBoundingClientRect = rect
+    Object.assign(window, { getComputedStyle: () => ({ display: 'block', visibility: 'visible', opacity: '1' }) })
+    const attach = new Function('document', 'window', 'location', `
+      const sleep = () => Promise.resolve();
+      const escRe = (s) => String(s).replace(/[.*+?^$()|[\\]\\\\]/g, '\\\\$&');
+      const normText = (el) => (el?.textContent || '').replace(/\\s+/g, ' ').trim();
+      const visible = (el) => Boolean(el && el.isConnected && el.style?.display !== 'none');
+      const flowPickEditor = () => document.querySelector('[contenteditable="true"]');
+      const flowComposerButtons = () => [];
+      const flowOpenLayer = () => document.querySelector('.cdk-overlay-pane');
+      const flowCloseLayers = async () => { const p = document.querySelector('flow-add-menu-popover-content'); if (p) p.style.display = 'none'; };
+      const listFlowGalleryImages = () => [];
+      const bringIntoView = async () => {};
+      const centerOf = () => ({ x: 50, y: 50 });
+      const tMove = async () => {};
+      const tSetFiles = async () => { throw new Error('不应触发上传'); };
+      const tEscape = async () => {};
+      const nativeCall = async () => { throw new Error('不应触发上传'); };
+      let pickerProject = '2026-12-09-轻画';
+      const syncList = () => {
+        const sel = document.querySelector('mat-select.sidebar-project-selector');
+        if (sel) sel.textContent = pickerProject;
+        const list = document.querySelector('flow-add-menu-asset-list');
+        if (!list) return;
+        list.innerHTML = pickerProject === '2026-12-08-轻画'
+          ? '<flow-add-menu-asset-item><button class="asset-item"><img src="https://flow.google.com/asb/NEW_YEST_TOK=s256" /><span class="asset-title">0-1796789046342-39a99777.png</span></button></flow-add-menu-asset-item>'
+          : '<flow-add-menu-asset-item><button class="asset-item"><img src="https://flow.google.com/asb/DECOY_TOK=s256" /><span class="asset-title">0-1796789046342-39a99777xpng</span></button></flow-add-menu-asset-item>';
+        for (const n of list.querySelectorAll('*')) n.getBoundingClientRect = ${rect.toString()};
+      };
+      const tClick = async (el) => {
+        if (el.matches('button.add-menu-trigger')) {
+          document.querySelector('flow-add-menu-popover-content').style.display = 'block';
+          syncList();
+          return;
+        }
+        if (el.matches('mat-select.sidebar-project-selector')) {
+          const pane = document.createElement('div');
+          pane.className = 'cdk-overlay-pane';
+          pane.innerHTML = '<div role="option">2026-12-08-轻画</div><div role="option">2026-12-09-轻画</div>';
+          for (const n of pane.querySelectorAll('*')) n.getBoundingClientRect = ${rect.toString()};
+          pane.getBoundingClientRect = ${rect.toString()};
+          document.body.appendChild(pane);
+          return;
+        }
+        if (el.matches('[role="option"]')) {
+          pickerProject = normText(el);
+          document.querySelectorAll('.cdk-overlay-pane').forEach((n) => n.remove());
+          syncList();
+          return;
+        }
+        if (el.matches('flow-add-menu-asset-item, button.asset-item')) {
+          const item = el.closest('flow-add-menu-asset-item');
+          item.setAttribute('aria-selected', 'true');
+          item.querySelector('button.asset-item').setAttribute('aria-selected', 'true');
+          return;
+        }
+        if (el.matches('button.detail-add-to-prompt-btn')) {
+          const imgSrc = document.querySelector('flow-add-menu-asset-list img').getAttribute('src');
+          const bar = document.querySelector('flow-ingredient-bar');
+          const chip = document.createElement('flow-ingredient-chip');
+          chip.innerHTML = '<img class="chip-image" src="' + imgSrc + '" />';
+          chip.getBoundingClientRect = ${rect.toString()};
+          chip.querySelector('img').getBoundingClientRect = ${rect.toString()};
+          bar.appendChild(chip);
+        }
+      };
+      ${FLOW_REFERENCE_INPUTS}
+      return attachFlowInputs;
+    `)(document, window, { href: 'https://flow.google.com/project/p-today', pathname: '/project/p-today' })
+
+    const learned = await attach(
+      document.querySelector('[contenteditable="true"]'),
+      [{
+        name: '39a99777.png',
+        base64: 'AAAA',
+        flowRef: {
+          cardUrl: 'https://flow.google.com/asb/OLD_YEST_TOK=s1600-rw',
+          projectUrl: 'https://flow.google.com/project/p-yest',
+          projectName: '2026-12-08-轻画',
+        },
+      }],
+      { dailyName: '2026-12-09-轻画', kind: 'image' },
+    )
+    expect([...document.querySelectorAll('flow-ingredient-chip img')].map((img) => img.getAttribute('src'))).toEqual([
+      'https://flow.google.com/asb/NEW_YEST_TOK=s256',
+    ])
+    expect(learned).toEqual([{
+      inputIndex: 0,
+      cardUrl: 'https://flow.google.com/asb/NEW_YEST_TOK=s256',
+      assetTitle: '0-1796789046342-39a99777.png',
+      projectUrl: 'https://flow.google.com/project/p-yest',
+      projectName: '2026-12-08-轻画',
+    }])
+  })
 })

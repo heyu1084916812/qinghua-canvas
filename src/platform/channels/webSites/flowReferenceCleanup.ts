@@ -35,7 +35,7 @@ export const FLOW_REFERENCE_CLEANUP = `
     if (!m) return false;
     const clean = String(title).trim().toLowerCase(), stem = m[1].toLowerCase();
     return clean === stem || clean === String(itemName).trim().toLowerCase()
-      || new RegExp('^(?:0-)?(?:[0-9]{10,}-)?' + escRe(stem) + '(?:\\.[^.]+)?$', 'i').test(clean);
+      || new RegExp('^(?:0-)?(?:[0-9]{10,}-)?' + escRe(stem) + '(?:\\\\.[^.]+)?$', 'i').test(clean);
   };
   const findFlowCardMedia = (ref, itemName) => {
     const imgs = listFlowGalleryImages();

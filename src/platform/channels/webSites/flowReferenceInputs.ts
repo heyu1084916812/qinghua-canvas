@@ -59,11 +59,7 @@ ${FLOW_REFERENCE_CLEANUP}
     const before = flowAttachments(editor).map(attachmentSrc);
     await tClick(item);
     const mountedSrc = await waitForFlowAttachment(editor, before, liveRef);
-    return {
-      cardUrl: mountedSrc || liveSrc,
-      mediaId: mediaEl.getAttribute('data-media-id') || ref?.mediaId,
-      assetTitle: flowTileTitle(mediaEl) || ref?.assetTitle,
-    };
+    return { cardUrl: mountedSrc || liveSrc, mediaId: mediaEl.getAttribute('data-media-id') || ref?.mediaId, assetTitle: flowTileTitle(mediaEl) || ref?.assetTitle };
   };
 ${FLOW_REFERENCE_READINESS}
 ${FLOW_REFERENCE_PICKER}
@@ -134,7 +130,9 @@ ${FLOW_REFERENCE_PICKER}
         if (ref && (!url || (ref.cardUrl && flowMediaKey(ref.cardUrl) === flowMediaKey(url))) && (!hit?.mediaId || hit.mediaId === ref.mediaId) && (!hit?.assetTitle || hit.assetTitle === ref.assetTitle)) return;
         const mediaId = hit?.mediaId || ref?.mediaId, assetTitle = hit?.assetTitle || ref?.assetTitle;
         if (/^https?:[/][/]/i.test(url) || mediaId || assetTitle) {
-          learned.push({ inputIndex, cardUrl: /^https?:[/][/]/i.test(url) ? url : (ref?.cardUrl || ''), ...(mediaId ? { mediaId } : {}), ...(assetTitle ? { assetTitle } : {}), projectUrl: location.href, ...(curProjectName ? { projectName: curProjectName } : {}) });
+          const projectUrl = hit?.crossProject ? (hit.projectUrl || '') : (hit?.projectUrl || location.href);
+          const projectName = hit?.projectName || curProjectName;
+          learned.push({ inputIndex, cardUrl: /^https?:[/][/]/i.test(url) ? url : (ref?.cardUrl || ''), ...(mediaId ? { mediaId } : {}), ...(assetTitle ? { assetTitle } : {}), projectUrl, ...(projectName ? { projectName } : {}) });
         }
       };
       const cardHit = canReuse ? await attachFlowCardToPrompt(editor, ref, item.name) : null;
@@ -142,7 +140,10 @@ ${FLOW_REFERENCE_PICKER}
       const before = flowAttachments(editor).map(attachmentSrc);
       const addBtn = flowAddButton(editor);
       let picked = canReuse && addBtn && await pickKnownFlowImage(editor, addBtn, ref, false, item.name);
-      if (!picked && ref && addBtn && ref.projectName) picked = await pickKnownFlowImage(editor, addBtn, ref, true, item.name);
+      if (!picked && ref && addBtn && ref.projectName) {
+        const cross = await pickKnownFlowImage(editor, addBtn, ref, true, item.name);
+        if (cross) picked = { ...cross, crossProject: true, ...(ref.projectUrl ? { projectUrl: ref.projectUrl } : {}), projectName: ref.projectName };
+      }
       if (picked) {
         const liveRef = { ...(ref || {}), ...(picked.cardUrl ? { cardUrl: picked.cardUrl } : {}), ...(picked.assetTitle ? { assetTitle: picked.assetTitle } : {}) };
         const mountedSrc = await waitForFlowAttachment(editor, before, liveRef);
