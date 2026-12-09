@@ -22,13 +22,26 @@ export const FLOW_REFERENCE_PROJECT_SWITCH = `
     await sleep(160);
     return false;
   };
-  const scanFlowPickerAssets = async (editor, picker, existing, ref) => {
+  const scanFlowPickerAssets = async (editor, picker, existing, ref, itemName) => {
     const layer = picker || flowOpenLayer();
     const list = layer?.querySelector('flow-add-menu-asset-list') || layer;
     const viewport = list?.querySelector('cdk-virtual-scroll-viewport') || list;
+    const itemTitle = (el) => normText(el?.querySelector('.asset-title')) || undefined;
     const findHit = () => {
       const candidates = [...(list || document).querySelectorAll('img')].filter((img) => visible(img) && (layer || !existing.has(img)));
-      return matchFlowImage(candidates, ref);
+      const byUrl = ref?.cardUrl && matchFlowImage(candidates, ref);
+      if (byUrl) {
+        const opt = byUrl.closest(flowAssetItemSel) || byUrl;
+        return { option: opt, img: byUrl, assetTitle: itemTitle(opt) || ref?.assetTitle };
+      }
+      const items = [...(list || document).querySelectorAll(flowAssetItemSel)].filter((el) => visible(el) && !el.disabled);
+      const byHash = itemName ? items.find((el) => matchesFlowUploadName(itemTitle(el), itemName)) : null;
+      if (byHash) return { option: byHash, img: byHash.querySelector('img'), assetTitle: itemTitle(byHash) };
+      if (ref?.assetTitle) {
+        const exact = items.filter((el) => itemTitle(el) === ref.assetTitle);
+        if (exact.length === 1) return { option: exact[0], img: exact[0].querySelector('img'), assetTitle: ref.assetTitle };
+      }
+      return null;
     };
     let hit = findHit();
     if (!hit && viewport && Number(viewport.scrollHeight) > Number(viewport.clientHeight) + 2) {
@@ -44,9 +57,11 @@ export const FLOW_REFERENCE_PROJECT_SWITCH = `
       }
     }
     if (hit) {
-      await selectFlowOption(editor, picker, hit.closest('flow-add-menu-asset-item, button, [role="option"], [role="button"]') || hit, ref);
-      return true;
+      const liveSrc = (hit.img && attachmentSrc(hit.img)) || ref?.cardUrl || '';
+      const liveRef = { ...(ref || {}), ...(liveSrc ? { cardUrl: liveSrc } : {}), ...(hit.assetTitle ? { assetTitle: hit.assetTitle } : {}) };
+      await selectFlowOption(editor, picker, hit.option, liveRef);
+      return { cardUrl: liveSrc, assetTitle: hit.assetTitle };
     }
-    return false;
+    return null;
   };
 `

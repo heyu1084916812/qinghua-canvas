@@ -24,23 +24,32 @@ export const FLOW_REFERENCE_CLEANUP = `
     const key = flowMediaKey(ref.cardUrl);
     return images.find((img) => flowMediaKey(img.currentSrc || img.src) === key) || null;
   };
-  const findFlowCardMedia = (ref) => {
-    if (!ref || (ref.projectUrl && new URL(ref.projectUrl).pathname !== location.pathname)) return null;
+  const flowTileTitle = (el) => {
+    const tile = el?.closest?.('flow-image-tile, flow-tile-container');
+    const titleEl = tile?.querySelector('.footer-title');
+    const btn = tile?.querySelector('button.footer-left');
+    return (titleEl && normText(titleEl)) || btn?.getAttribute('aria-label')?.trim() || (btn && normText(btn)) || undefined;
+  };
+  const matchesFlowUploadName = (title, itemName) => {
+    const m = title && itemName && String(itemName).trim().match(/^([0-9a-f]{8,})(?:\\.[^.]+)?$/i);
+    if (!m) return false;
+    const clean = String(title).trim().toLowerCase(), stem = m[1].toLowerCase();
+    return clean === stem || clean === String(itemName).trim().toLowerCase()
+      || new RegExp('^(?:0-)?(?:[0-9]{10,}-)?' + escRe(stem) + '(?:\\.[^.]+)?$', 'i').test(clean);
+  };
+  const findFlowCardMedia = (ref, itemName) => {
     const imgs = listFlowGalleryImages();
-    if (ref.mediaId || ref.cardUrl) return matchFlowImage(imgs, ref);
-    return null;
+    const sameProject = !ref?.projectUrl || (() => { try { return new URL(ref.projectUrl).pathname === location.pathname; } catch { return true; } })();
+    if (sameProject && ref?.mediaId) { const hit = imgs.find((img) => img.getAttribute('data-media-id') === ref.mediaId); if (hit) return hit; }
+    if (sameProject && ref?.assetTitle) { const hit = imgs.find((img) => flowTileTitle(img) === ref.assetTitle); if (hit) return hit; }
+    if (itemName) { const hit = imgs.find((img) => matchesFlowUploadName(flowTileTitle(img), itemName)); if (hit) return hit; }
+    return sameProject && ref?.cardUrl ? matchFlowImage(imgs, ref) : null;
   };
   const clearStaleFlowChips = async (editor, inputs) => {
     const scope = flowComposerScope(editor);
-    if (!scope) return;
-    const chips = [...scope.querySelectorAll('flow-ingredient-chip')];
+    const chips = scope ? [...scope.querySelectorAll('flow-ingredient-chip')] : [];
     if (!chips.length) return;
-    const expectedKeys = new Set(
-      (inputs || [])
-        .map((item) => item?.flowRef?.cardUrl || item?.flowCardUrl)
-        .filter(Boolean)
-        .map((url) => flowMediaKey(url)),
-    );
+    const expectedKeys = new Set((inputs || []).map((x) => x?.flowRef?.cardUrl || x?.flowCardUrl).filter(Boolean).map(flowMediaKey));
     const allKeepable = chips.length <= (inputs?.length || 0) && chips.every((chip) => {
       const img = chip.querySelector('img.chip-image, img');
       const src = img && attachmentSrc(img);

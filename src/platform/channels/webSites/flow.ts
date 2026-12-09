@@ -93,9 +93,10 @@ const FLOW_RUNTIME = `
   const openFlowCardMenu = async (mediaEl, exactMenu = false) => {
     await tMove(mediaEl);
     await sleep(300);
+    const tile = mediaEl.closest('flow-image-tile, flow-tile-container');
+    let more = tile && [...tile.querySelectorAll('button[aria-label="更多选项"]')].find(visible) || null;
     let card = mediaEl.parentElement;
-    let more = null;
-    for (let i = 0; i < 6 && card && card !== document.body; i += 1) {
+    for (let i = 0; !more && i < 6 && card && card !== document.body; i += 1) {
       const cr = card.getBoundingClientRect();
       if (exactMenu && card.querySelectorAll('img').length > 1) break;
       if (cr.width > window.innerWidth * 0.85 && cr.height > window.innerHeight * 0.85) break;
@@ -254,11 +255,13 @@ const FLOW_RUNTIME = `
       for (const img of picked) {
         const cardUrl = img.currentSrc || img.src || '';
         const mediaId = img.getAttribute('data-media-id') || undefined;
+        const assetTitle = flowTileTitle(img);
         const domIdx = galleryImgs.indexOf(img);
         const fromEndIndex = domIdx >= 0 ? (galleryImgs.length - 1 - domIdx) : undefined;
         const flowMeta = {
           ...(cardUrl ? { cardUrl } : {}),
           ...(mediaId ? { mediaId } : {}),
+          ...(assetTitle ? { assetTitle } : {}),
           ...(projectUrl ? { projectUrl } : {}),
           ...(projectName ? { projectName } : {}),
           ...(fromEndIndex !== undefined ? { fromEndIndex } : {}),

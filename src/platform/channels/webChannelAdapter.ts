@@ -102,10 +102,10 @@ interface RawAsyncOutput {
   code?: string
   message?: string
   text?: string
-  assets?: Array<{ dataUrl?: string; url?: string; cardUrl?: string; mediaId?: string; projectUrl?: string; projectName?: string; fromEndIndex?: number; mime?: string; width?: number; height?: number }>
+  assets?: Array<{ dataUrl?: string; url?: string; cardUrl?: string; mediaId?: string; assetTitle?: string; projectUrl?: string; projectName?: string; fromEndIndex?: number; mime?: string; width?: number; height?: number }>
   /** 账号 1 沿用旧素材记录，独立账号使用各自的 profileKey。 */
   flowProfile?: string
-  inputRefs?: Array<{ inputIndex: number; cardUrl: string; mediaId?: string; projectUrl: string; projectName?: string }>
+  inputRefs?: Array<{ inputIndex: number; cardUrl: string; mediaId?: string; assetTitle?: string; projectUrl: string; projectName?: string }>
 }
 
 function validationError(reason: string): ChannelError {
@@ -214,8 +214,12 @@ export function createWebChannelAdapter(config: ResolvedChannelConfig, deps: Cha
           if (site.id === 'flow' && Array.isArray(output.inputRefs)) {
             for (const ref of output.inputRefs) {
               const hash = hashes[ref?.inputIndex]
-              if (hash && Number.isInteger(ref.inputIndex) && /^https?:[/][/]/i.test(ref.cardUrl)) {
-                resolvedInputs[ref.inputIndex] = { ...resolvedInputs[ref.inputIndex]!, flowRef: ref, flowCardUrl: ref.cardUrl }
+              if (hash && Number.isInteger(ref.inputIndex) && (/^https?:[/][/]/i.test(ref.cardUrl) || ref.mediaId || ref.assetTitle)) {
+                resolvedInputs[ref.inputIndex] = {
+                  ...resolvedInputs[ref.inputIndex]!,
+                  flowRef: ref,
+                  ...( /^https?:[/][/]/i.test(ref.cardUrl) ? { flowCardUrl: ref.cardUrl } : {}),
+                }
                 await rememberFlowCardRef(deps.storage, hash, ref, profile)
               }
             }
@@ -274,6 +278,7 @@ export function createWebChannelAdapter(config: ResolvedChannelConfig, deps: Cha
           await rememberFlowCardRef(deps.storage, hash, {
             cardUrl: item.cardUrl || item.url || '',
             ...(item.mediaId ? { mediaId: item.mediaId } : {}),
+            ...(item.assetTitle ? { assetTitle: item.assetTitle } : {}),
             ...(item.projectUrl ? { projectUrl: item.projectUrl } : {}),
             ...(item.projectName ? { projectName: item.projectName } : {}),
             ...(item.fromEndIndex !== undefined ? { fromEndIndex: item.fromEndIndex } : {}),

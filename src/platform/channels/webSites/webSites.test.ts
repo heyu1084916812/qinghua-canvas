@@ -324,4 +324,161 @@ describe('网页站点驱动（webSites/*）', () => {
       'https://flow.google.com/asb/today-img=s256',
     ])
   })
+
+  it('Flow /asb/ token 轮换时画廊凭 mediaId 与内容哈希文件名 0 上传复用并回写新标识', async () => {
+    const { FLOW_REFERENCE_INPUTS } = await import('./flowReferenceInputs')
+    const { parseHTML } = await import('linkedom')
+    const { document, window } = parseHTML(`<!doctype html><html><body>
+      <flow-prompt-box>
+        <div contenteditable="true"></div>
+        <flow-ingredient-bar></flow-ingredient-bar>
+        <button class="add-menu-trigger">+</button>
+      </flow-prompt-box>
+      <flow-image-tile>
+        <div class="container"><img data-media-id="uuid-gallery-1" src="https://flow.google.com/asb/NEW_GALLERY_TOK=s1600-rw" /></div>
+        <button class="footer-left" aria-label="0-1796789046342-39a99777.png"><span class="footer-title">0-1796789046342-39a99777.png</span></button>
+        <button aria-label="更多选项">more</button>
+      </flow-image-tile>
+    </body></html>`)
+    const rect = () => ({ left: 10, top: 10, right: 130, bottom: 130, width: 120, height: 120 }) as DOMRect
+    for (const el of document.querySelectorAll('*') as unknown as Element[]) el.getBoundingClientRect = rect
+    Object.assign(window, { getComputedStyle: () => ({ display: 'block', visibility: 'visible', opacity: '1' }) })
+    const attach = new Function('document', 'window', 'location', `
+      const sleep = () => Promise.resolve();
+      const escRe = (s) => String(s).replace(/[.*+?^$()|[\\]\\\\]/g, '\\\\$&');
+      const normText = (el) => (el?.textContent || '').replace(/\\s+/g, ' ').trim();
+      const visible = (el) => Boolean(el && el.isConnected);
+      const flowPickEditor = () => document.querySelector('[contenteditable="true"]');
+      const flowComposerButtons = () => [];
+      const flowOpenLayer = () => document.querySelector('[role="menu"]');
+      const flowCloseLayers = async () => {};
+      const listFlowGalleryImages = () => [...document.querySelectorAll('flow-image-tile img')];
+      const bringIntoView = async () => {};
+      const centerOf = () => ({ x: 50, y: 50 });
+      const tMove = async () => {};
+      const tSetFiles = async () => { throw new Error('不应触发上传'); };
+      const tClick = async (el) => {
+        if (el.matches('button[aria-label="更多选项"]')) {
+          const menu = document.createElement('div');
+          menu.setAttribute('role', 'menu');
+          menu.innerHTML = '<button role="menuitem">添加到提示</button>';
+          menu.getBoundingClientRect = ${rect.toString()};
+          menu.querySelector('button').getBoundingClientRect = ${rect.toString()};
+          document.body.appendChild(menu);
+          return;
+        }
+        if (el.matches('[role="menuitem"]')) {
+          const bar = document.querySelector('flow-ingredient-bar');
+          const chip = document.createElement('flow-ingredient-chip');
+          chip.innerHTML = '<img class="chip-image" src="https://flow.google.com/asb/NEW_GALLERY_TOK=s256" />';
+          chip.getBoundingClientRect = ${rect.toString()};
+          chip.querySelector('img').getBoundingClientRect = ${rect.toString()};
+          bar.appendChild(chip);
+          document.querySelectorAll('[role="menu"]').forEach((n) => n.remove());
+        }
+      };
+      const openFlowCardMenu = async (mediaEl) => {
+        const btn = mediaEl.closest('flow-image-tile')?.querySelector('button[aria-label="更多选项"]');
+        if (!btn) return false;
+        await tClick(btn);
+        return true;
+      };
+      const tEscape = async () => {};
+      const nativeCall = async () => { throw new Error('不应触发上传'); };
+      ${FLOW_REFERENCE_INPUTS}
+      return attachFlowInputs;
+    `)(document, window, { href: 'https://flow.google.com/project/p-today', pathname: '/project/p-today' })
+
+    const learned = await attach(
+      document.querySelector('[contenteditable="true"]'),
+      [{ name: '39a99777.png', base64: 'AAAA', flowRef: { cardUrl: 'https://flow.google.com/asb/OLD_GALLERY_TOK=s1600-rw', mediaId: 'uuid-gallery-1', projectUrl: 'https://flow.google.com/project/p-today' } }],
+      { dailyName: '2026-12-09-轻画', kind: 'image' },
+    )
+    expect([...document.querySelectorAll('flow-ingredient-chip img')].map((img) => img.getAttribute('src'))).toEqual([
+      'https://flow.google.com/asb/NEW_GALLERY_TOK=s256',
+    ])
+    expect(learned).toEqual([{
+      inputIndex: 0,
+      cardUrl: 'https://flow.google.com/asb/NEW_GALLERY_TOK=s1600-rw',
+      mediaId: 'uuid-gallery-1',
+      assetTitle: '0-1796789046342-39a99777.png',
+      projectUrl: 'https://flow.google.com/project/p-today',
+      projectName: '2026-12-09-轻画',
+    }])
+  })
+
+  it('无 flowRef 时 + 选择器凭内容哈希文件名 0 上传复用并学习新标识', async () => {
+    const { FLOW_REFERENCE_INPUTS } = await import('./flowReferenceInputs')
+    const { parseHTML } = await import('linkedom')
+    const { document, window } = parseHTML(`<!doctype html><html><body>
+      <flow-prompt-box>
+        <div contenteditable="true"></div>
+        <flow-ingredient-bar></flow-ingredient-bar>
+        <button class="add-menu-trigger">+</button>
+      </flow-prompt-box>
+    </body></html>`)
+    const rect = () => ({ left: 10, top: 10, right: 130, bottom: 130, width: 120, height: 120 }) as DOMRect
+    for (const el of document.querySelectorAll('*') as unknown as Element[]) el.getBoundingClientRect = rect
+    Object.assign(window, { getComputedStyle: () => ({ display: 'block', visibility: 'visible', opacity: '1' }) })
+    const attach = new Function('document', 'window', 'location', `
+      const sleep = () => Promise.resolve();
+      const escRe = (s) => String(s).replace(/[.*+?^$()|[\\]\\\\]/g, '\\\\$&');
+      const normText = (el) => (el?.textContent || '').replace(/\\s+/g, ' ').trim();
+      const visible = (el) => Boolean(el && el.isConnected);
+      const flowPickEditor = () => document.querySelector('[contenteditable="true"]');
+      const flowComposerButtons = () => [];
+      const flowOpenLayer = () => document.querySelector('.cdk-overlay-pane');
+      const flowCloseLayers = async () => { document.querySelectorAll('.cdk-overlay-pane').forEach((n) => n.remove()); };
+      const listFlowGalleryImages = () => [];
+      const bringIntoView = async () => {};
+      const centerOf = () => ({ x: 50, y: 50 });
+      const tMove = async () => {};
+      const tSetFiles = async () => { throw new Error('不应触发上传'); };
+      const tClick = async (el) => {
+        if (el.matches('button.add-menu-trigger')) {
+          const pane = document.createElement('div');
+          pane.className = 'cdk-overlay-pane';
+          pane.innerHTML = '<flow-add-menu-popover-content><flow-add-menu-asset-list><flow-add-menu-asset-item><button class="asset-item"><img src="https://flow.google.com/asb/NEW_PICKER_TOK=s256" /><span class="asset-title">0-1796789046342-39a99777.png</span></button></flow-add-menu-asset-item></flow-add-menu-asset-list><button class="detail-add-to-prompt-btn">添加到提示</button></flow-add-menu-popover-content>';
+          for (const n of pane.querySelectorAll('*')) n.getBoundingClientRect = ${rect.toString()};
+          pane.getBoundingClientRect = ${rect.toString()};
+          document.body.appendChild(pane);
+          return;
+        }
+        if (el.matches('flow-add-menu-asset-item, button.asset-item')) {
+          const item = el.closest('flow-add-menu-asset-item');
+          item.setAttribute('aria-selected', 'true');
+          item.querySelector('button.asset-item').setAttribute('aria-selected', 'true');
+          return;
+        }
+        if (el.matches('button.detail-add-to-prompt-btn')) {
+          const bar = document.querySelector('flow-ingredient-bar');
+          const chip = document.createElement('flow-ingredient-chip');
+          chip.innerHTML = '<img class="chip-image" src="https://flow.google.com/asb/NEW_PICKER_TOK=s256" />';
+          chip.getBoundingClientRect = ${rect.toString()};
+          chip.querySelector('img').getBoundingClientRect = ${rect.toString()};
+          bar.appendChild(chip);
+        }
+      };
+      const tEscape = async () => {};
+      const nativeCall = async () => { throw new Error('不应触发上传'); };
+      ${FLOW_REFERENCE_INPUTS}
+      return attachFlowInputs;
+    `)(document, window, { href: 'https://flow.google.com/project/p-today', pathname: '/project/p-today' })
+
+    const learned = await attach(
+      document.querySelector('[contenteditable="true"]'),
+      [{ name: '39a99777.png', base64: 'AAAA' }],
+      { dailyName: '2026-12-09-轻画', kind: 'image' },
+    )
+    expect([...document.querySelectorAll('flow-ingredient-chip img')].map((img) => img.getAttribute('src'))).toEqual([
+      'https://flow.google.com/asb/NEW_PICKER_TOK=s256',
+    ])
+    expect(learned).toEqual([{
+      inputIndex: 0,
+      cardUrl: 'https://flow.google.com/asb/NEW_PICKER_TOK=s256',
+      assetTitle: '0-1796789046342-39a99777.png',
+      projectUrl: 'https://flow.google.com/project/p-today',
+      projectName: '2026-12-09-轻画',
+    }])
+  })
 })

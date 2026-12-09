@@ -59,7 +59,7 @@ export const FLOW_REFERENCE_PICKER = `
     }
   };
   ${FLOW_REFERENCE_PROJECT_SWITCH}
-  const pickKnownFlowImage = async (editor, addBtn, ref, crossProject = false) => {
+  const pickKnownFlowImage = async (editor, addBtn, ref, crossProject = false, itemName) => {
     const existing = new Set(document.querySelectorAll('img'));
     if (!flowPicker()) await tClick(addBtn);
     for (let n = 0; n < 12; n++) {
@@ -67,14 +67,15 @@ export const FLOW_REFERENCE_PICKER = `
       const picker = flowPicker();
       if (!picker && !flowOpenLayer()) continue;
       if (crossProject) {
-        if (!ref?.projectName) return false;
+        if (!ref?.projectName) return null;
         const switched = await switchFlowPickerProject(picker, ref.projectName);
-        if (!switched) return false;
+        if (!switched) return null;
       }
-      if (await scanFlowPickerAssets(editor, picker, existing, ref)) return true;
-      if (crossProject) return false;
+      const hit = await scanFlowPickerAssets(editor, picker, existing, ref, itemName);
+      if (hit) return hit;
+      if (crossProject) return null;
     }
-    return false;
+    return null;
   };
   const uploadedOption = (picker, name = 'ref.png') => {
     const stem = name.replace(/\\.[^.]+$/, '');

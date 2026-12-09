@@ -527,6 +527,7 @@ describe('webChannelAdapter', () => {
         mime: 'image/png',
         cardUrl: 'https://flow.google.com/asb/tok-media-1=s1600-rw',
         mediaId: 'media-uuid-123',
+        assetTitle: '0-1796789046342-39a99777.png',
         projectUrl: 'https://flow.google.com/project/p-yesterday',
         projectName: '2026-12-08-轻画',
         fromEndIndex: 0,
@@ -548,9 +549,50 @@ describe('webChannelAdapter', () => {
     expect(ref).toMatchObject({
       cardUrl: 'https://flow.google.com/asb/tok-media-1=s1600-rw',
       mediaId: 'media-uuid-123',
+      assetTitle: '0-1796789046342-39a99777.png',
       projectUrl: 'https://flow.google.com/project/p-yesterday',
       projectName: '2026-12-08-轻画',
       fromEndIndex: 0,
+    })
+  })
+
+  it('Flow inputRefs 学习路径持久化 assetTitle、mediaId 与 projectName 供后续查回', async () => {
+    const { lookupFlowCardRef, clearMemoryFlowCardRefsForTest } = await import('./webChannelFlowRefs')
+    clearMemoryFlowCardRefsForTest()
+    const mem = createMemoryPlatform()
+    const viewPort = browserViewMock({
+      status: 'ok',
+      inputRefs: [{
+        inputIndex: 0,
+        cardUrl: 'https://flow.google.com/asb/learned-new-tok=s1600-rw',
+        mediaId: 'media-uuid-learned',
+        assetTitle: '0-1796789046342-39a99777.png',
+        projectUrl: 'https://flow.google.com/project/p-today',
+        projectName: '2026-12-09-轻画',
+      }],
+      assets: [{
+        dataUrl: 'data:image/png;base64,iVBORw0KGgoBAgME',
+        mime: 'image/png',
+      }],
+    })
+    const adapter = createWebChannelAdapter(configFor('flow'), {
+      network: mem.network,
+      storage: mem.storage,
+      assets: { ...mem.assets, read: vi.fn().mockResolvedValue({ bytes: new Uint8Array([137, 80, 78, 71, 1, 2, 3, 4]), mime: 'image/png' }) },
+      browserView: viewPort,
+    })
+    await adapter.generateImage(
+      { kind: 'image', channelId: 'web:flow', model: 'nano-banana-3', prompt: '参考生图', inputs: [{ kind: 'asset', nodeId: 'a', assetHash: 'external-photo-39a99777', mime: 'image/png' }], params: {} },
+      new AbortController().signal,
+    )
+    clearMemoryFlowCardRefsForTest()
+    const learnedRef = await lookupFlowCardRef(mem.storage, 'external-photo-39a99777')
+    expect(learnedRef).toMatchObject({
+      cardUrl: 'https://flow.google.com/asb/learned-new-tok=s1600-rw',
+      mediaId: 'media-uuid-learned',
+      assetTitle: '0-1796789046342-39a99777.png',
+      projectUrl: 'https://flow.google.com/project/p-today',
+      projectName: '2026-12-09-轻画',
     })
   })
 })
