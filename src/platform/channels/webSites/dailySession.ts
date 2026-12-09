@@ -238,7 +238,6 @@ export function buildDailySessionRuntime(siteId: WebChannelId): string {
   let dailyDraft = null;
   let dailyExpectedPath = '';
   let dailyStartupNotice = '';
-  let dailyReadyUrl = '';
   const armDailySession = () => {
     const current = dailyPath(location.href);
     if (!dailyExpectedPath && current && (!dailyDraft || !dailyDraft.before.includes(current))) {

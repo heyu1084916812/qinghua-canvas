@@ -153,5 +153,175 @@ describe('网页站点驱动（webSites/*）', () => {
     expect(flowScript).toContain('cdk-virtual-scroll-viewport')
     expect(flowScript).toContain('sidebar-footer-btn-text')
     expect(flowScript).toContain('clearStaleFlowChips')
+    expect(flowScript).toContain('const dailyState = { readyUrl: \'\' }')
+  })
+
+  it('Flow 完整脚本：先改名成功但后续步骤抛错时仍回传 dailySessionUrl', async () => {
+    const { parseHTML } = await import('linkedom')
+    const { document, window } = parseHTML('<!doctype html><html><body><main><button class="new-project-button">新建项目</button></main></body></html>')
+    for (const el of document.querySelectorAll('*') as unknown as Element[]) {
+      el.getBoundingClientRect = () => ({ left: 80, top: 20, right: 300, bottom: 52, width: 220, height: 32 }) as DOMRect
+    }
+    Object.assign(window, {
+      getComputedStyle: () => ({ display: 'block', visibility: 'visible', opacity: '1' }),
+    })
+    const loc = { href: 'https://flow.google.com/', origin: 'https://flow.google.com', pathname: '/', hostname: 'flow.google.com' }
+    const store = new Map<string, string>()
+    const localStorageMock = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => store.set(k, v), removeItem: (k: string) => store.delete(k) }
+    const qhBridge: Record<string, unknown> = { done: false, err: '', reply: null, result: '' }
+    Object.defineProperty(qhBridge, 'need', {
+      configurable: true,
+      enumerable: true,
+      get: () => null,
+      set: (raw: unknown) => {
+        if (!raw) return
+        const msg = JSON.parse(String(raw))
+        if (msg.kind === 'click') {
+          const newBtn = document.querySelector('button.new-project-button')
+          if (newBtn && loc.pathname === '/') {
+            loc.pathname = '/project/p-new-1'
+            loc.href = 'https://flow.google.com/project/p-new-1'
+            document.body.innerHTML = '<flow-tile-view-header><flow-navigation-header><nav class="nav-header"><flow-editable-text><input class="editable-text-input" aria-label="可编辑文本" value="未命名" /></flow-editable-text></nav></flow-navigation-header></flow-tile-view-header><div role="textbox" contenteditable="true"></div>'
+            for (const el of document.querySelectorAll('*') as unknown as Element[]) {
+              el.getBoundingClientRect = () => ({ left: 80, top: 20, right: 300, bottom: 52, width: 220, height: 32 }) as DOMRect
+            }
+          }
+        } else if (msg.kind === 'type') {
+          const inp = document.querySelector('input.editable-text-input') as HTMLInputElement | null
+          if (inp) inp.value = msg.text
+        }
+        qhBridge.err = ''
+        qhBridge.done = true
+      },
+    })
+    Object.defineProperty(window, '__qhBridge', { value: qhBridge, configurable: true, enumerable: false })
+    const script = buildWebChannelRunScript({
+      siteId: 'flow',
+      kind: 'image',
+      modelId: 'nano-banana-3',
+      modelLabel: 'Nano Banana 3',
+      prompt: 'test',
+      indexUrl: 'https://flow.google.com/',
+      dailyName: '2026-12-09-轻画',
+      dailyAccount: 'web-flow',
+      ratio: '16:9',
+      resolution: '1K',
+      count: 1,
+      inputs: [],
+      timeoutMs: 1000,
+      bridgeMode: 'bridge',
+    })
+    const fn = new Function('window', 'document', 'location', 'localStorage', 'navigator', 'getComputedStyle', `return ${script}`)
+    await fn(window, document, loc, localStorageMock, { userAgent: 'test' }, window.getComputedStyle)
+    const finished = JSON.parse(String(qhBridge.result || '{}'))
+    expect(finished).toMatchObject({
+      status: 'error',
+      dailySessionUrl: 'https://flow.google.com/project/p-new-1',
+    })
+  }, 15000)
+
+  it('Flow 多参选择器：父子嵌套选中不误报，跨项目后可切回当天项目实现 0 上传', async () => {
+    const { FLOW_REFERENCE_INPUTS } = await import('./flowReferenceInputs')
+    const { parseHTML } = await import('linkedom')
+    const { document, window } = parseHTML(`<!doctype html><html><body>
+      <flow-prompt-box>
+        <div role="textbox" contenteditable="true"></div>
+        <button class="add-menu-trigger">+</button>
+        <flow-ingredient-bar></flow-ingredient-bar>
+      </flow-prompt-box>
+      <flow-add-menu-popover-content style="display:none">
+        <mat-select class="sidebar-project-selector" aria-label="选择项目">2026-12-09-轻画</mat-select>
+        <flow-add-menu-asset-list>
+          <flow-add-menu-asset-item>
+            <button class="asset-item"><img src="https://flow.google.com/asb/today-img=s256" /></button>
+          </flow-add-menu-asset-item>
+        </flow-add-menu-asset-list>
+        <flow-add-menu-detail-pane><button class="detail-add-to-prompt-btn">添加到提示</button></flow-add-menu-detail-pane>
+      </flow-add-menu-popover-content>
+    </body></html>`)
+    const rect = () => ({ left: 10, top: 10, right: 100, bottom: 50, width: 90, height: 40 }) as DOMRect
+    for (const el of document.querySelectorAll('*') as unknown as Element[]) el.getBoundingClientRect = rect
+    Object.assign(window, { getComputedStyle: () => ({ display: 'block', visibility: 'visible', opacity: '1' }) })
+    const attach = new Function('document', 'window', 'location', `
+      const visible = el => Boolean(el && el.isConnected && el.style?.display !== 'none');
+      const normText = el => (el && (el.innerText || el.textContent) || '').trim();
+      const sleep = async () => {};
+      const flowPickEditor = () => document.querySelector('[contenteditable="true"]');
+      const flowComposerButtons = () => [];
+      const flowOpenLayer = () => document.querySelector('.cdk-overlay-pane');
+      const flowCloseLayers = async () => { const p = document.querySelector('flow-add-menu-popover-content'); if (p) p.style.display = 'none'; };
+      const listFlowGalleryImages = () => [];
+      const bringIntoView = async () => {};
+      const centerOf = () => ({ x: 20, y: 20 });
+      let pickerProject = '2026-12-09-轻画';
+      const syncList = () => {
+        const sel = document.querySelector('mat-select.sidebar-project-selector');
+        if (sel) sel.textContent = pickerProject;
+        const list = document.querySelector('flow-add-menu-asset-list');
+        if (!list) return;
+        const src = pickerProject === '2026-12-08-轻画'
+          ? 'https://flow.google.com/asb/yest-img=s256'
+          : 'https://flow.google.com/asb/today-img=s256';
+        list.innerHTML = '<flow-add-menu-asset-item><button class="asset-item"><img src="' + src + '" /></button></flow-add-menu-asset-item>';
+        for (const el of list.querySelectorAll('*')) el.getBoundingClientRect = ${rect.toString()};
+      };
+      const tClick = async (el) => {
+        if (el.matches('button.add-menu-trigger')) {
+          document.querySelector('flow-add-menu-popover-content').style.display = 'block';
+          syncList();
+          return;
+        }
+        if (el.matches('mat-select.sidebar-project-selector')) {
+          const pane = document.createElement('div');
+          pane.className = 'cdk-overlay-pane';
+          pane.innerHTML = '<div role="option">2026-12-08-轻画</div><div role="option">2026-12-09-轻画</div>';
+          for (const n of pane.querySelectorAll('*')) n.getBoundingClientRect = ${rect.toString()};
+          pane.getBoundingClientRect = ${rect.toString()};
+          document.body.appendChild(pane);
+          return;
+        }
+        if (el.matches('[role="option"]')) {
+          pickerProject = normText(el);
+          document.querySelectorAll('.cdk-overlay-pane').forEach(n => n.remove());
+          syncList();
+          return;
+        }
+        if (el.matches('flow-add-menu-asset-item, button.asset-item')) {
+          const item = el.closest('flow-add-menu-asset-item');
+          const btn = item.querySelector('button.asset-item');
+          item.setAttribute('aria-selected', 'true');
+          btn.setAttribute('aria-selected', 'true');
+          return;
+        }
+        if (el.matches('button.detail-add-to-prompt-btn')) {
+          const imgSrc = document.querySelector('flow-add-menu-asset-list img').getAttribute('src');
+          const bar = document.querySelector('flow-ingredient-bar');
+          const chip = document.createElement('flow-ingredient-chip');
+          chip.innerHTML = '<img class="chip-image" src="' + imgSrc + '" />';
+          chip.getBoundingClientRect = ${rect.toString()};
+          chip.querySelector('img').getBoundingClientRect = ${rect.toString()};
+          bar.appendChild(chip);
+          return;
+        }
+      };
+      const tEscape = async () => {};
+      const nativeCall = async () => { throw new Error('不应触发上传'); };
+      ${FLOW_REFERENCE_INPUTS}
+      return attachFlowInputs;
+    `)(document, window, { href: 'https://flow.google.com/project/p-today', pathname: '/project/p-today' })
+    const learned = await attach(
+      document.querySelector('[contenteditable="true"]'),
+      [
+        { flowRef: { cardUrl: 'https://flow.google.com/asb/yest-img=s1600', projectName: '2026-12-08-轻画' } },
+        { flowRef: { cardUrl: 'https://flow.google.com/asb/today-img=s1600', projectName: '2026-12-09-轻画' } },
+      ],
+      { dailyName: '2026-12-09-轻画', kind: 'image' },
+    )
+    expect(learned).toEqual([])
+    const mounted = [...document.querySelectorAll('flow-ingredient-chip img')].map((img) => img.getAttribute('src'))
+    expect(mounted).toEqual([
+      'https://flow.google.com/asb/yest-img=s256',
+      'https://flow.google.com/asb/today-img=s256',
+    ])
   })
 })

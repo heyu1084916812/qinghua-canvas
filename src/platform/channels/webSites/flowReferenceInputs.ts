@@ -122,7 +122,7 @@ ${FLOW_REFERENCE_PICKER}
       const addBtn = flowAddButton(editor);
       if (ref && addBtn && await pickKnownFlowImage(editor, addBtn, ref, false)) {
         await waitForFlowAttachment(editor, before, ref);
-      } else if (ref && addBtn && ref.projectName && ref.projectName !== curProjectName && await pickKnownFlowImage(editor, addBtn, ref, true)) {
+      } else if (ref && addBtn && ref.projectName && await pickKnownFlowImage(editor, addBtn, ref, true)) {
         await waitForFlowAttachment(editor, before, ref);
       } else {
         if (!item.base64) throw new Error('缺少这张参考图的画布文件，已停止上传');

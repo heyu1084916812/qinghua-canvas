@@ -102,10 +102,10 @@ interface RawAsyncOutput {
   code?: string
   message?: string
   text?: string
-  assets?: Array<{ dataUrl?: string; url?: string; cardUrl?: string; projectUrl?: string; fromEndIndex?: number; mime?: string; width?: number; height?: number }>
+  assets?: Array<{ dataUrl?: string; url?: string; cardUrl?: string; mediaId?: string; projectUrl?: string; projectName?: string; fromEndIndex?: number; mime?: string; width?: number; height?: number }>
   /** 账号 1 沿用旧素材记录，独立账号使用各自的 profileKey。 */
   flowProfile?: string
-  inputRefs?: Array<{ inputIndex: number; cardUrl: string; projectUrl: string }>
+  inputRefs?: Array<{ inputIndex: number; cardUrl: string; mediaId?: string; projectUrl: string; projectName?: string }>
 }
 
 function validationError(reason: string): ChannelError {
@@ -273,7 +273,9 @@ export function createWebChannelAdapter(config: ResolvedChannelConfig, deps: Cha
         if (siteId === 'flow') {
           await rememberFlowCardRef(deps.storage, hash, {
             cardUrl: item.cardUrl || item.url || '',
+            ...(item.mediaId ? { mediaId: item.mediaId } : {}),
             ...(item.projectUrl ? { projectUrl: item.projectUrl } : {}),
+            ...(item.projectName ? { projectName: item.projectName } : {}),
             ...(item.fromEndIndex !== undefined ? { fromEndIndex: item.fromEndIndex } : {}),
             ...(prompt ? { prompt } : {}),
           }, out.flowProfile)

@@ -172,6 +172,8 @@ export const FLOW_CONFIG = String.raw`
     const btns = 'button, [role="radio"], [role="option"], [role="menuitemradio"], label';
     if (cfg.kind === 'image') {
       await flowPick(chip, 'button, [role="tab"], [role="radio"]', ['图片', 'Image']);
+      await waitFlowControl(() => Boolean(flowPanel(chip)?.querySelector('button[aria-label="选择模型系列"], flow-aspect-ratio-menu, flow-toggles[aria-label="图片分辨率"]'))
+        || Boolean(findFlowRatio(flowPanel(chip) || document, chip, cfg.ratio || '16:9')));
       await selectModel(chip, cfg, /Nano Banana|Imagen|模型|Model/i, Boolean(cfg.modelLabel));
       await pickFlowRatio(chip, cfg.ratio);
       let panelRes = '';
@@ -180,7 +182,9 @@ export const FLOW_CONFIG = String.raw`
       if (cfg.resolution && (resGroup || (cfg.modelId === 'nano-banana-3' && flowFindExact(panel, btns, ['1K', '2K'], chip)))) {
         const targetRes = cfg.resolution === '1K' ? '1K' : '2K';
         const resHit = flowFindExact(resGroup || panel, btns, [targetRes], chip);
-        if (resHit) {
+        if (!resHit) {
+          if (resGroup) throw new Error('未在 Google Flow 面板找到图片分辨率 ' + targetRes);
+        } else {
           await flowClickPick(resHit, [targetRes]);
           if (!flowIsOn(resHit)) throw new Error('Google Flow 未选中图片分辨率 ' + targetRes);
           panelRes = targetRes;
@@ -193,7 +197,9 @@ export const FLOW_CONFIG = String.raw`
         const map = { low: ['低', 'Low'], medium: ['中', 'Medium'], high: ['高', 'High'] };
         const labels = map[cfg.thinkingLevel] || ['高', 'High'];
         const thinkHit = flowFindExact(thinkGroup || panel, btns, labels, chip);
-        if (thinkHit) {
+        if (!thinkHit) {
+          if (thinkGroup) throw new Error('未在 Google Flow 面板找到思考等级 ' + labels[0]);
+        } else {
           await flowClickPick(thinkHit, labels);
           if (!flowIsOn(thinkHit)) throw new Error('Google Flow 未选中思考等级 ' + labels[0]);
           verifiedThinking = cfg.thinkingLevel;

@@ -515,4 +515,42 @@ describe('webChannelAdapter', () => {
       expect(out[0]?.height).toBe(1080)
     }
   })
+
+  it('Flow 生图落库时持久化 mediaId 与 projectName，供跨天 0 上传复用查回', async () => {
+    const { lookupFlowCardRef, clearMemoryFlowCardRefsForTest } = await import('./webChannelFlowRefs')
+    clearMemoryFlowCardRefsForTest()
+    const mem = createMemoryPlatform()
+    const viewPort = browserViewMock({
+      status: 'ok',
+      assets: [{
+        dataUrl: 'data:image/png;base64,iVBORw0KGgoBAgME',
+        mime: 'image/png',
+        cardUrl: 'https://flow.google.com/asb/tok-media-1=s1600-rw',
+        mediaId: 'media-uuid-123',
+        projectUrl: 'https://flow.google.com/project/p-yesterday',
+        projectName: '2026-12-08-轻画',
+        fromEndIndex: 0,
+      }],
+    })
+    const adapter = createWebChannelAdapter(configFor('flow'), {
+      network: mem.network,
+      storage: mem.storage,
+      assets: mem.assets,
+      browserView: viewPort,
+    })
+    const out = await adapter.generateImage(
+      { kind: 'image', channelId: 'web:flow', model: 'nano-banana-3', prompt: '橘猫', inputs: [], params: {} },
+      new AbortController().signal,
+    )
+    expect(out).toHaveLength(1)
+    clearMemoryFlowCardRefsForTest()
+    const ref = await lookupFlowCardRef(mem.storage, out[0]!.hash)
+    expect(ref).toMatchObject({
+      cardUrl: 'https://flow.google.com/asb/tok-media-1=s1600-rw',
+      mediaId: 'media-uuid-123',
+      projectUrl: 'https://flow.google.com/project/p-yesterday',
+      projectName: '2026-12-08-轻画',
+      fromEndIndex: 0,
+    })
+  })
 })

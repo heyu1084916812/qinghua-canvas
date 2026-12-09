@@ -4,7 +4,7 @@ export const FLOW_REFERENCE_PROJECT_SWITCH = `
     if (!picker || !projectName) return false;
     const selector = [...picker.querySelectorAll('mat-select.sidebar-project-selector, mat-select[aria-label="选择项目"], [aria-label="Select project" i]')].find(visible);
     if (!selector) return false;
-    if (normText(selector).toLowerCase() === projectName.trim().toLowerCase()) return true;
+    if (normText(selector).toLowerCase() === projectName.trim().toLowerCase()) return false;
     await tClick(selector);
     await sleep(240);
     for (let n = 0; n < 12; n++) {

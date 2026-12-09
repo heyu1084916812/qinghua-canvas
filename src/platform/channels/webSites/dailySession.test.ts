@@ -271,6 +271,25 @@ describe('按账号、当地日期查找网页会话', () => {
     })
     await expect(abortF.runtime.prepare()).rejects.toThrow('Flow 新建项目先改名失败')
 
+    // 真实 Flow 顶栏 DOM：<flow-tile-view-header><flow-navigation-header><nav class="nav-header">...</nav></flow-navigation-header></flow-tile-view-header>
+    const realNavF = fixture('flow', '<main><button class="new-project-button">新建项目</button></main>')
+    realNavF.document.querySelector('button.new-project-button')!.addEventListener('click', () => {
+      realNavF.location.pathname = '/project/real-nav'
+      realNavF.document.body.innerHTML = `
+        <aside><nav><input class="editable-text-input" value="侧栏误导" /></nav></aside>
+        <flow-tile-view-header><flow-navigation-header><nav class="nav-header">
+          <flow-editable-text><input class="editable-text-input" aria-label="可编辑文本" value="未命名项目" /></flow-editable-text>
+          <button class="more-options-button" aria-label="更多项目选项"></button>
+        </nav></flow-navigation-header></flow-tile-view-header>`
+      const realInput = realNavF.document.querySelector('nav.nav-header input.editable-text-input') as HTMLInputElement
+      realInput.getBoundingClientRect = () => ({ left: 80, top: 18, right: 320, bottom: 50, width: 240, height: 32 }) as DOMRect
+      const sideInput = realNavF.document.querySelector('aside input.editable-text-input') as HTMLInputElement
+      sideInput.getBoundingClientRect = () => ({ left: 10, top: 18, right: 120, bottom: 50, width: 110, height: 32 }) as DOMRect
+    })
+    await expect(realNavF.runtime.prepare()).resolves.toBeNull()
+    expect((realNavF.document.querySelector('nav.nav-header input.editable-text-input') as HTMLInputElement).value).toBe(name)
+    expect((realNavF.document.querySelector('aside input.editable-text-input') as HTMLInputElement).value).toBe('侧栏误导')
+
     // 遗留 pending.path（且卡片无 <a> 时）直接进入已知项目，不再清空重建
     const storedPending = new Map([[key('flow'), JSON.stringify({ name, before: [], path: '/project/existing' })]])
     const f = fixture('flow', '<main><flow-project-card>未命名项目</flow-project-card><button>新建项目</button></main>', storedPending)
