@@ -1,11 +1,13 @@
 /* 页面壳与主滚动容器 */
 .page { composes: page from './ProjectsPageShell.module.css'; }
+.pageEmbedded { composes: pageEmbedded from './ProjectsPageShell.module.css'; }
 .topbar { composes: topbar from './ProjectsPageShell.module.css'; }
 .topbarRight { composes: topbarRight from './ProjectsPageShell.module.css'; }
 .brand { composes: brand from './ProjectsPageShell.module.css'; }
 .ghostBtn { composes: ghostBtn from './ProjectsPageShell.module.css'; }
 .newBtn { composes: newBtn from './ProjectsPageShell.module.css'; }
 .main { composes: main from './ProjectsPageShell.module.css'; }
+.mainEmbedded { composes: mainEmbedded from './ProjectsPageShell.module.css'; }
 .section { composes: section from './ProjectsPageShell.module.css'; }
 .sectionHead { composes: sectionHead from './ProjectsPageShell.module.css'; }
 .titleGroup { composes: titleGroup from './ProjectsPageShell.module.css'; }
@@ -19,37 +21,12 @@
 .dropHint { composes: dropHint from './ProjectsPageShell.module.css'; }
 .templateTestBridge { composes: templateTestBridge from './ProjectsPageShell.module.css'; }
 
-.main > * {
-  width: 100%;
-  max-width: 1520px;
-  margin-inline: auto;
-  box-sizing: border-box;
-  padding-inline: var(--space-8);
-}
-
-.main::-webkit-scrollbar-thumb {
-  border-top: 8px solid transparent;
-  border-bottom: 8px solid transparent;
-  background-clip: padding-box;
-}
-
-.templateTestBridge button {
-  flex: 0 0 12px;
-  width: 12px;
-  height: 12px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-}
-
-.status:empty {
-  display: none;
-}
-.statusRetry:disabled {
-  opacity: 1;
-  color: var(--text-2);
-  cursor: wait;
-}
+.main > * { width: 100%; max-width: 1520px; margin-inline: auto; box-sizing: border-box; padding-inline: var(--space-8); }
+.mainEmbedded > * { max-width: none; padding-inline: 0; }
+.main::-webkit-scrollbar-thumb { border-top: 8px solid transparent; border-bottom: 8px solid transparent; background-clip: padding-box; }
+.templateTestBridge button { flex: 0 0 12px; width: 12px; height: 12px; padding: 0; border: 0; background: transparent; }
+.status:empty { display: none; }
+.statusRetry:disabled { opacity: 1; color: var(--text-2); cursor: wait; }
 
 /* 筛选、搜索、排序与导入工具条 */
 .kindFilter { composes: kindFilter from './ProjectsPageToolbar.module.css'; }

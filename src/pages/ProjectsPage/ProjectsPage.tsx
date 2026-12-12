@@ -53,7 +53,8 @@ export { HomeEmptyState, ProjectCard } from './ProjectsPageViews'
  * —— 它从第一版起就是项目网格。把它叫「首页」才是一直以来的错位，
  * 现在按它实际干的事命名。
  */
-export function ProjectsPage() {
+export function ProjectsPage({ embedded = false }: { embedded?: boolean } = {}) {
+  const ContentEl = embedded ? 'div' : 'main'
   const platform = usePlatform()
   const navigate = useNavigate()
 
@@ -526,7 +527,7 @@ export function ProjectsPage() {
 
   return (
     <div
-      className={styles.page}
+      className={embedded ? `${styles.page} ${styles.pageEmbedded}` : styles.page}
       data-projects-drop
       /**
        * 拖一个 `.flow.json` 进来就导入（对账 #234）。
@@ -554,13 +555,13 @@ export function ProjectsPage() {
         产品文档 §5.2 明写「首页不再有自己的顶栏」：品牌与一级导航归应用壳侧栏，
         主题切换归侧栏底部。留着它会与侧栏出现**两套导航**。
       */}
-      <main className={styles.main}>
+      <ContentEl className={embedded ? `${styles.main} ${styles.mainEmbedded}` : styles.main}>
         {/* —— 我的项目 —— */}
         <section className={styles.section}>
           <div className={styles.sectionHead}>
             <div className={styles.titleGroup}>
               <h2 className={styles.sectionTitle} data-projects-heading>
-                项目
+                {embedded ? '全部项目' : '项目'}
               </h2>
               {/* 类型筛选（用户 2026-10-10 #5）：画布项目与电商项目分开展示，计数直接写在按钮上 */}
               <div className={styles.kindFilter} role="radiogroup" aria-label="项目类型">
@@ -840,7 +841,7 @@ export function ProjectsPage() {
           )}
         </section>
 
-      </main>
+      </ContentEl>
 
       {/* 语气 → role / aria-live：一处决定（`domain/ui/notice.ts`）；data-status-tone 给冒烟读 */}
       <div className={styles.status} data-status-tone={statusTone} {...noticeA11y(statusTone)}>

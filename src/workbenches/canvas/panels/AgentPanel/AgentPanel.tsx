@@ -7,6 +7,7 @@ import { useAgentPanelSessionModel } from './useAgentPanelSessionModel'
 import { useAgentPanelToolModel } from './useAgentPanelToolModel'
 import { useAgentPanelTurnModel } from './useAgentPanelTurnModel'
 import { useAgentPanelViewProps } from './useAgentPanelViewProps'
+import { useAgentPromptHandoff } from './useAgentPromptHandoff'
 
 /**
  * 画布右侧的 Agent 对话窗（设计文档 §7 / §8）。
@@ -45,6 +46,17 @@ export function AgentPanel({
     tool,
     refs,
     onDisposeReady,
+  })
+  useAgentPromptHandoff({
+    active,
+    projectId,
+    currentId: session.current?.id,
+    store,
+    attachFiles: session.attachFiles,
+    setSkill: session.setSkill,
+    setDraft: session.setDraft,
+    sendText: turn.sendText,
+    runPromiseDetached: session.runPromiseDetached,
   })
   const locateNode = (nodeId: string) => {
     const graph = store.getSnapshot()

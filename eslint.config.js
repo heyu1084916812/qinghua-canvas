@@ -22,6 +22,8 @@ const ICON_KEEP = [
   'src/workbenches/canvas/flow/FlowEdgeCutLayer.tsx',
   // 工作流节点图的连线层：每条线对应上游 JSON 的一条 inputs 连线，同样是数据可视化而非图标
   'src/features/settings/WorkflowGraphEdges.tsx',
+  // 首页 Studio Bento 最近画布缩略视口的拓扑连线层，与 Minimap / WorkflowGraphEdges 同属数据可视化而非图标
+  'src/pages/HomePage/CanvasMiniPreview.tsx',
   'src/workbenches/canvas/icons/presetGlyph.tsx',
   // 生成节点的「素材交换」徽标是用户指定形状（两根圆角轴 + 实心头，上下镜像），换库会破坏既有几何测试
   'src/workbenches/canvas/nodes/generation/GenerationNodeView.tsx',

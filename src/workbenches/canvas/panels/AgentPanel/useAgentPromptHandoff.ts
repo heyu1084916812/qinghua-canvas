@@ -1,0 +1,85 @@
+import { useCallback, useEffect, useRef } from 'react'
+import { mentionToken } from '../../text/MentionEditor'
+import { nodeLabelOf } from './agentConversationItems'
+import {
+  subscribePromptAgentHandoff,
+  takePromptAgentHandoff,
+} from '../../../../features/canvas/agentHandoff'
+import type { CanvasStore } from '../../../../state/workbenches/canvas/store'
+
+export interface AgentPromptHandoffInput {
+  active: boolean
+  projectId: string
+  currentId: string | undefined
+  store: CanvasStore
+  attachFiles: (files: FileList | readonly File[] | null) => Promise<unknown>
+  setSkill: (skillId: string) => Promise<unknown>
+  setDraft: (updater: (previous: string) => string) => void
+  sendText: (text: string) => Promise<unknown>
+  runPromiseDetached: (task: Promise<unknown>, label: string) => void
+}
+
+/**
+ * 接收来自首页「工作室启动台 Agent 对话框」的一次性交接（#1304）。
+ * 会话就绪且画布处于激活态时消费，先挂参考图节点与技能再发起首轮发送。
+ */
+export function useAgentPromptHandoff({
+  active,
+  projectId,
+  currentId,
+  store,
+  attachFiles,
+  setSkill,
+  setDraft,
+  sendText,
+  runPromiseDetached,
+}: AgentPromptHandoffInput): void {
+  const runningRef = useRef(false)
+
+  const consume = useCallback(async () => {
+    if (!active || !currentId || runningRef.current) return
+    const handoff = takePromptAgentHandoff(projectId)
+    if (!handoff) return
+    runningRef.current = true
+    try {
+      let addedMentions = ''
+      if (handoff.files && handoff.files.length > 0) {
+        const before = new Set(store.getSnapshot().nodes.map((node) => node.id))
+        await attachFiles(handoff.files)
+        const added = store.getSnapshot().nodes.filter((node) => !before.has(node.id))
+        const allNodes = store.getSnapshot().nodes
+        addedMentions = added
+          .map((node) => mentionToken('node', node.id, nodeLabelOf(allNodes, node.id)))
+          .join(' ')
+      }
+      if (handoff.skillId) {
+        await setSkill(handoff.skillId)
+      }
+      const body = [addedMentions, handoff.text].filter(Boolean).join(' ').trim()
+      if (handoff.autoSend && body) {
+        await sendText(body)
+      } else if (body) {
+        setDraft((previous) => (previous.trim() ? `${previous.trim()} ${body}` : body))
+      }
+    } finally {
+      runningRef.current = false
+    }
+  }, [
+    active,
+    attachFiles,
+    currentId,
+    projectId,
+    sendText,
+    setDraft,
+    setSkill,
+    store,
+  ])
+
+  useEffect(() => {
+    if (!active || !currentId) return
+    runPromiseDetached(consume(), '接收首页创作请求失败')
+    return subscribePromptAgentHandoff(projectId, () => {
+      runPromiseDetached(consume(), '接收首页创作请求失败')
+    })
+  }, [active, consume, currentId, projectId, runPromiseDetached])
+}

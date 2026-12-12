@@ -85,7 +85,7 @@ describe('deletedProjectState', () => {
       root.root.findByProps({ 'data-leave': true }).props.onClick()
     })
     expect(
-      root.root.findByProps({ 'data-path': '/projects' }),
+      root.root.findByProps({ 'data-path': '/' }),
     ).toBeDefined()
     act(() => root.unmount())
   })
@@ -113,7 +113,7 @@ describe('deletedProjectState', () => {
         navigate,
       ),
     ).toBe(true)
-    expect(navigate).toHaveBeenCalledWith('/projects', {
+    expect(navigate).toHaveBeenCalledWith('/', {
       replace: true,
     })
     expect(activeCanvasId()).toBeNull()

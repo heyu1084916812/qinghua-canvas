@@ -498,6 +498,7 @@ export function useAgentPanelTurnModel({
 
   return {
     send,
+    sendText,
     retry,
     answerQuestionCard,
     stop,

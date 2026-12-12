@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import type { WorkbenchId } from '../domain/shared/workbench'
 import {
   SIDEBAR_COLLAPSED_W,
@@ -18,7 +18,6 @@ import { QinghuaWordmark } from './QinghuaWordmark'
 import { isTauri } from '@tauri-apps/api/core'
 import { navProjectContextFor, navTargetFor, NAV, type NavItem } from './nav'
 import {
-  IconNewProject,
   IconSettings,
   IconSidebarToggle,
 } from './AppSidebarIcons'
@@ -27,7 +26,6 @@ import {
   openGlobalSettings,
   subscribeGlobalSettings,
 } from '../state/ui/globalSettings'
-import { requestNewProjectChoice } from '../state/ui/newProjectChoice'
 import styles from './AppSidebar.module.css'
 import { ProjectTree } from './ProjectTree'
 import {
@@ -61,22 +59,13 @@ import { preloadAssetsPage } from './routes'
 const useIsomorphicLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect
 
 interface NavItemRect {
-  x: number
   y: number
-  w: number
   h: number
 }
 
 /**
  * 「先过去一部分、另一部分再跟上」的伸缩关键帧（用户 2026-10-14）。
- *
- * 向下切：
- * - 0%：整块还在旧项；
- * - 45%：**上沿留在旧项、下沿已经到新项底** —— 块被拉长，前端先过去；
- * - 100%：上沿跟着落到新项、高度收回一项 —— 尾端再过去。
- *
- * 向上切是对称的（45% 时上沿先到新项顶、下沿留在旧项底）。
- * 45% 之后那段带过冲曲线，收尾时有一点回弹。
+ * 横向由 CSS `left: 0; right: 0;` 0 延迟跟随 `.nav`，关键帧只负责纵向伸缩与过冲。
  */
 function navStretchKeyframes(from: NavItemRect, to: NavItemRect): Keyframe[] {
   const forward = to.y >= from.y
@@ -86,34 +75,34 @@ function navStretchKeyframes(from: NavItemRect, to: NavItemRect): Keyframe[] {
   if (forward) {
     return [
       {
-        transform: `translate3d(${from.x}px, ${from.y}px, 0)`,
+        transform: `translate3d(0px, ${from.y}px, 0)`,
         height: `${from.h}px`,
         offset: 0,
         easing: lead,
       },
       {
-        transform: `translate3d(${to.x}px, ${from.y}px, 0)`,
+        transform: `translate3d(0px, ${from.y}px, 0)`,
         height: `${to.y + to.h - from.y}px`,
         offset: 0.45,
         easing: settle,
       },
-      { transform: `translate3d(${to.x}px, ${to.y}px, 0)`, height: `${to.h}px`, offset: 1 },
+      { transform: `translate3d(0px, ${to.y}px, 0)`, height: `${to.h}px`, offset: 1 },
     ]
   }
   return [
     {
-      transform: `translate3d(${from.x}px, ${from.y}px, 0)`,
+      transform: `translate3d(0px, ${from.y}px, 0)`,
       height: `${from.h}px`,
       offset: 0,
       easing: lead,
     },
     {
-      transform: `translate3d(${to.x}px, ${to.y}px, 0)`,
+      transform: `translate3d(0px, ${to.y}px, 0)`,
       height: `${from.y + from.h - to.y}px`,
       offset: 0.45,
       easing: settle,
     },
-    { transform: `translate3d(${to.x}px, ${to.y}px, 0)`, height: `${to.h}px`, offset: 1 },
+    { transform: `translate3d(0px, ${to.y}px, 0)`, height: `${to.h}px`, offset: 1 },
   ]
 }
 
@@ -124,7 +113,6 @@ function isItemActive(item: NavItem, pathname: string, activeWorkbench: Workbenc
 }
 
 export function AppSidebar() {
-  const navigate = useNavigate()
   const location = useLocation()
 
   /**
@@ -223,7 +211,6 @@ export function AppSidebar() {
   /** 上一次量到的几何：切项时拿它当伸缩动画的起点 */
   const displayedRect = useRef<NavItemRect | null>(null)
   const lastActiveTo = useRef<string | null>(null)
-  const lastOpen = useRef(open)
   const stretchAnimation = useRef<Animation | null>(null)
   const [navHighlight, setNavHighlight] = useState<NavItemRect | null>(null)
   const activeNavTo = useMemo(
@@ -251,16 +238,12 @@ export function AppSidebar() {
         return
       }
       const next: NavItemRect = {
-        x: el.offsetLeft,
         y: el.offsetTop,
-        w: el.offsetWidth,
         h: el.offsetHeight,
       }
       const previous = displayedRect.current
       const switched = lastActiveTo.current !== null && lastActiveTo.current !== activeNavTo
-      const openChanged = lastOpen.current !== open
       lastActiveTo.current = activeNavTo
-    lastOpen.current = open
       displayedRect.current = next
       setNavHighlight(next)
 
@@ -268,7 +251,7 @@ export function AppSidebar() {
         typeof window.matchMedia === 'function' &&
         window.matchMedia('(prefers-reduced-motion: reduce)').matches
       const node = highlightRef.current
-      if (switched && previous && node && !reduce && !openChanged) {
+      if (switched && previous && node && !reduce) {
         stretchAnimation.current?.cancel()
         /** 拉伸 → 尾端跟随 → 收回；最后一段带过冲 ⇒ 一点回弹 */
         stretchAnimation.current = node.animate(navStretchKeyframes(previous, next), {
@@ -276,28 +259,22 @@ export function AppSidebar() {
           easing: 'linear',
           fill: 'none',
         })
-      } else {
+      } else if (switched || reduce) {
         stretchAnimation.current?.cancel()
         stretchAnimation.current = null
       }
     }
     measure()
-    /**
-     * 侧栏展开 / 收起是 180ms 的宽度过渡；只量一次会把高亮块留在旧宽度上。
-     * 观察 nav 自身尺寸，跟着重算即可（高亮块自己的过渡会把它补平）。
-     */
     if (typeof ResizeObserver === 'undefined') return
-    let lastWidth = nav.offsetWidth
     let lastHeight = nav.offsetHeight
     const observer = new ResizeObserver(() => {
-      if (nav.offsetWidth === lastWidth && nav.offsetHeight === lastHeight) return
-      lastWidth = nav.offsetWidth
+      if (nav.offsetHeight === lastHeight) return
       lastHeight = nav.offsetHeight
       measure()
     })
     observer.observe(nav)
     return () => observer.disconnect()
-  }, [activeNavTo, open])
+  }, [activeNavTo])
 
   useEffect(() => () => stretchAnimation.current?.cancel(), [])
 
@@ -361,26 +338,6 @@ export function AppSidebar() {
         )}
       </div>
 
-      {/* 新建项目：独立按钮，与导航项区分开（参考图里它在导航之上、单独一行） */}
-      <button
-        type="button"
-        className={styles.newBtn}
-        data-sidebar-new
-        aria-label="新建项目"
-        title="新建项目"
-        onClick={() => {
-          navigate('/')
-          requestNewProjectChoice()
-        }}
-      >
-        <span className={styles.newIcon} aria-hidden="true">
-          <IconNewProject />
-        </span>
-        <span className={styles.newText} data-sidebar-text data-sidebar-label>
-          新建项目
-        </span>
-      </button>
-
       <nav className={styles.nav} ref={navRef}>
         {navHighlight && (
           <span
@@ -389,9 +346,8 @@ export function AppSidebar() {
             data-sidebar-highlight
             aria-hidden="true"
             style={{
-              width: navHighlight.w,
               height: navHighlight.h,
-              transform: `translate3d(${navHighlight.x}px, ${navHighlight.y}px, 0)`,
+              transform: `translate3d(0px, ${navHighlight.y}px, 0)`,
             }}
           />
         )}

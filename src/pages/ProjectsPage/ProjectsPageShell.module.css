@@ -83,32 +83,31 @@
   opacity: 0.88;
 }
 
+/* 工作区右侧主滚动容器：贴工作区右沿滚，内容居中交给直接子块 */
 .main {
-  /*
-   * 内容相对**右侧工作区**居中，而不是相对浏览器视口居中：
-   * `.main` 的上游就是 `[data-app-workspace]`，这里给上限宽度再加
-   * `margin-inline: auto` 即可；侧栏开合后工作区宽度变化，内容会重新居中。
-   */
   width: 100%;
   box-sizing: border-box;
-  /*
-   * ⚠️ **滚动条位置（用户 2026-10-10 #3）**：原来这一层自己定宽 1520 居中并滚动，
-   * 于是滚动条画在"内容框的右沿"（宽屏下离工作区右沿还有一大截，用户截图里打叉的位置）。
-   * 现在 `.main` 铺满工作区、滚动条自然贴工作区右沿；内容定宽居中的事交给每个直接子块。
-   */
   padding: var(--space-8) 0;
   display: flex;
   flex-direction: column;
   gap: var(--space-8);
-  /*
-   * 本页的**滚动容器**（对账 #287）：撑满 `.page` 剩下的高度、自己滚。
-   *
-   * `min-height: 0` 是 flex 子项能被压缩的前提 —— 少了它这一层会被内容顶高，
-   * 于是它既不滚、又去顶工作区（老毛病原样复现）。
-   */
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
+}
+
+.pageEmbedded {
+  height: auto;
+  overflow: visible;
+  background: transparent;
+}
+
+.mainEmbedded {
+  flex: none;
+  min-height: auto;
+  overflow-y: visible;
+  padding: 0;
+  gap: var(--space-5);
 }
 
 /* 直接子块：定宽居中 + 左右内距（= 上一版 `.main` 的口径，观感不变） */

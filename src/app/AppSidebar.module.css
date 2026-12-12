@@ -326,63 +326,6 @@
   opacity: 1;
 }
 
-/* ── 新建项目 ── */
-
-.newBtn {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  width: 100%;
-  height: 40px;
-  flex: 0 0 40px;
-  /* Group 2: keep 20px below the logo row. */
-  margin-top: var(--space-sidebar-group);
-  /* 左距用"轴对齐"那一档（两态一致 ⇒ 折叠时不动，见 `--rail-icon-left` 的说明） */
-  padding: 0 var(--space-2) 0 var(--rail-icon-left);
-  box-sizing: border-box;
-  border: 1px solid var(--stroke);
-  border-radius: var(--radius-control);
-  background: var(--bg-surface);
-  color: var(--text-1);
-  font-family: var(--font-sans);
-  font-size: var(--fs-body);
-  font-weight: 500;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.newBtn:hover {
-  background: var(--bg-hover);
-}
-
-.newIcon {
-  flex: 0 0 auto;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.newText {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-/**
- * ── 收起 / 展开时"文字进出"的做法（用户 2026-10-06：「折叠和收起来会闪」·对账 #281）──
- *
- * **病因**：宽度有 180ms 过渡，而文字原来是跟着 `open` **瞬间挂载 / 卸载**的。
- * 展开那一帧，8 个标签已经就位、侧栏却还只有 64px —— 每个标签都被裁出半截字，
- * 看起来就是"闪一下"；收起时反过来（文字先消失、宽度再慢慢收）。
- *
- * **做法**：所有"只在展开时才该看见"的文字 / 列表**常驻 DOM**，只做淡入淡出，
- * 且节奏与宽度对齐 —— 展开时等宽度走出去一段（60ms）再淡入，170ms 淡完
- * （与 `--dur-panel` 的 180ms 一起收尾）；收起时先淡出，淡完再真正 `visibility: hidden`
- * （`visibility` 的延迟 = 淡出时长，否则"人还在淡、元素已经没了"）。
- *
- * **为什么可以跨模块**：选择器认的是 `data-sidebar-text` 这个**属性**，
- * 所以 `ThemeToggle` / `UpdateButton` 里的标签也能被同一条规则管住 ——
- * 它们既不该为了这一处改结构，也不该各写一套淡出。
- */
 .rail:not(.railOpen) [data-sidebar-text] {
   visibility: hidden;
   opacity: 0;
@@ -399,32 +342,9 @@
     visibility 0s linear 60ms;
 }
 
-/*
- * 收起态：**内联标签不占宽度**（用户 2026-10-06 第 11 批补：「注意：图标不居中了」）。
- *
- * 这一条是"收起态图标居中"与"标签常驻不闪"能同时成立的前提 —— 两个要求本来冲突：
- * 标签常驻才谈得上淡出（不闪），可标签一占宽度，`justify-content: center`
- * 就会把"图标 + 标签"整体当内容居中（实测图标被推出侧栏，x 从 23 掉到 -10）。
- * 压成零宽之后：它仍在 DOM 里、仍按上面那条规则淡出，但不参与宽度计算 ⇒ 居中的就是图标本身。
- *
- * 只认 `data-sidebar-label`（内联文字）：品牌文字标与「所有项目」不在此列
- * （前者要**原地**淡出，后者整块淡出，各有各的规则）。
- */
 .rail:not(.railOpen) [data-sidebar-label] {
   flex: 0 0 0;
   overflow: hidden;
-}
-
-/*
- * 收起态：只剩图标，**但不能用 `justify-content: center`**。
- *
- * 上面那条改动让标签常驻了 —— 居中的话，按钮的"内容宽度"会算上那个（仍占位的）
- * 标签，图标被整体推出侧栏（实测 `x` 从 23 掉到 -10，即"图标被挤出去"）。
- * 保持 `flex-start` + 原内距，图标就永远钉在导航图标那一列（x=21 / 20），
- * 文字溢出的部分由 `.rail` 的 `overflow-x: clip` 裁掉、并被上面那条规则淡出。
- */
-.rail:not(.railOpen) .newBtn {
-  gap: 0;
 }
 
 /* ── 一级导航 ── */
@@ -440,29 +360,19 @@
 }
 
 /**
- * 当前项的高亮块：**一块**元素在导航里滑动，宽高跟随目标项，带一点回弹
- * （用户 2026-10-14：「从旧位置滑到新位置，宽高跟随目标项变化，带一点回弹」，
- * 并补充「过程中相当于有一个形变」）。
- *
- * 切项的位移 / 伸缩走 JS 的三段关键帧（`navStretchKeyframes`）：前端先拉过去、
- * 尾端再跟上、最后收回到目标项 —— 中间块被拉长（形变），最后一段带一点过冲。
- * CSS 这里只留 `width` 过渡，负责侧栏展开 / 收起时宽度跟随。
+ * 当前项的高亮块：**一块**元素在导航里滑动，宽高跟随目标项，带一点回弹。
+ * 横向用 `left: 0; right: 0;` 直接随 `.nav` 0 延迟伸缩（#1304，去掉宽度过渡延迟与拖尾）；
+ * 纵向切项的位移 / 伸缩走 JS 的三段关键帧（`navStretchKeyframes`）。
  */
 .navHighlight {
   position: absolute;
   top: 0;
   left: 0;
+  right: 0;
   z-index: 0;
   border-radius: var(--radius-control);
   background: var(--bg-hover);
   pointer-events: none;
-  transition: width 240ms var(--ease-out);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .navHighlight {
-    transition: none;
-  }
 }
 
 .item {
@@ -651,12 +561,6 @@
     height: 36px;
     min-height: 36px;
     flex-basis: 36px;
-  }
-
-  .newBtn {
-    height: 36px;
-    flex-basis: 36px;
-    margin-top: var(--space-3);
   }
 
   .nav {

@@ -46,7 +46,6 @@ const block = (css, selector) => {
  * 判据是"这一行的 padding 里出现了它"，而不是"padding 长得完全一样"。
  */
 const rows = [
-  ['src/app/AppSidebar.module.css', '.newBtn', block(sidebar, '.newBtn')],
   ['src/app/AppSidebar.module.css', '.item', block(sidebar, '.item')],
   ['src/app/AppSidebar.module.css', '.footBtn', block(sidebar, '.footBtn')],
   ['src/app/update.module.css', '.sideBtn', block(update, '.sideBtn')],

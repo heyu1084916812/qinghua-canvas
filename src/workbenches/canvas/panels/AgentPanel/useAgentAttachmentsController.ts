@@ -80,7 +80,7 @@ export interface AgentAttachmentsControllerInput {
 
 export interface AgentAttachmentsController {
   addFromLibrary: (hash: string) => Promise<void>
-  attachFiles: (files: FileList | null) => Promise<void>
+  attachFiles: (files: FileList | readonly File[] | null) => Promise<void>
   thumbOf: (id: string) => string | null
   thumbVersion: number
 }
@@ -257,7 +257,7 @@ export function useAgentAttachmentsController(
   )
 
   const attachFiles = useCallback(
-    (files: FileList | null) =>
+    (files: FileList | readonly File[] | null) =>
       input.trackRun(async () => {
         if (!files || files.length === 0 || !input.current) return
         const deps = {

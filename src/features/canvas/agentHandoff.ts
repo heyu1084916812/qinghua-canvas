@@ -201,6 +201,67 @@ export function subscribeWebPageAgentHandoff(
 }
 
 /** 项目删除后同时清掉未消费交接与陈旧订阅，恢复项目时会重新注册。 */
+export interface AgentPromptHandoff {
+  text: string
+  skillId?: string | null
+  files?: readonly File[]
+  autoSend?: boolean
+}
+
+const pendingPromptByProject = new Map<string, AgentPromptHandoff>()
+const promptListenersByProject = new Map<
+  string,
+  Set<(handoff: AgentPromptHandoff) => void>
+>()
+
+/** 首页 Agent 对话框调用：在创建新画布项目后交接提示词、技能与参考图。 */
+export function sendPromptToAgent(
+  projectId: string,
+  handoff: AgentPromptHandoff,
+): void {
+  const text = handoff.text.trim()
+  const files = handoff.files?.length ? [...handoff.files] : undefined
+  const skillId = handoff.skillId?.trim() || undefined
+  if (!projectId || (!text && !files?.length && !skillId)) return
+  const next: AgentPromptHandoff = {
+    text,
+    ...(skillId ? { skillId } : {}),
+    ...(files ? { files } : {}),
+    ...(handoff.autoSend ? { autoSend: true } : {}),
+  }
+  pendingPromptByProject.set(projectId, next)
+  for (const fn of promptListenersByProject.get(projectId) ?? []) fn(next)
+}
+
+export function hasPendingPromptAgentHandoff(projectId: string): boolean {
+  return pendingPromptByProject.has(projectId)
+}
+
+/** 对话窗调用：取走并清空，防止切换或重渲染重复发首轮消息。 */
+export function takePromptAgentHandoff(
+  projectId: string,
+): AgentPromptHandoff | null {
+  const out = pendingPromptByProject.get(projectId) ?? null
+  pendingPromptByProject.delete(projectId)
+  return out
+}
+
+export function subscribePromptAgentHandoff(
+  projectId: string,
+  fn: (handoff: AgentPromptHandoff) => void,
+): () => void {
+  let listeners = promptListenersByProject.get(projectId)
+  if (!listeners) {
+    listeners = new Set()
+    promptListenersByProject.set(projectId, listeners)
+  }
+  listeners.add(fn)
+  return () => {
+    listeners.delete(fn)
+    if (listeners.size === 0) promptListenersByProject.delete(projectId)
+  }
+}
+
 export function clearAgentHandoff(projectId: string): void {
   pendingByProject.delete(projectId)
   listenersByProject.delete(projectId)
@@ -208,4 +269,6 @@ export function clearAgentHandoff(projectId: string): void {
   referenceListenersByProject.delete(projectId)
   pendingPagesByProject.delete(projectId)
   pageListenersByProject.delete(projectId)
+  pendingPromptByProject.delete(projectId)
+  promptListenersByProject.delete(projectId)
 }

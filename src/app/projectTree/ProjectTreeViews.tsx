@@ -83,13 +83,13 @@ export function GroupRow({
         aria-expanded={!collapsed}
         onClick={onToggle}
       >
+        <span className={collapsed ? styles.chevron : `${styles.chevron} ${styles.chevronOpen}`}>
+          <IconChevron size="sm" />
+        </span>
         <span className={styles.groupIcon}>
           <IconFolder size="md" />
         </span>
         <span className={styles.groupLabel}>{label}</span>
-        <span className={collapsed ? styles.chevron : `${styles.chevron} ${styles.chevronOpen}`}>
-          <IconChevron size="sm" />
-        </span>
         <span className={styles.groupCount}>{count}</span>
       </button>
       {(onTogglePin || onMore) && (
@@ -171,16 +171,13 @@ export function ProjectRow({
         type="button"
         className={styles.projectMain}
         onClick={onOpen}
-        title={project.name}
+        title={`${project.name} · ${formatRelative(project.updatedAt)} (${new Date(project.updatedAt).toLocaleString('zh-CN')})`}
         aria-current={active ? 'page' : undefined}
       >
         <span className={styles.projectIcon}>
           <Icon size="sm" />
         </span>
         <span className={styles.projectName}>{project.name}</span>
-        <span className={styles.projectTime} title={new Date(project.updatedAt).toLocaleString('zh-CN')}>
-          {formatRelative(project.updatedAt)}
-        </span>
       </button>
       <div className={styles.rowActions}>
         <button

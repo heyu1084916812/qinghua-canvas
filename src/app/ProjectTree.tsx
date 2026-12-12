@@ -331,6 +331,11 @@ export function ProjectTree({ open, activeProjectId }: ProjectTreeProps) {
     pendingRuntimeOperations,
   ])
 
+  const guideListClass = (list: readonly ProjectListItem[]) =>
+    list.some((project) => project.id === activeProjectId)
+      ? `${styles.list} ${styles.listGuide} ${styles.listGuideActive}`
+      : `${styles.list} ${styles.listGuide}`
+
   const menuProject =
     menu?.kind === 'project'
       ? projects.find((project) => project.id === menu.id) ?? null
@@ -414,7 +419,7 @@ export function ProjectTree({ open, activeProjectId }: ProjectTreeProps) {
                     onMore={(button) => showMenu({ kind: 'folder', id: folder.id }, button)}
                   />
                   {!isCollapsed && (
-                    <ul className={styles.list}>
+                    <ul className={guideListClass(folderProjects)}>
                       {folderProjects.length === 0 ? (
                         <li className={styles.groupEmpty}>文件夹为空</li>
                       ) : (
@@ -425,9 +430,7 @@ export function ProjectTree({ open, activeProjectId }: ProjectTreeProps) {
                             active={project.id === activeProjectId}
                             onOpen={() => navigate(projectRoute(project.workbench, project.id))}
                             onTogglePin={() => void repo.setProjectPinned(project.id, true)}
-                            onMore={(button) =>
-                              showMenu({ kind: 'project', id: project.id }, button)
-                            }
+                            onMore={(button) => showMenu({ kind: 'project', id: project.id }, button)}
                           />
                         ))
                       )}
@@ -465,7 +468,7 @@ export function ProjectTree({ open, activeProjectId }: ProjectTreeProps) {
                     onMore={undefined}
                   />
                   {!isCollapsed && (
-                    <ul className={styles.list}>
+                    <ul className={guideListClass(groupProjects)}>
                       {groupProjects.length === 0 ? (
                         <li className={styles.groupEmpty}>暂无项目</li>
                       ) : (
@@ -476,9 +479,7 @@ export function ProjectTree({ open, activeProjectId }: ProjectTreeProps) {
                             active={project.id === activeProjectId}
                             onOpen={() => navigate(projectRoute(project.workbench, project.id))}
                             onTogglePin={() => void repo.setProjectPinned(project.id, true)}
-                            onMore={(button) =>
-                              showMenu({ kind: 'project', id: project.id }, button)
-                            }
+                            onMore={(button) => showMenu({ kind: 'project', id: project.id }, button)}
                           />
                         ))
                       )}
@@ -666,7 +667,7 @@ export function ProjectTree({ open, activeProjectId }: ProjectTreeProps) {
                     onClick={() => {
                       setMenu(null)
                       forgetActiveWorkbench(menuProject.workbench)
-                      navigate('/projects')
+                      navigate('/')
                     }}
                   />
                   <div className={styles.menuDivider} />

@@ -67,10 +67,6 @@ const WorkflowsPage = lazy(() =>
   import('../pages/WorkflowsPage/WorkflowsPage').then((m) => ({ default: m.WorkflowsPage })),
 )
 
-const ProjectsPage = lazy(() =>
-  import('../pages/ProjectsPage/ProjectsPage').then((m) => ({ default: m.ProjectsPage })),
-)
-
 const loadAssetsPage = () => import('../pages/AssetsPage/AssetsPage')
 const AssetsPage = lazy(() =>
   loadAssetsPage().then((m) => ({ default: m.AssetsPage })),
@@ -103,12 +99,8 @@ export function AppRoutes() {
     <Suspense fallback={<RouteFallback />}>
       <Routes>
         <Route path="/" element={<HomePage />} />
-        {/*
-          `/projects` 是一级「项目」页（产品文档 §2.1 #3）。
-          内容就是原来的项目网格 + 模板库 —— 它们原先挂在 `/` 上，
-          而 `/` 已按 §5.1 改成「欢迎 + 快捷入口」。
-        */}
-        <Route path="/projects" element={<ProjectsPage />} />
+        {/* `/projects` 已与首页二合一，旧入口兼容重定向回 `/`（#1304） */}
+        <Route path="/projects" element={<Navigate to="/" replace />} />
         {/*
           `/canvas`（无 id）也接住：侧栏「画布」这一项指向它，
           没有项目时进去应当是「打开空白画布」而不是跳回首页。

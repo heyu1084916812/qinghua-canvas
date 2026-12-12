@@ -52,7 +52,6 @@ const compactSidebar = compactStart >= 0 ? sidebarCss.slice(compactStart) : ''
 const compactTreeStart = projectTreeCss.indexOf('@media (max-height: 920px)')
 const compactTree = compactTreeStart >= 0 ? projectTreeCss.slice(compactTreeStart) : ''
 const compactRules = [
-  [compactSidebar, /\.newBtn\s*\{[^}]*height:\s*36px/, '短视口必须把“新建项目”收到 36px'],
   [compactSidebar, /\.item\s*\{[^}]*height:\s*36px/, '短视口必须把一级导航收到 36px'],
   [compactSidebar, /\.footBtn\s*\{[^}]*height:\s*36px/, '短视口必须把全局设置按钮收到 36px'],
   [compactTree, /\.root\s*\{[^}]*margin-top:\s*var\(--space-3\)/, '短视口必须收紧项目树顶部间距'],

@@ -22,7 +22,9 @@ import {
   registerProjectRuntime,
 } from '../../../../app/ProjectRuntimeRegistry'
 import {
+  hasPendingPromptAgentHandoff,
   subscribeAgentHandoff,
+  subscribePromptAgentHandoff,
   subscribeReferenceAgentHandoff,
   subscribeWebPageAgentHandoff,
 } from '../../../../features/canvas/agentHandoff'
@@ -198,6 +200,16 @@ export function CanvasAgentHostBridge({
       }),
     [hostId, projectId],
   )
+
+  /** 首页发起创作交接（#1304）：挂载时如有 pending 立即打开，后续订阅实时打开 */
+  useEffect(() => {
+    if (hasPendingPromptAgentHandoff(projectId)) {
+      setAgentHostOpen(hostId, true)
+    }
+    return subscribePromptAgentHandoff(projectId, () => {
+      setAgentHostOpen(hostId, true)
+    })
+  }, [hostId, projectId])
 
   const open = useSyncExternalStore(subscribeAgentHosts, () => getAgentHost(hostId)?.open ?? false)
   const bounce = useRef<Animation | null>(null)

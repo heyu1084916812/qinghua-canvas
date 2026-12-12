@@ -112,6 +112,9 @@
   --group-bg-violet: #f2eefb;
 
   --stroke: #e2e2e2;
+  --stroke-strong: #cccccc;
+  --tree-guide: #dcdcdc;
+  --tree-guide-active: #969696;
   --grid-line: #ececef;
 
   /* —— 画布底色 / 点阵档位（六档，项目偏好 #379 C4） ——
@@ -409,6 +412,9 @@
   --group-bg-violet: #211c2d;
 
   --stroke: #3a3a3a;
+  --stroke-strong: #4d4d4d;
+  --tree-guide: #2f2f2f;
+  --tree-guide-active: #686868;
   --grid-line: #262626;
 
   /* 深色画布：石板灰保持原值，其余五档使用用户 2026-10-30 指定的炭黑系列。 */

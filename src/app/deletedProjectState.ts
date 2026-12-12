@@ -42,7 +42,7 @@ export function leaveDeletedCanvasRoute(
   navigate: NavigateFunction,
 ): boolean {
   if (!isCanvasProjectPath(pathname, projectId)) return false
-  navigate('/projects', { replace: true })
+  navigate('/', { replace: true })
   return true
 }
 
@@ -66,6 +66,6 @@ export function finalizeCommittedProjectRuntimes(
   ) {
     return false
   }
-  navigate('/projects', { replace: true })
+  navigate('/', { replace: true })
   return true
 }

@@ -1,61 +1,170 @@
+import { ArrowUpRight, Icon, Plus } from '../../ui/icon'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { requestNewProjectChoice } from '../../state/ui/newProjectChoice'
 import { CatLogo } from '../../app/CatLogo'
+import { usePlatform } from '../../app/providers/PlatformProvider'
 import { QinghuaWordmark } from '../../app/QinghuaWordmark'
+import type { ProjectListItem } from '../../domain/project/project'
+import {
+  projectRoute,
+  WORKBENCHES,
+  WORKBENCH_ORDER,
+  type WorkbenchId,
+} from '../../domain/shared/workbench'
+import { subscribeProjectsChanged } from '../../state/project/projectEvents'
+import { createProjectRepository } from '../../state/project/repository'
+import { ProjectsPage } from '../ProjectsPage/ProjectsPage'
+import { CanvasMiniPreview } from './CanvasMiniPreview'
+import { HomeAgentComposer } from './HomeAgentComposer'
 import styles from './HomePage.module.css'
 
+const WORKBENCH_COPY: Record<WorkbenchId, string> = {
+  canvas: '多节点非线性编排与多模型协作生成',
+  ecommerce: '商品套图、棚拍换景与详情视觉批量产出',
+  storyboard: '剧本分集、角色一致与连载分镜板制作',
+}
+
+function formatUpdatedLabel(timestamp: number): string {
+  if (!Number.isFinite(timestamp) || timestamp <= 0) return ''
+  const diffMin = Math.max(0, Math.round((Date.now() - timestamp) / 60000))
+  if (diffMin < 1) return '刚刚更新'
+  if (diffMin < 60) return `${diffMin} 分钟前`
+  const diffHour = Math.round(diffMin / 60)
+  if (diffHour < 24) return `${diffHour} 小时前`
+  const d = new Date(timestamp)
+  return `${d.getMonth() + 1}/${d.getDate()}`
+}
+
 /**
- * 首页（产品文档 §5.1：`/`）。
- *
- * 2026-09-27 应用壳改版后它**变轻了**：原来那个叫「首页」的页面装着项目网格，
- * 而项目网格已按 §5.1 迁到一级「项目」页（`/projects`）。
- * 这里只留欢迎与快捷入口 —— 首页是「进门第一眼」，不是第二个项目页。
- *
- * 刻意**不画顶栏 / 品牌 / 主题切换**：那些归应用壳（§5.2）。
+ * Unified Studio Launchpad: Agent Composer + Studio Bento (latest canvas mini preview & 3 workbenches) + Project Library.
  */
 export function HomePage() {
+  const platform = usePlatform()
   const navigate = useNavigate()
 
-  return (
-    <div className={styles.page} data-home-page>
-      <div className={styles.inner}>
-        {/*
-          猫画动态 Logo（用户 2026-09-27：「首页的 logo 也同步替换我要的猫画里面的那个动态图标」）。
-          与侧栏用**同一个组件**：同一处资源、同一套尺寸口径 ——
-          两处各写一份的话，换图标时必然漏掉一个。
-        */}
-        <CatLogo size={72} className={styles.logo} />
-        {/* 文字标换成用户给的 QINGHUA 字形（2026-09-29 第 13 / 14 轮）：
-            完整复刻原 SVG 字样（含 Q 斜尾与 A 星形），配色交给 `currentColor`
-            跟随主题。`aria-label` 保留「轻画」——字形本身没有可读文本，
-            删掉它读屏就没有页名了。 */}
-        <h1 className={styles.title} aria-label="轻画">
-          <QinghuaWordmark className={styles.wordmark} />
-        </h1>
-        <p className={styles.subtitle}>给图片与视频生成用的无限画布</p>
+  const repoRef = useRef<ReturnType<typeof createProjectRepository> | null>(null)
+  if (!repoRef.current) repoRef.current = createProjectRepository(platform.storage)
 
-        <div className={styles.actions}>
+  const [latestProject, setLatestProject] = useState<ProjectListItem | null>(null)
+  const [creatingWb, setCreatingWb] = useState<WorkbenchId | null>(null)
+
+  useEffect(() => {
+    let cancelled = false
+    const loadLatest = async () => {
+      try {
+        const items = await repoRef.current!.list()
+        if (cancelled) return
+        const sorted = [...items].sort((a, b) => b.updatedAt - a.updatedAt)
+        setLatestProject(sorted[0] ?? null)
+      } catch {
+        if (!cancelled) setLatestProject(null)
+      }
+    }
+    void loadLatest()
+    const unsubscribe = subscribeProjectsChanged(() => {
+      void loadLatest()
+    })
+    return () => {
+      cancelled = true
+      unsubscribe()
+    }
+  }, [platform.storage])
+
+  const handleCreateWorkbench = async (workbench: WorkbenchId) => {
+    if (creatingWb) return
+    setCreatingWb(workbench)
+    try {
+      const created = await repoRef.current!.create({ workbench })
+      navigate(projectRoute(workbench, created.id))
+    } finally {
+      setCreatingWb(null)
+    }
+  }
+
+  return (
+    <main className={styles.page} data-home-page data-home-studio>
+      <div className={styles.container}>
+        <section className={styles.hero} aria-label="轻画 Agent 启动台">
+          <div className={styles.brandRow}>
+            <CatLogo size={56} className={styles.logo} />
+            <QinghuaWordmark className={styles.wordmark} />
+            <p className={styles.subtitle}>一句话开启多模态画布创作 · 自由编排，所想即现</p>
+          </div>
+          <HomeAgentComposer />
+        </section>
+
+        <section className={styles.bento} aria-label="最近创作与工作台入口">
           <button
             type="button"
-            className={styles.primary}
-            data-home-new
-            onClick={requestNewProjectChoice}
+            className={styles.featuredCard}
+            data-home-featured-project={latestProject?.id ?? 'empty'}
+            disabled={creatingWb !== null}
+            onClick={() => {
+              if (latestProject) {
+                navigate(projectRoute(latestProject.workbench, latestProject.id))
+              } else {
+                void handleCreateWorkbench('canvas')
+              }
+            }}
           >
-            新建项目
+            <div className={styles.featuredHead}>
+              <div className={styles.featuredMeta}>
+                <span className={styles.eyebrow}>
+                  <span>{latestProject ? '继续上次创作' : '新建首个画布'}</span>
+                  {latestProject && (
+                    <>
+                      <span>·</span>
+                      <span>{WORKBENCHES[latestProject.workbench].label}</span>
+                      <span>·</span>
+                      <span>{formatUpdatedLabel(latestProject.updatedAt)}</span>
+                    </>
+                  )}
+                </span>
+                <h2 className={styles.featuredTitle}>
+                  {latestProject ? latestProject.name : '开始第一个轻画项目'}
+                </h2>
+              </div>
+              <span className={styles.featuredAction}>
+                <span>{latestProject ? '继续编辑' : '立即创建'}</span>
+                <Icon icon={ArrowUpRight} size="sm" />
+              </span>
+            </div>
+            <CanvasMiniPreview project={latestProject} />
           </button>
-          {/*
-            「我的项目」是次入口：要看/管理已有项目、想从模板开始时走这条。
-          */}
-          <button
-            type="button"
-            className={styles.ghost}
-            data-home-projects
-            onClick={() => navigate('/projects')}
-          >
-            我的项目
-          </button>
-        </div>
+
+          <div className={styles.workbenchDeck}>
+            {WORKBENCH_ORDER.map((id, idx) => {
+              const wb = WORKBENCHES[id]
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  className={styles.wbCard}
+                  data-home-new={id === 'canvas' ? '' : undefined}
+                  data-home-workbench={id}
+                  disabled={creatingWb !== null}
+                  onClick={() => void handleCreateWorkbench(id)}
+                >
+                  <div className={styles.wbLeft}>
+                    <span className={styles.wbIndex}>{String(idx + 1).padStart(2, '0')}</span>
+                    <div className={styles.wbCopy}>
+                      <span className={styles.wbTitle}>{wb.label}</span>
+                      <span className={styles.wbDesc}>{WORKBENCH_COPY[id]}</span>
+                    </div>
+                  </div>
+                  <span className={styles.wbArrow} aria-hidden>
+                    <Icon icon={Plus} size="sm" />
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+        </section>
+
+        <section className={styles.librarySection} aria-label="全部项目">
+          <ProjectsPage embedded />
+        </section>
       </div>
-    </div>
+    </main>
   )
 }

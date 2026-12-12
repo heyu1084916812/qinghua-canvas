@@ -4,7 +4,6 @@ import {
   IconEcommerce,
   IconHome,
   IconInspiration,
-  IconProjects,
   IconSkills,
   IconStoryboard,
 } from './AppSidebarIcons'
@@ -26,7 +25,6 @@ export interface NavItem {
  */
 export const NAV: NavItem[] = [
   { to: '/', label: '首页', icon: IconHome },
-  { to: '/projects', label: '项目', icon: IconProjects },
   { to: '/canvas', label: '画布', icon: IconCanvas },
   /* 电商工作台（对账 #384）：与画布同级的一级入口 —— 表单出图，不是节点图 */
   { to: '/ecommerce', label: '电商', icon: IconEcommerce },
@@ -88,6 +86,7 @@ export function navTargetFor(to: string, project: NavProjectContext | null): str
  * 成本为零、收益也为零。
  */
 const EXTRA_TITLES: Record<string, string> = {
+  '/projects': '首页',
   '/settings': '全局设置 · 模型服务',
   '/hosting': '全局设置 · 素材传输',
 }

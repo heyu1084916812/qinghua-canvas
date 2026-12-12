@@ -103,7 +103,7 @@ export interface AgentPanelViewPropsInput {
   skillDirRef: Composer['skillDirRef']
   send: Composer['send']
   stop: () => Promise<void>
-  attachFiles: (files: FileList | null) => Promise<unknown>
+  attachFiles: (files: FileList | readonly File[] | null) => Promise<unknown>
   addFromLibrary: (hash: string) => Promise<unknown>
   addResearchReference: Conversation['onAddResearchReference']
   downloadResearchImage: Conversation['onDownloadResearchImage']

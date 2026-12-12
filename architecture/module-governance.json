@@ -15977,6 +15977,182 @@
         "src/domain/agent/plan.test.ts"
       ],
       "budget": 120
+    },
+    {
+      "module": "src/workbenches/canvas/panels/AgentPanel/useAgentPromptHandoff.ts",
+      "owner": "agent-conversation-ui",
+      "responsibility": "消费来自首页 Hero Agent Composer 的文字/技能/附件交接任务，等待会画加载就绪后挂载附件、写入技能并自动发送首轮指令。",
+      "owns": [
+        "首页 Prompt Handoff 订阅与一次性认领",
+        "等待会画切换并调用 sendText / attachFiles / setSkill 触发执行"
+      ],
+      "doesNotOwn": [
+        "首页 Composer 表单与项目创建",
+        "Agent 面板会话持久化"
+      ],
+      "publicApi": [
+        "useAgentPromptHandoff"
+      ],
+      "test": [
+        "src/workbenches/canvas/panels/AgentPanel/useAgentPromptHandoff.test.ts"
+      ],
+      "budget": 140
+    },
+    {
+      "module": "src/pages/HomePage/canvasMiniLayout.ts",
+      "owner": "home-studio-launchpad",
+      "responsibility": "计算首页 Studio Bento 中画布缩略视口的节点包围盒等比缩放坐标、嵌套父分组累加及三次贝塞尔连线路径。",
+      "owns": [
+        "computeMiniCanvasLayout 纯布局算法与 40 节点截断统计",
+        "parentId 循环防护与三次贝塞尔连线路径生成"
+      ],
+      "doesNotOwn": [
+        "存储读取与 React 组件渲染",
+        "画布编辑器真实视口变换"
+      ],
+      "publicApi": [
+        "MiniNodeInput",
+        "MiniEdgeInput",
+        "MiniPositionedNode",
+        "MiniPositionedEdge",
+        "MiniLayoutOptions",
+        "MiniLayoutResult",
+        "computeMiniCanvasLayout"
+      ],
+      "test": [
+        "src/pages/HomePage/canvasMiniLayout.test.ts"
+      ],
+      "budget": 260
+    },
+    {
+      "module": "src/pages/HomePage/CanvasMiniPreview.tsx",
+      "owner": "home-studio-launchpad",
+      "responsibility": "在首页 Studio Bento 左侧展示最近项目的真实画布节点连线预览、节点缩略图与非画布工作台线框骨架。",
+      "owns": [
+        "异步查询最近画布节点/连线并渲染缩略图卡片与 SVG 连线",
+        "空项目、空白画布、电商/漫剧工作台占位骨架切换"
+      ],
+      "doesNotOwn": [
+        "缩放与位置几何算法",
+        "项目打开与创建跳转"
+      ],
+      "publicApi": [
+        "CanvasMiniPreviewProps",
+        "CanvasMiniPreview"
+      ],
+      "test": [
+        "src/pages/HomePage/HomePage.test.ts"
+      ],
+      "budget": 320
+    },
+    {
+      "module": "src/pages/HomePage/CanvasMiniPreview.module.css",
+      "owner": "home-studio-launchpad-style",
+      "responsibility": "首页 Studio Bento 最近画布缩略视口的点阵底板、SVG 连线、缩略节点卡片及非画布工作台骨架样式，严格使用主题令牌。",
+      "owns": [
+        "点阵视口、连线图层与绝对定位节点卡样式",
+        "溢出计数角标、封面压字与骨架网格样式"
+      ],
+      "doesNotOwn": [
+        "首页外层网格与 Hero 布局",
+        "画布工作台编辑器样式"
+      ],
+      "publicApi": [
+        "CSS_MODULE:首页 Studio 迷你画布视口",
+        "CSS_CLASS:viewport",
+        "CSS_CLASS:edgeLayer",
+        "CSS_CLASS:edgePath",
+        "CSS_CLASS:edgeDot",
+        "CSS_CLASS:nodeLayer",
+        "CSS_CLASS:miniNode",
+        "CSS_CLASS:miniGroup",
+        "CSS_CLASS:miniNodeHead",
+        "CSS_CLASS:miniNodeMedia",
+        "CSS_CLASS:miniNodeImg",
+        "CSS_CLASS:miniNodeBody",
+        "CSS_CLASS:overflowBadge",
+        "CSS_CLASS:emptyState",
+        "CSS_CLASS:emptyTitle",
+        "CSS_CLASS:emptyHint",
+        "CSS_CLASS:coverThumb",
+        "CSS_CLASS:coverImg",
+        "CSS_CLASS:coverScrim",
+        "CSS_CLASS:wireframe",
+        "CSS_CLASS:wireCard",
+        "CSS_CLASS:wireBlock",
+        "CSS_CLASS:wireLine",
+        "CSS_CLASS:workbenchBadge"
+      ],
+      "test": [
+        "src/pages/HomePage/HomePage.test.ts"
+      ],
+      "budget": 280
+    },
+    {
+      "module": "src/pages/HomePage/HomeAgentComposer.tsx",
+      "owner": "home-studio-launchpad",
+      "responsibility": "首页 Hero 区的真实 Agent 创作输入框，支持 Enter 发送、参考图挂载、技能选择、默认模型展示及一键建画布直达执行。",
+      "owns": [
+        "输入框文本、参考图附件列表、技能选择器与场景提示芯片状态",
+        "创建画布项目并写入 sendPromptToAgent 后导航至画布页"
+      ],
+      "doesNotOwn": [
+        "画布内 Agent 对话流与多轮持久化",
+        "模型渠道全局配置表单"
+      ],
+      "publicApi": [
+        "HomeAgentComposer"
+      ],
+      "test": [
+        "src/pages/HomePage/HomePage.test.ts"
+      ],
+      "budget": 420
+    },
+    {
+      "module": "src/pages/HomePage/HomeAgentComposer.module.css",
+      "owner": "home-studio-launchpad-style",
+      "responsibility": "首页 Hero Agent 输入框的彩色流动光球、多行输入区、参考图芯片、技能弹层与提示场景标签样式，严格使用主题令牌。",
+      "owns": [
+        "动态光球锥形渐变与降动效暂停规则",
+        "输入卡片、附件芯片、技能下拉与发送按钮样式"
+      ],
+      "doesNotOwn": [
+        "首页外层页面结构",
+        "全局主题颜色令牌"
+      ],
+      "publicApi": [
+        "CSS_MODULE:首页 Agent 启动输入框",
+        "CSS_CLASS:wrap",
+        "CSS_CLASS:card",
+        "CSS_CLASS:inputRow",
+        "CSS_CLASS:orbWrap",
+        "CSS_CLASS:orbSweep",
+        "CSS_CLASS:orbCore",
+        "CSS_CLASS:textarea",
+        "CSS_CLASS:attachments",
+        "CSS_CLASS:attChip",
+        "CSS_CLASS:attThumb",
+        "CSS_CLASS:attName",
+        "CSS_CLASS:attRemove",
+        "CSS_CLASS:footer",
+        "CSS_CLASS:toolsLeft",
+        "CSS_CLASS:toolsRight",
+        "CSS_CLASS:hiddenInput",
+        "CSS_CLASS:toolBtn",
+        "CSS_CLASS:toolBtnActive",
+        "CSS_CLASS:skillPickerWrap",
+        "CSS_CLASS:skillMenu",
+        "CSS_CLASS:skillOption",
+        "CSS_CLASS:skillOptionActive",
+        "CSS_CLASS:modelPill",
+        "CSS_CLASS:submitBtn",
+        "CSS_CLASS:chips",
+        "CSS_CLASS:chip"
+      ],
+      "test": [
+        "src/pages/HomePage/HomePage.test.ts"
+      ],
+      "budget": 420
     }
   ]
 }

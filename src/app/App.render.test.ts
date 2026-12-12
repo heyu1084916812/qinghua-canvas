@@ -132,7 +132,8 @@ describe('App 路由整树渲染冒烟', () => {
     const html = await renderTree(['/'])
     expect(html).toContain('data-home-page')
     /* 首页已按 §5.1 变轻：项目网格搬去 /projects，这里留欢迎与入口 */
-    expect(html).toContain('data-home-projects')
+    expect(html).toContain('data-home-agent-composer')
+    expect(html).toContain('data-projects-heading')
     /*
      * 文字标是用户给的 QINGHUA 字形（2026-09-29 第 13 / 14 轮），字形本身没有可读
      * 文本，所以「轻画」只留在 `aria-label` 上；这里两个断言各钉一半：
@@ -143,7 +144,7 @@ describe('App 路由整树渲染冒烟', () => {
   }, TREE_TIMEOUT)
 
   it('项目路由下：项目空态在，模板库入口已移除', async () => {
-    const html = await renderTree(['/projects'])
+    const html = await renderTree(['/'])
     /*
      * 空库时是**空态**（`data-new-project`），不是网格末尾那张「+ 新建」卡
      * （`data-new-card` 只在有项目时出现）。断言用空态锚点，
