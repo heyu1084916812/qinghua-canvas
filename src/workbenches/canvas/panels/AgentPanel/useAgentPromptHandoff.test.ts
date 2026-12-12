@@ -43,13 +43,14 @@ describe('useAgentPromptHandoff & prompt agentHandoff', () => {
     off()
   })
 
-  it('画布 Agent 会话就绪后挂参考图、切技能、拼 @ 提及并发起发送', async () => {
+  it('画布 Agent 会话就绪后挂参考图、切技能、切换 handoff.model 并发起发送', async () => {
     const pid = 'proj-handoff-2'
     const nodes: Array<Record<string, unknown>> = []
     const store = {
       getSnapshot: () => ({ nodes, edges: [] }),
     } as unknown as CanvasStore
     const setSkill = vi.fn().mockResolvedValue(undefined)
+    const pickModel = vi.fn().mockResolvedValue(undefined)
     const sendText = vi.fn().mockResolvedValue(undefined)
     const setDraft = vi.fn()
     const attachFiles = vi.fn(async () => {
@@ -60,6 +61,7 @@ describe('useAgentPromptHandoff & prompt agentHandoff', () => {
     sendPromptToAgent(pid, {
       text: '按这张参考图做海报',
       skillId: 'sk-poster',
+      model: 'Gemini 3.8 Flash',
       files: [file],
       autoSend: true,
     })
@@ -74,6 +76,7 @@ describe('useAgentPromptHandoff & prompt agentHandoff', () => {
           store,
           attachFiles,
           setSkill,
+          pickModel,
           setDraft,
           sendText,
           runPromiseDetached: (task) => {
@@ -86,6 +89,7 @@ describe('useAgentPromptHandoff & prompt agentHandoff', () => {
 
     expect(attachFiles).toHaveBeenCalledWith([file])
     expect(setSkill).toHaveBeenCalledWith('sk-poster')
+    expect(pickModel).toHaveBeenCalledWith('Gemini 3.8 Flash')
     expect(sendText).toHaveBeenCalledTimes(1)
     const sent = String(sendText.mock.calls[0][0])
     expect(sent).toContain('@[参考主图](node:node-img-1)')

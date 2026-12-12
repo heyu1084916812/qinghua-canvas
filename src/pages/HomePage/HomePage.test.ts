@@ -12,6 +12,7 @@ import {
 } from '../../features/canvas/agentHandoff'
 import { createMemoryPlatform } from '../../platform/memory'
 import { createChannelStore } from '../../state/channel/channelStore'
+import { createPresetStore } from '../../state/project/presetStore'
 import { createProjectRepository } from '../../state/project/repository'
 import { HomePage } from './HomePage'
 
@@ -191,22 +192,32 @@ describe('HomePage Studio Launchpad', () => {
     })
   })
 
-  it('ChannelStore 异步 load() 就绪后自动订阅更新默认对话模型标签', async () => {
+  it('ChannelStore 异步 load() 通过 channelIdForLogical 匹配映射后的对话模型，且支持切换持久化与写入 handoff.model', async () => {
     const platform = createMemoryPlatform()
     const channelStore = createChannelStore(platform, { seedBuiltins: false })
+    const presetStore = createPresetStore(platform.storage)
     const ch = createChannel({
-      name: 'Mock 站',
-      protocol: 'mock',
-      baseUrl: 'mock://local',
+      name: '中转站',
+      protocol: 'openai',
+      baseUrl: 'https://relay.example.com',
     })
     ch.enabled = true
     ch.models = [
       {
-        id: 'Gemini 3.8 Flash',
+        id: 'vendor-gemini-3-8',
+        category: 'chat',
+        inputTypes: ['text'],
+      },
+      {
+        id: 'vendor-gpt-6',
         category: 'chat',
         inputTypes: ['text'],
       },
     ]
+    ch.modelMap = {
+      'Gemini 3.8 Flash': 'vendor-gemini-3-8',
+      'GPT-6 Astra': 'vendor-gpt-6',
+    }
     await platform.storage.put('channels', { ...ch })
 
     let tree!: TestRenderer.ReactTestRenderer
@@ -222,6 +233,7 @@ describe('HomePage Studio Launchpad', () => {
               MemoryRouter,
               { initialEntries: ['/'] },
               createElement(HomePage),
+              createElement(LocationProbe),
             ),
           ),
         ),
@@ -237,7 +249,36 @@ describe('HomePage Studio Launchpad', () => {
     })
     await flush()
 
+    expect(collectText(root.findByProps({ 'data-home-agent-model': true }))).toBe('GPT-6 Astra')
+
+    await act(async () => {
+      root.findByProps({ 'data-home-model-picker': true }).props.onClick()
+    })
+    expect(root.findByProps({ 'data-home-model-menu': true })).toBeTruthy()
+
+    await act(async () => {
+      root.findByProps({ 'data-home-model-option': 'Gemini 3.8 Flash' }).props.onClick()
+    })
+    await flush()
+
     expect(collectText(root.findByProps({ 'data-home-agent-model': true }))).toBe('Gemini 3.8 Flash')
+    const saved = await presetStore.loadAgentDefault()
+    expect(saved?.model).toBe('Gemini 3.8 Flash')
+
+    const chip = root.findAllByProps({ 'data-home-prompt-chip': true })[0]
+    await act(async () => {
+      chip.props.onClick()
+    })
+    await act(async () => {
+      await root.findByProps({ 'data-home-agent-submit': true }).props.onClick()
+    })
+    await flush()
+
+    const locNode = root.find((node) => typeof node.props['data-test-location'] === 'string')
+    const createdId = String(locNode.props['data-test-location']).replace('/canvas/', '')
+    const handoff = takePromptAgentHandoff(createdId)
+    expect(handoff?.model).toBe('Gemini 3.8 Flash')
+    clearAgentHandoff(createdId)
 
     await act(async () => {
       tree.unmount()

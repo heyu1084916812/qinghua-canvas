@@ -175,6 +175,8 @@
   --agent-orb-shadow: rgba(36, 51, 79, 0.26);
   --agent-orb-core: rgba(255, 255, 255, 0.36);
   --agent-panel-shadow: rgba(23, 23, 22, 0.14);
+  --hero-spot-glow: color-mix(in srgb, var(--agent-orb-cyan) 12%, transparent);
+  --hero-dot-lit: #9b9ea8;
 
   --success: #2f7d5a;
   --warn: #9a6424;
@@ -468,6 +470,8 @@
   --agent-orb-shadow: rgba(0, 0, 0, 0.64);
   --agent-orb-core: rgba(255, 255, 255, 0.16);
   --agent-panel-shadow: rgba(0, 0, 0, 0.58);
+  --hero-spot-glow: color-mix(in srgb, var(--agent-orb-violet) 16%, transparent);
+  --hero-dot-lit: #666872;
 
   --success: #57c08a;
   --warn: #d8a44c;

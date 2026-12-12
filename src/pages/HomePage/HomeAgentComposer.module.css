@@ -5,21 +5,21 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--space-3);
+  gap: 14px;
 }
 
 .card {
   width: 100%;
-  max-width: 740px;
-  border-radius: 16px;
+  max-width: 880px;
+  border-radius: 20px;
   border: 1px solid var(--stroke);
   background: var(--bg-surface);
   box-shadow: var(--shadow-float);
-  padding: 12px 14px 10px;
+  padding: 18px 20px 14px;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 14px;
   transition: border-color var(--dur-hover) var(--ease-out), box-shadow var(--dur-hover) var(--ease-out);
 }
 
@@ -36,9 +36,9 @@
 
 .orbWrap {
   flex: none;
-  margin-top: 4px;
-  width: 22px;
-  height: 22px;
+  margin-top: 3px;
+  width: 24px;
+  height: 24px;
   border-radius: 50%;
   position: relative;
   overflow: hidden;
@@ -98,17 +98,17 @@
 
 .textarea {
   flex: 1 1 auto;
-  min-height: 42px;
-  max-height: 148px;
+  min-height: 76px;
+  max-height: 180px;
   resize: none;
   border: 0;
   outline: 0;
-  padding: 3px 0;
+  padding: 2px 0;
   background: transparent;
   color: var(--text-1);
   font-family: var(--font-sans);
-  font-size: var(--fs-body);
-  line-height: var(--lh-body);
+  font-size: 15px;
+  line-height: 1.6;
 }
 
 .textarea::placeholder {
@@ -168,9 +168,8 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
-  padding-left: 0;
-  padding-top: 10px;
-  border-top: 1px solid var(--stroke);
+  padding: 0;
+  border-top: none;
   flex-wrap: wrap;
 }
 
@@ -196,8 +195,8 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  height: 28px;
-  padding: 0 10px;
+  height: 30px;
+  padding: 0 11px;
   border-radius: var(--radius-control);
   border: 1px solid var(--stroke);
   background: var(--bg-subtle);
@@ -219,18 +218,19 @@
   color: var(--text-1);
 }
 
-.skillPickerWrap {
+.skillPickerWrap,
+.modelPickerWrap {
   position: relative;
 }
 
-.skillMenu {
+.skillMenu,
+.modelMenu {
   position: absolute;
-  left: 0;
   top: calc(100% + 6px);
   z-index: 30;
-  min-width: 210px;
-  max-width: 280px;
-  max-height: 240px;
+  min-width: 220px;
+  max-width: 290px;
+  max-height: 260px;
   overflow-y: auto;
   padding: 6px;
   border-radius: var(--radius-control);
@@ -240,6 +240,14 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
+}
+
+.skillMenu {
+  left: 0;
+}
+
+.modelMenu {
+  right: 0;
 }
 
 .skillOption {
@@ -268,17 +276,57 @@
   font-weight: var(--fw-title);
 }
 
-.modelPill {
+.modelEmpty {
+  padding: 8px 10px;
+  color: var(--text-3);
+  font-size: var(--fs-chip);
+}
+
+.modelMenuManage {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  margin-top: 4px;
+  padding: 7px 8px 5px;
+  border: 0;
+  border-top: 1px solid var(--stroke);
+  background: transparent;
+  color: var(--text-2);
+  font-family: var(--font-sans);
+  font-size: var(--fs-chip);
+  text-align: left;
+  cursor: pointer;
+}
+
+.modelMenuManage:hover {
+  color: var(--text-1);
+}
+
+.modelBtn {
   display: inline-flex;
   align-items: center;
-  height: 26px;
-  padding: 0 9px;
+  gap: 5px;
+  height: 30px;
+  padding: 0 11px;
   border-radius: 999px;
   border: 1px solid var(--stroke);
   background: var(--bg-subtle);
   color: var(--text-2);
+  font-family: var(--font-sans);
   font-size: var(--fs-chip);
-  max-width: 160px;
+  max-width: 190px;
+  cursor: pointer;
+  transition: background var(--dur-hover) var(--ease-out), color var(--dur-hover) var(--ease-out), border-color var(--dur-hover) var(--ease-out);
+}
+
+.modelBtn:hover {
+  background: var(--bg-hover);
+  border-color: var(--stroke-strong);
+  color: var(--text-1);
+}
+
+.modelBtnText {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -288,8 +336,8 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  height: 30px;
-  padding: 0 13px;
+  height: 32px;
+  padding: 0 14px;
   border-radius: var(--radius-control);
   border: 0;
   background: var(--accent);
@@ -316,7 +364,7 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  max-width: 780px;
+  max-width: 880px;
 }
 
 .chip {
@@ -336,11 +384,4 @@
   background: var(--bg-hover);
   border-color: var(--stroke-strong);
   color: var(--text-1);
-}
-
-@media (max-width: 640px) {
-  .attachments,
-  .footer {
-    padding-left: 0;
-  }
 }

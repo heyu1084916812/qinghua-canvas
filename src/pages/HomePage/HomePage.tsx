@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { IconCanvas, IconEcommerce, IconStoryboard } from '../../app/AppSidebarIcons'
 import { CatLogo } from '../../app/CatLogo'
@@ -52,8 +52,17 @@ export function HomePage() {
   const repoRef = useRef<ReturnType<typeof createProjectRepository> | null>(null)
   if (!repoRef.current) repoRef.current = createProjectRepository(platform.storage)
 
+  const heroRef = useRef<HTMLElement | null>(null)
+  const spotRafRef = useRef<number | null>(null)
+
   const [latestProject, setLatestProject] = useState<ProjectListItem | null>(null)
   const [creatingWb, setCreatingWb] = useState<WorkbenchId | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (spotRafRef.current !== null) cancelAnimationFrame(spotRafRef.current)
+    }
+  }, [])
 
   useEffect(() => {
     let cancelled = false
@@ -78,6 +87,34 @@ export function HomePage() {
     }
   }, [platform.storage])
 
+  const handleHeroPointerMove = (event: PointerEvent<HTMLElement>) => {
+    if (
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    ) {
+      return
+    }
+    const el = heroRef.current
+    if (!el) return
+    const { clientX, clientY } = event
+    if (spotRafRef.current !== null) cancelAnimationFrame(spotRafRef.current)
+    spotRafRef.current = requestAnimationFrame(() => {
+      spotRafRef.current = null
+      const rect = el.getBoundingClientRect()
+      el.style.setProperty('--spot-x', `${Math.round(clientX - rect.left)}px`)
+      el.style.setProperty('--spot-y', `${Math.round(clientY - rect.top)}px`)
+      el.style.setProperty('--spot-opacity', '1')
+    })
+  }
+
+  const handleHeroPointerLeave = () => {
+    if (spotRafRef.current !== null) {
+      cancelAnimationFrame(spotRafRef.current)
+      spotRafRef.current = null
+    }
+    heroRef.current?.style.setProperty('--spot-opacity', '0')
+  }
+
   const handleCreateWorkbench = async (workbench: WorkbenchId) => {
     if (creatingWb) return
     setCreatingWb(workbench)
@@ -92,10 +129,18 @@ export function HomePage() {
   return (
     <main className={styles.page} data-home-page data-home-studio>
       <div className={styles.container}>
-        <section className={styles.hero} aria-label="轻画 Agent 启动台">
+        <section
+          ref={heroRef}
+          className={styles.hero}
+          data-home-hero
+          aria-label="轻画 Agent 启动台"
+          onPointerMove={handleHeroPointerMove}
+          onPointerLeave={handleHeroPointerLeave}
+        >
+          <div className={styles.heroGlow} aria-hidden />
           <div className={styles.brandRow}>
             <div className={styles.brandLockup}>
-              <CatLogo size={36} className={styles.logo} />
+              <CatLogo size={44} className={styles.logo} />
               <QinghuaWordmark className={styles.wordmark} />
             </div>
             <p className={styles.subtitle}>一句话开启多模态画布创作 · 自由编排，所想即现</p>

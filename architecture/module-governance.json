@@ -16144,7 +16144,12 @@
         "CSS_CLASS:skillMenu",
         "CSS_CLASS:skillOption",
         "CSS_CLASS:skillOptionActive",
-        "CSS_CLASS:modelPill",
+        "CSS_CLASS:modelPickerWrap",
+        "CSS_CLASS:modelBtn",
+        "CSS_CLASS:modelBtnText",
+        "CSS_CLASS:modelMenu",
+        "CSS_CLASS:modelEmpty",
+        "CSS_CLASS:modelMenuManage",
         "CSS_CLASS:submitBtn",
         "CSS_CLASS:chips",
         "CSS_CLASS:chip"

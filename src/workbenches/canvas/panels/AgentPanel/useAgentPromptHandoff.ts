@@ -14,6 +14,7 @@ export interface AgentPromptHandoffInput {
   store: CanvasStore
   attachFiles: (files: FileList | readonly File[] | null) => Promise<unknown>
   setSkill: (skillId: string) => Promise<unknown>
+  pickModel: (model: string) => Promise<unknown>
   setDraft: (updater: (previous: string) => string) => void
   sendText: (text: string) => Promise<unknown>
   runPromiseDetached: (task: Promise<unknown>, label: string) => void
@@ -30,6 +31,7 @@ export function useAgentPromptHandoff({
   store,
   attachFiles,
   setSkill,
+  pickModel,
   setDraft,
   sendText,
   runPromiseDetached,
@@ -55,6 +57,9 @@ export function useAgentPromptHandoff({
       if (handoff.skillId) {
         await setSkill(handoff.skillId)
       }
+      if (handoff.model) {
+        await pickModel(handoff.model)
+      }
       const body = [addedMentions, handoff.text].filter(Boolean).join(' ').trim()
       if (handoff.autoSend && body) {
         await sendText(body)
@@ -68,6 +73,7 @@ export function useAgentPromptHandoff({
     active,
     attachFiles,
     currentId,
+    pickModel,
     projectId,
     sendText,
     setDraft,

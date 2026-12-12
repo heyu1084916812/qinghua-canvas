@@ -10,13 +10,13 @@
 
 .container {
   width: 100%;
-  max-width: 1180px;
+  max-width: min(1440px, 100%);
   margin-inline: auto;
-  padding: 24px 32px 44px;
+  padding: 0 clamp(28px, 4vw, 56px) 52px;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 32px;
 }
 
 .hero {
@@ -24,19 +24,58 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 14px;
-  padding: 16px 16px 6px;
+  gap: 20px;
+  padding: clamp(46px, 7vh, 88px) 0 clamp(24px, 3.5vh, 42px);
 }
 
 .hero::before {
   content: '';
   position: absolute;
-  inset: -8px 0 0;
+  inset: 0 calc(-1 * clamp(28px, 4vw, 56px)) -16px;
   pointer-events: none;
   background-image: radial-gradient(var(--canvas-dot-slate) 1.1px, transparent 1.1px);
   background-size: 24px 24px;
-  -webkit-mask-image: radial-gradient(ellipse 74% 80% at 50% 42%, var(--accent) 28%, transparent 100%);
-  mask-image: radial-gradient(ellipse 74% 80% at 50% 42%, var(--accent) 28%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 76% 84% at 50% 44%, var(--accent) 26%, transparent 100%);
+  mask-image: radial-gradient(ellipse 76% 84% at 50% 44%, var(--accent) 26%, transparent 100%);
+}
+
+.hero::after {
+  content: '';
+  position: absolute;
+  inset: 0 calc(-1 * clamp(28px, 4vw, 56px)) -16px;
+  pointer-events: none;
+  background-image: radial-gradient(var(--hero-dot-lit) 1.3px, transparent 1.3px);
+  background-size: 24px 24px;
+  -webkit-mask-image: radial-gradient(
+    400px circle at var(--spot-x, 50%) var(--spot-y, 45%),
+    var(--accent) 0%,
+    transparent 74%
+  );
+  mask-image: radial-gradient(
+    400px circle at var(--spot-x, 50%) var(--spot-y, 45%),
+    var(--accent) 0%,
+    transparent 74%
+  );
+  opacity: calc(0.24 + var(--spot-opacity, 0) * 0.76);
+  transition: opacity 260ms var(--ease-out);
+}
+
+.heroGlow {
+  position: absolute;
+  inset: 0 calc(-1 * clamp(28px, 4vw, 56px)) -16px;
+  pointer-events: none;
+  background: radial-gradient(
+    420px circle at var(--spot-x, 50%) var(--spot-y, 45%),
+    var(--hero-spot-glow) 0%,
+    transparent 72%
+  );
+  opacity: calc(0.42 + var(--spot-opacity, 0) * 0.58);
+  transition: opacity 260ms var(--ease-out);
+}
+
+:global([data-motion='reduced']) .hero::after,
+:global([data-motion='reduced']) .heroGlow {
+  transition: none;
 }
 
 .brandRow {
@@ -45,7 +84,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   text-align: center;
 }
 
@@ -53,7 +92,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
+  gap: 12px;
 }
 
 .logo {
@@ -65,7 +104,7 @@
 }
 
 .wordmark {
-  height: 20px;
+  height: 24px;
   width: auto;
   display: block;
   color: var(--text-1);
@@ -74,11 +113,13 @@
 .subtitle {
   margin: 0;
   font-size: var(--fs-label);
-  line-height: 1.4;
+  line-height: 1.45;
   color: var(--text-2);
 }
 
 .bento {
+  position: relative;
+  z-index: 1;
   display: grid;
   grid-template-columns: minmax(0, 1.42fr) minmax(0, 1fr);
   gap: var(--space-4);
@@ -278,7 +319,7 @@
 
 @media (max-width: 680px) {
   .container {
-    padding: var(--space-5) var(--space-4) var(--space-8);
-    gap: var(--space-5);
+    padding: 0 var(--space-4) var(--space-8);
+    gap: var(--space-6);
   }
 }

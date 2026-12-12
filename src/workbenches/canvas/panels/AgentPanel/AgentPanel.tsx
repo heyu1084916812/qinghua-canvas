@@ -54,6 +54,7 @@ export function AgentPanel({
     store,
     attachFiles: session.attachFiles,
     setSkill: session.setSkill,
+    pickModel: session.pickModel,
     setDraft: session.setDraft,
     sendText: turn.sendText,
     runPromiseDetached: session.runPromiseDetached,
