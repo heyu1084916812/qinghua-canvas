@@ -93,11 +93,9 @@ const ARRANGE_ICON: Record<ArrangeMode, ReactNode> = {
  * 对齐与整理都要求 ≥ 2 个节点选中，不满足时按钮禁用（§6.5）。
  */
 export function CanvasToolbar({
-  agentButton,
   onCreateNode,
   onImportAsset,
 }: {
-  agentButton?: ReactNode
   onCreateNode: (type: NodeType) => void
   /** 导入本地图片 / 视频，落成生成节点（顶栏改版后迁入工具栏） */
   onImportAsset?: () => void
@@ -420,11 +418,13 @@ export function CanvasToolbar({
   return (
     <div className={styles.dock}>
       <div className={styles.bar} ref={rootRef} data-canvas-toolbar>
-        {/* 两端上弧 R24 与端钮 R18 同心，下弧相切接入通栏底座。中央 R30.5 承托 R27 的球。 */}
-        <span className={styles.cradle} data-toolbar-cradle aria-hidden="true" />
-        <div className={styles.tools}>{tools.slice(0, 4).map(renderTool)}</div>
-        <div className={styles.orbSlot}>{agentButton}</div>
-        <div className={styles.tools}>{tools.slice(4).map(renderTool)}</div>
+        <div className={styles.tools}>
+          {tools.slice(0, 2).map(renderTool)}
+          <span className={styles.divider} aria-hidden="true" />
+          {tools.slice(2, 5).map(renderTool)}
+          <span className={styles.divider} aria-hidden="true" />
+          {tools.slice(5).map(renderTool)}
+        </div>
       </div>
     </div>
   )

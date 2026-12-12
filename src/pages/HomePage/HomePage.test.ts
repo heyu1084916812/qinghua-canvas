@@ -1,7 +1,7 @@
 import { createElement } from 'react'
 import { MemoryRouter, useLocation } from 'react-router-dom'
 import TestRenderer, { act } from 'react-test-renderer'
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { ChannelStoreContext } from '../../app/providers/ChannelStoreProvider'
 import { PlatformProvider } from '../../app/providers/PlatformProvider'
 import { createChannel } from '../../domain/project/channel'
@@ -14,9 +14,17 @@ import { createMemoryPlatform } from '../../platform/memory'
 import { createChannelStore } from '../../state/channel/channelStore'
 import { createPresetStore } from '../../state/project/presetStore'
 import { createProjectRepository } from '../../state/project/repository'
+import { __resetPixelCatPrefsForTest, getPixelCatPrefs } from '../../state/ui/pixelCatStore'
 import { __resetAgentWebResearchForTest, getAgentWebResearch } from '../../state/ui/agentWebResearch'
 import { HOME_AUTO_EXAMPLES } from './useHomeComposerExample'
 import { HomePage } from './HomePage'
+
+function installHomeStoragePolyfills() {
+  if (typeof globalThis.URL !== 'undefined' && typeof globalThis.URL.createObjectURL !== 'function') {
+    globalThis.URL.createObjectURL = () => 'blob:home-test-media'
+    globalThis.URL.revokeObjectURL = () => {}
+  }
+}
 
 function LocationProbe() {
   const loc = useLocation()
@@ -36,29 +44,70 @@ function collectText(node: TestRenderer.ReactTestInstance): string {
 }
 
 describe('HomePage Studio Launchpad', () => {
-  it('渲染 Hero Composer、Bento 预览卡（真实 NodeType 中文标签与容器样式）、三工作台卡并隐藏重复新建卡', async () => {
+  const createdGlobalDoc = { installed: false }
+  const createdGlobalWin = { installed: false }
+  beforeEach(() => {
+    installHomeStoragePolyfills()
+    if (typeof globalThis.document === 'undefined') {
+      createdGlobalDoc.installed = true
+      ;(globalThis as { document?: unknown }).document = {
+        addEventListener: () => {},
+        removeEventListener: () => {},
+        documentElement: { dataset: {}, getAttribute: () => null },
+        querySelector: () => null,
+      }
+    }
+    if (typeof globalThis.window === 'undefined') {
+      createdGlobalWin.installed = true
+      ;(globalThis as { window?: unknown }).window = {
+        setTimeout: globalThis.setTimeout.bind(globalThis),
+        clearTimeout: globalThis.clearTimeout.bind(globalThis),
+        setInterval: globalThis.setInterval.bind(globalThis),
+        clearInterval: globalThis.clearInterval.bind(globalThis),
+        requestAnimationFrame: () => 0,
+        cancelAnimationFrame: () => {},
+        addEventListener: () => {},
+        removeEventListener: () => {},
+        getComputedStyle: () => ({ getPropertyValue: () => '' }),
+        innerWidth: 1440,
+        innerHeight: 900,
+      }
+    }
+  })
+  afterEach(() => {
+    if (createdGlobalDoc.installed) {
+      delete (globalThis as { document?: unknown }).document
+      createdGlobalDoc.installed = false
+    }
+    if (createdGlobalWin.installed) {
+      delete (globalThis as { window?: unknown }).window
+      createdGlobalWin.installed = false
+    }
+  })
+  it('渲染 Hero Composer、Bento 满铺最近生成图卡（含 nodes.batchResultHash 兜底）、三工作台卡并隐藏重复新建卡', async () => {
+    installHomeStoragePolyfills()
     const platform = createMemoryPlatform()
     const repo = createProjectRepository(platform.storage)
     const proj = await repo.create({ name: '赛博咖啡概念', workbench: 'canvas' })
-    await platform.storage.put('nodes', {
-      id: 'n-home-prompt',
-      projectId: proj.id,
-      type: 'prompt',
-      x: 40,
-      y: 40,
-      w: 220,
-      h: 120,
-      data: { text: '赛博霓虹灯光配方' },
+    const resultHash = 'sha256_home_featured_test'
+    await platform.storage.put('assets', {
+      id: resultHash,
+      hash: resultHash,
+      mime: 'image/png',
+      width: 64,
+      height: 64,
+      bytes: new Uint8Array([137, 80, 78, 71]),
+      createdAt: Date.now(),
     })
     await platform.storage.put('nodes', {
-      id: 'n-home-batch',
+      id: 'n-home-gen',
       projectId: proj.id,
-      type: 'batch',
+      type: 'generation',
       x: 320,
       y: 40,
       w: 280,
       h: 160,
-      data: {},
+      data: { model: 'Nano Banana 2', batchResultHash: resultHash },
     })
 
     let tree!: TestRenderer.ReactTestRenderer
@@ -83,11 +132,8 @@ describe('HomePage Studio Launchpad', () => {
     expect(root.findByProps({ 'data-home-agent-composer': true })).toBeTruthy()
     expect(root.findAllByProps({ 'data-home-prompt-chip': true })).toHaveLength(4)
     expect(root.findByProps({ 'data-home-featured-project': proj.id })).toBeTruthy()
-    const promptMini = root.findByProps({ 'data-mini-node': 'n-home-prompt' })
-    const batchMini = root.findByProps({ 'data-mini-node': 'n-home-batch' })
-    expect(collectText(promptMini)).toContain('提示词')
-    expect(collectText(batchMini)).toContain('批量')
-    expect(String(batchMini.props.className)).toContain('miniGroup')
+    expect(root.findByProps({ 'data-home-featured-media': 'image' })).toBeTruthy()
+    expect(root.findAll((node) => typeof node.props['data-mini-node'] === 'string')).toHaveLength(0)
     expect(root.findByProps({ 'data-home-workbench': 'canvas' })).toBeTruthy()
     expect(root.findByProps({ 'data-home-workbench': 'ecommerce' })).toBeTruthy()
     expect(root.findByProps({ 'data-home-workbench': 'storyboard' })).toBeTruthy()
@@ -271,6 +317,12 @@ describe('HomePage Studio Launchpad', () => {
     })
     expect(root.findByProps({ 'data-home-model-menu': true })).toBeTruthy()
 
+    __resetPixelCatPrefsForTest()
+    await act(async () => {
+      root.findByProps({ 'data-home-cat-skin': 'wizard' }).props.onClick()
+    })
+    expect(getPixelCatPrefs().skinId).toBe('wizard')
+
     await act(async () => {
       root.findByProps({ 'data-home-model-option': 'Gemini 3.8 Flash' }).props.onClick()
     })
@@ -358,35 +410,38 @@ describe('HomePage Studio Launchpad', () => {
     expect(root.findByProps({ 'data-home-agent-input': true }).props.value).toBe(HOME_AUTO_EXAMPLES[0])
 
     await act(async () => {
-      root.findByProps({ 'data-home-gen-model-picker': true }).props.onClick()
+      root.findByProps({ 'data-param-chip': 'home-gen-model' }).props.onClick()
     })
     await act(async () => {
-      root.findByProps({ 'data-home-gen-option': 'Nano Banana 2' }).props.onClick()
+      root.findByProps({ 'data-source-option': 'api::Nano Banana 2' }).props.onClick()
     })
     await act(async () => {
-      root.findByProps({ 'data-home-gen-model-picker': true }).props.onClick()
+      root.findByProps({ 'data-param-chip': 'home-gen-model' }).props.onClick()
     })
     await act(async () => {
-      root.findByProps({ 'data-home-gen-tab': 'video' }).props.onClick()
+      root.findByProps({ 'data-source-media-mode': 'video' }).props.onClick()
     })
     await act(async () => {
-      root.findByProps({ 'data-home-gen-option': '即梦 2.5' }).props.onClick()
-    })
-
-    await act(async () => {
-      root.findByProps({ 'data-home-ctx-picker': true }).props.onClick()
-    })
-    await act(async () => {
-      root.findByProps({ 'data-home-ctx-option': 50 }).props.onClick()
+      root.findByProps({ 'data-source-option': 'api::即梦 2.5' }).props.onClick()
     })
 
     await act(async () => {
-      root.findByProps({ 'data-home-autorun-toggle': 'manual' }).props.onClick()
+      root.findByProps({ 'data-param-chip': 'home-ctx' }).props.onClick()
     })
-    expect(root.findByProps({ 'data-home-autorun-toggle': 'auto' })).toBeTruthy()
+    await act(async () => {
+      root.findByProps({ 'data-param-option': '50' }).props.onClick()
+    })
 
     await act(async () => {
-      root.findByProps({ 'data-home-web-toggle': 'on' }).props.onClick()
+      root.findByProps({ 'data-param-chip': 'home-autorun' }).props.onClick()
+    })
+    await act(async () => {
+      root.findByProps({ 'data-param-option': 'auto' }).props.onClick()
+    })
+    expect(collectText(root.findByProps({ 'data-param-chip': 'home-autorun' }))).toContain('自动生成')
+
+    await act(async () => {
+      root.findByProps({ 'data-agent-web-toggle': 'on' }).props.onClick()
     })
     await flush()
     expect(getAgentWebResearch()).toBe(false)

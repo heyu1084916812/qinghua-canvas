@@ -1,28 +1,30 @@
 import { useCallback, useEffect, useId, useRef } from 'react'
-import { sendSkillToAgent, type SkillLibraryTarget } from '../../features/canvas/agentSkillHandoff'
+import { createPortal } from 'react-dom'
 import { noticeA11y } from '../../domain/ui/notice'
-import { SkillLibraryView } from '../SkillsPage/SkillLibraryView'
-import type { AgentSkillTarget } from '../SkillsPage/skillAgentResolve'
-import { useSkillLibraryState } from '../SkillsPage/useSkillLibraryState'
-import pageStyles from '../SkillsPage/SkillsPage.module.css'
-import { trapTabKey } from './skillLibraryFocus'
+import { sendSkillToAgent, type SkillLibraryTarget } from '../../features/canvas/agentSkillHandoff'
 import { Icon, X } from '../../ui/icon'
+import { trapTabKey } from './skillLibraryFocus'
+import { SkillLibraryView } from './SkillLibraryView'
+import pageStyles from './SkillsPage.module.css'
+import type { AgentSkillTarget } from './skillAgentResolve'
+import { useSkillLibraryState } from './useSkillLibraryState'
 import styles from './SkillLibraryOverlay.module.css'
 
 /**
- * 画布上的技能库浮层（用户 2026-11-12）：Agent 输入框的技能按钮打开，居中在画布区域
- * （不铺满窗口、不挤进 Agent 面板）。内容与技能页同一份 `SkillLibraryView`；
- * 「使用 / 添加到 Agent」把技能投递给本项目的 Agent，落成输入框里的技能 chip，可连续加多个。
+ * 公共技能库浮层：画布 Agent/提示词与首页 Agent 启动框共用同一份完整技能库，
+ * 首页传 `portal` 时通过 `createPortal(..., document.body)` 固定置顶彻底杜绝遮挡。
  */
 export function SkillLibraryOverlay({
-  projectId,
+  projectId = '',
   target = { kind: 'agent' },
+  portal = false,
   closing = false,
   onClose,
   onOpenSkillsPage,
 }: {
-  projectId: string
+  projectId?: string
   target?: SkillLibraryTarget
+  portal?: boolean
   closing?: boolean
   onClose: () => void
   /** 新建技能 / 功能预设词仍在完整的技能页里做 */
@@ -33,6 +35,8 @@ export function SkillLibraryOverlay({
   const closingRef = useRef(closing)
   closingRef.current = closing
   const isPromptTarget = target.kind === 'prompt'
+  const isHomeTarget = target.kind === 'home'
+
   const addToTarget = useCallback(
     (skill: AgentSkillTarget) => {
       if (target.kind === 'prompt') {
@@ -40,17 +44,23 @@ export function SkillLibraryOverlay({
         onClose()
         return `已把「${skill.name}」加入提示词节点。`
       }
+      if (target.kind === 'home') {
+        target.onSelect(skill.id)
+        onClose()
+        return `已为当前创作任务选用技能「${skill.name}」。`
+      }
       sendSkillToAgent(projectId, skill.id)
       return `已把「${skill.name}」加入 Agent 输入框，可继续添加。`
     },
     [onClose, projectId, target],
   )
+
   const library = useSkillLibraryState(addToTarget)
   const detailOpen = library.detail !== null
   const detailOpenRef = useRef(detailOpen)
   detailOpenRef.current = detailOpen
 
-  /** 详情关掉后把焦点还给打开它的那张卡（详情自带的关闭会让焦点落到 body） */
+  /** 详情关掉后把焦点还给打开它的那张卡 */
   const detailId = library.detail?.skill.id ?? null
   useEffect(() => {
     if (!detailId) return
@@ -81,9 +91,23 @@ export function SkillLibraryOverlay({
     }
   }, [onClose])
 
-  return (
+  const layerClass = [
+    styles.layer,
+    portal ? styles.layerPortal : '',
+    closing ? styles.layerClosing : '',
+  ]
+    .filter(Boolean)
+    .join(' ')
+
+  const hintText = isPromptTarget
+    ? '点「使用」把技能作为胶囊加入当前提示词节点，发送时按技能要求生成'
+    : isHomeTarget
+      ? '点「使用」为当前创作任务选用该技能，创建画布时自动带入 Agent'
+      : '点「使用」把技能加入当前 Agent 对话，发送时按技能要求生成'
+
+  const content = (
     <div
-      className={closing ? `${styles.layer} ${styles.layerClosing}` : styles.layer}
+      className={layerClass}
       data-skill-library-overlay
       data-skill-library-closing={closing ? 'true' : undefined}
     >
@@ -111,11 +135,7 @@ export function SkillLibraryOverlay({
       >
         <header className={styles.head}>
           <h2 id={titleId} className={styles.title}>技能库</h2>
-          <span className={styles.hint}>
-            {isPromptTarget
-              ? '点「使用」把技能作为胶囊加入当前提示词节点，发送时按技能要求生成'
-              : '点「使用」把技能加入当前 Agent 对话，发送时按技能要求生成'}
-          </span>
+          <span className={styles.hint}>{hintText}</span>
           <button
             type="button"
             className={styles.close}
@@ -147,4 +167,9 @@ export function SkillLibraryOverlay({
       </section>
     </div>
   )
+
+  if (portal && typeof document !== 'undefined' && document.body) {
+    return createPortal(content, document.body)
+  }
+  return content
 }

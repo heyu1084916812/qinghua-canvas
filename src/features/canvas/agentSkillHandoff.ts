@@ -8,6 +8,7 @@
 export type SkillLibraryTarget =
   | { kind: 'agent' }
   | { kind: 'prompt'; nodeId: string; onSelect: (skillId: string) => void }
+  | { kind: 'home'; onSelect: (skillId: string) => void }
 
 const pendingByProject = new Map<string, string[]>()
 const listenersByProject = new Map<

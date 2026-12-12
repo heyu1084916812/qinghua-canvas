@@ -1,11 +1,4 @@
-import {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useSyncExternalStore,
-} from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from 'react'
 import {
   deactivateAgentHost,
   getAgentHost,
@@ -46,7 +39,7 @@ import {
   useCanvasStore,
 } from '../../storeContext'
 import { AgentDock } from './AgentDock'
-import styles from './AgentDock.module.css'
+import { CanvasPixelCatPet } from './CanvasPixelCatPet'
 import { createCanvasAgentHostShutdownControl } from './canvasAgentHostShutdown'
 
 export const CANVAS_AGENT_HOST_KIND = 'canvas-agent'
@@ -212,33 +205,11 @@ export function CanvasAgentHostBridge({
   }, [hostId, projectId])
 
   const open = useSyncExternalStore(subscribeAgentHosts, () => getAgentHost(hostId)?.open ?? false)
-  const bounce = useRef<Animation | null>(null)
   return (
-    <button
-      type="button"
-      className={styles.orb}
-      data-canvas-agent
-      data-agent-orb
-      data-agent-expanded={open}
-      aria-expanded={open}
-      aria-controls={`canvas-agent-panel-${projectId.replace(/[^a-zA-Z0-9_-]/g, '-')}`}
-      aria-label={open ? '收起 Agent' : '打开 Agent'}
-      onClick={(event) => {
-        bounce.current?.cancel()
-        if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-          bounce.current = event.currentTarget.animate([
-            { transform: 'scale(1)' },
-            { transform: 'translateY(1px) scale(.94)', offset: .2 },
-            { transform: 'translateY(-5px) scale(1.025)', offset: .55 },
-            { transform: 'scale(1)' },
-          ], { duration: 280, easing: 'ease-out' })
-        }
-        setAgentHostOpen(hostId, !open)
-      }}
-    >
-      <span className={styles.orbSwirl} aria-hidden="true" />
-      <span className={styles.orbGlint} aria-hidden="true" />
-      <span className={styles.orbLabel} aria-hidden="true">{open ? '收起 Agent' : 'Agent'}</span>
-    </button>
+    <CanvasPixelCatPet
+      projectId={projectId}
+      open={open}
+      onToggleAgent={() => setAgentHostOpen(hostId, !open)}
+    />
   )
 }

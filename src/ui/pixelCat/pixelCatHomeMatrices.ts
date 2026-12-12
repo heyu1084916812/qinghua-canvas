@@ -1,41 +1,17 @@
+import type { PixelCatColorCode } from './pixelCatSkins'
+
 export const CAT_GRID_W = 36
 export const CAT_GRID_H = 36
 export const CAT_PIXEL_SCALE = 3
 
-export type PixelCatPointDir =
-  | 'downLeft'
-  | 'left'
-  | 'upLeft'
-  | 'down'
-  | 'downRight'
-  | 'upRight'
-
-export type PixelCatPawKey =
-  | 'scratch0'
-  | 'scratch1'
-  | 'scratch2'
-  | PixelCatPointDir
-
-export type PixelCatColorCode = 'O' | 'F' | 'S' | 'L' | 'I' | 'N' | 'E' | 'P' | 'K' | 'W'
-
-export type PixelCatPalette = Record<PixelCatColorCode, string>
-
-export interface PixelCatDrawState {
-  dangling: boolean
-  pawKey: PixelCatPawKey
-  lookX: -1 | 0 | 1
-  lookY: 0 | 1
-  blinking: boolean
-  tailFrame: number
-  kickFrame: number
-}
-
-type PixelPoint = readonly [number, number, PixelCatColorCode]
+export type PixelCatPointDir = 'downLeft' | 'left' | 'upLeft' | 'down' | 'downRight' | 'upRight'
+export type PixelCatPawKey = 'scratch0' | 'scratch1' | 'scratch2' | PixelCatPointDir
+export type PixelPoint = readonly [number, number, PixelCatColorCode]
 
 const shiftPaw = (pts: readonly PixelPoint[]): PixelPoint[] =>
   pts.map(([x, y, ch]) => [x + 2, y, ch] as const)
 
-/** 方案 A · 轻画墨白剪影猫 36×36 趴姿矩阵（底部 y=24 对齐输入框顶沿） */
+/** 方案 A · 轻画 36×36 趴姿矩阵（底部 y=24 对齐输入框顶沿） */
 export const PIXEL_CAT_BASE: readonly string[] = [
   '....................................',
   '....................................',
@@ -166,7 +142,6 @@ export const PIXEL_CAT_PAW_SPRITES: Record<PixelCatPawKey, readonly PixelPoint[]
   ]),
 }
 
-/** 抓背拎起拱背垂坠体姿（抓点在脊背中央 y=8 / 24px） */
 export const PIXEL_CAT_GRAB_BACK_BASE: readonly string[] = [
   '....................................',
   '....................................',
@@ -208,142 +183,27 @@ export const PIXEL_CAT_GRAB_BACK_BASE: readonly string[] = [
 
 export const PIXEL_CAT_GRAB_BACK_LIMBS: readonly (readonly PixelPoint[])[] = [
   [
-    [5, 22, 'O'], [6, 22, 'L'], [7, 22, 'L'], [8, 22, 'O'],
-    [5, 23, 'O'], [6, 23, 'L'], [7, 23, 'L'], [8, 23, 'O'],
-    [5, 24, 'O'], [6, 24, 'K'], [7, 24, 'L'], [8, 24, 'O'],
-    [6, 25, 'O'], [7, 25, 'O'],
-    [9, 21, 'O'], [10, 21, 'L'], [11, 21, 'L'], [12, 21, 'O'],
-    [9, 22, 'O'], [10, 22, 'L'], [11, 22, 'L'], [12, 22, 'O'],
-    [9, 23, 'O'], [10, 23, 'K'], [11, 23, 'L'], [12, 23, 'O'],
-    [10, 24, 'O'], [11, 24, 'O'],
-    [22, 22, 'O'], [23, 22, 'L'], [24, 22, 'L'], [25, 22, 'O'],
-    [22, 23, 'O'], [23, 23, 'L'], [24, 23, 'L'], [25, 23, 'O'],
-    [22, 24, 'O'], [23, 24, 'K'], [24, 24, 'L'], [25, 24, 'O'],
-    [23, 25, 'O'], [24, 25, 'O'],
-    [26, 23, 'O'], [27, 23, 'L'], [28, 23, 'L'], [29, 23, 'O'],
-    [26, 24, 'O'], [27, 24, 'L'], [28, 24, 'L'], [29, 24, 'O'],
-    [26, 25, 'O'], [27, 25, 'K'], [28, 25, 'L'], [29, 25, 'O'],
-    [27, 26, 'O'], [28, 26, 'O'],
+    [5, 22, 'O'], [6, 22, 'L'], [7, 22, 'L'], [8, 22, 'O'], [5, 23, 'O'], [6, 23, 'L'], [7, 23, 'L'], [8, 23, 'O'],
+    [5, 24, 'O'], [6, 24, 'K'], [7, 24, 'L'], [8, 24, 'O'], [6, 25, 'O'], [7, 25, 'O'],
+    [9, 21, 'O'], [10, 21, 'L'], [11, 21, 'L'], [12, 21, 'O'], [9, 22, 'O'], [10, 22, 'L'], [11, 22, 'L'], [12, 22, 'O'],
+    [9, 23, 'O'], [10, 23, 'K'], [11, 23, 'L'], [12, 23, 'O'], [10, 24, 'O'], [11, 24, 'O'],
+    [22, 22, 'O'], [23, 22, 'L'], [24, 22, 'L'], [25, 22, 'O'], [22, 23, 'O'], [23, 23, 'L'], [24, 23, 'L'], [25, 23, 'O'],
+    [22, 24, 'O'], [23, 24, 'K'], [24, 24, 'L'], [25, 24, 'O'], [23, 25, 'O'], [24, 25, 'O'],
+    [26, 23, 'O'], [27, 23, 'L'], [28, 23, 'L'], [29, 23, 'O'], [26, 24, 'O'], [27, 24, 'L'], [28, 24, 'L'], [29, 24, 'O'],
+    [26, 25, 'O'], [27, 25, 'K'], [28, 25, 'L'], [29, 25, 'O'], [27, 26, 'O'], [28, 26, 'O'],
     [30, 17, 'O'], [31, 18, 'O'], [32, 19, 'O'], [32, 21, 'O'], [32, 23, 'O'], [31, 25, 'O'], [30, 26, 'O'],
-    [30, 18, 'F'], [31, 19, 'F'], [31, 21, 'F'], [31, 23, 'F'], [30, 24, 'F'],
-    [31, 20, 'O'], [31, 22, 'O'], [30, 25, 'O'], [31, 26, 'O'],
+    [30, 18, 'F'], [31, 19, 'F'], [31, 21, 'F'], [31, 23, 'F'], [30, 24, 'F'], [31, 20, 'O'], [31, 22, 'O'], [30, 25, 'O'], [31, 26, 'O'],
   ],
   [
-    [4, 21, 'O'], [5, 21, 'L'], [6, 21, 'L'], [7, 21, 'O'],
-    [4, 22, 'O'], [5, 22, 'L'], [6, 22, 'L'], [7, 22, 'O'],
-    [4, 23, 'O'], [5, 23, 'K'], [6, 23, 'L'], [7, 23, 'O'],
-    [5, 24, 'O'], [6, 24, 'O'],
-    [9, 22, 'O'], [10, 22, 'L'], [11, 22, 'L'], [12, 22, 'O'],
-    [9, 23, 'O'], [10, 23, 'L'], [11, 23, 'L'], [12, 23, 'O'],
-    [9, 24, 'O'], [10, 24, 'K'], [11, 24, 'L'], [12, 24, 'O'],
-    [10, 25, 'O'], [11, 25, 'O'],
-    [22, 23, 'O'], [23, 23, 'L'], [24, 23, 'L'], [25, 23, 'O'],
-    [22, 24, 'O'], [23, 24, 'L'], [24, 24, 'L'], [25, 24, 'O'],
-    [22, 25, 'O'], [23, 25, 'K'], [24, 25, 'L'], [25, 25, 'O'],
-    [23, 26, 'O'], [24, 26, 'O'],
-    [26, 22, 'O'], [27, 22, 'L'], [28, 22, 'L'], [29, 22, 'O'],
-    [26, 23, 'O'], [27, 23, 'L'], [28, 23, 'L'], [29, 23, 'O'],
-    [26, 24, 'O'], [27, 24, 'K'], [28, 24, 'L'], [29, 24, 'O'],
-    [27, 25, 'O'], [28, 25, 'O'],
+    [4, 21, 'O'], [5, 21, 'L'], [6, 21, 'L'], [7, 21, 'O'], [4, 22, 'O'], [5, 22, 'L'], [6, 22, 'L'], [7, 22, 'O'],
+    [4, 23, 'O'], [5, 23, 'K'], [6, 23, 'L'], [7, 23, 'O'], [5, 24, 'O'], [6, 24, 'O'],
+    [9, 22, 'O'], [10, 22, 'L'], [11, 22, 'L'], [12, 22, 'O'], [9, 23, 'O'], [10, 23, 'L'], [11, 23, 'L'], [12, 23, 'O'],
+    [9, 24, 'O'], [10, 24, 'K'], [11, 24, 'L'], [12, 24, 'O'], [10, 25, 'O'], [11, 25, 'O'],
+    [22, 23, 'O'], [23, 23, 'L'], [24, 23, 'L'], [25, 23, 'O'], [22, 24, 'O'], [23, 24, 'L'], [24, 24, 'L'], [25, 24, 'O'],
+    [22, 25, 'O'], [23, 25, 'K'], [24, 25, 'L'], [25, 25, 'O'], [23, 26, 'O'], [24, 26, 'O'],
+    [26, 22, 'O'], [27, 22, 'L'], [28, 22, 'L'], [29, 22, 'O'], [26, 23, 'O'], [27, 23, 'L'], [28, 23, 'L'], [29, 23, 'O'],
+    [26, 24, 'O'], [27, 24, 'K'], [28, 24, 'L'], [29, 24, 'O'], [27, 25, 'O'], [28, 25, 'O'],
     [30, 17, 'O'], [31, 18, 'O'], [32, 20, 'O'], [33, 22, 'O'], [33, 24, 'O'], [32, 26, 'O'],
-    [30, 18, 'F'], [31, 19, 'F'], [32, 21, 'F'], [32, 23, 'F'], [32, 25, 'F'],
-    [31, 20, 'O'], [31, 22, 'O'], [31, 24, 'O'], [31, 26, 'O'],
+    [30, 18, 'F'], [31, 19, 'F'], [32, 21, 'F'], [32, 23, 'F'], [32, 25, 'F'], [31, 20, 'O'], [31, 22, 'O'], [31, 24, 'O'], [31, 26, 'O'],
   ],
 ]
-
-/** 根据鼠标相对猫爪枢轴的偏移量计算 6 方向像素猫爪帧 */
-export function resolvePawDirection(dx: number, dy: number): PixelCatPointDir {
-  const deg = (Math.atan2(dy, dx) * 180) / Math.PI
-  if (deg >= -155 && deg < -45) return 'upLeft'
-  if (deg >= -45 && deg < 20) return 'upRight'
-  if (deg >= 20 && deg < 68) return 'downRight'
-  if (deg >= 68 && deg < 112) return 'down'
-  if (deg >= 112 && deg < 155) return 'downLeft'
-  return 'left'
-}
-
-const TOKEN_VAR_MAP: Record<PixelCatColorCode, string> = {
-  O: '--px-cat-o',
-  F: '--px-cat-f',
-  S: '--px-cat-s',
-  L: '--px-cat-l',
-  I: '--px-cat-i',
-  N: '--px-cat-n',
-  E: '--px-cat-e',
-  P: '--px-cat-p',
-  K: '--px-cat-k',
-  W: '--px-cat-w',
-}
-
-/** 从 DOM CSS 变量读取当前明/暗主题的方案 A 像素色板（零硬编码字面量色） */
-export function readPixelCatPalette(target?: HTMLElement | null): PixelCatPalette {
-  const out = { O: '', F: '', S: '', L: '', I: '', N: '', E: '', P: '', K: '', W: '' }
-  if (typeof window === 'undefined' || typeof document === 'undefined') return out
-  const el = target ?? document.documentElement
-  const cs = window.getComputedStyle(el)
-  for (const key of Object.keys(TOKEN_VAR_MAP) as PixelCatColorCode[]) {
-    out[key] = cs.getPropertyValue(TOKEN_VAR_MAP[key]).trim()
-  }
-  return out
-}
-
-/** 在 crisp 108×108 canvas 上绘制单帧方案 A 像素猫（趴姿 / 抓背拎起） */
-export function drawPixelCatFrame(
-  ctx: CanvasRenderingContext2D,
-  palette: PixelCatPalette,
-  state: PixelCatDrawState,
-): void {
-  ctx.clearRect(0, 0, CAT_GRID_W * CAT_PIXEL_SCALE, CAT_GRID_H * CAT_PIXEL_SCALE)
-  const put = (x: number, y: number, ch: string) => {
-    const col = palette[ch as PixelCatColorCode]
-    if (!col || x < 0 || y < 0 || x >= CAT_GRID_W || y >= CAT_GRID_H) return
-    ctx.fillStyle = col
-    ctx.fillRect(x * CAT_PIXEL_SCALE, y * CAT_PIXEL_SCALE, CAT_PIXEL_SCALE, CAT_PIXEL_SCALE)
-  }
-
-  if (state.dangling) {
-    for (let y = 0; y < PIXEL_CAT_GRAB_BACK_BASE.length; y += 1) {
-      const row = PIXEL_CAT_GRAB_BACK_BASE[y]
-      for (let x = 0; x < row.length; x += 1) {
-        if (row[x] !== '.') put(x, y, row[x])
-      }
-    }
-    for (const ex of [5, 10]) {
-      put(ex, 15, 'E'); put(ex + 1, 15, 'E'); put(ex + 2, 15, 'E')
-      put(ex, 16, 'E'); put(ex + 1, 16, 'P'); put(ex + 2, 16, 'E')
-      put(ex, 17, 'E'); put(ex + 1, 17, 'E'); put(ex + 2, 17, 'E')
-    }
-    const limbs = PIXEL_CAT_GRAB_BACK_LIMBS[Math.abs(state.kickFrame) % 2]
-    for (const [x, y, ch] of limbs) put(x, y, ch)
-    return
-  }
-
-  const tail = PIXEL_CAT_TAIL_FRAMES[Math.abs(state.tailFrame) % 2]
-  for (const [x, y, ch] of tail) put(x, y, ch)
-
-  for (let y = 0; y < PIXEL_CAT_BASE.length; y += 1) {
-    const row = PIXEL_CAT_BASE[y]
-    for (let x = 0; x < row.length; x += 1) {
-      if (row[x] !== '.') put(x, y, row[x])
-    }
-  }
-
-  const eyeY = 12
-  if (state.blinking) {
-    for (const ex of [11, 21]) {
-      put(ex, eyeY + 1, 'E'); put(ex + 1, eyeY + 1, 'E'); put(ex + 2, eyeY + 1, 'E')
-    }
-  } else {
-    for (const ex of [11, 21]) {
-      for (let dy = 0; dy < 3; dy += 1) {
-        for (let dx = 0; dx < 3; dx += 1) put(ex + dx, eyeY + dy, 'E')
-      }
-      const px = ex + (state.lookX < 0 ? 0 : state.lookX > 0 ? 2 : 1)
-      const py = eyeY + (state.lookY > 0 ? 2 : 0)
-      put(px, py, 'P')
-    }
-  }
-
-  const pawPixels = PIXEL_CAT_PAW_SPRITES[state.pawKey] ?? PIXEL_CAT_PAW_SPRITES.scratch0
-  for (const [x, y, ch] of pawPixels) put(x, y, ch)
-}

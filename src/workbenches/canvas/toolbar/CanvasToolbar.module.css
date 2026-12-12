@@ -1,7 +1,7 @@
 .dock {
   position: absolute;
   inset: auto 0 0;
-  height: 57px;
+  height: 76px;
   display: flex;
   justify-content: center;
   pointer-events: none;
@@ -10,53 +10,33 @@
   z-index: 21;
 }
 
-.dock::before {
-  content: '';
-  position: absolute;
-  inset: auto 0 0;
-  height: 9px;
-  background: var(--bg-app);
-}
-
 .bar {
   position: absolute;
-  bottom: 9px;
-  width: 408px;
+  bottom: 18px;
   height: 48px;
-  padding: 6px;
+  padding: 6px 8px;
   box-sizing: border-box;
-  display: grid;
-  grid-template-columns: 1fr 80px 1fr;
+  display: inline-flex;
   align-items: center;
-}
-
-.cradle {
-  position: absolute;
-  top: 0;
-  left: -24px;
-  width: 456px;
-  height: 50px;
-  background: var(--bg-app);
-  clip-path: path('M0 48 A24 24 0 0 0 24 24 A24 24 0 0 1 48 0 H188.51 A9 9 0 0 1 197.51 8.77 A30.5 30.5 0 0 0 258.49 8.77 A9 9 0 0 1 267.49 0 H408 A24 24 0 0 1 432 24 A24 24 0 0 0 456 48 V50 H0 Z');
-  pointer-events: none;
+  border-radius: 16px;
+  background: var(--bg-surface);
+  border: 1px solid var(--stroke-strong);
+  box-shadow: var(--shadow-float);
+  pointer-events: auto;
 }
 
 .tools {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 4px;
 }
 
-.orbSlot {
-  position: relative;
-  display: grid;
-  place-items: center;
-  height: 36px;
-}
-.orbSlot > button {
-  position: absolute;
-  bottom: 7px;
-  pointer-events: auto;
+.divider {
+  width: 1px;
+  height: 20px;
+  margin: 0 3px;
+  background: var(--stroke);
+  flex: none;
 }
 
 @container (max-width: 420px) {

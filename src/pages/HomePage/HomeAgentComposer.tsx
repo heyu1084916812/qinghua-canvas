@@ -23,10 +23,10 @@ import {
   subscribeAgentWebResearch,
 } from '../../state/ui/agentWebResearch'
 import { openGlobalSettings } from '../../state/ui/globalSettings'
-import { BookOpen, Globe, Hand, Icon, Plus, RefreshCw } from '../../ui/icon'
-import { HomeComposerToolMenus } from './HomeComposerToolMenus'
+import type { SourceSettingsAction } from '../../workbenches/canvas/panels/creation/sourceMenuModel'
+import { useWebChannelPanelSources } from '../../workbenches/canvas/panels/creation/useWebChannelPanelSources'
+import { HomeAgentToolsRow, type HomeOpenMenuKind } from './HomeAgentToolsRow'
 import { HomePixelCatPet } from './HomePixelCatPet'
-import { HomeSkillModal } from './HomeSkillModal'
 import {
   deriveProjectTitle,
   HOME_AUTO_EXAMPLES,
@@ -36,7 +36,6 @@ import {
 import styles from './HomeAgentComposer.module.css'
 
 interface AttachedFileItem { id: string; file: File; url: string }
-type OpenMenuKind = 'genModel' | 'ctx' | null
 
 const noopSubscribe = () => () => {}
 const getNullSnapshot = () => null
@@ -46,7 +45,7 @@ export interface HomeAgentComposerProps {
 }
 
 /**
- * 首页工作室 Agent 启动框：支持自动示例、画布同款完整参数、右上沿像素猫宠物切模型与直达画布交接。
+ * 首页工作室 Agent 启动框：复用画布 Agent 公共菜单与 Portal 技能库，支持全参数直达画布交接。
  */
 export function HomeAgentComposer({ scrollContainerRef }: HomeAgentComposerProps) {
   const platform = usePlatform()
@@ -63,11 +62,6 @@ export function HomeAgentComposer({ scrollContainerRef }: HomeAgentComposerProps
     channelCtx ? channelCtx.subscribe : noopSubscribe,
     channelCtx ? channelCtx.getState : getNullSnapshot,
     channelCtx ? channelCtx.getState : getNullSnapshot,
-  )
-  const webResearchEnabled = useSyncExternalStore(
-    subscribeAgentWebResearch,
-    getAgentWebResearch,
-    getAgentWebResearch,
   )
 
   const enabledChannels = useMemo(
@@ -100,7 +94,7 @@ export function HomeAgentComposer({ scrollContainerRef }: HomeAgentComposerProps
   const [genDisplayLabel, setGenDisplayLabel] = useState('')
   const [contextWindow, setContextWindow] = useState<number>(AGENT_CONTEXT_WINDOW)
   const [autoRun, setAutoRun] = useState(false)
-  const [openMenu, setOpenMenu] = useState<OpenMenuKind>(null)
+  const [openMenu, setOpenMenu] = useState<HomeOpenMenuKind>(null)
   const [skillModalOpen, setSkillModalOpen] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [typingPulseCount, setTypingPulseCount] = useState(0)
@@ -109,10 +103,12 @@ export function HomeAgentComposer({ scrollContainerRef }: HomeAgentComposerProps
   const cardRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
-  const genPickerRef = useRef<HTMLDivElement>(null)
-  const ctxPickerRef = useRef<HTMLDivElement>(null)
   const urlsRef = useRef<string[]>([])
-  const webTouchedRef = useRef(false)
+  const webLoadedValueRef = useRef<boolean | null>(null)
+
+  const webChannels = useWebChannelPanelSources(
+    openMenu === 'genModel' || Boolean(selectedImageModel) || Boolean(selectedVideoModel),
+  )
 
   useEffect(() => {
     let cancelled = false
@@ -120,12 +116,27 @@ export function HomeAgentComposer({ scrollContainerRef }: HomeAgentComposerProps
       if (!cancelled && saved?.model) setSavedDefaultModel(saved.model)
     }).catch(() => {})
     void presetStoreRef.current!.loadAgentWebResearch().then((enabled) => {
-      if (!cancelled && !webTouchedRef.current) setAgentWebResearch(enabled)
+      if (!cancelled) {
+        webLoadedValueRef.current = enabled
+        setAgentWebResearch(enabled)
+      }
     }).catch(() => {})
     return () => {
       cancelled = true
     }
   }, [platform.storage])
+
+  useEffect(() => {
+    return subscribeAgentWebResearch(() => {
+      const next = getAgentWebResearch()
+      if (webLoadedValueRef.current === next) {
+        webLoadedValueRef.current = null
+        return
+      }
+      webLoadedValueRef.current = null
+      void presetStoreRef.current!.saveAgentWebResearch(next)
+    })
+  }, [])
 
   const activeModel = useMemo(() => {
     if (availableChatModels.length === 0) return null
@@ -155,22 +166,19 @@ export function HomeAgentComposer({ scrollContainerRef }: HomeAgentComposerProps
   }, [])
 
   useEffect(() => {
-    if ((!openMenu && !skillModalOpen) || typeof window === 'undefined') return
-    const handlePointerDown = (event: MouseEvent) => {
-      const target = event.target as Node
-      if (openMenu === 'genModel' && !genPickerRef.current?.contains(target)) setOpenMenu(null)
-      if (openMenu === 'ctx' && !ctxPickerRef.current?.contains(target)) setOpenMenu(null)
-    }
+    if (!openMenu || typeof window === 'undefined') return
     const handleKeyDown = (event: globalThis.KeyboardEvent) => {
-      if (event.key === 'Escape') { setOpenMenu(null); setSkillModalOpen(false) }
+      if (event.key === 'Escape') setOpenMenu(null)
     }
-    window.addEventListener('mousedown', handlePointerDown)
     window.addEventListener('keydown', handleKeyDown)
-    return () => {
-      window.removeEventListener('mousedown', handlePointerDown)
-      window.removeEventListener('keydown', handleKeyDown)
-    }
-  }, [openMenu, skillModalOpen])
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [openMenu])
+
+  const openMenuSettings = (action: SourceSettingsAction) => {
+    if (action === 'webChannels') openGlobalSettings('webChannels')
+    else if (action === 'cli') openGlobalSettings('cli')
+    else openGlobalSettings('channels')
+  }
 
   const handleAddFiles = (files: FileList | null) => {
     if (!files || files.length === 0) return
@@ -201,12 +209,6 @@ export function HomeAgentComposer({ scrollContainerRef }: HomeAgentComposerProps
     setSavedDefaultModel(modelId)
     const chId = channelIdForLogical(enabledChannels, modelId) ?? 'logical'
     void presetStoreRef.current!.saveAgentDefault({ channelId: chId, model: modelId })
-  }
-
-  const handlePickGenModel = (kind: 'image' | 'video', modelId: string, label: string) => {
-    if (kind === 'image') setSelectedImageModel(modelId)
-    else setSelectedVideoModel(modelId)
-    setGenDisplayLabel(label || modelId)
   }
 
   const hasPayload = text.trim().length > 0 || attachments.length > 0
@@ -320,52 +322,41 @@ export function HomeAgentComposer({ scrollContainerRef }: HomeAgentComposerProps
           </div>
         )}
 
-        <div className={styles.footer} data-home-agent-footer>
-          <div className={styles.toolsLeft}>
-            <input ref={fileInputRef} className={styles.hiddenInput} type="file" accept="image/*" multiple data-home-agent-file-input onChange={(e) => { handleAddFiles(e.target.files); e.target.value = '' }} />
-            <button type="button" className={`${styles.toolBtn} ${styles.toolBtnOnly}`} data-home-add-asset title="上传本地图片 / 参考素材" aria-label="上传本地图片或参考素材" onClick={() => fileInputRef.current?.click()}>
-              <Icon icon={Plus} size="sm" />
-            </button>
-
-            <HomeComposerToolMenus
-              openMenu={openMenu}
-              setOpenMenu={setOpenMenu}
-              genPickerRef={genPickerRef}
-              ctxPickerRef={ctxPickerRef}
-              imageModels={availableImageModels}
-              videoModels={availableVideoModels}
-              genMediaTab={genMediaTab}
-              setGenMediaTab={setGenMediaTab}
-              selectedImageModel={selectedImageModel}
-              selectedVideoModel={selectedVideoModel}
-              genDisplayLabel={genDisplayLabel}
-              onPickGenModel={handlePickGenModel}
-              onManageChannels={() => openGlobalSettings('channels')}
-              contextWindow={contextWindow}
-              onPickContextWindow={setContextWindow}
-              skillTrigger={(
-                <button type="button" className={selectedSkill ? `${styles.toolBtn} ${styles.toolBtnActive}` : styles.toolBtn} data-home-skill-picker aria-haspopup="dialog" onClick={() => { setOpenMenu(null); setSkillModalOpen(true) }}>
-                  <Icon icon={BookOpen} size="sm" />
-                  <span>{selectedSkill ? selectedSkill.name : '技能'}</span>
-                </button>
-              )}
-            />
-
-            <button type="button" className={autoRun ? `${styles.toolBtn} ${styles.toolBtnActive}` : styles.toolBtn} data-home-autorun-toggle={autoRun ? 'auto' : 'manual'} aria-pressed={autoRun} title="切换手动确认 / 自动执行生成" onClick={() => setAutoRun((v) => !v)}>
-              <Icon icon={autoRun ? RefreshCw : Hand} size="sm" />
-              <span>{autoRun ? '自动生成' : '手动生成'}</span>
-            </button>
-
-            <button type="button" className={webResearchEnabled ? `${styles.toolBtn} ${styles.toolBtnActive}` : styles.toolBtn} data-home-web-toggle={webResearchEnabled ? 'on' : 'off'} aria-pressed={webResearchEnabled} title={webResearchEnabled ? '联网搜索与灵感调研已开启' : '联网搜索与灵感调研已关闭'} onClick={() => { webTouchedRef.current = true; const next = !webResearchEnabled; setAgentWebResearch(next); void presetStoreRef.current!.saveAgentWebResearch(next) }}>
-              <Icon icon={Globe} size="sm" />
-              <span>联网</span>
-            </button>
-          </div>
-
-          <button type="button" className={styles.submitBtn} data-home-agent-submit disabled={submitting} onClick={() => void handleSubmit()}>
-            {submitting ? '打开中...' : '开始创作'}
-          </button>
-        </div>
+        <HomeAgentToolsRow
+          fileInputRef={fileInputRef}
+          openMenu={openMenu}
+          setOpenMenu={setOpenMenu}
+          availableImageModels={availableImageModels}
+          availableVideoModels={availableVideoModels}
+          genMediaTab={genMediaTab}
+          setGenMediaTab={setGenMediaTab}
+          selectedImageModel={selectedImageModel}
+          selectedVideoModel={selectedVideoModel}
+          genDisplayLabel={genDisplayLabel}
+          webChannels={webChannels ?? null}
+          globalModelOf={channelCtx?.globalModelOf}
+          onAddFiles={handleAddFiles}
+          onPickGenModel={(value, label) => {
+            if (genMediaTab === 'video') setSelectedVideoModel(value)
+            else setSelectedImageModel(value)
+            setGenDisplayLabel(label)
+          }}
+          onOpenSettings={openMenuSettings}
+          selectedSkill={selectedSkill}
+          skillModalOpen={skillModalOpen}
+          setSkillModalOpen={setSkillModalOpen}
+          onSelectSkill={setSelectedSkillId}
+          onOpenSkillsPage={() => {
+            setSkillModalOpen(false)
+            navigate('/skills')
+          }}
+          contextWindow={contextWindow}
+          onChangeContextWindow={setContextWindow}
+          autoRun={autoRun}
+          onChangeAutoRun={setAutoRun}
+          submitting={submitting}
+          onSubmit={() => void handleSubmit()}
+        />
       </div>
 
       <div className={styles.chips}>
@@ -376,8 +367,6 @@ export function HomeAgentComposer({ scrollContainerRef }: HomeAgentComposerProps
           </button>
         ))}
       </div>
-
-      <HomeSkillModal open={skillModalOpen} skills={skills} selectedSkillId={selectedSkillId} onSelect={setSelectedSkillId} onClose={() => setSkillModalOpen(false)} />
     </div>
   )
 }

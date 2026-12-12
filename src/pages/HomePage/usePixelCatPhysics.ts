@@ -10,11 +10,13 @@ import {
   CAT_GRID_W,
   CAT_PIXEL_SCALE,
   drawPixelCatFrame,
-  readPixelCatPalette,
+  getPixelCatSkin,
+  readPixelCatSkinPalette,
   resolvePawDirection,
   type PixelCatPalette,
   type PixelCatPointDir,
-} from './pixelCatSprites'
+} from '../../ui/pixelCat/pixelCatSprites'
+import type { PixelCatSkinId } from '../../shared/pixelCat'
 
 export type PetMode = 'perched' | 'dragging' | 'falling'
 
@@ -31,6 +33,7 @@ function isReducedMotion(): boolean {
 export interface UsePixelCatPhysicsInput {
   anchorRef: RefObject<HTMLElement | null>
   scrollContainerRef?: RefObject<HTMLElement | null>
+  skinId: PixelCatSkinId
   typingPulseCount: number
   menuOpen: boolean
   closeMenu: () => void
@@ -40,6 +43,7 @@ export interface UsePixelCatPhysicsInput {
 export function usePixelCatPhysics({
   anchorRef,
   scrollContainerRef,
+  skinId,
   typingPulseCount,
   menuOpen,
   closeMenu,
@@ -86,9 +90,16 @@ export function usePixelCatPhysics({
     lastTs: 0,
   })
 
+  const skinIdRef = useRef(skinId)
+  skinIdRef.current = skinId
+
   const refreshPalette = useCallback(() => {
-    paletteRef.current = readPixelCatPalette(catRef.current)
+    paletteRef.current = readPixelCatSkinPalette(skinIdRef.current, catRef.current)
   }, [])
+
+  useEffect(() => {
+    refreshPalette()
+  }, [skinId, refreshPalette])
 
   const applyTransform = useCallback(() => {
     const el = catRef.current
@@ -164,6 +175,7 @@ export function usePixelCatPhysics({
   useEffect(() => {
     if (typeof window === 'undefined' || typeof document === 'undefined') return
     refreshPalette()
+    if (typeof MutationObserver === 'undefined') return
     const observer = new MutationObserver(() => refreshPalette())
     observer.observe(document.documentElement, {
       attributes: true,
@@ -313,6 +325,7 @@ export function usePixelCatPhysics({
           blinking: p.blinking,
           tailFrame: p.tailFrame,
           kickFrame: p.kickFrame,
+          skin: getPixelCatSkin(skinIdRef.current),
         })
       }
       rafId = window.requestAnimationFrame(frame)

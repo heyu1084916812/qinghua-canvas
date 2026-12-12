@@ -1,7 +1,7 @@
 import { createElement } from 'react'
 import TestRenderer, { act, type ReactTestRenderer } from 'react-test-renderer'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { focusTrapTarget } from './skillLibraryFocus'
+import { focusTrapTarget } from '../SkillsPage/skillLibraryFocus'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -49,7 +49,7 @@ afterEach(() => vi.unstubAllGlobals())
 const press = (key: string) => act(() => listeners.forEach((fn) => fn({ key, preventDefault() {} })))
 
 async function mountOverlay() {
-  const { SkillLibraryOverlay } = await import('./SkillLibraryOverlay')
+  const { SkillLibraryOverlay } = await import('../SkillsPage/SkillLibraryOverlay')
   const onClose = vi.fn()
   const onOpenSkillsPage = vi.fn()
   let renderer!: ReactTestRenderer

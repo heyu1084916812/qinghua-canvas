@@ -4,11 +4,13 @@ import { subscribeAgentSkillLibraryRequest, type SkillLibraryTarget } from '../.
 
 const EXIT_MS = 160
 const SkillLibraryOverlay = lazy(() =>
-  import('./SkillLibraryOverlay').then((module) => ({ default: module.SkillLibraryOverlay })),
+  import('../SkillsPage/SkillLibraryOverlay').then((module) => ({ default: module.SkillLibraryOverlay })),
 )
 
 function sameTarget(a: SkillLibraryTarget, b: SkillLibraryTarget): boolean {
-  return a.kind === b.kind && (a.kind === 'agent' || (b.kind === 'prompt' && a.nodeId === b.nodeId))
+  if (a.kind !== b.kind) return false
+  if (a.kind === 'prompt' && b.kind === 'prompt') return a.nodeId === b.nodeId
+  return true
 }
 
 /** 画布技能库宿主：接住 Agent / 提示词技能按钮请求，并在关闭时保留 160ms 出场动画。 */

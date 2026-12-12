@@ -7,13 +7,7 @@ import { Icon, Lock, Search, Settings } from '../../../../ui/icon'
 import { ParamPicker } from '../ParamPicker'
 import picker from '../ParamPicker.module.css'
 import styles from './SourceModelMenu.module.css'
-import {
-  cliStatusText,
-  type SourceSettingsAction,
-  type SourceMenuIcon,
-  type SourceMenuRow,
-  type SourceMenuTab,
-} from './sourceMenuModel'
+import { cliStatusText, type SourceSettingsAction, type SourceMenuIcon, type SourceMenuRow, type SourceMenuTab } from './sourceMenuModel'
 
 const useIsoLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect
 
@@ -47,6 +41,7 @@ export interface SourceModelMenuProps {
   onPick: (row: SourceMenuRow) => void
   onSettings: (action: SourceSettingsAction) => void
   disabled?: boolean
+  preferredPlacement?: 'above' | 'below'
 }
 
 const tabKeyOf = (tab: SourceMenuTab): string => tab.id ?? tab.source
@@ -239,9 +234,12 @@ export function SourceModelMenu(props: SourceModelMenuProps) {
   ) : menuBody
 
   return (
-    <ParamPicker name={props.name ?? 'model'} size={props.size} ariaLabel={props.ariaLabel ?? '模型与来源'}
+    <ParamPicker
+      name={props.name ?? 'model'} size={props.size} ariaLabel={props.ariaLabel ?? '模型与来源'}
       label={props.label} triggerIcon={props.icon} body={body} open={open}
-      onToggle={props.onToggle} onClose={props.onClose} disabled={props.disabled === true} />
+      onToggle={props.onToggle} onClose={props.onClose} disabled={props.disabled === true}
+      preferredPlacement={props.preferredPlacement}
+    />
   )
 }
 

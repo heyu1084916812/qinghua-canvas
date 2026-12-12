@@ -41745,7 +41745,7 @@ async function g735(browser) {
   )
   await page.keyboard.press('Escape')
 
-  const orb = page.locator('[data-agent-orb]')
+  const orb = page.locator('[data-canvas-agent]')
   await orb.waitFor({ state: 'visible', timeout: 5000 })
   const orbBefore = await orb.boundingBox()
   await page.mouse.move(orbBefore.x + orbBefore.width / 2, orbBefore.y + orbBefore.height / 2)
@@ -42215,7 +42215,7 @@ async function g735(browser) {
   )
   await page.reload({ waitUntil: 'domcontentloaded' })
   await page.locator('[data-canvas-hydrated="true"]').waitFor({ state: 'visible', timeout: 20000 })
-  await page.locator('[data-agent-orb]').click()
+  await page.locator('[data-canvas-agent]').click()
   await page.locator('[data-agent-floating-panel]').waitFor({ state: 'visible', timeout: 5000 })
   await sleep(300)
   const composerAfterReload = await page.locator('[data-agent-composer]').boundingBox()
@@ -42253,9 +42253,9 @@ async function g735(browser) {
     })
   }
   await page.locator('[data-agent-close]').click()
-  await page.locator('[data-agent-orb]').waitFor({ state: 'visible', timeout: 5000 })
+  await page.locator('[data-canvas-agent]').waitFor({ state: 'visible', timeout: 5000 })
   await sleep(350)
-  await page.locator('[data-agent-orb]').click()
+  await page.locator('[data-canvas-agent]').click()
   await page.locator('[data-agent-floating-panel]').waitFor({ state: 'visible', timeout: 5000 })
   let reopenedAgentSessionId = null
   for (let attempt = 0; attempt < 20; attempt += 1) {
@@ -42466,7 +42466,7 @@ async function g735(browser) {
   )
   await page.screenshot({ path: `${OUT}/735-agent-reading-growth.png` })
   await page.locator('[data-agent-close]').click()
-  await page.locator('[data-agent-orb]').waitFor({ state: 'visible', timeout: 5000 })
+  await page.locator('[data-canvas-agent]').waitFor({ state: 'visible', timeout: 5000 })
   await sleep(300)
   const orbAfter = await orb.boundingBox()
   const workspaceAfterClose = await page.locator('[data-canvas-surface]').boundingBox()
@@ -42520,7 +42520,7 @@ async function g735(browser) {
   rec(
     g,
     'Agent 只在画布项目出现，电商页没有浮球或面板',
-    (await page.locator('[data-agent-orb]').count()) === 0 &&
+    (await page.locator('[data-canvas-agent]').count()) === 0 &&
       (await page.locator('[data-agent-shell-panel]').count()) === 0,
   )
   await page.locator('[data-ecommerce-create]').click()
@@ -44737,7 +44737,7 @@ async function g865(browser) {
       state: 'visible',
       timeout: 30_000,
     })
-    await page.locator('[data-agent-orb]').click()
+    await page.locator('[data-canvas-agent]').click()
     await page
       .locator('[data-agent-session-count="1"]')
       .waitFor({ state: 'attached', timeout: 20_000 })
@@ -44904,7 +44904,7 @@ async function g865(browser) {
         .querySelector('[data-canvas-surface]')
         ?.getBoundingClientRect()
       const orb = document
-        .querySelector('[data-agent-orb]')
+        .querySelector('[data-canvas-agent]')
         ?.getBoundingClientRect()
       const panel = document
         .querySelector('[data-agent-shell-panel][data-agent-host-active="true"]')
@@ -44991,7 +44991,7 @@ async function g865(browser) {
       state: 'visible',
       timeout: 20_000,
     })
-    await page.locator('[data-agent-orb]').click()
+    await page.locator('[data-canvas-agent]').click()
     const projectCPanel = page.locator(
       '[data-agent-shell-panel][data-agent-host-active="true"]',
     )
@@ -45148,7 +45148,7 @@ async function g865(browser) {
         path: window.location.pathname,
         hostExists: Boolean(host),
         hostActive: host?.getAttribute('data-agent-host-active') ?? null,
-        orb: Boolean(document.querySelector('[data-agent-orb]')),
+        orb: Boolean(document.querySelector('[data-canvas-agent]')),
         instanceProbe: Boolean(
           document.querySelector('[data-instance-probe="g865-c"]'),
         ),
@@ -46884,7 +46884,7 @@ async function g1196(browser) {
     await page.locator('[data-template="text2img"]').click()
     await page.waitForURL(/\/canvas\//)
     await page.locator('[data-canvas-hydrated="true"]').waitFor({ state: 'visible', timeout: 20_000 })
-    await page.locator('[data-agent-orb]').click()
+    await page.locator('[data-canvas-agent]').click()
     const panel = page.locator('[data-agent-floating-panel]')
     await panel.waitFor({ state: 'visible', timeout: 5000 })
     await sleep(300)

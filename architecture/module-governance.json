@@ -11383,9 +11383,9 @@
       "budget": 120
     },
     {
-      "module": "src/pages/CanvasPage/skillLibraryFocus.ts",
+      "module": "src/pages/SkillsPage/skillLibraryFocus.ts",
       "owner": "canvas-skill-library-ui",
-      "responsibility": "画布技能库浮层的焦点陷阱纯规则与 DOM 适配：Tab 到末尾回到开头、Shift+Tab 到开头回到末尾。",
+      "responsibility": "公共技能库浮层的焦点陷阱纯规则与 DOM 适配：Tab 到末尾回到开头、Shift+Tab 到开头回到末尾。",
       "owns": [
         "可聚焦元素选择器",
         "焦点循环目标计算"
@@ -11405,13 +11405,13 @@
       "budget": 80
     },
     {
-      "module": "src/pages/CanvasPage/SkillLibraryOverlay.tsx",
+      "module": "src/pages/SkillsPage/SkillLibraryOverlay.tsx",
       "owner": "canvas-skill-library-ui",
-      "responsibility": "画布舞台里居中的技能库模态浮层：复用技能页的 SkillLibraryView，「使用」把技能投递给本项目 Agent 输入框成为技能 chip。",
+      "responsibility": "公共技能库模态浮层：画布舞台与首页 Portal 共用，内部复用 SkillLibraryView。",
       "owns": [
-        "浮层外壳、标题、关闭与背景点击",
+        "浮层外壳、Portal 置顶支持、标题、关闭与背景点击",
         "Esc 关闭（详情打开时只关详情）与焦点陷阱、焦点归还",
-        "加入 Agent 的成功提示"
+        "Agent/提示词/首页三端目标选用与投递"
       ],
       "doesNotOwn": [
         "技能库浏览态与卡片界面",
@@ -11426,13 +11426,13 @@
       "budget": 200
     },
     {
-      "module": "src/pages/CanvasPage/SkillLibraryOverlay.module.css",
+      "module": "src/pages/SkillsPage/SkillLibraryOverlay.module.css",
       "owner": "canvas-skill-library-ui",
-      "responsibility": "画布技能库浮层的局部样式：铺满画布舞台的背景层、居中对话框、标题栏与窄画布下的卡片列数。",
+      "responsibility": "公共技能库浮层的局部样式：舞台覆盖与全窗 Portal 置顶层级、居中对话框、标题栏与窄屏适配列数。",
       "owns": [
-        "浮层层级与背景遮罩",
+        "浮层层级（含 layerPortal）与背景遮罩",
         "对话框尺寸与内边距",
-        "窄画布卡片自适应列"
+        "窄屏卡片自适应列"
       ],
       "doesNotOwn": [
         "技能卡片与详情样式",
@@ -11441,6 +11441,7 @@
       "publicApi": [
         "CSS_MODULE:SkillLibraryOverlay 的页面局部样式域",
         "CSS_CLASS:layer",
+        "CSS_CLASS:layerPortal",
         "CSS_CLASS:backdrop",
         "CSS_CLASS:dialog",
         "CSS_CLASS:close"
@@ -11448,7 +11449,7 @@
       "test": [
         "src/pages/CanvasPage/skillLibraryOverlay.test.ts"
       ],
-      "budget": 140
+      "budget": 150
     },
     {
       "module": "src/pages/CanvasPage/CanvasSkillLibraryHost.tsx",
@@ -15999,94 +16000,44 @@
       "budget": 140
     },
     {
-      "module": "src/pages/HomePage/canvasMiniLayout.ts",
+      "module": "src/pages/HomePage/HomeAgentToolsRow.tsx",
       "owner": "home-studio-launchpad",
-      "responsibility": "计算首页 Studio Bento 中画布缩略视口的节点包围盒等比缩放坐标、嵌套父分组累加及三次贝塞尔连线路径。",
+      "responsibility": "首页 Agent 启动框底部公共控件工具条与 Portal 技能库（复用 SourceModelMenu、ParamPicker、AgentWebResearchToggle、SkillLibraryOverlay）。",
       "owns": [
-        "computeMiniCanvasLayout 纯布局算法与 40 节点截断统计",
-        "parentId 循环防护与三次贝塞尔连线路径生成"
+        "模型菜单、技能触发、回读/手自动选择、联网切换与 Portal 技能浮层装配"
       ],
       "doesNotOwn": [
-        "存储读取与 React 组件渲染",
-        "画布编辑器真实视口变换"
+        "项目创建与提交导航"
       ],
       "publicApi": [
-        "MiniNodeInput",
-        "MiniEdgeInput",
-        "MiniPositionedNode",
-        "MiniPositionedEdge",
-        "MiniLayoutOptions",
-        "MiniLayoutResult",
-        "computeMiniCanvasLayout"
-      ],
-      "test": [
-        "src/pages/HomePage/canvasMiniLayout.test.ts"
-      ],
-      "budget": 260
-    },
-    {
-      "module": "src/pages/HomePage/CanvasMiniPreview.tsx",
-      "owner": "home-studio-launchpad",
-      "responsibility": "在首页 Studio Bento 左侧展示最近项目的真实画布节点连线预览、节点缩略图与非画布工作台线框骨架。",
-      "owns": [
-        "异步查询最近画布节点/连线并渲染缩略图卡片与 SVG 连线",
-        "空项目、空白画布、电商/漫剧工作台占位骨架切换"
-      ],
-      "doesNotOwn": [
-        "缩放与位置几何算法",
-        "项目打开与创建跳转"
-      ],
-      "publicApi": [
-        "CanvasMiniPreviewProps",
-        "CanvasMiniPreview"
+        "HomeOpenMenuKind",
+        "HomeAgentToolsRowProps",
+        "HomeAgentToolsRow"
       ],
       "test": [
         "src/pages/HomePage/HomePage.test.ts"
       ],
-      "budget": 320
+      "budget": 200
     },
     {
-      "module": "src/pages/HomePage/CanvasMiniPreview.module.css",
-      "owner": "home-studio-launchpad-style",
-      "responsibility": "首页 Studio Bento 最近画布缩略视口的点阵底板、SVG 连线、缩略节点卡片及非画布工作台骨架样式，严格使用主题令牌。",
+      "module": "src/pages/HomePage/HomeFeaturedMedia.tsx",
+      "owner": "home-studio-launchpad",
+      "responsibility": "首页 Studio Bento「继续上次创作」全幅作品封面：优先读取 project.coverHash，缺失时回落节点 batchResultHash/assetHash 并展示极简空底态。",
       "owns": [
-        "点阵视口、连线图层与绝对定位节点卡样式",
-        "溢出计数角标、封面压字与骨架网格样式"
+        "最近项目封面图片/视频全幅渲染与暗色遮罩衔接",
+        "节点产出 hash 兜底异步解析与空状态显示"
       ],
       "doesNotOwn": [
-        "首页外层网格与 Hero 布局",
-        "画布工作台编辑器样式"
+        "项目排序与创建逻辑",
+        "主题遮罩颜色令牌定义"
       ],
       "publicApi": [
-        "CSS_MODULE:首页 Studio 迷你画布视口",
-        "CSS_CLASS:viewport",
-        "CSS_CLASS:edgeLayer",
-        "CSS_CLASS:edgePath",
-        "CSS_CLASS:edgeDot",
-        "CSS_CLASS:nodeLayer",
-        "CSS_CLASS:miniNode",
-        "CSS_CLASS:miniGroup",
-        "CSS_CLASS:miniNodeHead",
-        "CSS_CLASS:miniNodeMedia",
-        "CSS_CLASS:miniNodeImg",
-        "CSS_CLASS:miniNodeBody",
-        "CSS_CLASS:overflowBadge",
-        "CSS_CLASS:emptyState",
-        "CSS_CLASS:emptyTitle",
-        "CSS_CLASS:emptyHint",
-        "CSS_CLASS:coverThumb",
-        "CSS_CLASS:coverImg",
-        "CSS_CLASS:coverScrim",
-        "CSS_CLASS:wireframe",
-        "CSS_CLASS:wireCard",
-        "CSS_CLASS:wireBlock",
-        "CSS_CLASS:wireLine",
-        "CSS_CLASS:workbenchBadge"
+        "HomeFeaturedMedia"
       ],
       "test": [
         "src/pages/HomePage/HomePage.test.ts"
       ],
-      "budget": 280
+      "budget": 120
     },
     {
       "module": "src/pages/HomePage/HomeAgentComposer.tsx",
@@ -16158,16 +16109,59 @@
       "budget": 420
     },
     {
-      "module": "src/pages/HomePage/pixelCatSprites.ts",
-      "owner": "home-studio-launchpad",
-      "responsibility": "方案 A 轻画墨白剪影像素猫的 36×36 趴姿/抓背拎起矩阵、6 方向纯像素猫爪精灵表、DOM 主题令牌取色与 canvas 渲染。",
+      "module": "src/shared/pixelCat.ts",
+      "owner": "pixel-cat-shared",
+      "responsibility": "像素猫 6 套皮肤的共享 ID 枚举与守卫函数，无状态与颜色字面量。",
       "owns": [
-        "方案 A 趴姿与抓背拎起像素矩阵及 6 方向/3 帧抓挠猫爪点阵",
-        "从 DOM CSS 变量读取像素色板与 canvas 整数倍绘制函数"
+        "PIXEL_CAT_SKIN_IDS、PixelCatSkinId、isPixelCatSkinId"
       ],
       "doesNotOwn": [
-        "React 组件状态与拖拽物理循环",
-        "渠道或模型选择状态"
+        "皮肤调色板读写与绘制"
+      ],
+      "publicApi": [
+        "PIXEL_CAT_SKIN_IDS",
+        "PixelCatSkinId",
+        "isPixelCatSkinId"
+      ],
+      "test": [
+        "src/ui/pixelCat/pixelCatSprites.test.ts"
+      ],
+      "budget": 60
+    },
+    {
+      "module": "src/ui/pixelCat/pixelCatSkins.ts",
+      "owner": "pixel-cat-shared",
+      "responsibility": "6 套像素猫皮肤元数据与 DOM CSS 令牌调色板读取（零硬编码字面量色）。",
+      "owns": [
+        "PIXEL_CAT_SKINS、getPixelCatSkin、readPixelCatSkinPalette、readPixelCatPalette"
+      ],
+      "doesNotOwn": [
+        "皮肤选中状态持久化"
+      ],
+      "publicApi": [
+        "PIXEL_CAT_COLOR_CODES",
+        "PixelCatColorCode",
+        "PixelCatPalette",
+        "PixelCatSkinMeta",
+        "PIXEL_CAT_SKINS",
+        "getPixelCatSkin",
+        "readPixelCatSkinPalette",
+        "readPixelCatPalette"
+      ],
+      "test": [
+        "src/ui/pixelCat/pixelCatSprites.test.ts"
+      ],
+      "budget": 80
+    },
+    {
+      "module": "src/ui/pixelCat/pixelCatHomeMatrices.ts",
+      "owner": "pixel-cat-shared",
+      "responsibility": "首页趴姿/抓背拎起像素猫 36×36 像素矩阵与 6 方向猫爪常量表。",
+      "owns": [
+        "PIXEL_CAT_BASE、PIXEL_CAT_TAIL_FRAMES、PIXEL_CAT_PAW_SPRITES、PIXEL_CAT_GRAB_BACK_*"
+      ],
+      "doesNotOwn": [
+        "canvas 绘制与物理状态"
       ],
       "publicApi": [
         "CAT_GRID_W",
@@ -16175,22 +16169,225 @@
         "CAT_PIXEL_SCALE",
         "PixelCatPointDir",
         "PixelCatPawKey",
-        "PixelCatColorCode",
-        "PixelCatPalette",
-        "PixelCatDrawState",
         "PIXEL_CAT_BASE",
         "PIXEL_CAT_TAIL_FRAMES",
         "PIXEL_CAT_PAW_SPRITES",
         "PIXEL_CAT_GRAB_BACK_BASE",
-        "PIXEL_CAT_GRAB_BACK_LIMBS",
+        "PIXEL_CAT_GRAB_BACK_LIMBS"
+      ],
+      "test": [
+        "src/ui/pixelCat/pixelCatSprites.test.ts"
+      ],
+      "budget": 280
+    },
+    {
+      "module": "src/ui/pixelCat/pixelCatHomeSprites.ts",
+      "owner": "pixel-cat-shared",
+      "responsibility": "首页趴姿/抓背拎起像素猫鼠标指爪角度解析与 6 皮肤 canvas 帧绘制。",
+      "owns": [
+        "resolvePawDirection 与 drawPixelCatFrame"
+      ],
+      "doesNotOwn": [
+        "像素矩阵定义与物理状态"
+      ],
+      "publicApi": [
+        "PixelCatDrawState",
         "resolvePawDirection",
-        "readPixelCatPalette",
         "drawPixelCatFrame"
       ],
       "test": [
-        "src/pages/HomePage/pixelCatSprites.test.ts"
+        "src/ui/pixelCat/pixelCatSprites.test.ts"
       ],
-      "budget": 400
+      "budget": 180
+    },
+    {
+      "module": "src/ui/pixelCat/pixelCatQuadSprites.ts",
+      "owner": "pixel-cat-shared",
+      "responsibility": "画布四足侧身像素猫 7 态动作帧（4帧漫步/坐姿/伸懒腰/舔爪/揣手打盹/抓背晃荡/自由落体）与水平翻转绘制。",
+      "owns": [
+        "CanvasCatPose 与 drawQuadrupedCatFrame 纯绘制函数"
+      ],
+      "doesNotOwn": [
+        "画布漫步与重力物理逻辑"
+      ],
+      "publicApi": [
+        "CanvasCatPose",
+        "QuadrupedDrawOptions",
+        "drawQuadrupedCatFrame"
+      ],
+      "test": [
+        "src/ui/pixelCat/pixelCatSprites.test.ts"
+      ],
+      "budget": 300
+    },
+    {
+      "module": "src/ui/pixelCat/pixelCatSprites.ts",
+      "owner": "pixel-cat-shared",
+      "responsibility": "像素猫皮肤、首页趴姿与画布四足动作的统一无状态导出入口。",
+      "owns": [
+        "像素猫共享 UI 模块导出聚合"
+      ],
+      "doesNotOwn": [
+        "具体像素矩阵实现细节"
+      ],
+      "publicApi": [
+        "drawPixelCatFrame",
+        "drawHomePixelCatFrame",
+        "drawQuadrupedCatFrame",
+        "PIXEL_CAT_SKINS",
+        "readPixelCatSkinPalette",
+        "resolvePawDirection"
+      ],
+      "test": [
+        "src/ui/pixelCat/pixelCatSprites.test.ts"
+      ],
+      "budget": 60
+    },
+    {
+      "module": "src/ui/pixelCat/pixelCatBubble.module.css",
+      "owner": "pixel-cat-shared",
+      "responsibility": "经典白底阶梯像素气泡 1 的共享纯令牌样式（供首页与画布像素猫共用）。",
+      "owns": [
+        "pixelBubble、steppedClassic、tailPixels"
+      ],
+      "doesNotOwn": [
+        "全局气泡颜色令牌定义"
+      ],
+      "publicApi": [
+        "CSS_MODULE:共享经典复古白底阶梯像素气泡",
+        "CSS_CLASS:pixelBubble",
+        "CSS_CLASS:steppedClassic",
+        "CSS_CLASS:tailPixels"
+      ],
+      "test": [
+        "src/ui/pixelCat/pixelCatSprites.test.ts"
+      ],
+      "budget": 100
+    },
+    {
+      "module": "src/state/ui/pixelCatStore.ts",
+      "owner": "pixel-cat-shared",
+      "responsibility": "首页与画布像素猫共用的皮肤、漫步与气泡偏好 localStorage 持久化外部订阅库。",
+      "owns": [
+        "PixelCatPreferences、subscribePixelCatPrefs、getPixelCatPrefs 与 setters"
+      ],
+      "doesNotOwn": [
+        "小猫动画循环与 DOM 交互"
+      ],
+      "publicApi": [
+        "PixelCatPreferences",
+        "subscribePixelCatPrefs",
+        "getPixelCatPrefs",
+        "setPixelCatSkin",
+        "setPixelCatWander",
+        "setPixelCatBubbles",
+        "__resetPixelCatPrefsForTest"
+      ],
+      "test": [
+        "src/state/ui/pixelCatStore.test.ts"
+      ],
+      "budget": 100
+    },
+    {
+      "module": "src/workbenches/canvas/panels/AgentPanel/canvasCatPhysicsHelpers.ts",
+      "owner": "canvas-pixel-cat",
+      "responsibility": "画布四足像素猫巡逻物理常量、边界钳位与 7 态随机行为状态机辅助函数。",
+      "owns": [
+        "CANVAS_CAT_CHATTER、floorYFor、clampXFor、defaultHomeXFor、pickNextCanvasCatBehavior"
+      ],
+      "doesNotOwn": [
+        "rAF 动画循环与 React 钩子"
+      ],
+      "publicApi": [
+        "isMotionReduced",
+        "createInitialCatState",
+        "pickNextCanvasCatBehavior"
+      ],
+      "test": [
+        "src/workbenches/canvas/panels/AgentPanel/CanvasPixelCatPet.test.ts"
+      ],
+      "budget": 120
+    },
+    {
+      "module": "src/workbenches/canvas/panels/AgentPanel/useCanvasCatController.ts",
+      "owner": "canvas-pixel-cat",
+      "responsibility": "画布四足像素猫的小范围底部巡逻、短按开关/抓背拎起钟摆、重力落底物理与随机气泡。",
+      "owns": [
+        "60fps rAF 物理动画循环与 pointer 阈值判定"
+      ],
+      "doesNotOwn": [
+        "6 皮肤调色板与像素矩阵"
+      ],
+      "publicApi": [
+        "CanvasCatControllerInput",
+        "useCanvasCatController"
+      ],
+      "test": [
+        "src/workbenches/canvas/panels/AgentPanel/CanvasPixelCatPet.test.ts"
+      ],
+      "budget": 420
+    },
+    {
+      "module": "src/workbenches/canvas/panels/AgentPanel/CanvasCatContextMenu.tsx",
+      "owner": "canvas-pixel-cat",
+      "responsibility": "画布像素猫右键 Portal 面板：含 6 套皮肤换装衣橱、Agent 对话模型切换、漫步/气泡开关、归位与全局设置入口。",
+      "owns": [
+        "换装衣橱网格与设置面板逻辑"
+      ],
+      "doesNotOwn": [
+        "全局设置页面内容"
+      ],
+      "publicApi": [
+        "CanvasCatContextMenuProps",
+        "CanvasCatContextMenu"
+      ],
+      "test": [
+        "src/workbenches/canvas/panels/AgentPanel/CanvasPixelCatPet.test.ts"
+      ],
+      "budget": 320
+    },
+    {
+      "module": "src/workbenches/canvas/panels/AgentPanel/CanvasPixelCatPet.tsx",
+      "owner": "canvas-pixel-cat",
+      "responsibility": "画布上的四足漫步像素猫 Agent 开关宿主，聚合语义无障碍属性、绿点展开态、气泡 1 与右键菜单。",
+      "owns": [
+        "data-canvas-agent / data-canvas-cat-pet 交互触发器"
+      ],
+      "doesNotOwn": [
+        "Agent 对话面板实现"
+      ],
+      "publicApi": [
+        "CanvasPixelCatPetProps",
+        "CanvasPixelCatPet"
+      ],
+      "test": [
+        "src/workbenches/canvas/panels/AgentPanel/CanvasPixelCatPet.test.ts"
+      ],
+      "budget": 180
+    },
+    {
+      "module": "src/workbenches/canvas/panels/AgentPanel/CanvasPixelCatPet.module.css",
+      "owner": "canvas-pixel-cat",
+      "responsibility": "画布四足像素猫宠物、展开状态点、气泡锚点与右键换装/设置面板纯令牌样式。",
+      "owns": [
+        "catPet、statusDot、ctxPanel、skinGrid、settingsList"
+      ],
+      "doesNotOwn": [
+        "气泡像素阴影与画布工具栏样式"
+      ],
+      "publicApi": [
+        "CSS_MODULE:画布四足像素猫宠物与右键衣橱",
+        "CSS_CLASS:catPet",
+        "CSS_CLASS:dragging",
+        "CSS_CLASS:catCanvas",
+        "CSS_CLASS:statusDot",
+        "CSS_CLASS:bubbleAnchor",
+        "CSS_CLASS:ctxPanel"
+      ],
+      "test": [
+        "src/workbenches/canvas/panels/AgentPanel/CanvasPixelCatPet.test.ts"
+      ],
+      "budget": 280
     },
     {
       "module": "src/pages/HomePage/usePixelCatPhysics.ts",
@@ -16254,9 +16451,9 @@
         "CSS_CLASS:catCanvas",
         "CSS_CLASS:bubbleAnchor",
         "CSS_CLASS:bubbleShow",
-        "CSS_CLASS:pixelBubble",
-        "CSS_CLASS:steppedClassic",
-        "CSS_CLASS:tailPixels",
+        "CSS_CLASS:skinChips",
+        "CSS_CLASS:skinChip",
+        "CSS_CLASS:skinChipOn",
         "CSS_CLASS:ctxMenu",
         "CSS_CLASS:ctxTitle",
         "CSS_CLASS:ctxEmpty",
@@ -16269,103 +16466,6 @@
         "src/pages/HomePage/HomePage.test.ts"
       ],
       "budget": 260
-    },
-    {
-      "module": "src/pages/HomePage/HomeComposerToolMenus.tsx",
-      "owner": "home-studio-launchpad",
-      "responsibility": "首页 Agent 输入框底部的生成模型分类弹窗（图片/视频）与上下文回读轮数选择器。",
-      "owns": [
-        "图片/视频生成模型切换弹层与 10/20/50/100 回读轮数菜单"
-      ],
-      "doesNotOwn": [
-        "对话模型切换与持久化",
-        "技能弹层与参考图文件选择"
-      ],
-      "publicApi": [
-        "HomeGenModelItem",
-        "HomeComposerToolMenusProps",
-        "HomeComposerToolMenus"
-      ],
-      "test": [
-        "src/pages/HomePage/HomePage.test.ts"
-      ],
-      "budget": 240
-    },
-    {
-      "module": "src/pages/HomePage/HomeComposerToolMenus.module.css",
-      "owner": "home-studio-launchpad-style",
-      "responsibility": "首页 Agent 输入框底部弹出菜单与图片/视频标签切换样式，严格使用主题令牌。",
-      "owns": [
-        "弹出浮层菜单、分类切换标签与菜单项选中态样式"
-      ],
-      "doesNotOwn": [
-        "输入框主卡片与预设胶囊样式"
-      ],
-      "publicApi": [
-        "CSS_MODULE:首页 Agent 输入框参数弹出菜单",
-        "CSS_CLASS:ctrlWrap",
-        "CSS_CLASS:popMenu",
-        "CSS_CLASS:popTitle",
-        "CSS_CLASS:popTabs",
-        "CSS_CLASS:popTab",
-        "CSS_CLASS:popTabActive",
-        "CSS_CLASS:popOpt",
-        "CSS_CLASS:popOptActive",
-        "CSS_CLASS:popOptSub",
-        "CSS_CLASS:popEmpty",
-        "CSS_CLASS:popFoot"
-      ],
-      "test": [
-        "src/pages/HomePage/HomePage.test.ts"
-      ],
-      "budget": 180
-    },
-    {
-      "module": "src/pages/HomePage/HomeSkillModal.tsx",
-      "owner": "home-studio-launchpad",
-      "responsibility": "首页 Agent 输入框触发的居中技能选择模态窗（与画布技能库同源）。",
-      "owns": [
-        "技能卡片网格选择与清除技能入口"
-      ],
-      "doesNotOwn": [
-        "技能持久化与 Markdown 解析"
-      ],
-      "publicApi": [
-        "HomeSkillModalProps",
-        "HomeSkillModal"
-      ],
-      "test": [
-        "src/pages/HomePage/HomePage.test.ts"
-      ],
-      "budget": 120
-    },
-    {
-      "module": "src/pages/HomePage/HomeSkillModal.module.css",
-      "owner": "home-studio-launchpad-style",
-      "responsibility": "首页居中技能选择模态窗的遮罩与网格卡片样式，严格使用主题令牌。",
-      "owns": [
-        "居中模态窗遮罩、滚动网格与选中技能卡片样式"
-      ],
-      "doesNotOwn": [
-        "全局主题色板定义"
-      ],
-      "publicApi": [
-        "CSS_MODULE:首页技能选择模态窗",
-        "CSS_CLASS:skillModalScrim",
-        "CSS_CLASS:skillModal",
-        "CSS_CLASS:skillModalHead",
-        "CSS_CLASS:skillModalTitle",
-        "CSS_CLASS:skillModalClose",
-        "CSS_CLASS:skillModalGrid",
-        "CSS_CLASS:skillCard",
-        "CSS_CLASS:skillCardActive",
-        "CSS_CLASS:skillCardTitle",
-        "CSS_CLASS:skillCardDesc"
-      ],
-      "test": [
-        "src/pages/HomePage/HomePage.test.ts"
-      ],
-      "budget": 150
     },
     {
       "module": "src/pages/HomePage/useHomeComposerExample.ts",

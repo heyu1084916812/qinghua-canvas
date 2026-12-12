@@ -87,18 +87,15 @@ export function buildProjectTree(
 }
 
 /**
- * 单个项目分组默认只露出 5 项；当前项目若排在后面，显示时临时提到第一项。
- * 排序本身不写回，只影响这一屏的投影。
+ * 单个项目分组默认只露出 5 项；严格保持分组原有顺序（不再把当前选中项临时提到第一项）。
+ * 点击图钉置顶（`pinnedAt`）与「展开显示」逻辑照常保留。
  */
 export function projectGroupWindow(
   items: readonly ProjectListItem[],
-  activeProjectId: string | null,
+  _activeProjectId: string | null,
   expanded: boolean,
 ): { visible: ProjectListItem[]; hidden: number } {
-  const active = items.find((project) => project.id === activeProjectId)
-  const ordered = active
-    ? [active, ...items.filter((project) => project.id !== active.id)]
-    : [...items]
+  const ordered = [...items]
   return {
     visible: expanded ? ordered : ordered.slice(0, PROJECT_GROUP_LIMIT),
     hidden: Math.max(0, ordered.length - PROJECT_GROUP_LIMIT),

@@ -103,17 +103,27 @@ describe('buildProjectTree', () => {
     ])
   })
 
-  it('分组默认只显示 5 项，当前项从后面临时提到第一项', () => {
+  it('分组默认只显示 5 项，选中靠后项目不再临时置顶，严格保持原序', () => {
     const items = Array.from({ length: 8 }, (_, index) => project(`p${index + 1}`))
     const collapsed = projectGroupWindow(items, 'p7', false)
     expect(collapsed.visible.map((item) => item.id)).toEqual([
-      'p7',
       'p1',
       'p2',
       'p3',
       'p4',
+      'p5',
     ])
     expect(collapsed.hidden).toBe(3)
-    expect(projectGroupWindow(items, 'p7', true).visible).toHaveLength(8)
+    const expanded = projectGroupWindow(items, 'p7', true)
+    expect(expanded.visible.map((item) => item.id)).toEqual([
+      'p1',
+      'p2',
+      'p3',
+      'p4',
+      'p5',
+      'p6',
+      'p7',
+      'p8',
+    ])
   })
 })

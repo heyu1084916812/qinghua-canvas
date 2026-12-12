@@ -1,6 +1,5 @@
 /*
- * 画布技能库浮层（2026-11-12）：铺满画布舞台（`.canvasStage` 自带 position: relative），
- * 对话框居中在画布区域 —— 不盖住 Agent 面板，加入的技能 chip 实时可见。
+ * 公共技能库浮层（#1231 / #1305）：画布默认居中于舞台，首页传 `portal` 时通过 `.layerPortal` 固定全窗置顶防遮挡。
  */
 .layer {
   position: absolute;
@@ -11,6 +10,12 @@
   justify-content: center;
   padding: var(--space-4);
   box-sizing: border-box;
+}
+
+.layerPortal {
+  position: fixed;
+  inset: 0;
+  z-index: 150;
 }
 
 .backdrop {

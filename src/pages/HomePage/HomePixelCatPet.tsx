@@ -3,11 +3,23 @@ import {
   useEffect,
   useRef,
   useState,
+  useSyncExternalStore,
   type MouseEvent as ReactMouseEvent,
   type RefObject,
 } from 'react'
+import {
+  getPixelCatPrefs,
+  setPixelCatSkin,
+  subscribePixelCatPrefs,
+} from '../../state/ui/pixelCatStore'
 import { ArrowRight, Icon } from '../../ui/icon'
-import { CAT_GRID_H, CAT_GRID_W, CAT_PIXEL_SCALE } from './pixelCatSprites'
+import {
+  CAT_GRID_H,
+  CAT_GRID_W,
+  CAT_PIXEL_SCALE,
+  PIXEL_CAT_SKINS,
+} from '../../ui/pixelCat/pixelCatSprites'
+import bubbleStyles from '../../ui/pixelCat/pixelCatBubble.module.css'
 import { usePixelCatPhysics } from './usePixelCatPhysics'
 import styles from './HomePixelCatPet.module.css'
 
@@ -57,6 +69,12 @@ export function HomePixelCatPet({
     setMenuOpen(true)
   }, [])
 
+  const prefs = useSyncExternalStore(
+    subscribePixelCatPrefs,
+    getPixelCatPrefs,
+    getPixelCatPrefs,
+  )
+
   const {
     catRef,
     canvasRef,
@@ -70,6 +88,7 @@ export function HomePixelCatPet({
   } = usePixelCatPhysics({
     anchorRef,
     scrollContainerRef,
+    skinId: prefs.skinId,
     typingPulseCount,
     menuOpen,
     closeMenu,
@@ -134,14 +153,14 @@ export function HomePixelCatPet({
         >
           <button
             type="button"
-            className={`${styles.pixelBubble} ${styles.steppedClassic}`}
+            className={`${bubbleStyles.pixelBubble} ${bubbleStyles.steppedClassic}`}
             data-home-model-picker
             aria-expanded={menuOpen}
             title={`当前对话模型：${modelLabel}（点击或右键小猫切换）`}
             onClick={handleBubbleClick}
           >
             <span data-home-agent-model>{modelLabel}</span>
-            <span className={styles.tailPixels} aria-hidden="true" />
+            <span className={bubbleStyles.tailPixels} aria-hidden="true" />
           </button>
         </div>
         <canvas
@@ -161,6 +180,27 @@ export function HomePixelCatPet({
           data-home-model-menu
           style={{ left: `${menuPos.left}px`, top: `${menuPos.top}px` }}
         >
+          <div className={styles.ctxTitle}>小猫皮肤（与画布同步）</div>
+          <div className={styles.skinChips} role="group" aria-label="选择像素猫皮肤">
+            {PIXEL_CAT_SKINS.map((skin) => {
+              const selected = prefs.skinId === skin.id
+              return (
+                <button
+                  key={skin.id}
+                  type="button"
+                  data-home-cat-skin={skin.id}
+                  aria-pressed={selected}
+                  className={selected ? `${styles.skinChip} ${styles.skinChipOn}` : styles.skinChip}
+                  onClick={() => {
+                    setPixelCatSkin(skin.id)
+                    triggerBounce()
+                  }}
+                >
+                  {skin.name}
+                </button>
+              )
+            })}
+          </div>
           <div className={styles.ctxTitle}>选择 Agent 对话模型</div>
           {chatModels.length === 0 ? (
             <div className={styles.ctxEmpty}>暂无可用对话模型</div>

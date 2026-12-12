@@ -577,10 +577,12 @@ function CanvasProject({ projectId }: { projectId: string }) {
             onOpenSkills={() => navigate('/skills')}
           />
           <CanvasToolbar
-            agentButton={<Suspense fallback={null}><CanvasAgentHostBridge projectId={projectId} /></Suspense>}
             onCreateNode={addNodeAtCenter}
             onImportAsset={() => void importAssetAtCenter()}
           />
+          <Suspense fallback={null}>
+            <CanvasAgentHostBridge projectId={projectId} />
+          </Suspense>
           {browserState.open ? (
             <Suspense fallback={null}>
               <CanvasBrowserLayer

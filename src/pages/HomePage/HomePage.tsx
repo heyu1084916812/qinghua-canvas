@@ -15,8 +15,8 @@ import { subscribeProjectsChanged } from '../../state/project/projectEvents'
 import { createProjectRepository } from '../../state/project/repository'
 import { ArrowUpRight, Icon, Plus } from '../../ui/icon'
 import { ProjectsPage } from '../ProjectsPage/ProjectsPage'
-import { CanvasMiniPreview } from './CanvasMiniPreview'
 import { HomeAgentComposer } from './HomeAgentComposer'
+import { HomeFeaturedMedia } from './HomeFeaturedMedia'
 import styles from './HomePage.module.css'
 
 const HOME_TAGLINE = '给图片与视频生成用的无限画布'
@@ -59,6 +59,7 @@ export function HomePage() {
   const spotRafRef = useRef<number | null>(null)
 
   const [latestProject, setLatestProject] = useState<ProjectListItem | null>(null)
+  const [featuredHasMedia, setFeaturedHasMedia] = useState(false)
   const [creatingWb, setCreatingWb] = useState<WorkbenchId | null>(null)
 
   useEffect(() => {
@@ -171,8 +172,9 @@ export function HomePage() {
         <section className={styles.bento} aria-label="最近创作与工作台入口">
           <button
             type="button"
-            className={styles.featuredCard}
+            className={featuredHasMedia ? `${styles.featuredCard} ${styles.featuredCardMedia}` : styles.featuredCard}
             data-home-featured-project={latestProject?.id ?? 'empty'}
+            data-home-featured-has-media={featuredHasMedia ? 'true' : 'false'}
             disabled={creatingWb !== null}
             onClick={() => {
               if (latestProject) {
@@ -182,29 +184,29 @@ export function HomePage() {
               }
             }}
           >
-            <div className={styles.featuredHead}>
-              <div className={styles.featuredMeta}>
-                <span className={styles.eyebrow}>
-                  <span>{latestProject ? '继续上次创作' : '新建首个画布'}</span>
-                  {latestProject && (
-                    <>
-                      <span>·</span>
-                      <span>{WORKBENCHES[latestProject.workbench].label}</span>
-                      <span>·</span>
-                      <span>{formatUpdatedLabel(latestProject.updatedAt)}</span>
-                    </>
-                  )}
-                </span>
-                <h2 className={styles.featuredTitle}>
-                  {latestProject ? latestProject.name : '开始第一个轻画项目'}
-                </h2>
-              </div>
+            <HomeFeaturedMedia project={latestProject} onMediaChange={setFeaturedHasMedia} />
+            <div className={styles.featuredTop}>
+              <span className={styles.eyebrow}>
+                <span>{latestProject ? '继续上次创作' : '新建首个画布'}</span>
+                {latestProject && (
+                  <>
+                    <span>·</span>
+                    <span>{WORKBENCHES[latestProject.workbench].label}</span>
+                    <span>·</span>
+                    <span>{formatUpdatedLabel(latestProject.updatedAt)}</span>
+                  </>
+                )}
+              </span>
               <span className={styles.featuredAction}>
                 <span>{latestProject ? '继续编辑' : '立即创建'}</span>
                 <Icon icon={ArrowUpRight} size="sm" />
               </span>
             </div>
-            <CanvasMiniPreview project={latestProject} />
+            <div className={styles.featuredBottom}>
+              <h2 className={styles.featuredTitle}>
+                {latestProject ? latestProject.name : '开始第一个轻画项目'}
+              </h2>
+            </div>
           </button>
 
           <div className={styles.workbenchDeck}>
