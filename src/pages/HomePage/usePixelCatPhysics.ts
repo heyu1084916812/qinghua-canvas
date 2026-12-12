@@ -11,7 +11,7 @@ import {
   CAT_PIXEL_SCALE,
   drawPixelCatFrame,
   getPixelCatSkin,
-  readPixelCatSkinPalette,
+  readHomePixelCatSkinPalette,
   resolvePawDirection,
   type PixelCatPalette,
   type PixelCatPointDir,
@@ -94,7 +94,7 @@ export function usePixelCatPhysics({
   skinIdRef.current = skinId
 
   const refreshPalette = useCallback(() => {
-    paletteRef.current = readPixelCatSkinPalette(skinIdRef.current, catRef.current)
+    paletteRef.current = readHomePixelCatSkinPalette(skinIdRef.current, catRef.current)
   }, [])
 
   useEffect(() => {

@@ -25,6 +25,7 @@ export {
   getPixelCatSkin,
   PIXEL_CAT_COLOR_CODES,
   PIXEL_CAT_SKINS,
+  readHomePixelCatSkinPalette,
   readPixelCatPalette,
   readPixelCatSkinPalette,
   type PixelCatColorCode,

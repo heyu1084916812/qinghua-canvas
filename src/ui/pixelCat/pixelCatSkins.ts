@@ -1,6 +1,6 @@
 import type { PixelCatSkinId } from '../../shared/pixelCat'
 
-export const PIXEL_CAT_COLOR_CODES = ['O', 'F', 'S', 'L', 'I', 'N', 'E', 'P', 'K', 'W', 'A', 'B'] as const
+export const PIXEL_CAT_COLOR_CODES = ['O', 'F', 'S', 'L', 'H', 'I', 'N', 'E', 'P', 'K', 'W', 'A', 'B'] as const
 
 export type PixelCatColorCode = (typeof PIXEL_CAT_COLOR_CODES)[number]
 
@@ -30,10 +30,10 @@ export function getPixelCatSkin(skinId: PixelCatSkinId): PixelCatSkinMeta {
 }
 
 function emptyPalette(): PixelCatPalette {
-  return { O: '', F: '', S: '', L: '', I: '', N: '', E: '', P: '', K: '', W: '', A: '', B: '' }
+  return { O: '', F: '', S: '', L: '', H: '', I: '', N: '', E: '', P: '', K: '', W: '', A: '', B: '' }
 }
 
-/** 从 DOM CSS 变量读取指定皮肤的调色板（颜色唯一来源在 src/ui/tokens.css，零硬编码字面量色） */
+/** 从 DOM CSS 变量读取指定皮肤的调色板（画布四足猫：含白色肚皮/爪子 -l，颜色唯一来源在 src/ui/tokens.css） */
 export function readPixelCatSkinPalette(
   skinId: PixelCatSkinId,
   target?: HTMLElement | null,
@@ -49,7 +49,28 @@ export function readPixelCatSkinPalette(
   return out
 }
 
+const HOME_INK_WHITE_CODES = ['O', 'F', 'S', 'L', 'I', 'N', 'E', 'P', 'K', 'W'] as const
+
+/** 读取首页趴姿猫调色板：ink-white 100% 沿用 --px-cat-*（7c777e3），其余皮肤用 -h 高对比脸颊衬托眼睛 */
+export function readHomePixelCatSkinPalette(
+  skinId: PixelCatSkinId,
+  target?: HTMLElement | null,
+): PixelCatPalette {
+  const out = readPixelCatSkinPalette(skinId, target)
+  if (skinId !== 'ink-white' || typeof window === 'undefined' || typeof document === 'undefined') {
+    return out
+  }
+  const el = target ?? document.documentElement
+  const cs = window.getComputedStyle(el)
+  for (const code of HOME_INK_WHITE_CODES) {
+    const val = cs.getPropertyValue(`--px-cat-${code.toLowerCase()}`).trim()
+    if (val) out[code] = val
+  }
+  out.H = out.L
+  return out
+}
+
 /** 兼容默认墨白皮肤调色板读取 */
 export function readPixelCatPalette(target?: HTMLElement | null): PixelCatPalette {
-  return readPixelCatSkinPalette('ink-white', target)
+  return readHomePixelCatSkinPalette('ink-white', target)
 }

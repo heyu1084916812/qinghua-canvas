@@ -91,6 +91,7 @@ export function GlobalTooltip() {
       hide()
       clearShowTimer()
       showTimerRef.current = window.setTimeout(() => {
+        if (!source.isConnected || source.closest('[data-global-tooltip-ignore]')) return
         hideSourceText(source)
         activeSourceRef.current = source
         const text = source.dataset.globalTooltipText ?? ''
@@ -179,6 +180,30 @@ export function GlobalTooltip() {
       window.removeEventListener('scroll', onViewportChange, true)
     }
   }, [])
+
+  useEffect(() => {
+    if (!tooltip || typeof MutationObserver === 'undefined') return
+    const { source } = tooltip
+    const dismissIfIgnored = () => {
+      if (!source.isConnected || source.closest('[data-global-tooltip-ignore]')) {
+        if (source.closest('[data-global-tooltip-ignore]')) {
+          delete source.dataset.globalTooltipText
+          delete source.dataset.globalTooltipHadTitle
+          if (source.dataset.globalTooltipHadAria === 'true') source.removeAttribute('aria-label')
+          delete source.dataset.globalTooltipHadAria
+        } else {
+          restoreSourceText(source)
+        }
+        activeSourceRef.current = null
+        setTooltip(null)
+        setPosition({ left: 0, top: 0, ready: false })
+      }
+    }
+    dismissIfIgnored()
+    const observer = new MutationObserver(dismissIfIgnored)
+    observer.observe(source, { attributes: true, attributeFilter: ['data-global-tooltip-ignore'] })
+    return () => observer.disconnect()
+  }, [tooltip])
 
   useLayoutEffect(() => {
     if (!tooltip || !tooltipRef.current) return

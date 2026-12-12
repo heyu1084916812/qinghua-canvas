@@ -39,18 +39,6 @@ export function CanvasPixelCatPet({
 
   const closeMenu = useCallback(() => setMenuOpen(false), [])
 
-  const openMenuAt = useCallback((clientX: number, clientY: number) => {
-    if (typeof window !== 'undefined') {
-      const panelW = 280
-      const panelH = 428
-      setMenuPos({
-        left: Math.max(12, Math.min(window.innerWidth - panelW - 12, clientX)),
-        top: Math.max(12, Math.min(window.innerHeight - panelH - 12, clientY - panelH * 0.72)),
-      })
-    }
-    setMenuOpen(true)
-  }, [])
-
   const {
     catRef,
     canvasRef,
@@ -77,6 +65,19 @@ export function CanvasPixelCatPet({
     },
   })
 
+  const openMenuAt = useCallback((clientX: number, clientY: number) => {
+    hideBubble()
+    if (typeof window !== 'undefined') {
+      const panelW = 280
+      const panelH = 428
+      setMenuPos({
+        left: Math.max(12, Math.min(window.innerWidth - panelW - 12, clientX)),
+        top: Math.max(12, Math.min(window.innerHeight - panelH - 12, clientY - panelH * 0.72)),
+      })
+    }
+    setMenuOpen(true)
+  }, [hideBubble])
+
   const handleKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault()
@@ -89,6 +90,9 @@ export function CanvasPixelCatPet({
     event.stopPropagation()
     openMenuAt(event.clientX, event.clientY)
   }
+
+  const showBubble = bubbleOpen && !menuOpen && modeState !== 'drag'
+  const hideHoverTip = showBubble || menuOpen || modeState === 'drag'
 
   const catClasses = [
     styles.catPet,
@@ -110,10 +114,11 @@ export function CanvasPixelCatPet({
         data-canvas-cat-mode={modeState}
         data-canvas-cat-skin={prefs.skinId}
         data-agent-expanded={open}
+        data-global-tooltip-ignore={hideHoverTip ? 'true' : undefined}
         aria-expanded={open}
         aria-controls={`canvas-agent-panel-${projectId.replace(/[^a-zA-Z0-9_-]/g, '-')}`}
         aria-label={open ? '收起 Agent' : '打开 Agent'}
-        title="左键点击开合 Agent · 抓背可拎起落回画布底 · 右键换装与设置"
+        title={hideHoverTip ? undefined : '左键点击开合 Agent · 抓背可拎起落回画布底 · 右键换装与设置'}
         onKeyDown={handleKeyDown}
         onContextMenu={handleContextMenu}
         onPointerDown={handlePointerDown}
@@ -122,12 +127,12 @@ export function CanvasPixelCatPet({
         onPointerCancel={handlePointerUp}
       >
         <div
-          className={`${styles.bubbleAnchor} ${bubbleOpen ? styles.bubbleShow : ''}`}
+          className={`${styles.bubbleAnchor} ${showBubble ? styles.bubbleShow : ''}`}
           data-canvas-cat-bubble
         >
           <span
             role="button"
-            tabIndex={bubbleOpen ? 0 : -1}
+            tabIndex={showBubble ? 0 : -1}
             className={`${bubbleStyles.pixelBubble} ${bubbleStyles.steppedClassic}`}
             onClick={(event) => {
               event.stopPropagation()

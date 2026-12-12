@@ -12,6 +12,7 @@ import {
   PIXEL_CAT_PAW_SPRITES,
   PIXEL_CAT_SKINS,
   PIXEL_CAT_TAIL_FRAMES,
+  readHomePixelCatSkinPalette,
   resolvePawDirection,
   type CanvasCatPose,
   type PixelCatPalette,
@@ -22,6 +23,7 @@ const TEST_PALETTE: PixelCatPalette = {
   F: '#222220',
   S: '#171716',
   L: '#f6f6f8',
+  H: '#2c2c2a',
   I: '#6c6c68',
   N: '#e4a6b0',
   E: '#ffffff',
@@ -146,5 +148,29 @@ describe('pixelCatSprites (共享像素猫：6皮肤 + 首页趴姿 + 画布四�
         expect(rects.every(([, , w, h]) => w === CAT_PIXEL_SCALE && h === CAT_PIXEL_SCALE)).toBe(true)
       }
     }
+  })
+
+  it('readHomePixelCatSkinPalette 对 ink-white 优先还原 --px-cat-* 且脸颊色 H 与眼睛对比分明', () => {
+    const fakeTokens: Record<string, string> = {
+      '--pixel-cat-ink-white-l': '#f5f5f2',
+      '--pixel-cat-ink-white-h': '#242424',
+      '--px-cat-o': '#e8e8e4',
+      '--px-cat-f': '#1c1c1c',
+      '--px-cat-s': '#141414',
+      '--px-cat-l': '#242424',
+      '--px-cat-e': '#f5f4ef',
+    }
+    vi.stubGlobal('document', { documentElement: {} })
+    vi.stubGlobal('window', {
+      getComputedStyle: () => ({
+        getPropertyValue: (name: string) => fakeTokens[name] ?? '',
+      }),
+    })
+    const homeInk = readHomePixelCatSkinPalette('ink-white')
+    expect(homeInk.L).toBe('#242424')
+    expect(homeInk.H).toBe('#242424')
+    expect(homeInk.E).toBe('#f5f4ef')
+    expect(homeInk.H).not.toBe(homeInk.E)
+    vi.unstubAllGlobals()
   })
 })
