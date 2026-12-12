@@ -144,10 +144,48 @@ describe('pixelCatSprites (共享像素猫：6皮肤 + 首页趴姿 + 画布四�
         expect(ctx.save).toHaveBeenCalledTimes(1)
         expect(ctx.restore).toHaveBeenCalledTimes(1)
         if (pose === 'walk') expect(ctx.scale).toHaveBeenCalledWith(-1, 1)
-        expect(rects.length).toBeGreaterThan(120)
-        expect(rects.every(([, , w, h]) => w === CAT_PIXEL_SCALE && h === CAT_PIXEL_SCALE)).toBe(true)
+        expect(rects.length).toBeGreaterThan(140)
+        expect(rects.every(([x, y, w, h]) =>
+          x >= 0 && x < CAT_GRID_W * CAT_PIXEL_SCALE &&
+          y >= 0 && y < CAT_GRID_H * CAT_PIXEL_SCALE &&
+          w === CAT_PIXEL_SCALE && h === CAT_PIXEL_SCALE)).toBe(true)
       }
     }
+  })
+
+  it('画布墨白猫 sit 态含 3/4 侧脸双大亮眼（无单眼大白斑）且与燕尾黑猫 L 明确区分', () => {
+    const drawn: Array<{ x: number; y: number; color: string }> = []
+    let fillStyle = ''
+    const ctx = {
+      clearRect: vi.fn(),
+      save: vi.fn(),
+      restore: vi.fn(),
+      translate: vi.fn(),
+      scale: vi.fn(),
+      set fillStyle(v: string) { fillStyle = v },
+      get fillStyle() { return fillStyle },
+      fillRect: vi.fn((x: number, y: number) => {
+        drawn.push({ x: x / CAT_PIXEL_SCALE, y: y / CAT_PIXEL_SCALE, color: fillStyle })
+      }),
+    } as unknown as CanvasRenderingContext2D
+
+    const agentInkPalette: PixelCatPalette = { ...TEST_PALETTE, L: '#26262a', H: '#242424' }
+    drawQuadrupedCatFrame(ctx, {
+      pose: 'sit',
+      skin: getPixelCatSkin('ink-white'),
+      palette: agentInkPalette,
+      tailFrame: 0,
+      blinking: false,
+    })
+
+    // 3/4 侧脸双大亮眼在 hx=14, hy=12 下对应 (19,18) 与 (24,18)（右下瞳孔 20,19 与 25,19）
+    expect(drawn.some((p) => p.x === 19 && p.y === 18 && p.color === '#ffffff')).toBe(true)
+    expect(drawn.some((p) => p.x === 24 && p.y === 18 && p.color === '#ffffff')).toBe(true)
+    expect(drawn.some((p) => p.x === 20 && p.y === 19 && p.color === '#171716')).toBe(true)
+    expect(drawn.some((p) => p.x === 25 && p.y === 19 && p.color === '#171716')).toBe(true)
+    // 默认墨白猫不再出现纯白大块胸脯补丁
+    expect(drawn.some((p) => p.x >= 18 && p.x <= 22 && p.y === 27 && p.color === '#f6f6f8')).toBe(false)
+    expect(drawn.some((p) => p.x >= 18 && p.x <= 22 && p.y === 27 && p.color === '#26262a')).toBe(true)
   })
 
   it('readHomePixelCatSkinPalette 对 ink-white 优先还原 --px-cat-* 且脸颊色 H 与眼睛对比分明', () => {

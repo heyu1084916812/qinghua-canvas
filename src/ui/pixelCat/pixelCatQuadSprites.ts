@@ -52,17 +52,18 @@ function createDrawer(ctx: CanvasRenderingContext2D, palette: PixelCatPalette, f
 }
 
 const HEAD_STAMP = [
-  '..OO.....OO.',
-  '.OFOO...OFO.',
-  '.OFIOOOOFIO.',
-  '.OFFFFFFFFO.',
-  'OFFFFFFFFFFO',
-  'OFFFFFFFFFFO',
-  'OFFFFFFFLLLO',
-  'OFFFFFFLLLLN',
-  '.OFFFFFLLLLO',
-  '..OSSSSLLOO.',
-  '...OOOOOOO..',
+  '..OO.......OO..',
+  '.OFOO.....OOFO.',
+  '.OFIOO...OOIFO.',
+  '.OFFIOOOOOIFFO.',
+  'OFFFFFFFFFFFFFO',
+  'OFFFFFFFFFFFFFO',
+  'OFFFFHHFFFHHFFO',
+  'OWFFHHHHHHHHFWO',
+  'OFFFFHHHNHHHFFO',
+  '.OWFFHHHHHHFFO.',
+  '..OSSSSSSSSSO..',
+  '...OOOOOOOOO...',
 ]
 
 function drawCatHead(
@@ -74,30 +75,35 @@ function drawCatHead(
 ) {
   d.stamp(hx, hy, HEAD_STAMP)
   if (skin.stripes) {
-    d.px(hx + 3, hy + 4, 'A'); d.px(hx + 4, hy + 4, 'A')
-    d.px(hx + 6, hy + 4, 'A'); d.px(hx + 4, hy + 5, 'S')
+    d.px(hx + 5, hy + 4, 'A'); d.px(hx + 7, hy + 4, 'A'); d.px(hx + 9, hy + 4, 'A')
+    d.px(hx + 7, hy + 5, 'S')
   }
   if (skin.visor) {
-    d.row(hx + 5, hy + 5, 'OAAAAABO')
-    d.row(hx + 5, hy + 6, 'OAEAAABO')
+    d.row(hx + 4, hy + 6, 'OAAAAAAAO')
+    d.row(hx + 4, hy + 7, 'OEEAAEEBO')
   } else if (opts.closedEyes) {
-    d.row(hx + 7, hy + 6, 'OOO')
+    const lineChar = skin.id === 'lucky' ? 'O' : 'E'
+    d.row(hx + 5, hy + 7, `${lineChar}${lineChar}`)
+    d.row(hx + 10, hy + 7, `${lineChar}${lineChar}`)
   } else if (opts.surprised) {
-    d.rect(hx + 6, hy + 5, 3, 2, 'E')
-    d.px(hx + 7, hy + 5, 'P')
+    d.rect(hx + 4, hy + 6, 3, 2, 'E')
+    d.px(hx + 5, hy + 7, 'P')
+    d.rect(hx + 10, hy + 6, 3, 2, 'E')
+    d.px(hx + 11, hy + 7, 'P')
   } else {
-    d.rect(hx + 7, hy + 5, 2, 2, 'E')
-    d.px(hx + 8, hy + 5, 'P')
-    d.px(hx + 8, hy + 6, 'P')
+    d.rect(hx + 5, hy + 6, 2, 2, 'E')
+    d.px(hx + 6, hy + 7, 'P')
+    d.rect(hx + 10, hy + 6, 2, 2, 'E')
+    d.px(hx + 11, hy + 7, 'P')
   }
   if (skin.hat === 'wizard') {
-    d.stamp(hx, hy - 4, [
-      '.....OO.....',
-      '....OAAO....',
-      '...OABAAO...',
-      '..OAAAAAAO..',
-      '.OBBBBBBBBO.',
-      'OOAAAAAAAAOO',
+    d.stamp(hx + 1, hy - 4, [
+      '......OOO....',
+      '.....OAAAO...',
+      '....OABAAAO..',
+      '...OAAAAAAAO.',
+      '.OOBBBBBBBBBO',
+      'OOAAAAAAAAAAO',
     ])
   }
 }
@@ -150,8 +156,8 @@ const WALK_NEAR_LEGS: readonly (readonly QuadPoint[])[] = [
 ]
 
 const SIT_BODY = [
-  '....OOOOOOOO....', '..OFFFFFFFFFO...', '..OFFFFFFFFFFO..', '.OFFFFFFFLLLLLO.',
-  '.OSSSSFFFLLLLLO.', 'OSSSSSSFFFLLLLO.', 'OSSSSSSFFFLLLLO.', 'OSSSSSSFFFLLLLO.',
+  '....OOOOOOOO....', '..OFFFFFFFFFO...', '..OFFFFFFFFFFO..', '.OFFFFFFFLLLLOO.',
+  '.OSSSSFFFFLLLLO.', 'OSSSSSSFFFLLLLO.', 'OSSSSSSFFFLLLLO.', 'OSSSSSSFFFLLLLO.',
   'OSSSSSSFFOLLLLOO', '.OSSSSSSFOLLLOOO', '..OOOOOOOOLOO...',
 ]
 
@@ -168,8 +174,8 @@ function drawWalk(d: Drawer, skin: PixelCatSkinMeta, frame: number, tailFrame: n
     d.rect(11, 21 + bob, 2, 3, 'A'); d.rect(15, 21 + bob, 2, 3, 'A'); d.rect(19, 21 + bob, 2, 2, 'A')
   }
   for (const [x, y, c] of WALK_NEAR_LEGS[f]) d.px(x, y + 3, c)
-  drawCatHead(d, skin, 20, 13 + bob, { closedEyes: blinking })
-  drawCollar(d, skin, 21, 22 + bob)
+  drawCatHead(d, skin, 18, 12 + bob, { closedEyes: blinking })
+  drawCollar(d, skin, 20, 22 + bob)
 }
 
 function drawSit(d: Drawer, skin: PixelCatSkinMeta, tailFrame: number, blinking: boolean) {
@@ -180,8 +186,8 @@ function drawSit(d: Drawer, skin: PixelCatSkinMeta, tailFrame: number, blinking:
   d.stamp(10, 22, SIT_BODY)
   d.row(20, 32, 'OLLO'); d.row(20, 33, 'OOOO')
   if (skin.stripes) { d.rect(13, 24, 2, 3, 'A'); d.rect(12, 28, 3, 2, 'A') }
-  drawCatHead(d, skin, 16, 12, { closedEyes: blinking })
-  drawCollar(d, skin, 18, 22)
+  drawCatHead(d, skin, 14, 12, { closedEyes: blinking })
+  drawCollar(d, skin, 18, 23)
 }
 
 function drawStretch(d: Drawer, skin: PixelCatSkinMeta, tailFrame: number) {
@@ -193,16 +199,16 @@ function drawStretch(d: Drawer, skin: PixelCatSkinMeta, tailFrame: number) {
     '....OFO.....OOOO', '....OLO.........', '....OOO.........',
   ])
   d.row(24, 31, 'OOOOOO'); d.row(24, 32, 'OLLLLLO'); d.row(25, 33, 'OOOOOO')
-  drawCatHead(d, skin, 20, 19, { closedEyes: true })
-  drawCollar(d, skin, 21, 28)
+  drawCatHead(d, skin, 19, 18, { closedEyes: true })
+  drawCollar(d, skin, 21, 29)
 }
 
 function drawGroom(d: Drawer, skin: PixelCatSkinMeta, groomFrame: number) {
   d.stamp(10, 22, SIT_BODY)
   d.row(20, 32, 'OLLO'); d.row(20, 33, 'OOOO')
-  drawCatHead(d, skin, 17, 13, { closedEyes: true })
-  drawCollar(d, skin, 18, 22)
-  d.stamp(Math.abs(groomFrame) % 2 === 0 ? 24 : 23, Math.abs(groomFrame) % 2 === 0 ? 18 : 19, [
+  drawCatHead(d, skin, 14, 13, { closedEyes: true })
+  drawCollar(d, skin, 18, 24)
+  d.stamp(Math.abs(groomFrame) % 2 === 0 ? 25 : 24, Math.abs(groomFrame) % 2 === 0 ? 21 : 22, [
     '.OOO.', 'OKLLO', 'OLLLO', '.OOO.',
   ])
 }
@@ -214,8 +220,8 @@ function drawLoaf(d: Drawer, skin: PixelCatSkinMeta, breathFrame: number) {
     'OSSSSFFFFFFFFFFFFSSO', 'OSSSSSSFFFFFFFFSSSSO', '.OSSSSSSLLLLLLSSSSO.', '..OOOOOOOOOOOOOOOO..',
   ])
   if (skin.stripes) { d.rect(12, 26 + b, 2, 3, 'A'); d.rect(16, 26 + b, 2, 3, 'A') }
-  drawCatHead(d, skin, 19, 18 + b, { closedEyes: true })
-  drawCollar(d, skin, 20, 27 + b)
+  drawCatHead(d, skin, 17, 17 + b, { closedEyes: true })
+  drawCollar(d, skin, 20, 28 + b)
 }
 
 function drawDangle(d: Drawer, skin: PixelCatSkinMeta, kickFrame: number) {
@@ -234,8 +240,8 @@ function drawDangle(d: Drawer, skin: PixelCatSkinMeta, kickFrame: number) {
     d.stamp(10, 25, ['OOO.....OOO', 'OLO.....OLO', '.OO.....OO.'])
     d.stamp(22, 20, ['OOO', 'OLO', 'OOO'])
   }
-  drawCatHead(d, skin, 16, 8, { surprised: true })
-  drawCollar(d, skin, 18, 17)
+  drawCatHead(d, skin, 14, 7, { surprised: true })
+  drawCollar(d, skin, 18, 18)
 }
 
 function drawFall(d: Drawer, skin: PixelCatSkinMeta) {
@@ -245,8 +251,8 @@ function drawFall(d: Drawer, skin: PixelCatSkinMeta) {
     '..OOOOOOOOOOOO..', '.OFFFFFFFFFFFFO.', 'OFFFFFFFFFFFFFFO', 'OSSSSFFFFFFSSSSO', '.OSSSLLLLLLSSSO.', '..OOOOOOOOOOOO..',
   ])
   d.stamp(9, 24, ['OOO........OOO', 'OLO........OLO', 'OLO........OLO', '.OO........OO.'])
-  drawCatHead(d, skin, 19, 12, { surprised: true })
-  drawCollar(d, skin, 20, 21)
+  drawCatHead(d, skin, 17, 12, { surprised: true })
+  drawCollar(d, skin, 20, 22)
 }
 
 /** 在 crisp 108×108 canvas 上绘制画布四足像素猫动作帧（支持水平镜像翻转与 6 皮肤） */
