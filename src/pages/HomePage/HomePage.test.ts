@@ -14,6 +14,8 @@ import { createMemoryPlatform } from '../../platform/memory'
 import { createChannelStore } from '../../state/channel/channelStore'
 import { createPresetStore } from '../../state/project/presetStore'
 import { createProjectRepository } from '../../state/project/repository'
+import { __resetAgentWebResearchForTest, getAgentWebResearch } from '../../state/ui/agentWebResearch'
+import { HOME_AUTO_EXAMPLES } from './useHomeComposerExample'
 import { HomePage } from './HomePage'
 
 function LocationProbe() {
@@ -91,6 +93,14 @@ describe('HomePage Studio Launchpad', () => {
     expect(root.findByProps({ 'data-home-workbench': 'storyboard' })).toBeTruthy()
     expect(root.findByProps({ 'data-projects-heading': true }).children.join('')).toContain('全部项目')
     expect(root.findAllByProps({ 'data-new-card': true })).toHaveLength(0)
+
+    const subtitle = root.findByProps({ 'data-home-subtitle': true })
+    expect(collectText(subtitle)).toBe('给图片与视频生成用的无限画布')
+    expect(root.findByProps({ 'data-home-cat-pet': true })).toBeTruthy()
+    expect(root.findByProps({ 'data-home-cat-bubble': true })).toBeTruthy()
+    const submit = root.findByProps({ 'data-home-agent-submit': true })
+    expect(collectText(submit)).toBe('开始创作')
+    expect(submit.findAll((node) => node.type === 'svg')).toHaveLength(0)
 
     await act(async () => {
       tree.unmount()
@@ -252,7 +262,12 @@ describe('HomePage Studio Launchpad', () => {
     expect(collectText(root.findByProps({ 'data-home-agent-model': true }))).toBe('GPT-6 Astra')
 
     await act(async () => {
-      root.findByProps({ 'data-home-model-picker': true }).props.onClick()
+      root.findByProps({ 'data-home-cat-pet': true }).props.onContextMenu({
+        preventDefault: () => {},
+        stopPropagation: () => {},
+        clientX: 320,
+        clientY: 220,
+      })
     })
     expect(root.findByProps({ 'data-home-model-menu': true })).toBeTruthy()
 
@@ -279,6 +294,123 @@ describe('HomePage Studio Launchpad', () => {
     const handoff = takePromptAgentHandoff(createdId)
     expect(handoff?.model).toBe('Gemini 3.8 Flash')
     clearAgentHandoff(createdId)
+
+    await act(async () => {
+      tree.unmount()
+    })
+  })
+
+  it('支持 Tab 填入自动示例、画布完整参数（生图/视频模型、回读轮数、自动生成、联网）与参数透传', async () => {
+    __resetAgentWebResearchForTest()
+    const platform = createMemoryPlatform()
+    const channelStore = createChannelStore(platform, { seedBuiltins: false })
+    const presetStore = createPresetStore(platform.storage)
+    const ch = createChannel({
+      name: '全能力渠道',
+      protocol: 'openai',
+      baseUrl: 'https://relay.example.com',
+    })
+    ch.enabled = true
+    ch.models = [
+      { id: 'img-flux', category: 'image', inputTypes: ['text'] },
+      { id: 'vid-veo', category: 'video', inputTypes: ['text'] },
+      { id: 'chat-ds', category: 'chat', inputTypes: ['text'] },
+    ]
+    ch.modelMap = {
+      'Nano Banana 2': 'img-flux',
+      '即梦 2.5': 'vid-veo',
+      'Deepseek 4.1 Flash': 'chat-ds',
+    }
+    await platform.storage.put('channels', { ...ch })
+    await channelStore.load()
+
+    let tree!: TestRenderer.ReactTestRenderer
+    await act(async () => {
+      tree = TestRenderer.create(
+        createElement(
+          PlatformProvider,
+          { create: () => platform },
+          createElement(
+            ChannelStoreContext.Provider,
+            { value: channelStore },
+            createElement(
+              MemoryRouter,
+              { initialEntries: ['/'] },
+              createElement(HomePage),
+              createElement(LocationProbe),
+            ),
+          ),
+        ),
+      )
+    })
+    await flush()
+
+    const root = tree.root
+    const textarea = root.findByProps({ 'data-home-agent-input': true })
+    await act(async () => {
+      textarea.props.onKeyDown({
+        key: 'Tab',
+        shiftKey: false,
+        nativeEvent: { isComposing: false },
+        preventDefault: () => {},
+      })
+    })
+    expect(root.findByProps({ 'data-home-agent-input': true }).props.value).toBe(HOME_AUTO_EXAMPLES[0])
+
+    await act(async () => {
+      root.findByProps({ 'data-home-gen-model-picker': true }).props.onClick()
+    })
+    await act(async () => {
+      root.findByProps({ 'data-home-gen-option': 'Nano Banana 2' }).props.onClick()
+    })
+    await act(async () => {
+      root.findByProps({ 'data-home-gen-model-picker': true }).props.onClick()
+    })
+    await act(async () => {
+      root.findByProps({ 'data-home-gen-tab': 'video' }).props.onClick()
+    })
+    await act(async () => {
+      root.findByProps({ 'data-home-gen-option': '即梦 2.5' }).props.onClick()
+    })
+
+    await act(async () => {
+      root.findByProps({ 'data-home-ctx-picker': true }).props.onClick()
+    })
+    await act(async () => {
+      root.findByProps({ 'data-home-ctx-option': 50 }).props.onClick()
+    })
+
+    await act(async () => {
+      root.findByProps({ 'data-home-autorun-toggle': 'manual' }).props.onClick()
+    })
+    expect(root.findByProps({ 'data-home-autorun-toggle': 'auto' })).toBeTruthy()
+
+    await act(async () => {
+      root.findByProps({ 'data-home-web-toggle': 'on' }).props.onClick()
+    })
+    await flush()
+    expect(getAgentWebResearch()).toBe(false)
+    expect(await presetStore.loadAgentWebResearch()).toBe(false)
+
+    await act(async () => {
+      await root.findByProps({ 'data-home-agent-submit': true }).props.onClick()
+    })
+    await flush()
+
+    const locNode = root.find((node) => typeof node.props['data-test-location'] === 'string')
+    const createdId = String(locNode.props['data-test-location']).replace('/canvas/', '')
+    const handoff = takePromptAgentHandoff(createdId)
+    expect(handoff).toMatchObject({
+      text: HOME_AUTO_EXAMPLES[0],
+      model: 'Deepseek 4.1 Flash',
+      imageModel: 'Nano Banana 2',
+      videoModel: '即梦 2.5',
+      contextWindow: 50,
+      autoRun: true,
+      autoSend: true,
+    })
+    clearAgentHandoff(createdId)
+    __resetAgentWebResearchForTest()
 
     await act(async () => {
       tree.unmount()

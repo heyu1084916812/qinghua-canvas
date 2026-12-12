@@ -205,6 +205,10 @@ export interface AgentPromptHandoff {
   text: string
   skillId?: string | null
   model?: string
+  imageModel?: string
+  videoModel?: string
+  contextWindow?: number
+  autoRun?: boolean
   files?: readonly File[]
   autoSend?: boolean
 }
@@ -215,7 +219,7 @@ const promptListenersByProject = new Map<
   Set<(handoff: AgentPromptHandoff) => void>
 >()
 
-/** 首页 Agent 对话框调用：在创建新画布项目后交接提示词、技能、默认模型与参考图。 */
+/** 首页 Agent 对话框调用：在创建新画布项目后交接提示词、技能、对话/生成模型、上下文参数与参考图。 */
 export function sendPromptToAgent(
   projectId: string,
   handoff: AgentPromptHandoff,
@@ -224,11 +228,36 @@ export function sendPromptToAgent(
   const files = handoff.files?.length ? [...handoff.files] : undefined
   const skillId = handoff.skillId?.trim() || undefined
   const model = handoff.model?.trim() || undefined
-  if (!projectId || (!text && !files?.length && !skillId)) return
+  const imageModel = handoff.imageModel?.trim() || undefined
+  const videoModel = handoff.videoModel?.trim() || undefined
+  const contextWindow =
+    typeof handoff.contextWindow === 'number' &&
+    Number.isFinite(handoff.contextWindow) &&
+    handoff.contextWindow > 0
+      ? Math.trunc(handoff.contextWindow)
+      : undefined
+  const autoRun = typeof handoff.autoRun === 'boolean' ? handoff.autoRun : undefined
+  if (
+    !projectId ||
+    (!text &&
+      !files?.length &&
+      !skillId &&
+      !model &&
+      !imageModel &&
+      !videoModel &&
+      contextWindow === undefined &&
+      autoRun === undefined)
+  ) {
+    return
+  }
   const next: AgentPromptHandoff = {
     text,
     ...(skillId ? { skillId } : {}),
     ...(model ? { model } : {}),
+    ...(imageModel ? { imageModel } : {}),
+    ...(videoModel ? { videoModel } : {}),
+    ...(contextWindow !== undefined ? { contextWindow } : {}),
+    ...(autoRun !== undefined ? { autoRun } : {}),
     ...(files ? { files } : {}),
     ...(handoff.autoSend ? { autoSend: true } : {}),
   }

@@ -19,6 +19,9 @@ import { CanvasMiniPreview } from './CanvasMiniPreview'
 import { HomeAgentComposer } from './HomeAgentComposer'
 import styles from './HomePage.module.css'
 
+const HOME_TAGLINE = '给图片与视频生成用的无限画布'
+const HOME_TAGLINE_CHARS = [...HOME_TAGLINE]
+
 const WORKBENCH_COPY: Record<WorkbenchId, string> = {
   canvas: '多节点非线性编排与多模型协作生成',
   ecommerce: '商品套图、棚拍换景与详情视觉批量产出',
@@ -52,7 +55,7 @@ export function HomePage() {
   const repoRef = useRef<ReturnType<typeof createProjectRepository> | null>(null)
   if (!repoRef.current) repoRef.current = createProjectRepository(platform.storage)
 
-  const heroRef = useRef<HTMLElement | null>(null)
+  const pageRef = useRef<HTMLElement | null>(null)
   const spotRafRef = useRef<number | null>(null)
 
   const [latestProject, setLatestProject] = useState<ProjectListItem | null>(null)
@@ -87,14 +90,15 @@ export function HomePage() {
     }
   }, [platform.storage])
 
-  const handleHeroPointerMove = (event: PointerEvent<HTMLElement>) => {
+  const handlePagePointerMove = (event: PointerEvent<HTMLElement>) => {
     if (
       typeof window !== 'undefined' &&
-      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+      (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ||
+        document.documentElement.getAttribute('data-motion') === 'reduced')
     ) {
       return
     }
-    const el = heroRef.current
+    const el = pageRef.current
     if (!el) return
     const { clientX, clientY } = event
     if (spotRafRef.current !== null) cancelAnimationFrame(spotRafRef.current)
@@ -102,17 +106,17 @@ export function HomePage() {
       spotRafRef.current = null
       const rect = el.getBoundingClientRect()
       el.style.setProperty('--spot-x', `${Math.round(clientX - rect.left)}px`)
-      el.style.setProperty('--spot-y', `${Math.round(clientY - rect.top)}px`)
+      el.style.setProperty('--spot-y', `${Math.round(clientY - rect.top + el.scrollTop)}px`)
       el.style.setProperty('--spot-opacity', '1')
     })
   }
 
-  const handleHeroPointerLeave = () => {
+  const handlePagePointerLeave = () => {
     if (spotRafRef.current !== null) {
       cancelAnimationFrame(spotRafRef.current)
       spotRafRef.current = null
     }
-    heroRef.current?.style.setProperty('--spot-opacity', '0')
+    pageRef.current?.style.setProperty('--spot-opacity', '0')
   }
 
   const handleCreateWorkbench = async (workbench: WorkbenchId) => {
@@ -127,25 +131,41 @@ export function HomePage() {
   }
 
   return (
-    <main className={styles.page} data-home-page data-home-studio>
+    <main
+      ref={pageRef}
+      className={styles.page}
+      data-home-page
+      data-home-studio
+      onPointerMove={handlePagePointerMove}
+      onPointerLeave={handlePagePointerLeave}
+    >
+      <div className={styles.stageBackdrop} data-home-backdrop aria-hidden="true">
+        <div className={styles.stageDotsBase} />
+        <div className={styles.stageDotsLit} />
+        <div className={styles.stageHalo} />
+      </div>
       <div className={styles.container}>
-        <section
-          ref={heroRef}
-          className={styles.hero}
-          data-home-hero
-          aria-label="轻画 Agent 启动台"
-          onPointerMove={handleHeroPointerMove}
-          onPointerLeave={handleHeroPointerLeave}
-        >
-          <div className={styles.heroGlow} aria-hidden />
+        <section className={styles.hero} data-home-hero aria-label="轻画 Agent 启动台">
           <div className={styles.brandRow}>
             <div className={styles.brandLockup}>
-              <CatLogo size={44} className={styles.logo} />
-              <QinghuaWordmark className={styles.wordmark} />
+              <CatLogo size={96} className={styles.logo} />
+              <div className={styles.brandTextStack} data-home-wordmark-stack>
+                <h1 className={styles.wordmarkHeading}>
+                  <QinghuaWordmark className={styles.wordmark} />
+                </h1>
+                <p
+                  className={styles.subtitle}
+                  data-home-subtitle
+                  aria-label={HOME_TAGLINE}
+                >
+                  {HOME_TAGLINE_CHARS.map((char, idx) => (
+                    <span key={idx}>{char}</span>
+                  ))}
+                </p>
+              </div>
             </div>
-            <p className={styles.subtitle}>一句话开启多模态画布创作 · 自由编排，所想即现</p>
           </div>
-          <HomeAgentComposer />
+          <HomeAgentComposer scrollContainerRef={pageRef} />
         </section>
 
         <section className={styles.bento} aria-label="最近创作与工作台入口">

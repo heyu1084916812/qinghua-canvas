@@ -6,41 +6,49 @@ import {
   useState,
   useSyncExternalStore,
   type KeyboardEvent,
+  type RefObject,
 } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { usePlatform } from '../../app/providers/PlatformProvider'
 import { ChannelStoreContext } from '../../app/providers/ChannelStoreProvider'
 import { useSkillsOptional } from '../../app/providers/SkillStoreContext'
+import { AGENT_CONTEXT_WINDOW } from '../../domain/agent/modelMessageWindow'
 import { channelIdForLogical, toLogicalName } from '../../domain/project/modelCatalog'
 import { sendPromptToAgent } from '../../features/canvas/agentHandoff'
 import { createPresetStore } from '../../state/project/presetStore'
 import { createProjectRepository } from '../../state/project/repository'
+import {
+  getAgentWebResearch,
+  setAgentWebResearch,
+  subscribeAgentWebResearch,
+} from '../../state/ui/agentWebResearch'
 import { openGlobalSettings } from '../../state/ui/globalSettings'
-import { ArrowRight, ArrowUp, ChevronDown, Icon, Paperclip, Sparkles } from '../../ui/icon'
+import { BookOpen, Globe, Hand, Icon, Plus, RefreshCw } from '../../ui/icon'
+import { HomeComposerToolMenus } from './HomeComposerToolMenus'
+import { HomePixelCatPet } from './HomePixelCatPet'
+import { HomeSkillModal } from './HomeSkillModal'
+import {
+  deriveProjectTitle,
+  HOME_AUTO_EXAMPLES,
+  HOME_PROMPT_SCENES,
+  useHomeComposerExample,
+} from './useHomeComposerExample'
 import styles from './HomeAgentComposer.module.css'
 
-const HOME_PROMPT_SCENES = [
-  { label: '分镜拆解', prompt: '把一段 30 秒品牌短片脚本拆成 6 个连贯分镜，配好景别、运镜与画面提示词，在画布中串成工作流' },
-  { label: '商品棚拍', prompt: '为一款极简磨砂玻璃护肤瓶策划 4 组商业棚拍视觉：主图白底、水滴微距、暖光场景与卖点特写' },
-  { label: '参考融合', prompt: '分析上传参考图的光影、材质与构图，提炼视觉设定并生成 3 组同系列延展画面，保持风格一致' },
-  { label: '漫剧角色', prompt: '设计一位东方赛博风主角的三视图与 4 种关键表情，生成角色基准设定节点并连接分镜草案' },
-]
-
 interface AttachedFileItem { id: string; file: File; url: string }
+type OpenMenuKind = 'genModel' | 'ctx' | null
 
 const noopSubscribe = () => () => {}
 const getNullSnapshot = () => null
 
-function deriveProjectTitle(text: string): string {
-  const clean = text.trim().replace(/\s+/g, ' ')
-  if (!clean) return 'Agent 创作画布'
-  return clean.length > 20 ? `${clean.slice(0, 20)}…` : clean
+export interface HomeAgentComposerProps {
+  scrollContainerRef?: RefObject<HTMLElement | null>
 }
 
 /**
- * Primary Agent prompt composer on HomePage with logical chat model selector and direct canvas handoff.
+ * 首页工作室 Agent 启动框：支持自动示例、画布同款完整参数、右上沿像素猫宠物切模型与直达画布交接。
  */
-export function HomeAgentComposer() {
+export function HomeAgentComposer({ scrollContainerRef }: HomeAgentComposerProps) {
   const platform = usePlatform()
   const navigate = useNavigate()
   const skillCtx = useSkillsOptional()
@@ -56,44 +64,64 @@ export function HomeAgentComposer() {
     channelCtx ? channelCtx.getState : getNullSnapshot,
     channelCtx ? channelCtx.getState : getNullSnapshot,
   )
+  const webResearchEnabled = useSyncExternalStore(
+    subscribeAgentWebResearch,
+    getAgentWebResearch,
+    getAgentWebResearch,
+  )
 
   const enabledChannels = useMemo(
     () => (channelSnapshot ? channelSnapshot.channels.filter((c) => c.enabled) : []),
     [channelSnapshot],
   )
 
-  const availableChatModels = useMemo(() => {
+  const modelsOf = (cat: 'chat' | 'image' | 'video') => {
     if (!channelCtx || !channelSnapshot) return []
     void channelSnapshot.customModels
     void channelSnapshot.uncommonModelIds
     return channelCtx
-      .globalModelsOf('chat')
-      .filter((model) => channelIdForLogical(enabledChannels, model.id) !== undefined)
-  }, [channelCtx, channelSnapshot, enabledChannels])
+      .globalModelsOf(cat)
+      .filter((m) => channelIdForLogical(enabledChannels, m.id) !== undefined)
+      .map((m) => ({ id: String(m.id), label: m.label || String(m.id) }))
+  }
+
+  const availableChatModels = useMemo(() => modelsOf('chat'), [channelCtx, channelSnapshot, enabledChannels])
+  const availableImageModels = useMemo(() => modelsOf('image'), [channelCtx, channelSnapshot, enabledChannels])
+  const availableVideoModels = useMemo(() => modelsOf('video'), [channelCtx, channelSnapshot, enabledChannels])
 
   const [text, setText] = useState('')
   const [attachments, setAttachments] = useState<AttachedFileItem[]>([])
   const [selectedSkillId, setSelectedSkillId] = useState('')
   const [savedDefaultModel, setSavedDefaultModel] = useState<string | null>(null)
   const [selectedModelId, setSelectedModelId] = useState<string | null>(null)
-  const [skillMenuOpen, setSkillMenuOpen] = useState(false)
-  const [modelMenuOpen, setModelMenuOpen] = useState(false)
+  const [selectedImageModel, setSelectedImageModel] = useState('')
+  const [selectedVideoModel, setSelectedVideoModel] = useState('')
+  const [genMediaTab, setGenMediaTab] = useState<'image' | 'video'>('image')
+  const [genDisplayLabel, setGenDisplayLabel] = useState('')
+  const [contextWindow, setContextWindow] = useState<number>(AGENT_CONTEXT_WINDOW)
+  const [autoRun, setAutoRun] = useState(false)
+  const [openMenu, setOpenMenu] = useState<OpenMenuKind>(null)
+  const [skillModalOpen, setSkillModalOpen] = useState(false)
   const [submitting, setSubmitting] = useState(false)
+  const [typingPulseCount, setTypingPulseCount] = useState(0)
+  const exampleState = useHomeComposerExample(text.length > 0)
 
-  const inputRef = useRef<HTMLTextAreaElement | null>(null)
-  const fileInputRef = useRef<HTMLInputElement | null>(null)
-  const skillPickerRef = useRef<HTMLDivElement | null>(null)
-  const modelPickerRef = useRef<HTMLDivElement | null>(null)
+  const cardRef = useRef<HTMLDivElement>(null)
+  const inputRef = useRef<HTMLTextAreaElement>(null)
+  const fileInputRef = useRef<HTMLInputElement>(null)
+  const genPickerRef = useRef<HTMLDivElement>(null)
+  const ctxPickerRef = useRef<HTMLDivElement>(null)
   const urlsRef = useRef<string[]>([])
+  const webTouchedRef = useRef(false)
 
   useEffect(() => {
     let cancelled = false
-    void presetStoreRef.current!
-      .loadAgentDefault()
-      .then((saved) => {
-        if (!cancelled && saved?.model) setSavedDefaultModel(saved.model)
-      })
-      .catch(() => {})
+    void presetStoreRef.current!.loadAgentDefault().then((saved) => {
+      if (!cancelled && saved?.model) setSavedDefaultModel(saved.model)
+    }).catch(() => {})
+    void presetStoreRef.current!.loadAgentWebResearch().then((enabled) => {
+      if (!cancelled && !webTouchedRef.current) setAgentWebResearch(enabled)
+    }).catch(() => {})
     return () => {
       cancelled = true
     }
@@ -127,17 +155,14 @@ export function HomeAgentComposer() {
   }, [])
 
   useEffect(() => {
-    if ((!skillMenuOpen && !modelMenuOpen) || typeof window === 'undefined') return
+    if ((!openMenu && !skillModalOpen) || typeof window === 'undefined') return
     const handlePointerDown = (event: MouseEvent) => {
       const target = event.target as Node
-      if (skillMenuOpen && !skillPickerRef.current?.contains(target)) setSkillMenuOpen(false)
-      if (modelMenuOpen && !modelPickerRef.current?.contains(target)) setModelMenuOpen(false)
+      if (openMenu === 'genModel' && !genPickerRef.current?.contains(target)) setOpenMenu(null)
+      if (openMenu === 'ctx' && !ctxPickerRef.current?.contains(target)) setOpenMenu(null)
     }
     const handleKeyDown = (event: globalThis.KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setSkillMenuOpen(false)
-        setModelMenuOpen(false)
-      }
+      if (event.key === 'Escape') { setOpenMenu(null); setSkillModalOpen(false) }
     }
     window.addEventListener('mousedown', handlePointerDown)
     window.addEventListener('keydown', handleKeyDown)
@@ -145,7 +170,7 @@ export function HomeAgentComposer() {
       window.removeEventListener('mousedown', handlePointerDown)
       window.removeEventListener('keydown', handleKeyDown)
     }
-  }, [modelMenuOpen, skillMenuOpen])
+  }, [openMenu, skillModalOpen])
 
   const handleAddFiles = (files: FileList | null) => {
     if (!files || files.length === 0) return
@@ -174,9 +199,14 @@ export function HomeAgentComposer() {
   const handlePickModel = (modelId: string) => {
     setSelectedModelId(modelId)
     setSavedDefaultModel(modelId)
-    setModelMenuOpen(false)
     const chId = channelIdForLogical(enabledChannels, modelId) ?? 'logical'
     void presetStoreRef.current!.saveAgentDefault({ channelId: chId, model: modelId })
+  }
+
+  const handlePickGenModel = (kind: 'image' | 'video', modelId: string, label: string) => {
+    if (kind === 'image') setSelectedImageModel(modelId)
+    else setSelectedVideoModel(modelId)
+    setGenDisplayLabel(label || modelId)
   }
 
   const hasPayload = text.trim().length > 0 || attachments.length > 0
@@ -190,20 +220,26 @@ export function HomeAgentComposer() {
         name: hasPayload ? deriveProjectTitle(trimmed) : undefined,
         workbench: 'canvas',
       })
-      if (hasPayload) {
+      const ctxDiff = contextWindow !== AGENT_CONTEXT_WINDOW ? contextWindow : undefined
+      const shouldHandoff =
+        hasPayload ||
+        Boolean(selectedSkillId) ||
+        Boolean(activeModel?.id) ||
+        Boolean(selectedImageModel) ||
+        Boolean(selectedVideoModel) ||
+        ctxDiff !== undefined ||
+        autoRun
+      if (shouldHandoff) {
         sendPromptToAgent(project.id, {
           text: trimmed,
           skillId: selectedSkillId || undefined,
-          model: activeModel?.id || undefined,
+          model: activeModel?.id,
+          imageModel: selectedImageModel || undefined,
+          videoModel: selectedVideoModel || undefined,
+          contextWindow: ctxDiff,
+          autoRun: autoRun ? true : undefined,
           files: attachments.length > 0 ? attachments.map((item) => item.file) : undefined,
-          autoSend: true,
-        })
-      } else if (selectedSkillId) {
-        sendPromptToAgent(project.id, {
-          text: '',
-          skillId: selectedSkillId,
-          model: activeModel?.id || undefined,
-          autoSend: false,
+          autoSend: hasPayload,
         })
       }
       navigate(`/canvas/${project.id}`)
@@ -213,33 +249,63 @@ export function HomeAgentComposer() {
   }
 
   const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (event.key === 'Tab' && text.length === 0) {
+      event.preventDefault()
+      setText(HOME_AUTO_EXAMPLES[exampleState.idx])
+      setTypingPulseCount((n) => n + 1)
+      return
+    }
     if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing && hasPayload) {
       event.preventDefault()
       void handleSubmit()
     }
   }
 
-  const modelLabel = activeModel ? activeModel.label || String(activeModel.id) : '未配对话模型'
+  const modelLabel = activeModel ? activeModel.label : '未配对话模型'
 
   return (
     <div className={styles.wrap}>
-      <div className={styles.card} data-home-agent-composer>
+      <HomePixelCatPet
+        anchorRef={cardRef}
+        scrollContainerRef={scrollContainerRef}
+        modelLabel={modelLabel}
+        chatModels={availableChatModels}
+        activeModelId={activeModel?.id ?? null}
+        typingPulseCount={typingPulseCount}
+        onSelectModel={handlePickModel}
+        onManageChannels={() => openGlobalSettings('channels')}
+      />
+
+      <div ref={cardRef} className={styles.card} data-home-agent-composer>
         <div className={styles.inputRow}>
           <div className={styles.orbWrap} aria-hidden>
             <div className={styles.orbSweep} />
             <div className={styles.orbCore} />
           </div>
-          <textarea
-            ref={inputRef}
-            className={styles.textarea}
-            data-home-agent-input
-            value={text}
-            rows={3}
-            placeholder="描述你想创作的画面、分镜或电商视觉，直接交给 Agent 在画布搭建..."
-            aria-label="向 Agent 描述创作需求"
-            onChange={(e) => setText(e.target.value)}
-            onKeyDown={handleKeyDown}
-          />
+          <div className={styles.textareaStage}>
+            {text.length === 0 && (
+              <div className={styles.exampleOverlay} data-home-example-overlay aria-hidden>
+                <span>
+                  <span data-home-example-text>{exampleState.text}</span>
+                  <span className={styles.typeCursor} />
+                  <span className={styles.tabHint}>Tab 填入</span>
+                </span>
+              </div>
+            )}
+            <textarea
+              ref={inputRef}
+              className={styles.textarea}
+              data-home-agent-input
+              value={text}
+              rows={3}
+              aria-label="向 Agent 描述创作需求"
+              onChange={(e) => {
+                setText(e.target.value)
+                setTypingPulseCount((n) => n + 1)
+              }}
+              onKeyDown={handleKeyDown}
+            />
+          </div>
         </div>
 
         {attachments.length > 0 && (
@@ -256,156 +322,62 @@ export function HomeAgentComposer() {
 
         <div className={styles.footer} data-home-agent-footer>
           <div className={styles.toolsLeft}>
-            <input
-              ref={fileInputRef}
-              className={styles.hiddenInput}
-              type="file"
-              accept="image/*"
-              multiple
-              data-home-agent-file-input
-              onChange={(e) => {
-                handleAddFiles(e.target.files)
-                e.target.value = ''
-              }}
+            <input ref={fileInputRef} className={styles.hiddenInput} type="file" accept="image/*" multiple data-home-agent-file-input onChange={(e) => { handleAddFiles(e.target.files); e.target.value = '' }} />
+            <button type="button" className={`${styles.toolBtn} ${styles.toolBtnOnly}`} data-home-add-asset title="上传本地图片 / 参考素材" aria-label="上传本地图片或参考素材" onClick={() => fileInputRef.current?.click()}>
+              <Icon icon={Plus} size="sm" />
+            </button>
+
+            <HomeComposerToolMenus
+              openMenu={openMenu}
+              setOpenMenu={setOpenMenu}
+              genPickerRef={genPickerRef}
+              ctxPickerRef={ctxPickerRef}
+              imageModels={availableImageModels}
+              videoModels={availableVideoModels}
+              genMediaTab={genMediaTab}
+              setGenMediaTab={setGenMediaTab}
+              selectedImageModel={selectedImageModel}
+              selectedVideoModel={selectedVideoModel}
+              genDisplayLabel={genDisplayLabel}
+              onPickGenModel={handlePickGenModel}
+              onManageChannels={() => openGlobalSettings('channels')}
+              contextWindow={contextWindow}
+              onPickContextWindow={setContextWindow}
+              skillTrigger={(
+                <button type="button" className={selectedSkill ? `${styles.toolBtn} ${styles.toolBtnActive}` : styles.toolBtn} data-home-skill-picker aria-haspopup="dialog" onClick={() => { setOpenMenu(null); setSkillModalOpen(true) }}>
+                  <Icon icon={BookOpen} size="sm" />
+                  <span>{selectedSkill ? selectedSkill.name : '技能'}</span>
+                </button>
+              )}
             />
-            <button type="button" className={styles.toolBtn} onClick={() => fileInputRef.current?.click()}>
-              <Icon icon={Paperclip} size="sm" />
-              <span>参考图</span>
+
+            <button type="button" className={autoRun ? `${styles.toolBtn} ${styles.toolBtnActive}` : styles.toolBtn} data-home-autorun-toggle={autoRun ? 'auto' : 'manual'} aria-pressed={autoRun} title="切换手动确认 / 自动执行生成" onClick={() => setAutoRun((v) => !v)}>
+              <Icon icon={autoRun ? RefreshCw : Hand} size="sm" />
+              <span>{autoRun ? '自动生成' : '手动生成'}</span>
             </button>
 
-            <div className={styles.skillPickerWrap} ref={skillPickerRef}>
-              <button
-                type="button"
-                className={selectedSkill ? `${styles.toolBtn} ${styles.toolBtnActive}` : styles.toolBtn}
-                data-home-skill-picker
-                aria-expanded={skillMenuOpen}
-                onClick={() => {
-                  setModelMenuOpen(false)
-                  setSkillMenuOpen((v) => !v)
-                }}
-              >
-                <Icon icon={Sparkles} size="sm" />
-                <span>{selectedSkill ? selectedSkill.name : '技能'}</span>
-              </button>
-
-              {skillMenuOpen && (
-                <div className={styles.skillMenu} role="menu">
-                  <button
-                    type="button"
-                    role="menuitemradio"
-                    aria-checked={!selectedSkillId}
-                    className={!selectedSkillId ? `${styles.skillOption} ${styles.skillOptionActive}` : styles.skillOption}
-                    onClick={() => {
-                      setSelectedSkillId('')
-                      setSkillMenuOpen(false)
-                    }}
-                  >
-                    <span>通用创作助手</span>
-                  </button>
-                  {skills.map((skill) => (
-                    <button
-                      key={skill.id}
-                      type="button"
-                      role="menuitemradio"
-                      aria-checked={selectedSkillId === skill.id}
-                      className={selectedSkillId === skill.id ? `${styles.skillOption} ${styles.skillOptionActive}` : styles.skillOption}
-                      onClick={() => {
-                        setSelectedSkillId(skill.id)
-                        setSkillMenuOpen(false)
-                      }}
-                    >
-                      <span>{skill.name}</span>
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-
-          <div className={styles.toolsRight}>
-            <div className={styles.modelPickerWrap} ref={modelPickerRef}>
-              <button
-                type="button"
-                className={styles.modelBtn}
-                data-home-model-picker
-                aria-expanded={modelMenuOpen}
-                title={modelLabel}
-                onClick={() => {
-                  setSkillMenuOpen(false)
-                  setModelMenuOpen((v) => !v)
-                }}
-              >
-                <span className={styles.modelBtnText} data-home-agent-model>
-                  {modelLabel}
-                </span>
-                <Icon icon={ChevronDown} size="sm" />
-              </button>
-
-              {modelMenuOpen && (
-                <div className={styles.modelMenu} role="menu" data-home-model-menu>
-                  {availableChatModels.length === 0 ? (
-                    <div className={styles.modelEmpty}>暂无可用对话模型</div>
-                  ) : (
-                    availableChatModels.map((model) => (
-                      <button
-                        key={model.id}
-                        type="button"
-                        role="menuitemradio"
-                        aria-checked={activeModel?.id === model.id}
-                        data-home-model-option={model.id}
-                        className={activeModel?.id === model.id ? `${styles.skillOption} ${styles.skillOptionActive}` : styles.skillOption}
-                        onClick={() => handlePickModel(String(model.id))}
-                      >
-                        <span>{model.label || model.id}</span>
-                      </button>
-                    ))
-                  )}
-                  <button
-                    type="button"
-                    className={styles.modelMenuManage}
-                    data-home-open-channels
-                    onClick={() => {
-                      setModelMenuOpen(false)
-                      openGlobalSettings('channels')
-                    }}
-                  >
-                    <span>管理模型渠道</span>
-                    <Icon icon={ArrowRight} size="sm" />
-                  </button>
-                </div>
-              )}
-            </div>
-
-            <button
-              type="button"
-              className={styles.submitBtn}
-              data-home-agent-submit
-              disabled={submitting}
-              onClick={() => void handleSubmit()}
-            >
-              <span>{submitting ? '打开中...' : '开始创作'}</span>
-              <Icon icon={ArrowUp} size="sm" />
+            <button type="button" className={webResearchEnabled ? `${styles.toolBtn} ${styles.toolBtnActive}` : styles.toolBtn} data-home-web-toggle={webResearchEnabled ? 'on' : 'off'} aria-pressed={webResearchEnabled} title={webResearchEnabled ? '联网搜索与灵感调研已开启' : '联网搜索与灵感调研已关闭'} onClick={() => { webTouchedRef.current = true; const next = !webResearchEnabled; setAgentWebResearch(next); void presetStoreRef.current!.saveAgentWebResearch(next) }}>
+              <Icon icon={Globe} size="sm" />
+              <span>联网</span>
             </button>
           </div>
+
+          <button type="button" className={styles.submitBtn} data-home-agent-submit disabled={submitting} onClick={() => void handleSubmit()}>
+            {submitting ? '打开中...' : '开始创作'}
+          </button>
         </div>
       </div>
 
       <div className={styles.chips}>
         {HOME_PROMPT_SCENES.map((scene) => (
-          <button
-            key={scene.label}
-            type="button"
-            className={styles.chip}
-            data-home-prompt-chip
-            onClick={() => {
-              setText(scene.prompt)
-              inputRef.current?.focus()
-            }}
-          >
-            {scene.label}
+          <button key={scene.label} type="button" className={styles.chip} data-home-prompt-chip onClick={() => { setText(scene.prompt); setTypingPulseCount((n) => n + 1); inputRef.current?.focus() }}>
+            <span>{scene.label}</span>
+            <span className={styles.chipTag}>{scene.tag}</span>
           </button>
         ))}
       </div>
+
+      <HomeSkillModal open={skillModalOpen} skills={skills} selectedSkillId={selectedSkillId} onSelect={setSelectedSkillId} onClose={() => setSkillModalOpen(false)} />
     </div>
   )
 }

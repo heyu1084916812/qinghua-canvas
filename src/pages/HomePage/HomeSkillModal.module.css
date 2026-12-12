@@ -1,0 +1,97 @@
+.skillModalScrim {
+  position: fixed;
+  inset: 0;
+  background: var(--scrim-backdrop);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 150;
+}
+
+.skillModal {
+  width: min(640px, 92vw);
+  max-height: 76vh;
+  display: flex;
+  flex-direction: column;
+  border-radius: 16px;
+  border: 1px solid var(--stroke-strong);
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-float);
+  padding: 20px;
+}
+
+.skillModalHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+  gap: 12px;
+}
+
+.skillModalTitle {
+  font-size: 15px;
+  font-weight: var(--fw-title);
+  color: var(--text-1);
+}
+
+.skillModalClose {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--stroke);
+  background: var(--bg-subtle);
+  color: var(--text-2);
+  font-family: var(--font-sans);
+  font-size: var(--fs-chip);
+  cursor: pointer;
+}
+
+.skillModalClose:hover {
+  background: var(--bg-hover);
+  color: var(--text-1);
+}
+
+.skillModalGrid {
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.skillCard {
+  padding: 12px;
+  border-radius: 11px;
+  border: 1px solid var(--stroke);
+  background: var(--bg-subtle);
+  cursor: pointer;
+  text-align: left;
+  color: var(--text-1);
+  font-family: var(--font-sans);
+}
+
+.skillCard:hover {
+  background: var(--bg-hover);
+  border-color: var(--stroke-strong);
+}
+
+.skillCardActive {
+  background: var(--bg-selected);
+  border-color: var(--stroke-strong);
+}
+
+.skillCardTitle {
+  font-size: 13px;
+  font-weight: var(--fw-title);
+  margin-bottom: 3px;
+}
+
+.skillCardDesc {
+  font-size: var(--fs-chip);
+  color: var(--text-2);
+}
+
+@media (max-width: 680px) {
+  .skillModalGrid {
+    grid-template-columns: 1fr;
+  }
+}

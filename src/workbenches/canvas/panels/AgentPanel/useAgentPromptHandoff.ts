@@ -15,6 +15,9 @@ export interface AgentPromptHandoffInput {
   attachFiles: (files: FileList | readonly File[] | null) => Promise<unknown>
   setSkill: (skillId: string) => Promise<unknown>
   pickModel: (model: string) => Promise<unknown>
+  setModelKind?: (kind: 'imageModel' | 'videoModel', model: string) => Promise<unknown>
+  patchContextWindow?: (contextWindow: number) => Promise<unknown>
+  setAutoRun?: (autoRun: boolean) => Promise<unknown>
   setDraft: (updater: (previous: string) => string) => void
   sendText: (text: string) => Promise<unknown>
   runPromiseDetached: (task: Promise<unknown>, label: string) => void
@@ -22,7 +25,7 @@ export interface AgentPromptHandoffInput {
 
 /**
  * 接收来自首页「工作室启动台 Agent 对话框」的一次性交接（#1304）。
- * 会话就绪且画布处于激活态时消费，先挂参考图节点与技能再发起首轮发送。
+ * 会话就绪且画布处于激活态时消费，先挂参考图节点、技能与对话/生成参数，再按需发起首轮发送。
  */
 export function useAgentPromptHandoff({
   active,
@@ -32,6 +35,9 @@ export function useAgentPromptHandoff({
   attachFiles,
   setSkill,
   pickModel,
+  setModelKind,
+  patchContextWindow,
+  setAutoRun,
   setDraft,
   sendText,
   runPromiseDetached,
@@ -60,6 +66,18 @@ export function useAgentPromptHandoff({
       if (handoff.model) {
         await pickModel(handoff.model)
       }
+      if (handoff.imageModel && setModelKind) {
+        await setModelKind('imageModel', handoff.imageModel)
+      }
+      if (handoff.videoModel && setModelKind) {
+        await setModelKind('videoModel', handoff.videoModel)
+      }
+      if (typeof handoff.contextWindow === 'number' && patchContextWindow) {
+        await patchContextWindow(handoff.contextWindow)
+      }
+      if (typeof handoff.autoRun === 'boolean' && setAutoRun) {
+        await setAutoRun(handoff.autoRun)
+      }
       const body = [addedMentions, handoff.text].filter(Boolean).join(' ').trim()
       if (handoff.autoSend && body) {
         await sendText(body)
@@ -73,10 +91,13 @@ export function useAgentPromptHandoff({
     active,
     attachFiles,
     currentId,
+    patchContextWindow,
     pickModel,
     projectId,
     sendText,
+    setAutoRun,
     setDraft,
+    setModelKind,
     setSkill,
     store,
   ])

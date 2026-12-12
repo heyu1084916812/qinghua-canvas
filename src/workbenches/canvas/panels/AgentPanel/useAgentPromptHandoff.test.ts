@@ -100,4 +100,65 @@ describe('useAgentPromptHandoff & prompt agentHandoff', () => {
       tree.unmount()
     })
   })
+
+  it('空文本但携带对话/生成模型与回读/自动参数时：写入会话配置但不自动发送消息', async () => {
+    const pid = 'proj-handoff-3'
+    const store = {
+      getSnapshot: () => ({ nodes: [], edges: [] }),
+    } as unknown as CanvasStore
+    const setSkill = vi.fn().mockResolvedValue(undefined)
+    const pickModel = vi.fn().mockResolvedValue(undefined)
+    const setModelKind = vi.fn().mockResolvedValue(undefined)
+    const patchContextWindow = vi.fn().mockResolvedValue(undefined)
+    const setAutoRun = vi.fn().mockResolvedValue(undefined)
+    const sendText = vi.fn().mockResolvedValue(undefined)
+    const setDraft = vi.fn()
+    const attachFiles = vi.fn().mockResolvedValue(undefined)
+
+    sendPromptToAgent(pid, {
+      text: '',
+      model: 'GPT-6 Astra',
+      imageModel: 'Nano Banana 3',
+      videoModel: 'Veo 3.1 Lite',
+      contextWindow: 50,
+      autoRun: true,
+      autoSend: false,
+    })
+
+    let tree!: TestRenderer.ReactTestRenderer
+    await act(async () => {
+      tree = TestRenderer.create(
+        createElement(HookHarness, {
+          active: true,
+          projectId: pid,
+          currentId: 'sess-2',
+          store,
+          attachFiles,
+          setSkill,
+          pickModel,
+          setModelKind,
+          patchContextWindow,
+          setAutoRun,
+          setDraft,
+          sendText,
+          runPromiseDetached: (task) => {
+            void task
+          },
+        }),
+      )
+    })
+    await flush()
+
+    expect(pickModel).toHaveBeenCalledWith('GPT-6 Astra')
+    expect(setModelKind).toHaveBeenCalledWith('imageModel', 'Nano Banana 3')
+    expect(setModelKind).toHaveBeenCalledWith('videoModel', 'Veo 3.1 Lite')
+    expect(patchContextWindow).toHaveBeenCalledWith(50)
+    expect(setAutoRun).toHaveBeenCalledWith(true)
+    expect(sendText).not.toHaveBeenCalled()
+    expect(setDraft).not.toHaveBeenCalled()
+
+    await act(async () => {
+      tree.unmount()
+    })
+  })
 })

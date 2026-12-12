@@ -175,8 +175,28 @@
   --agent-orb-shadow: rgba(36, 51, 79, 0.26);
   --agent-orb-core: rgba(255, 255, 255, 0.36);
   --agent-panel-shadow: rgba(23, 23, 22, 0.14);
-  --hero-spot-glow: color-mix(in srgb, var(--agent-orb-cyan) 12%, transparent);
-  --hero-dot-lit: #9b9ea8;
+  --home-dot-base: rgba(23, 23, 22, 0.08);
+  --home-dot-lit: rgba(23, 23, 22, 0.28);
+  --home-spot-halo: rgba(23, 23, 22, 0.032);
+  --home-spot-mask-solid: #000000;
+  --home-spot-mask-mid: rgba(0, 0, 0, 0.45);
+  --home-composer-shadow: 0 14px 40px -16px rgba(23, 23, 22, 0.11), 0 1px 2px rgba(23, 23, 22, 0.04);
+  --home-card-inner-highlight: rgba(255, 255, 255, 0.85);
+  /* 方案 A 像素猫（浅色墨白剪影猫）与气泡 1（经典白底阶梯像素气泡） */
+  --px-cat-o: #111110;
+  --px-cat-f: #222220;
+  --px-cat-s: #171716;
+  --px-cat-l: #2c2c2a;
+  --px-cat-i: #6c6c68;
+  --px-cat-n: #e4a6b0;
+  --px-cat-e: #ffffff;
+  --px-cat-p: #171716;
+  --px-cat-k: #e4a6b0;
+  --px-cat-w: #555555;
+  --px-bubble-border: #1d1d1c;
+  --px-bubble-bg: #ffffff;
+  --px-bubble-shade: #e2e4e8;
+  --px-bubble-text: #171716;
 
   --success: #2f7d5a;
   --warn: #9a6424;
@@ -470,8 +490,26 @@
   --agent-orb-shadow: rgba(0, 0, 0, 0.64);
   --agent-orb-core: rgba(255, 255, 255, 0.16);
   --agent-panel-shadow: rgba(0, 0, 0, 0.58);
-  --hero-spot-glow: color-mix(in srgb, var(--agent-orb-violet) 16%, transparent);
-  --hero-dot-lit: #666872;
+  --home-dot-base: rgba(255, 255, 255, 0.045);
+  --home-dot-lit: rgba(255, 255, 255, 0.23);
+  --home-spot-halo: rgba(255, 255, 255, 0.036);
+  --home-composer-shadow: 0 24px 56px -20px rgba(0, 0, 0, 0.72), 0 1px 0 rgba(255, 255, 255, 0.05);
+  --home-card-inner-highlight: rgba(255, 255, 255, 0.055);
+  /* 方案 A 像素猫（深色亮轮廓剪影猫）与气泡 1（经典高对比白底阶梯像素气泡） */
+  --px-cat-o: #e8e8e4;
+  --px-cat-f: #1c1c1c;
+  --px-cat-s: #141414;
+  --px-cat-l: #242424;
+  --px-cat-i: #555555;
+  --px-cat-n: #e8e8e4;
+  --px-cat-e: #f5f4ef;
+  --px-cat-p: #161616;
+  --px-cat-k: #e4a6b0;
+  --px-cat-w: #9a9a9a;
+  --px-bubble-border: #121212;
+  --px-bubble-bg: #f5f5f2;
+  --px-bubble-shade: #d5d7dc;
+  --px-bubble-text: #161616;
 
   --success: #57c08a;
   --warn: #d8a44c;

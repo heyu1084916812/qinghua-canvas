@@ -33,20 +33,13 @@ export function AgentPanel({
   active?: boolean
   onClose: () => void
   onOpenSettings: () => void
-  onDisposeReady?: (
-    beginShutdown: () => TaskShutdownControl,
-  ) => (() => void) | void
+  onDisposeReady?: (beginShutdown: () => TaskShutdownControl) => (() => void) | void
 }) {
   const store = useCanvasStore()
   const refs = useAgentPanelRefs()
   const session = useAgentPanelSessionModel({ projectId, active, refs })
   const tool = useAgentPanelToolModel({ session, refs })
-  const turn = useAgentPanelTurnModel({
-    session,
-    tool,
-    refs,
-    onDisposeReady,
-  })
+  const turn = useAgentPanelTurnModel({ session, tool, refs, onDisposeReady })
   useAgentPromptHandoff({
     active,
     projectId,
@@ -55,6 +48,9 @@ export function AgentPanel({
     attachFiles: session.attachFiles,
     setSkill: session.setSkill,
     pickModel: session.pickModel,
+    setModelKind: session.setModelKind,
+    patchContextWindow: (contextWindow) => session.patchSession({ contextWindow }),
+    setAutoRun: turn.setAutoRun,
     setDraft: session.setDraft,
     sendText: turn.sendText,
     runPromiseDetached: session.runPromiseDetached,
