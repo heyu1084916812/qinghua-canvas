@@ -243,4 +243,46 @@ describe('HomePage Studio Launchpad', () => {
       tree.unmount()
     })
   })
+
+  it('存在较新的 0 节点空白项目时，Bento「继续上次创作」仍优先选中最近的有内容项目', async () => {
+    const platform = createMemoryPlatform()
+    const repo = createProjectRepository(platform.storage)
+    const rich = await repo.create({ name: '有内容画布', workbench: 'canvas' })
+    await platform.storage.put('projects', { ...rich, nodeCount: 12 })
+    await platform.storage.put('nodes', {
+      id: 'n-rich-1',
+      projectId: rich.id,
+      type: 'prompt',
+      x: 20,
+      y: 20,
+      w: 220,
+      h: 120,
+      data: { text: '有内容节点' },
+    })
+    await new Promise((r) => setTimeout(r, 15))
+    const empty = await repo.create({ name: '较新空白项目', workbench: 'canvas' })
+    expect(empty.nodeCount).toBe(0)
+
+    let tree!: TestRenderer.ReactTestRenderer
+    await act(async () => {
+      tree = TestRenderer.create(
+        createElement(
+          PlatformProvider,
+          { create: () => platform },
+          createElement(
+            MemoryRouter,
+            { initialEntries: ['/'] },
+            createElement(HomePage),
+          ),
+        ),
+      )
+    })
+    await flush()
+
+    expect(tree.root.findByProps({ 'data-home-featured-project': rich.id })).toBeTruthy()
+
+    await act(async () => {
+      tree.unmount()
+    })
+  })
 })

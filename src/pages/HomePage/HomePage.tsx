@@ -1,6 +1,6 @@
-import { ArrowUpRight, Icon, Plus } from '../../ui/icon'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { IconCanvas, IconEcommerce, IconStoryboard } from '../../app/AppSidebarIcons'
 import { CatLogo } from '../../app/CatLogo'
 import { usePlatform } from '../../app/providers/PlatformProvider'
 import { QinghuaWordmark } from '../../app/QinghuaWordmark'
@@ -13,6 +13,7 @@ import {
 } from '../../domain/shared/workbench'
 import { subscribeProjectsChanged } from '../../state/project/projectEvents'
 import { createProjectRepository } from '../../state/project/repository'
+import { ArrowUpRight, Icon, Plus } from '../../ui/icon'
 import { ProjectsPage } from '../ProjectsPage/ProjectsPage'
 import { CanvasMiniPreview } from './CanvasMiniPreview'
 import { HomeAgentComposer } from './HomeAgentComposer'
@@ -22,6 +23,12 @@ const WORKBENCH_COPY: Record<WorkbenchId, string> = {
   canvas: '多节点非线性编排与多模型协作生成',
   ecommerce: '商品套图、棚拍换景与详情视觉批量产出',
   storyboard: '剧本分集、角色一致与连载分镜板制作',
+}
+
+const WORKBENCH_ICON: Record<WorkbenchId, () => ReactNode> = {
+  canvas: () => <IconCanvas size="md" />,
+  ecommerce: () => <IconEcommerce size="md" />,
+  storyboard: () => <IconStoryboard size="md" />,
 }
 
 function formatUpdatedLabel(timestamp: number): string {
@@ -55,7 +62,8 @@ export function HomePage() {
         const items = await repoRef.current!.list()
         if (cancelled) return
         const sorted = [...items].sort((a, b) => b.updatedAt - a.updatedAt)
-        setLatestProject(sorted[0] ?? null)
+        const populated = sorted.find((item) => item.nodeCount > 0 || Boolean(item.coverHash))
+        setLatestProject(populated ?? sorted[0] ?? null)
       } catch {
         if (!cancelled) setLatestProject(null)
       }
@@ -86,8 +94,10 @@ export function HomePage() {
       <div className={styles.container}>
         <section className={styles.hero} aria-label="轻画 Agent 启动台">
           <div className={styles.brandRow}>
-            <CatLogo size={56} className={styles.logo} />
-            <QinghuaWordmark className={styles.wordmark} />
+            <div className={styles.brandLockup}>
+              <CatLogo size={36} className={styles.logo} />
+              <QinghuaWordmark className={styles.wordmark} />
+            </div>
             <p className={styles.subtitle}>一句话开启多模态画布创作 · 自由编排，所想即现</p>
           </div>
           <HomeAgentComposer />
@@ -146,9 +156,14 @@ export function HomePage() {
                   onClick={() => void handleCreateWorkbench(id)}
                 >
                   <div className={styles.wbLeft}>
-                    <span className={styles.wbIndex}>{String(idx + 1).padStart(2, '0')}</span>
+                    <span className={styles.wbIconBox} aria-hidden>
+                      {WORKBENCH_ICON[id]()}
+                    </span>
                     <div className={styles.wbCopy}>
-                      <span className={styles.wbTitle}>{wb.label}</span>
+                      <span className={styles.wbTitleRow}>
+                        <span className={styles.wbTitle}>{wb.label}</span>
+                        <span className={styles.wbIndex}>{String(idx + 1).padStart(2, '0')}</span>
+                      </span>
                       <span className={styles.wbDesc}>{WORKBENCH_COPY[id]}</span>
                     </div>
                   </div>

@@ -49,18 +49,22 @@ describe('computeMiniCanvasLayout', () => {
     expect(res.nodes).toHaveLength(4)
   })
 
-  it('超出 40 个节点时截断可见节点并汇报 overflowCount', () => {
+  it('超出 40 个节点时优先保留带缩略图节点及其邻接节点，并汇报 overflowCount / totalCount', () => {
     const many = Array.from({ length: 45 }, (_, i) => ({
       id: `n-${i}`,
-      type: 'text',
+      type: i === 44 ? 'generation' : 'prompt',
       x: (i % 9) * 260,
       y: Math.floor(i / 9) * 180,
       w: 200,
       h: 120,
+      assetHash: i === 44 ? 'hash-hero' : undefined,
     }))
-    const res = computeMiniCanvasLayout(many, [{ id: 'drop', source: 'n-0', target: 'n-44' }])
+    const res = computeMiniCanvasLayout(many, [{ id: 'keep-edge', source: 'n-43', target: 'n-44' }])
     expect(res.nodes).toHaveLength(40)
+    expect(res.totalCount).toBe(45)
     expect(res.overflowCount).toBe(5)
-    expect(res.edges).toHaveLength(0)
+    expect(res.nodes.some((n) => n.id === 'n-44')).toBe(true)
+    expect(res.nodes.some((n) => n.id === 'n-43')).toBe(true)
+    expect(res.edges).toHaveLength(1)
   })
 })

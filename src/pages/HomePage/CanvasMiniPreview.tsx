@@ -9,7 +9,7 @@ import { computeMiniCanvasLayout, type MiniNodeInput, type MiniPositionedNode } 
 import styles from './CanvasMiniPreview.module.css'
 
 const VIEW_W = 480
-const VIEW_H = 212
+const VIEW_H = 182
 
 const NODE_TYPE_LABELS: Record<NodeType, string> = {
   prompt: '提示词',
@@ -95,10 +95,12 @@ function CoverFallback({
   coverHash,
   title,
   subtitle,
+  hideTitle = false,
 }: {
   coverHash?: string
   title: string
   subtitle: string
+  hideTitle?: boolean
 }) {
   const coverUrl = useAssetThumbUrl(coverHash)
   if (coverUrl) {
@@ -106,7 +108,7 @@ function CoverFallback({
       <div className={styles.coverThumb}>
         <img className={styles.coverImg} src={coverUrl} alt={title} loading="lazy" decoding="async" />
         <div className={styles.coverScrim}>
-          <span>{title}</span>
+          {!hideTitle && <span>{title}</span>}
           <span>{subtitle}</span>
         </div>
       </div>
@@ -114,7 +116,7 @@ function CoverFallback({
   }
   return (
     <div className={styles.emptyState}>
-      <span className={styles.emptyTitle}>{title}</span>
+      {!hideTitle && <span className={styles.emptyTitle}>{title}</span>}
       <span className={styles.emptyHint}>{subtitle}</span>
     </div>
   )
@@ -224,7 +226,8 @@ export function CanvasMiniPreview({ project }: CanvasMiniPreviewProps) {
         <CoverFallback
           coverHash={project.coverHash ?? undefined}
           title={project.name}
-          subtitle="空白画布 · 点击进入继续创作"
+          subtitle="暂无画布节点 · 点击进入继续创作"
+          hideTitle
         />
       </div>
     )
@@ -256,8 +259,12 @@ export function CanvasMiniPreview({ project }: CanvasMiniPreviewProps) {
           />
         ))}
       </div>
-      {layout.overflowCount > 0 && (
-        <span className={styles.overflowBadge}>+{layout.overflowCount}</span>
+      {layout.totalCount > 0 && (
+        <span className={styles.overflowBadge} data-mini-node-count>
+          {layout.overflowCount > 0
+            ? `${layout.totalCount} 节点 · 展示关键 ${layout.nodes.length}`
+            : `${layout.totalCount} 节点`}
+        </span>
       )}
     </div>
   )

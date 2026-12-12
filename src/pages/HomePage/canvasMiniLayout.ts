@@ -52,11 +52,12 @@ export interface MiniLayoutResult {
   nodes: MiniPositionedNode[]
   edges: MiniPositionedEdge[]
   overflowCount: number
+  totalCount: number
 }
 
 const DEFAULT_WIDTH = 480
-const DEFAULT_HEIGHT = 240
-const DEFAULT_PADDING = 20
+const DEFAULT_HEIGHT = 182
+const DEFAULT_PADDING = 16
 const DEFAULT_MAX_SCALE = 0.65
 const DEFAULT_MAX_NODES = 40
 
@@ -80,6 +81,40 @@ function round1(value: number): number {
   return Math.round(value * 10) / 10
 }
 
+function selectVisibleNodes(
+  resolvedAll: readonly ResolvedNode[],
+  rawEdges: readonly MiniEdgeInput[],
+  maxNodes: number,
+): ResolvedNode[] {
+  if (resolvedAll.length <= maxNodes) return [...resolvedAll]
+
+  const picked = new Set<string>()
+
+  // ① 优先保留带视觉素材缩略图的节点，让真实多图画布缩略视口一眼可辨
+  for (const node of resolvedAll) {
+    if (picked.size >= maxNodes) break
+    if (node.assetHash) picked.add(node.id)
+  }
+
+  // ② 拉入与图片节点直接相连的上/下游节点（如提示词 → 生成连线对）
+  if (picked.size > 0 && picked.size < maxNodes) {
+    for (const edge of rawEdges) {
+      if (picked.size >= maxNodes) break
+      if (picked.has(edge.source) && !picked.has(edge.target)) picked.add(edge.target)
+      if (picked.size >= maxNodes) break
+      if (picked.has(edge.target) && !picked.has(edge.source)) picked.add(edge.source)
+    }
+  }
+
+  // ③ 余下配额按画布原顺序补齐
+  for (const node of resolvedAll) {
+    if (picked.size >= maxNodes) break
+    picked.add(node.id)
+  }
+
+  return resolvedAll.filter((node) => picked.has(node.id))
+}
+
 /**
  * Computes scaled node rectangles and cubic-bezier edge paths for the Home Studio mini canvas viewport.
  */
@@ -95,7 +130,7 @@ export function computeMiniCanvasLayout(
   const maxNodes = Math.max(1, options.maxNodes ?? DEFAULT_MAX_NODES)
 
   if (rawNodes.length === 0) {
-    return { width, height, nodes: [], edges: [], overflowCount: 0 }
+    return { width, height, nodes: [], edges: [], overflowCount: 0, totalCount: 0 }
   }
 
   const byId = new Map<string, MiniNodeInput>()
@@ -144,8 +179,9 @@ export function computeMiniCanvasLayout(
     }
   })
 
-  const visible = resolvedAll.slice(0, maxNodes)
-  const overflowCount = Math.max(0, resolvedAll.length - visible.length)
+  const visible = selectVisibleNodes(resolvedAll, rawEdges, maxNodes)
+  const totalCount = resolvedAll.length
+  const overflowCount = Math.max(0, totalCount - visible.length)
 
   let minX = Infinity
   let minY = Infinity
@@ -203,5 +239,5 @@ export function computeMiniCanvasLayout(
     edges.push({ id: edge.id, path, sourceX, sourceY, targetX, targetY })
   }
 
-  return { width, height, nodes, edges, overflowCount }
+  return { width, height, nodes, edges, overflowCount, totalCount }
 }
