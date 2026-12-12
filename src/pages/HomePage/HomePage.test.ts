@@ -2,9 +2,16 @@ import { createElement } from 'react'
 import { MemoryRouter, useLocation } from 'react-router-dom'
 import TestRenderer, { act } from 'react-test-renderer'
 import { describe, expect, it } from 'vitest'
+import { ChannelStoreContext } from '../../app/providers/ChannelStoreProvider'
 import { PlatformProvider } from '../../app/providers/PlatformProvider'
-import { clearAgentHandoff, takePromptAgentHandoff } from '../../features/canvas/agentHandoff'
+import { createChannel } from '../../domain/project/channel'
+import {
+  clearAgentHandoff,
+  hasPendingPromptAgentHandoff,
+  takePromptAgentHandoff,
+} from '../../features/canvas/agentHandoff'
 import { createMemoryPlatform } from '../../platform/memory'
+import { createChannelStore } from '../../state/channel/channelStore'
 import { createProjectRepository } from '../../state/project/repository'
 import { HomePage } from './HomePage'
 
@@ -15,25 +22,40 @@ function LocationProbe() {
 
 async function flush() {
   await act(async () => {
-    await new Promise((r) => setTimeout(r, 30))
+    await new Promise((r) => setTimeout(r, 35))
   })
 }
 
+function collectText(node: TestRenderer.ReactTestInstance): string {
+  return node.children
+    .map((child) => (typeof child === 'string' ? child : collectText(child)))
+    .join('')
+}
+
 describe('HomePage Studio Launchpad', () => {
-  it('渲染 Hero Composer、Bento 预览卡、三工作台直达卡以及内嵌全部项目库', async () => {
+  it('渲染 Hero Composer、Bento 预览卡（真实 NodeType 中文标签与容器样式）、三工作台卡并隐藏重复新建卡', async () => {
     const platform = createMemoryPlatform()
     const repo = createProjectRepository(platform.storage)
     const proj = await repo.create({ name: '赛博咖啡概念', workbench: 'canvas' })
     await platform.storage.put('nodes', {
-      id: 'n-home-1',
+      id: 'n-home-prompt',
       projectId: proj.id,
-      type: 'text',
+      type: 'prompt',
       x: 40,
       y: 40,
       w: 220,
       h: 120,
-      title: '灵感笔记',
       data: { text: '赛博霓虹灯光配方' },
+    })
+    await platform.storage.put('nodes', {
+      id: 'n-home-batch',
+      projectId: proj.id,
+      type: 'batch',
+      x: 320,
+      y: 40,
+      w: 280,
+      h: 160,
+      data: {},
     })
 
     let tree!: TestRenderer.ReactTestRenderer
@@ -58,11 +80,16 @@ describe('HomePage Studio Launchpad', () => {
     expect(root.findByProps({ 'data-home-agent-composer': true })).toBeTruthy()
     expect(root.findAllByProps({ 'data-home-prompt-chip': true })).toHaveLength(4)
     expect(root.findByProps({ 'data-home-featured-project': proj.id })).toBeTruthy()
-    expect(root.findByProps({ 'data-mini-node': 'n-home-1' })).toBeTruthy()
+    const promptMini = root.findByProps({ 'data-mini-node': 'n-home-prompt' })
+    const batchMini = root.findByProps({ 'data-mini-node': 'n-home-batch' })
+    expect(collectText(promptMini)).toContain('提示词')
+    expect(collectText(batchMini)).toContain('批量')
+    expect(String(batchMini.props.className)).toContain('miniGroup')
     expect(root.findByProps({ 'data-home-workbench': 'canvas' })).toBeTruthy()
     expect(root.findByProps({ 'data-home-workbench': 'ecommerce' })).toBeTruthy()
     expect(root.findByProps({ 'data-home-workbench': 'storyboard' })).toBeTruthy()
     expect(root.findByProps({ 'data-projects-heading': true }).children.join('')).toContain('全部项目')
+    expect(root.findAllByProps({ 'data-new-card': true })).toHaveLength(0)
 
     await act(async () => {
       tree.unmount()
@@ -99,6 +126,7 @@ describe('HomePage Studio Launchpad', () => {
     expect(chipText.length).toBeGreaterThan(0)
 
     const submit = root.findByProps({ 'data-home-agent-submit': true })
+    expect(collectText(submit)).toContain('开始创作')
     expect(submit.props.disabled).toBe(false)
 
     await act(async () => {
@@ -114,6 +142,102 @@ describe('HomePage Studio Launchpad', () => {
     expect(handoff?.text).toBe(chipText)
     expect(handoff?.autoSend).toBe(true)
     clearAgentHandoff(createdId)
+
+    await act(async () => {
+      tree.unmount()
+    })
+  })
+
+  it('空输入点击「开始创作」不禁用按钮，直接创建空白画布并跳转而不投递空消息', async () => {
+    const platform = createMemoryPlatform()
+    const repo = createProjectRepository(platform.storage)
+    let tree!: TestRenderer.ReactTestRenderer
+    await act(async () => {
+      tree = TestRenderer.create(
+        createElement(
+          PlatformProvider,
+          { create: () => platform },
+          createElement(
+            MemoryRouter,
+            { initialEntries: ['/'] },
+            createElement(HomePage),
+            createElement(LocationProbe),
+          ),
+        ),
+      )
+    })
+    await flush()
+
+    const root = tree.root
+    const submit = root.findByProps({ 'data-home-agent-submit': true })
+    expect(collectText(submit)).toContain('开始创作')
+    expect(submit.props.disabled).toBe(false)
+
+    await act(async () => {
+      await submit.props.onClick()
+    })
+    await flush()
+
+    const locNode = root.find((node) => typeof node.props['data-test-location'] === 'string')
+    const pathname = String(locNode.props['data-test-location'])
+    expect(pathname).toMatch(/^\/canvas\//)
+    const createdId = pathname.replace('/canvas/', '')
+    expect(hasPendingPromptAgentHandoff(createdId)).toBe(false)
+    const projects = await repo.list()
+    expect(projects.some((p) => p.id === createdId && p.workbench === 'canvas')).toBe(true)
+
+    await act(async () => {
+      tree.unmount()
+    })
+  })
+
+  it('ChannelStore 异步 load() 就绪后自动订阅更新默认对话模型标签', async () => {
+    const platform = createMemoryPlatform()
+    const channelStore = createChannelStore(platform, { seedBuiltins: false })
+    const ch = createChannel({
+      name: 'Mock 站',
+      protocol: 'mock',
+      baseUrl: 'mock://local',
+    })
+    ch.enabled = true
+    ch.models = [
+      {
+        id: 'Gemini 3.8 Flash',
+        category: 'chat',
+        inputTypes: ['text'],
+      },
+    ]
+    await platform.storage.put('channels', { ...ch })
+
+    let tree!: TestRenderer.ReactTestRenderer
+    await act(async () => {
+      tree = TestRenderer.create(
+        createElement(
+          PlatformProvider,
+          { create: () => platform },
+          createElement(
+            ChannelStoreContext.Provider,
+            { value: channelStore },
+            createElement(
+              MemoryRouter,
+              { initialEntries: ['/'] },
+              createElement(HomePage),
+            ),
+          ),
+        ),
+      )
+    })
+    await flush()
+
+    const root = tree.root
+    expect(collectText(root.findByProps({ 'data-home-agent-model': true }))).toBe('未配对话模型')
+
+    await act(async () => {
+      await channelStore.load()
+    })
+    await flush()
+
+    expect(collectText(root.findByProps({ 'data-home-agent-model': true }))).toBe('Gemini 3.8 Flash')
 
     await act(async () => {
       tree.unmount()

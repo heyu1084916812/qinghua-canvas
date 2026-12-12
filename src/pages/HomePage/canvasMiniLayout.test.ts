@@ -12,8 +12,8 @@ describe('computeMiniCanvasLayout', () => {
   it('按包围盒等比缩放并居中节点，同时计算三次贝塞尔连线路径', () => {
     const res = computeMiniCanvasLayout(
       [
-        { id: 'n1', type: 'text', x: 1000, y: 500, w: 240, h: 140, title: '提示词' },
-        { id: 'n2', type: 'image', x: 1400, y: 520, w: 280, h: 200, title: '主图', assetHash: 'h1' },
+        { id: 'n1', type: 'prompt', x: 1000, y: 500, w: 240, h: 140, title: '提示词' },
+        { id: 'n2', type: 'generation', x: 1400, y: 520, w: 280, h: 200, title: '生成', assetHash: 'h1' },
       ],
       [{ id: 'e1', source: 'n1', target: 'n2' }],
       { width: 480, height: 212, padding: 16 },
@@ -34,9 +34,9 @@ describe('computeMiniCanvasLayout', () => {
     const res = computeMiniCanvasLayout(
       [
         { id: 'g', type: 'group', x: 100, y: 100, w: 500, h: 300 },
-        { id: 'c', parentId: 'g', type: 'image', x: 50, y: 60, w: 180, h: 120 },
-        { id: 'cyc1', parentId: 'cyc2', type: 'text', x: 200, y: 100, w: 120, h: 80 },
-        { id: 'cyc2', parentId: 'cyc1', type: 'text', x: 220, y: 120, w: 120, h: 80 },
+        { id: 'c', parentId: 'g', type: 'generation', x: 50, y: 60, w: 180, h: 120 },
+        { id: 'cyc1', parentId: 'cyc2', type: 'prompt', x: 200, y: 100, w: 120, h: 80 },
+        { id: 'cyc2', parentId: 'cyc1', type: 'prompt', x: 220, y: 120, w: 120, h: 80 },
       ],
       [],
       { width: 400, height: 200 },

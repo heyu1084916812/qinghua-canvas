@@ -790,17 +790,19 @@ export function ProjectsPage({ embedded = false }: { embedded?: boolean } = {}) 
             <HomeEmptyState onCreate={requestNewProjectChoice} />
           ) : (
             <div className={styles.grid}>
-              {/* 参考图口径：新建项目是网格第一张，其余项目依次排开 */}
-              <button
-                className={styles.newCard}
-                onClick={requestNewProjectChoice}
-                data-new-card
-              >
-                <span className={styles.newPlus} aria-hidden>
-                  ＋
-                </span>
-                <span className={styles.newLabel}>新建项目</span>
-              </button>
+              {/* 参考图口径：独立页把新建项目放在第一格；首页内嵌时上方已提供工作室入口 */}
+              {!embedded && (
+                <button
+                  className={styles.newCard}
+                  onClick={requestNewProjectChoice}
+                  data-new-card
+                >
+                  <span className={styles.newPlus} aria-hidden>
+                    ＋
+                  </span>
+                  <span className={styles.newLabel}>新建项目</span>
+                </button>
+              )}
               {shown.map((p) => (
                 <ProjectCard
                   key={p.id}

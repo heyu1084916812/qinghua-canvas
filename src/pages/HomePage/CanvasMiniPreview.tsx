@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { usePlatform } from '../../app/providers/PlatformProvider'
 import type { Edge } from '../../domain/canvas/model/edge'
-import type { NodeSnapshot } from '../../domain/canvas/model/node'
+import { CONTAINER_TYPES, type NodeSnapshot, type NodeType } from '../../domain/canvas/model/node'
 import type { ProjectListItem } from '../../domain/project/project'
 import { WORKBENCHES } from '../../domain/shared/workbench'
 import { useAssetThumbUrl } from '../../features/shared/assets/useAsset'
@@ -11,17 +11,14 @@ import styles from './CanvasMiniPreview.module.css'
 const VIEW_W = 480
 const VIEW_H = 212
 
-const NODE_TYPE_LABELS: Record<string, string> = {
-  text: '文本',
-  media: '媒体',
-  image: '生图',
-  video: '视频',
-  group: '编组',
+const NODE_TYPE_LABELS: Record<NodeType, string> = {
+  prompt: '提示词',
+  generation: '生成',
   compare: '对比',
-  webChannel: '通道',
-  upscale: '放大',
-  videoSplit: '拆条',
-  storyboardFrame: '分镜',
+  group: '编组',
+  batch: '批量',
+  loop: '循环',
+  fusion: '融合',
 }
 
 function readNodeString(data: Record<string, unknown> | undefined, key: string): string | undefined {
@@ -50,7 +47,7 @@ function toMiniNodeInput(node: NodeSnapshot): MiniNodeInput {
     y: node.y,
     w: node.w,
     h: node.h,
-    title: node.title?.trim() || NODE_TYPE_LABELS[node.type] || node.type,
+    title: node.title?.trim() || NODE_TYPE_LABELS[node.type as NodeType] || node.type,
     assetHash: extractNodeAssetHash(data),
     previewText: extractNodePreviewText(data),
   }
@@ -66,12 +63,12 @@ function MiniNodeCard({
   layoutHeight: number
 }) {
   const thumbUrl = useAssetThumbUrl(node.assetHash)
-  const isGroup = node.type === 'group'
+  const isContainer = CONTAINER_TYPES.has(node.type as NodeType)
   const showDetail = node.width >= 26 && node.height >= 22
 
   return (
     <div
-      className={isGroup ? `${styles.miniNode} ${styles.miniGroup}` : styles.miniNode}
+      className={isContainer ? `${styles.miniNode} ${styles.miniGroup}` : styles.miniNode}
       data-mini-node={node.id}
       style={{
         left: `${(node.left / layoutWidth) * 100}%`,
@@ -88,7 +85,7 @@ function MiniNodeCard({
       ) : (
         showDetail &&
         node.previewText &&
-        !isGroup && <div className={styles.miniNodeBody}>{node.previewText}</div>
+        !isContainer && <div className={styles.miniNodeBody}>{node.previewText}</div>
       )}
     </div>
   )

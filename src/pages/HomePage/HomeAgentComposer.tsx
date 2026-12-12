@@ -5,6 +5,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type KeyboardEvent,
 } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -46,6 +47,9 @@ interface AttachedFileItem {
   url: string
 }
 
+const noopSubscribe = () => () => {}
+const getNullSnapshot = () => null
+
 function deriveProjectTitle(text: string): string {
   const clean = text.trim().replace(/\s+/g, ' ')
   if (!clean) return 'Agent 创作画布'
@@ -54,14 +58,18 @@ function deriveProjectTitle(text: string): string {
 
 function useActiveChatModelLabel(): string {
   const channelCtx = useContext(ChannelStoreContext)
+  const snapshot = useSyncExternalStore(
+    channelCtx ? channelCtx.subscribe : noopSubscribe,
+    channelCtx ? channelCtx.getState : getNullSnapshot,
+    channelCtx ? channelCtx.getState : getNullSnapshot,
+  )
   return useMemo(() => {
-    if (!channelCtx) return 'Agent'
+    if (!channelCtx || !snapshot) return '未配对话模型'
     const chatModels = channelCtx.globalModelsOf('chat')
-    if (chatModels.length === 0) return 'Agent'
+    if (chatModels.length === 0) return '未配对话模型'
 
-    const channels = channelCtx.getState().channels
     const readyModels = new Set<string>()
-    for (const channel of channels) {
+    for (const channel of snapshot.channels) {
       if (!channel.enabled || !channelIsRoutable(channel)) continue
       for (const model of channel.models) readyModels.add(model.id)
     }
@@ -70,7 +78,7 @@ function useActiveChatModelLabel(): string {
       chatModels.find((m) => readyModels.has(m.id) && /gemini|gpt/i.test(String(m.id))) ??
       chatModels.find((m) => readyModels.has(m.id))
     return picked?.label || (picked ? String(picked.id) : '未配对话模型')
-  }, [channelCtx])
+  }, [channelCtx, snapshot])
 }
 
 /**
@@ -159,23 +167,31 @@ export function HomeAgentComposer() {
     })
   }
 
-  const canSubmit = !submitting && (text.trim().length > 0 || attachments.length > 0)
+  const hasPayload = text.trim().length > 0 || attachments.length > 0
 
   const handleSubmit = async () => {
-    if (!canSubmit) return
+    if (submitting) return
     setSubmitting(true)
     try {
       const trimmed = text.trim()
       const project = await repoRef.current!.create({
-        name: deriveProjectTitle(trimmed),
+        name: hasPayload ? deriveProjectTitle(trimmed) : undefined,
         workbench: 'canvas',
       })
-      sendPromptToAgent(project.id, {
-        text: trimmed,
-        skillId: selectedSkillId || undefined,
-        files: attachments.length > 0 ? attachments.map((item) => item.file) : undefined,
-        autoSend: true,
-      })
+      if (hasPayload) {
+        sendPromptToAgent(project.id, {
+          text: trimmed,
+          skillId: selectedSkillId || undefined,
+          files: attachments.length > 0 ? attachments.map((item) => item.file) : undefined,
+          autoSend: true,
+        })
+      } else if (selectedSkillId) {
+        sendPromptToAgent(project.id, {
+          text: '',
+          skillId: selectedSkillId,
+          autoSend: false,
+        })
+      }
       navigate(`/canvas/${project.id}`)
     } finally {
       setSubmitting(false)
@@ -183,7 +199,7 @@ export function HomeAgentComposer() {
   }
 
   const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+    if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing && hasPayload) {
       event.preventDefault()
       void handleSubmit()
     }
@@ -309,17 +325,17 @@ export function HomeAgentComposer() {
           </div>
 
           <div className={styles.toolsRight}>
-            <span className={styles.modelPill} title={modelLabel}>
+            <span className={styles.modelPill} data-home-agent-model title={modelLabel}>
               {modelLabel}
             </span>
             <button
               type="button"
               className={styles.submitBtn}
               data-home-agent-submit
-              disabled={!canSubmit}
+              disabled={submitting}
               onClick={() => void handleSubmit()}
             >
-              <span>{submitting ? '打开中...' : '发送'}</span>
+              <span>{submitting ? '打开中...' : '开始创作'}</span>
               <Icon icon={ArrowUp} size="sm" />
             </button>
           </div>
