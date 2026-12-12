@@ -40,7 +40,7 @@ pub fn parse_port(raw: Option<&str>, fallback: u16) -> Result<u16, String> {
     Ok(port)
 }
 
-static STARTED: OnceLock<()> = OnceLock::new();
+static STARTED: OnceLock<Result<u16, String>> = OnceLock::new();
 static TEMP_SEQUENCE: AtomicU64 = AtomicU64::new(1);
 static ACTIVE_BACKEND: OnceLock<Arc<RwLock<Arc<dyn StoreBackend>>>> = OnceLock::new();
 
@@ -1443,12 +1443,31 @@ pub fn start(data_dir: &Path, port: u16) -> Result<(), String> {
     start_with_token(data_dir, port, configured_env_token())
 }
 
-pub fn start_with_token(data_dir: &Path, port: u16, token: Option<String>) -> Result<(), String> {
+fn bind_server(preferred_port: u16, allow_ephemeral_fallback: bool) -> Result<(Server, u16), String> {
+    let server = match Server::http(("127.0.0.1", preferred_port)) {
+        Ok(server) => server,
+        Err(error) if allow_ephemeral_fallback => Server::http(("127.0.0.1", 0)).map_err(|fb| {
+            format!("start shared store on {preferred_port} ({error}) and fallback: {fb}")
+        })?,
+        Err(error) => return Err(format!("start shared store on {preferred_port}: {error}")),
+    };
+    let actual_port = server
+        .server_addr()
+        .to_ip()
+        .map(|addr| addr.port())
+        .ok_or_else(|| "read bound shared store port".to_string())?;
+    Ok((server, actual_port))
+}
+
+pub fn start_with_token_bound(
+    data_dir: &Path,
+    preferred_port: u16,
+    allow_ephemeral_fallback: bool,
+    token: Option<String>,
+) -> Result<u16, String> {
     fs::create_dir_all(data_dir).map_err(|error| format!("create data dir: {error}"))?;
-    let server = Arc::new(
-        Server::http(("127.0.0.1", port))
-            .map_err(|error| format!("start shared store on {port}: {error}"))?,
-    );
+    let (server, actual_port) = bind_server(preferred_port, allow_ephemeral_fallback)?;
+    let server = Arc::new(server);
     let backend = select_backend(data_dir)?;
     let normalized_token = normalize_token(token.as_deref());
     let _ = AUTH_TOKEN.set(normalized_token);
@@ -1470,7 +1489,11 @@ pub fn start_with_token(data_dir: &Path, port: u16, token: Option<String>) -> Re
             }
         });
     }
-    Ok(())
+    Ok(actual_port)
+}
+
+pub fn start_with_token(data_dir: &Path, port: u16, token: Option<String>) -> Result<(), String> {
+    start_with_token_bound(data_dir, port, false, token).map(|_| ())
 }
 
 pub fn start_in_background() {
@@ -1481,17 +1504,33 @@ pub fn start_in_background_on(port: u16) {
     start_in_background_on_with_token(port, configured_env_token());
 }
 
+pub fn start_in_background_bound(
+    preferred_port: u16,
+    allow_ephemeral_fallback: bool,
+    token: Option<String>,
+) -> Result<u16, String> {
+    STARTED
+        .get_or_init(|| {
+            let data_dir = default_data_dir();
+            match start_with_token_bound(&data_dir, preferred_port, allow_ephemeral_fallback, token) {
+                Ok(actual_port) => {
+                    eprintln!(
+                        "[shared-store] http://127.0.0.1:{actual_port} {}",
+                        data_dir.display()
+                    );
+                    Ok(actual_port)
+                }
+                Err(error) => {
+                    eprintln!("[shared-store] {error}");
+                    Err(error)
+                }
+            }
+        })
+        .clone()
+}
+
 pub fn start_in_background_on_with_token(port: u16, token: Option<String>) {
-    let _ = STARTED.get_or_init(|| {
-        let data_dir = default_data_dir();
-        match start_with_token(&data_dir, port, token) {
-            Ok(()) => eprintln!(
-                "[shared-store] http://127.0.0.1:{port} {}",
-                data_dir.display()
-            ),
-            Err(error) => eprintln!("[shared-store] {error}"),
-        }
-    });
+    let _ = start_in_background_bound(port, false, token);
 }
 
 pub fn block_forever() {

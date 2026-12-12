@@ -340,6 +340,18 @@ export function createSharedStorage(): StoragePort {
       return offset
     },
 
+    async activeDataDir() {
+      try {
+        const health = (await request('/health', { method: 'GET' }, 1_000)) as {
+          dataDir?: unknown
+        }
+        const dir = typeof health?.dataDir === 'string' ? health.dataDir.trim() : ''
+        return dir || null
+      } catch {
+        return null
+      }
+    },
+
     async estimateUsage() {
       const response = (await request('/usage', { method: 'GET' })) as {
         used: number
