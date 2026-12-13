@@ -278,12 +278,8 @@
   --pixel-cat-lucky-a: #d93829;
   --pixel-cat-lucky-b: #f4c430;
 
-  /* 首页满铺最近作品卡的暗色遮罩与高对比文字令牌（始终亮字压暗底） */
-  --home-featured-scrim-top: rgba(14, 14, 18, 0.72);
-  --home-featured-scrim-mid: rgba(14, 14, 18, 0.16);
-  --home-featured-scrim-bottom: rgba(14, 14, 18, 0.84);
+  /* 首页满铺最近作品卡的高对比文字与角落胶囊令牌（始终亮字压暗底） */
   --home-featured-text: #f7f7fa;
-  --home-featured-text-muted: rgba(244, 244, 248, 0.78);
   --home-featured-pill-bg: rgba(18, 18, 22, 0.62);
   --home-featured-pill-border: rgba(255, 255, 255, 0.24);
 

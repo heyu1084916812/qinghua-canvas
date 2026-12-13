@@ -1,8 +1,38 @@
-import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react'
+import {
+  forwardRef,
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  type ClipboardEventHandler,
+  type KeyboardEventHandler,
+} from 'react'
 import styles from './MentionEditor.module.css'
 import { readEditorText } from './TokenEditor'
 import { presetGlyphSvg } from '../icons/presetGlyph'
 import { BookOpen, Box, Copy, FileText, Image, iconSvgString } from '../../../ui/icon'
+import {
+  MENTION_SPLIT_RE,
+  mentionIdOf,
+  mentionKindOf,
+  mentionLabel,
+  mentionToken,
+  parseMentions,
+  stripMentionMarkup,
+  type MentionKind,
+  type MentionRef,
+} from '../../../shared/mentionTokens'
+
+export {
+  MENTION_SPLIT_RE,
+  mentionIdOf,
+  mentionKindOf,
+  mentionLabel,
+  mentionToken,
+  parseMentions,
+  stripMentionMarkup,
+  type MentionKind,
+  type MentionRef,
+}
 
 /**
  * 带「@ 引用芯片」的输入框（用户 2026-10-02：参考产品图三 / 图四 ——
@@ -39,15 +69,6 @@ import { BookOpen, Box, Copy, FileText, Image, iconSvgString } from '../../../ui
  * `preset` 是 2026-10-05 加的第四种：创作面板里的「预设」要像 @ 引用那样**插在正文里**
  * （用户：「需要像 agent 一样的插入正文 chip 一样的大小和功能，不是单独在一行」）。
  */
-export const MENTION_SPLIT_RE = /(@\[[^\]]*\]\((?:node|model|skill|preset|reference|kit):[^)]*\))/g
-
-/**
- * chip 里那个小图标（第 5 批起几何来自 Lucide）。
- *
- * chip 是命令式 DOM，吃不了 React 元素，所以用 `iconSvgString` 拿字符串形态 ——
- * 与 `<Icon>` 同一份几何、同一条屏幕线宽，不再手抄 path。
- * 预设仍走 `presetGlyph`（方案 §5：用户指定形状，保留原样）。
- */
 export const MENTION_ICON: Record<MentionKind, string> = {
   node: iconSvgString(Image, 'sm'),
   model: iconSvgString(Box, 'sm'),
@@ -56,98 +77,6 @@ export const MENTION_ICON: Record<MentionKind, string> = {
   preset: presetGlyphSvg(),
   /** 套件（2026-11-12）：叠放的两张卡，表示「一整套品牌 / 产品规范」。 */
   kit: iconSvgString(Copy, 'sm'),
-}
-
-export type MentionKind = 'node' | 'model' | 'skill' | 'preset' | 'reference' | 'kit'
-
-/**
- * 拼一条引用的存储形态。
- *
- * 显示名里的 `[` `]` `(` `)` 会把存储形态**切断**（正则在那些字符上收尾），
- * 于是换成一个空格：宁可显示名略有出入，也不能让引用在往返一次之后变成纯文本。
- */
-export function mentionToken(kind: MentionKind, id: string, label: string): string {
-  const safe = label.replace(/[[\]()]/g, ' ').replace(/\s+/g, ' ').trim() || id
-  return `@[${safe}](${kind}:${id})`
-}
-
-/** 存储形态 → chip 上显示的名字 */
-export function mentionLabel(token: string): string {
-  return /^@\[([^\]]*)\]/.exec(token)?.[1] ?? token
-}
-
-/** 存储形态 → 是节点还是模型（读不出来返回 null，不当引用处理） */
-export function mentionKindOf(token: string): MentionKind | null {
-  const m = /^@\[[^\]]*\]\((node|model|skill|preset|reference|kit):/.exec(token)
-  return m?.[1] === 'node' ||
-    m?.[1] === 'model' ||
-    m?.[1] === 'skill' ||
-    m?.[1] === 'preset' ||
-    m?.[1] === 'reference' ||
-    m?.[1] === 'kit'
-    ? m[1]
-    : null
-}
-
-/** 存储形态 → 它指向的那个标识（节点 id / 模型名 / 技能 id）；读不出来返回 null */
-export function mentionIdOf(token: string): string | null {
-  const m = /^@\[[^\]]*\]\((?:node|model|skill|preset|reference|kit):([^)]*)\)/.exec(token)
-  return m?.[1]?.trim() || null
-}
-
-export interface MentionRef {
-  kind: MentionKind
-  /** 节点 id / 模型显示名（`(node:xxx)` 冒号后面那一段） */
-  id: string
-  /** chip 上显示的名字 */
-  label: string
-}
-
-/**
- * 把一段文本里所有引用解析出来（去重、保序）。
- *
- * 为什么要单独抽一个纯函数：引用**必须真的送到模型那里**才有意义，而
- * 「界面上插进去了、发出去却只是普通文字」正是这类功能最容易出的假接通。
- * 抽出来就能用断言钉住「插了引用 → 系统提示词里真的报了那个节点 id」。
- */
-export function parseMentions(text: string): MentionRef[] {
-  const out: MentionRef[] = []
-  const seen = new Set<string>()
-  for (const m of String(text ?? '').matchAll(
-    /@\[([^\]]*)\]\((node|model|skill|preset|reference|kit):([^)]*)\)/g,
-  )) {
-    const kind = m[2] as MentionKind
-    const id = (m[3] ?? '').trim()
-    if (!id) continue
-    const key = `${kind}:${id}`
-    if (seen.has(key)) continue
-    seen.add(key)
-    out.push({ kind, id, label: (m[1] ?? '').trim() || id })
-  }
-  return out
-}
-
-/**
- * 发给模型的消息正文里**不留存储形态**：`@[小猫钓鱼](node:node_x)` 换成 `@小猫钓鱼`。
- *
- * 为什么不原样发：那是一串给机器看的括号，读起来像噪音；而引用指向的东西
- * 由系统提示词里那段「用户 @ 引用了什么」负责讲清楚（含 id）。两边各司其职，
- * 免得模型在同一句话里读到两遍同一个 id。
- */
-export function stripMentionMarkup(text: string): string {
-  return String(text ?? '')
-    /** 节点 / 模型：还原成 `@名字`（读起来就是「引用了谁」） */
-    .replace(/@\[([^\]]*)\]\((?:node|model|reference|kit):[^)]*\)/g, '@$1')
-    /** 技能：它就是「这次用哪条技能」，前面挂个 @ 反而像在引用一个对象，故直接去掉形态 */
-    .replace(/@\[([^\]]*)\]\(skill:[^)]*\)/g, '$1')
-    /**
-     * 预设：**整枚去掉、不留文字**。
-     *
-     * 它对应的那句提示词由 `domain/canvas/layout/presets.ts` 在发请求时统一拼
-     * （`presetPromptSuffix`）—— 正文里再留一份名字，等于同一件事写两遍：
-     * 改预设文案时正文那份就成了陈旧副本。
-     */
-    .replace(/@\[([^\]]*)\]\(preset:[^)]*\)/g, '')
 }
 
 function makeChip(doc: Document, token: string): HTMLElement {
@@ -328,6 +257,10 @@ export const MentionEditor = forwardRef<
      * 正文里那些引用到它们的 `@` 胶囊要跟着置灰 —— 否则缩略图已经灰了、正文里的胶囊还亮着。
      */
     dimmedIds?: ReadonlySet<string>
+    /** 宿主前置按键拦截（如首页 `Tab` 填入示例 / 候选弹层上下键选图）；调用 `preventDefault()` 即跳过默认键行为 */
+    onKeyDown?: KeyboardEventHandler<HTMLDivElement>
+    /** 粘贴处理（如首页支持直接粘贴图片附件） */
+    onPaste?: ClipboardEventHandler<HTMLDivElement>
   }
 >(function MentionEditor(
   {
@@ -345,6 +278,8 @@ export const MentionEditor = forwardRef<
     thumbOf,
     thumbVersion,
     dimmedIds,
+    onKeyDown,
+    onPaste,
   },
   handleRef,
 ) {
@@ -570,7 +505,13 @@ export const MentionEditor = forwardRef<
     },
     insertMention(token: string) {
       const el = ref.current
-      if (!el) return
+      if (!el) {
+        const cur = currentRef.current ?? ''
+        const next = cur.trim() ? `${cur.trim()} ${token}` : token
+        currentRef.current = next
+        onChange(next)
+        return
+      }
       /**
        * 空编辑器里浏览器常垫一个**占位 `<br>`**（`contenteditable` 的默认行为）。
        * 不清理的话 chip 会插在它后面 —— 读回来就是「先一个空行、再一个引用」，
@@ -625,6 +566,7 @@ export const MentionEditor = forwardRef<
       data-placeholder={placeholder}
       {...anchorAttr}
       onBlur={onBlur}
+      onPaste={onPaste}
       onClick={(e) => {
         /** 事件委托：点在某枚 chip 上就把它解析成引用回调给宿主（见 `onChipClick`） */
         if (!onChipClick) return
@@ -652,6 +594,8 @@ export const MentionEditor = forwardRef<
         emit()
       }}
       onKeyDown={(e) => {
+        onKeyDown?.(e)
+        if (e.defaultPrevented) return
         /** 紧贴 chip 的退格 / Delete = 删掉整块引用（见 `removeAdjacentChip`） */
         if (e.key === 'Backspace' || e.key === 'Delete') {
           if (removeAdjacentChip(e.key === 'Backspace' ? 'before' : 'after')) {
@@ -659,7 +603,7 @@ export const MentionEditor = forwardRef<
             return
           }
         }
-        if (e.key !== 'Enter') return
+        if (e.key !== 'Enter' || e.nativeEvent?.isComposing) return
         /**
          * 换行的两种情况：显式 Shift+Enter，**以及宿主没给 `onEnter`**（没有「发送」
          * 这回事的输入框，比如创作面板的提示词）。

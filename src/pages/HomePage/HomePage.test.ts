@@ -178,8 +178,8 @@ describe('HomePage Studio Launchpad', () => {
       chip.props.onClick()
     })
 
-    const textarea = root.findByProps({ 'data-home-agent-input': true })
-    const chipText = String(textarea.props.value ?? '').trim()
+    const textarea = root.findByProps({ 'data-home-agent-input': 'true' })
+    const chipText = String(textarea.props['data-home-agent-value'] ?? '').trim()
     expect(chipText.length).toBeGreaterThan(0)
 
     const submit = root.findByProps({ 'data-home-agent-submit': true })
@@ -399,7 +399,7 @@ describe('HomePage Studio Launchpad', () => {
     await flush()
 
     const root = tree.root
-    const textarea = root.findByProps({ 'data-home-agent-input': true })
+    const textarea = root.findByProps({ 'data-home-agent-input': 'true' })
     await act(async () => {
       textarea.props.onKeyDown({
         key: 'Tab',
@@ -408,7 +408,9 @@ describe('HomePage Studio Launchpad', () => {
         preventDefault: () => {},
       })
     })
-    expect(root.findByProps({ 'data-home-agent-input': true }).props.value).toBe(HOME_AUTO_EXAMPLES[0])
+    expect(root.findByProps({ 'data-home-agent-input': 'true' }).props['data-home-agent-value']).toBe(
+      HOME_AUTO_EXAMPLES[0],
+    )
 
     await act(async () => {
       root.findByProps({ 'data-param-chip': 'home-gen-model' }).props.onClick()
@@ -509,6 +511,93 @@ describe('HomePage Studio Launchpad', () => {
     await flush()
 
     expect(tree.root.findByProps({ 'data-home-featured-project': rich.id })).toBeTruthy()
+
+    await act(async () => {
+      tree.unmount()
+    })
+  })
+
+  it('首页参考图缩略条支持编号角标、隐藏清理 @ 芯片并剔除隐藏项后按徽标序交接给画布', async () => {
+    const platform = createMemoryPlatform()
+    let tree!: TestRenderer.ReactTestRenderer
+    await act(async () => {
+      tree = TestRenderer.create(
+        createElement(
+          PlatformProvider,
+          { create: () => platform },
+          createElement(
+            MemoryRouter,
+            { initialEntries: ['/'] },
+            createElement(HomePage),
+            createElement(LocationProbe),
+          ),
+        ),
+      )
+    })
+    await flush()
+
+    const root = tree.root
+    const fileInput = root.findByProps({ 'data-home-agent-file-input': true })
+    const file1 = new File(['img1'], '雨夜.png', { type: 'image/png' })
+    const file2 = new File(['img2'], '晴天.png', { type: 'image/png' })
+    await act(async () => {
+      fileInput.props.onChange({
+        target: {
+          files: {
+            length: 2,
+            item: (i: number) => (i === 0 ? file1 : file2),
+            0: file1,
+            1: file2,
+          },
+          value: 'fake',
+        },
+      })
+    })
+
+    const items = root.findAll((node) => typeof node.props['data-home-asset-item'] === 'string')
+    expect(items).toHaveLength(2)
+    const id1 = String(items[0].props['data-home-asset-item'])
+    const id2 = String(items[1].props['data-home-asset-item'])
+    expect(items[0].props['data-home-asset-index']).toBe(1)
+    expect(items[1].props['data-home-asset-index']).toBe(2)
+
+    // 点击两张缩略图插入 @ 芯片
+    await act(async () => {
+      root.findByProps({ 'data-home-asset-pick': id1 }).props.onClick()
+    })
+    await act(async () => {
+      root.findByProps({ 'data-home-asset-pick': id2 }).props.onClick()
+    })
+    expect(
+      String(root.findByProps({ 'data-home-agent-input': 'true' }).props['data-home-agent-value']),
+    ).toBe(`@[雨夜](node:${id1}) @[晴天](node:${id2})`)
+
+    // 隐藏第一张图：自动清理正文中对应 @，剩余图 2 徽标连续重排为 1
+    await act(async () => {
+      root.findByProps({ 'data-home-asset-eye': id1 }).props.onClick({ stopPropagation: () => {} })
+    })
+    const itemsAfterHide = root.findAll(
+      (node) => typeof node.props['data-home-asset-item'] === 'string',
+    )
+    expect(itemsAfterHide[0].props['data-home-asset-hidden']).toBe('true')
+    expect(itemsAfterHide[0].props['data-home-asset-index']).toBeUndefined()
+    expect(itemsAfterHide[1].props['data-home-asset-index']).toBe(1)
+    expect(
+      String(root.findByProps({ 'data-home-agent-input': 'true' }).props['data-home-agent-value']),
+    ).toBe(`@[晴天](node:${id2})`)
+
+    await act(async () => {
+      await root.findByProps({ 'data-home-agent-submit': true }).props.onClick()
+    })
+    await flush()
+
+    const locNode = root.find((node) => typeof node.props['data-test-location'] === 'string')
+    const createdId = String(locNode.props['data-test-location']).replace('/canvas/', '')
+    const handoff = takePromptAgentHandoff(createdId)
+    expect(handoff?.attachments).toEqual([{ draftId: id2, file: file2, label: '晴天' }])
+    expect(handoff?.files).toEqual([file2])
+    expect(handoff?.text).toBe(`@[晴天](node:${id2})`)
+    clearAgentHandoff(createdId)
 
     await act(async () => {
       tree.unmount()

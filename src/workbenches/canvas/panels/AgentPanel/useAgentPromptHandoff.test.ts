@@ -161,4 +161,70 @@ describe('useAgentPromptHandoff & prompt agentHandoff', () => {
       tree.unmount()
     })
   })
+
+  it('按 attachments 顺序物化节点并原位替换正文里的草稿 @ 芯片，与图序号一致', async () => {
+    const pid = 'proj-handoff-ordered'
+    const nodes: Array<Record<string, unknown>> = []
+    const store = {
+      getSnapshot: () => ({ nodes, edges: [] }),
+    } as unknown as CanvasStore
+    const sendText = vi.fn().mockResolvedValue(undefined)
+    const setDraft = vi.fn()
+    const attachFiles = vi.fn(async (files: FileList | readonly File[] | null) => {
+      const arr = files ? Array.from(files) : []
+      arr.forEach((f, idx) => {
+        nodes.push({
+          id: `real-node-${idx + 1}`,
+          type: 'media',
+          x: 0,
+          y: 0,
+          w: 200,
+          h: 200,
+          title: f.name.replace(/\.[^.]+$/, ''),
+          data: {},
+        })
+      })
+    })
+    const f1 = new File(['a'], '雨夜.png', { type: 'image/png' })
+    const f2 = new File(['b'], '晴天.png', { type: 'image/png' })
+
+    sendPromptToAgent(pid, {
+      text: '把 @[雨夜](node:draft-1) 的氛围融入 @[晴天](node:draft-2) 构图',
+      attachments: [
+        { draftId: 'draft-1', file: f1, label: '雨夜' },
+        { draftId: 'draft-2', file: f2, label: '晴天' },
+      ],
+      autoSend: true,
+    })
+
+    let tree!: TestRenderer.ReactTestRenderer
+    await act(async () => {
+      tree = TestRenderer.create(
+        createElement(HookHarness, {
+          active: true,
+          projectId: pid,
+          currentId: 'sess-ordered',
+          store,
+          attachFiles,
+          setSkill: vi.fn().mockResolvedValue(undefined),
+          pickModel: vi.fn().mockResolvedValue(undefined),
+          setDraft,
+          sendText,
+          runPromiseDetached: (task) => {
+            void task
+          },
+        }),
+      )
+    })
+    await flush()
+
+    expect(attachFiles).toHaveBeenCalledWith([f1, f2])
+    expect(sendText).toHaveBeenCalledWith(
+      '把 @[雨夜](node:real-node-1) 的氛围融入 @[晴天](node:real-node-2) 构图',
+    )
+
+    await act(async () => {
+      tree.unmount()
+    })
+  })
 })

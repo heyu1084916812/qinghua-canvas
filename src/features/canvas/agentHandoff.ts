@@ -200,6 +200,13 @@ export function subscribeWebPageAgentHandoff(
   }
 }
 
+/** 首页参考图缩略项向画布交接的有序载体（保留首页草稿 id 以原位替换正文里的 `@` 芯片）。 */
+export interface AgentPromptHandoffAttachment {
+  draftId: string
+  file: File
+  label: string
+}
+
 /** 项目删除后同时清掉未消费交接与陈旧订阅，恢复项目时会重新注册。 */
 export interface AgentPromptHandoff {
   text: string
@@ -210,6 +217,7 @@ export interface AgentPromptHandoff {
   contextWindow?: number
   autoRun?: boolean
   files?: readonly File[]
+  attachments?: readonly AgentPromptHandoffAttachment[]
   autoSend?: boolean
 }
 
@@ -225,7 +233,13 @@ export function sendPromptToAgent(
   handoff: AgentPromptHandoff,
 ): void {
   const text = handoff.text.trim()
-  const files = handoff.files?.length ? [...handoff.files] : undefined
+  const attachments = handoff.attachments?.filter((item) => Boolean(item?.draftId && item?.file))
+  const normalizedAttachments = attachments?.length ? [...attachments] : undefined
+  const files = normalizedAttachments
+    ? normalizedAttachments.map((item) => item.file)
+    : handoff.files?.length
+      ? [...handoff.files]
+      : undefined
   const skillId = handoff.skillId?.trim() || undefined
   const model = handoff.model?.trim() || undefined
   const imageModel = handoff.imageModel?.trim() || undefined
@@ -241,6 +255,7 @@ export function sendPromptToAgent(
     !projectId ||
     (!text &&
       !files?.length &&
+      !normalizedAttachments?.length &&
       !skillId &&
       !model &&
       !imageModel &&
@@ -259,6 +274,7 @@ export function sendPromptToAgent(
     ...(contextWindow !== undefined ? { contextWindow } : {}),
     ...(autoRun !== undefined ? { autoRun } : {}),
     ...(files ? { files } : {}),
+    ...(normalizedAttachments ? { attachments: normalizedAttachments } : {}),
     ...(handoff.autoSend ? { autoSend: true } : {}),
   }
   pendingPromptByProject.set(projectId, next)

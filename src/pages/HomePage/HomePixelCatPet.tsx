@@ -110,11 +110,9 @@ export function HomePixelCatPet({
       if (event.key === 'Escape') closeMenu()
     }
     window.addEventListener('pointerdown', onPointerDown, true)
-    window.addEventListener('mousedown', onPointerDown, true)
     window.addEventListener('keydown', onKeyDown)
     return () => {
       window.removeEventListener('pointerdown', onPointerDown, true)
-      window.removeEventListener('mousedown', onPointerDown, true)
       window.removeEventListener('keydown', onKeyDown)
     }
   }, [catRef, closeMenu, menuOpen])

@@ -761,4 +761,17 @@ describe('#1295 独立新图与报错重试禁止误连无关旧图', () => {
     expect(prompt).toContain('web:doubao:seedream-5.5')
     expect(prompt).toContain('不要说"不支持网页渠道"')
   })
+
+  it('attachedImages 按多模态图片数组严格顺序输出 图 1 / 图 2 对照节', () => {
+    const prompt = buildAgentSystemPromptWithContext(summarizeForPrompt([]), undefined, {
+      attachedImages: [
+        { nodeId: 'node_a', title: '雨夜主图' },
+        { nodeId: 'node_b', title: '晴天参考' },
+      ],
+    })
+    expect(prompt).toContain('## 本轮附带的图片（按多模态图片顺序，与「图 1 / 图 2」一一对应）')
+    expect(prompt).toContain('- 图 1：节点 node_a（雨夜主图）')
+    expect(prompt).toContain('- 图 2：节点 node_b（晴天参考）')
+    expect(prompt).toContain('用户口头说的「图一 / 图 1 / 第一张图」对应图 1')
+  })
 })

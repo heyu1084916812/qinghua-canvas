@@ -1,7 +1,7 @@
-import { useMemo, type RefObject } from 'react'
+import { useMemo } from 'react'
 import type { Channel } from '../../domain/project/channel'
 import type { SkillEntity } from '../../domain/prompt/skill'
-import { BookOpen, Icon, Plus } from '../../ui/icon'
+import { BookOpen, Icon } from '../../ui/icon'
 import { AgentWebResearchToggle } from '../../workbenches/canvas/panels/AgentPanel/AgentWebResearchToggle'
 import { withModelIcons } from '../../workbenches/canvas/panels/AgentPanel/agentPanelViewHelpers'
 import { ParamPicker } from '../../workbenches/canvas/panels/ParamPicker'
@@ -24,7 +24,6 @@ import styles from './HomeAgentComposer.module.css'
 export type HomeOpenMenuKind = 'genModel' | 'ctx' | 'autorun' | null
 
 export interface HomeAgentToolsRowProps {
-  fileInputRef: RefObject<HTMLInputElement>
   openMenu: HomeOpenMenuKind
   setOpenMenu: (next: HomeOpenMenuKind | ((cur: HomeOpenMenuKind) => HomeOpenMenuKind)) => void
   availableImageModels: readonly { id: string; label: string }[]
@@ -36,7 +35,6 @@ export interface HomeAgentToolsRowProps {
   genDisplayLabel: string
   webChannels: WebChannelPanelSources | null
   globalModelOf?: (name: string) => { vendor: Channel['protocol'] extends never ? never : Parameters<typeof vendorIconFor>[0]; label?: string } | undefined
-  onAddFiles: (files: FileList | null) => void
   onPickGenModel: (value: string, label: string) => void
   onOpenSettings: (action: SourceSettingsAction) => void
   selectedSkill: SkillEntity | null
@@ -87,29 +85,6 @@ export function HomeAgentToolsRow(props: HomeAgentToolsRowProps) {
     <>
       <div className={styles.footer} data-home-agent-footer>
         <div className={styles.toolsLeft}>
-          <input
-            ref={props.fileInputRef}
-            className={styles.hiddenInput}
-            type="file"
-            accept="image/*"
-            multiple
-            data-home-agent-file-input
-            onChange={(e) => {
-              props.onAddFiles(e.target.files)
-              e.target.value = ''
-            }}
-          />
-          <button
-            type="button"
-            className={`${styles.toolBtn} ${styles.toolBtnOnly}`}
-            data-home-add-asset
-            title="上传本地图片 / 参考素材"
-            aria-label="上传本地图片或参考素材"
-            onClick={() => props.fileInputRef.current?.click()}
-          >
-            <Icon icon={Plus} size="sm" />
-          </button>
-
           <SourceModelMenu
             name="home-gen-model"
             size="compact"
@@ -121,7 +96,7 @@ export function HomeAgentToolsRow(props: HomeAgentToolsRowProps) {
             selected={{}}
             selectedValues={selectedGenModels}
             label={props.genDisplayLabel || '生成模型'}
-            icon={<IconModelCube size={14} />}
+            icon={<IconModelCube size={16} />}
             iconFor={iconForSource}
             open={props.openMenu === 'genModel'}
             onToggle={() => props.setOpenMenu((m) => (m === 'genModel' ? null : 'genModel'))}
@@ -140,7 +115,7 @@ export function HomeAgentToolsRow(props: HomeAgentToolsRowProps) {
               props.setSkillModalOpen(true)
             }}
           >
-            <Icon icon={BookOpen} size="sm" />
+            <Icon icon={BookOpen} size="md" />
             <span>{props.selectedSkill ? props.selectedSkill.name : '技能'}</span>
           </button>
 
@@ -148,7 +123,7 @@ export function HomeAgentToolsRow(props: HomeAgentToolsRowProps) {
             name="home-ctx"
             ariaLabel={`回读 ${props.contextWindow} 条`}
             label={`回读 ${props.contextWindow} 条`}
-            triggerIcon={<IconSettings size={14} />}
+            triggerIcon={<IconSettings size={16} />}
             size="compact"
             variant="list"
             preferredPlacement="below"
@@ -164,7 +139,7 @@ export function HomeAgentToolsRow(props: HomeAgentToolsRowProps) {
             name="home-autorun"
             ariaLabel={props.autoRun ? '自动生成：计划确认后自动执行' : '手动生成：每次生成前询问'}
             label={props.autoRun ? '自动生成' : '手动生成'}
-            triggerIcon={props.autoRun ? <IconAuto size={14} /> : <IconManual size={14} />}
+            triggerIcon={props.autoRun ? <IconAuto size={16} /> : <IconManual size={16} />}
             size="compact"
             variant="list"
             preferredPlacement="below"
@@ -179,7 +154,7 @@ export function HomeAgentToolsRow(props: HomeAgentToolsRowProps) {
             onSelect={(v) => props.onChangeAutoRun(v === 'auto')}
           />
 
-          <AgentWebResearchToggle minimal />
+          <AgentWebResearchToggle minimal iconSize={16} />
         </div>
 
         <button type="button" className={styles.submitBtn} data-home-agent-submit disabled={props.submitting} onClick={props.onSubmit}>

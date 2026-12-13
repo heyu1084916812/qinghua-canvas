@@ -427,14 +427,23 @@ export function buildRunPlan(
          * 于是参考图 1 明明就在请求里，这里却找不到它，比例照样退化成"不指定"。
          * 契约不变（取第一张、不跳过），只是把"第一张"对准**实际发出**的那一张。
          */
-        const source = request.params as { ratio?: unknown }
+        const resolvedRequest =
+          withSourceImage.length !== expansion.inputs.length && spec.toRunRequest
+            ? (spec.toRunRequest({
+                node: effectiveNode,
+                inputs: withSourceImage,
+                params: node.data,
+                graph: working,
+              }) ?? request)
+            : request
+        const source = resolvedRequest.params as { ratio?: unknown }
         const followSource = source.ratio === RATIO_FOLLOW_SOURCE
         const first = withSourceImage.find((i) => i.kind === 'asset')
         const followed = followSource && first?.naturalSize ? first.naturalSize : null
         const singleRequest = {
-          ...request,
+          ...resolvedRequest,
           params: {
-            ...request.params,
+            ...resolvedRequest.params,
             count: webPlan
               ? (webPlan.kind === 'dynamic'
                   ? webPlan.requestedCount

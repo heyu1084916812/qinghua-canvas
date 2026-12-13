@@ -1,12 +1,6 @@
 import {
-  useContext,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  useSyncExternalStore,
-  type KeyboardEvent,
-  type RefObject,
+  useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore,
+  type ClipboardEvent, type DragEvent, type KeyboardEvent, type RefObject,
 } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { usePlatform } from '../../app/providers/PlatformProvider'
@@ -15,27 +9,20 @@ import { useSkillsOptional } from '../../app/providers/SkillStoreContext'
 import { AGENT_CONTEXT_WINDOW } from '../../domain/agent/modelMessageWindow'
 import { channelIdForLogical, toLogicalName } from '../../domain/project/modelCatalog'
 import { sendPromptToAgent } from '../../features/canvas/agentHandoff'
+import { mentionToken, stripMentionMarkup } from '../../shared/mentionTokens'
 import { createPresetStore } from '../../state/project/presetStore'
 import { createProjectRepository } from '../../state/project/repository'
-import {
-  getAgentWebResearch,
-  setAgentWebResearch,
-  subscribeAgentWebResearch,
-} from '../../state/ui/agentWebResearch'
+import { getAgentWebResearch, setAgentWebResearch, subscribeAgentWebResearch } from '../../state/ui/agentWebResearch'
 import { openGlobalSettings } from '../../state/ui/globalSettings'
 import type { SourceSettingsAction } from '../../workbenches/canvas/panels/creation/sourceMenuModel'
 import { useWebChannelPanelSources } from '../../workbenches/canvas/panels/creation/useWebChannelPanelSources'
+import { MentionEditor, type MentionEditorHandle } from '../../workbenches/canvas/text/MentionEditor'
+import { HomeAgentAssetsStrip, HomeAgentMentionMenu, type HomeAttachedFileItem } from './HomeAgentAssetsStrip'
 import { HomeAgentToolsRow, type HomeOpenMenuKind } from './HomeAgentToolsRow'
 import { HomePixelCatPet } from './HomePixelCatPet'
-import {
-  deriveProjectTitle,
-  HOME_AUTO_EXAMPLES,
-  HOME_PROMPT_SCENES,
-  useHomeComposerExample,
-} from './useHomeComposerExample'
+import { deriveProjectTitle, HOME_AUTO_EXAMPLES, HOME_PROMPT_SCENES, useHomeComposerExample } from './useHomeComposerExample'
+import { extractHomeImageFiles, useHomeAgentAttachments } from './useHomeAgentAttachments'
 import styles from './HomeAgentComposer.module.css'
-
-interface AttachedFileItem { id: string; file: File; url: string }
 
 const noopSubscribe = () => () => {}
 const getNullSnapshot = () => null
@@ -45,7 +32,7 @@ export interface HomeAgentComposerProps {
 }
 
 /**
- * 首页工作室 Agent 启动框：复用画布 Agent 公共菜单与 Portal 技能库，支持全参数直达画布交接。
+ * 首页工作室 Agent 启动框：左上缩略图参考条 + MentionEditor（@ 引用与缩略图）+ 统一参数工具条。
  */
 export function HomeAgentComposer({ scrollContainerRef }: HomeAgentComposerProps) {
   const platform = usePlatform()
@@ -84,7 +71,6 @@ export function HomeAgentComposer({ scrollContainerRef }: HomeAgentComposerProps
   const availableVideoModels = useMemo(() => modelsOf('video'), [channelCtx, channelSnapshot, enabledChannels])
 
   const [text, setText] = useState('')
-  const [attachments, setAttachments] = useState<AttachedFileItem[]>([])
   const [selectedSkillId, setSelectedSkillId] = useState('')
   const [savedDefaultModel, setSavedDefaultModel] = useState<string | null>(null)
   const [selectedModelId, setSelectedModelId] = useState<string | null>(null)
@@ -95,16 +81,38 @@ export function HomeAgentComposer({ scrollContainerRef }: HomeAgentComposerProps
   const [contextWindow, setContextWindow] = useState<number>(AGENT_CONTEXT_WINDOW)
   const [autoRun, setAutoRun] = useState(false)
   const [openMenu, setOpenMenu] = useState<HomeOpenMenuKind>(null)
+  const [mentionOpen, setMentionOpen] = useState(false)
+  const [mentionActiveIdx, setMentionActiveIdx] = useState(0)
+  const [dragOver, setDragOver] = useState(false)
   const [skillModalOpen, setSkillModalOpen] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [typingPulseCount, setTypingPulseCount] = useState(0)
-  const exampleState = useHomeComposerExample(text.length > 0)
 
   const cardRef = useRef<HTMLDivElement>(null)
-  const inputRef = useRef<HTMLTextAreaElement>(null)
+  const editorRef = useRef<MentionEditorHandle>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
-  const urlsRef = useRef<string[]>([])
   const webLoadedValueRef = useRef<boolean | null>(null)
+
+  const stripMentionRef = useCallback((id: string) => {
+    setText((cur) => removeFromTextRef.current(cur, id))
+  }, [])
+  const {
+    attachments,
+    visibleAttachments,
+    thumbVersion,
+    thumbOf,
+    addFileArray,
+    handleAddFiles,
+    handleToggleVisible,
+    handleRemoveAttachment,
+    removeFromText,
+  } = useHomeAgentAttachments(stripMentionRef)
+  const removeFromTextRef = useRef(removeFromText)
+  removeFromTextRef.current = removeFromText
+
+  const cleanText = text.replace(/\u200b/g, '').trim()
+  const hasContent = cleanText.length > 0
+  const exampleState = useHomeComposerExample(hasContent)
 
   const webChannels = useWebChannelPanelSources(
     openMenu === 'genModel' || Boolean(selectedImageModel) || Boolean(selectedVideoModel),
@@ -121,9 +129,7 @@ export function HomeAgentComposer({ scrollContainerRef }: HomeAgentComposerProps
         setAgentWebResearch(enabled)
       }
     }).catch(() => {})
-    return () => {
-      cancelled = true
-    }
+    return () => { cancelled = true }
   }, [platform.storage])
 
   useEffect(() => {
@@ -159,20 +165,16 @@ export function HomeAgentComposer({ scrollContainerRef }: HomeAgentComposerProps
   )
 
   useEffect(() => {
-    return () => {
-      for (const url of urlsRef.current) URL.revokeObjectURL(url)
-      urlsRef.current = []
-    }
-  }, [])
-
-  useEffect(() => {
-    if (!openMenu || typeof window === 'undefined') return
+    if ((!openMenu && !mentionOpen) || typeof window === 'undefined') return
     const handleKeyDown = (event: globalThis.KeyboardEvent) => {
-      if (event.key === 'Escape') setOpenMenu(null)
+      if (event.key === 'Escape') {
+        setOpenMenu(null)
+        setMentionOpen(false)
+      }
     }
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [openMenu])
+  }, [mentionOpen, openMenu])
 
   const openMenuSettings = (action: SourceSettingsAction) => {
     if (action === 'webChannels') openGlobalSettings('webChannels')
@@ -180,29 +182,14 @@ export function HomeAgentComposer({ scrollContainerRef }: HomeAgentComposerProps
     else openGlobalSettings('channels')
   }
 
-  const handleAddFiles = (files: FileList | null) => {
-    if (!files || files.length === 0) return
-    const next: AttachedFileItem[] = []
-    for (let i = 0; i < files.length; i += 1) {
-      const file = files.item(i)
-      if (!file) continue
-      const url = URL.createObjectURL(file)
-      urlsRef.current.push(url)
-      next.push({ id: `${file.name}-${file.size}-${Date.now()}-${i}`, file, url })
-    }
-    if (next.length > 0) setAttachments((prev) => [...prev, ...next])
-  }
-
-  const handleRemoveAttachment = (id: string) => {
-    setAttachments((prev) => {
-      const target = prev.find((item) => item.id === id)
-      if (target) {
-        URL.revokeObjectURL(target.url)
-        urlsRef.current = urlsRef.current.filter((u) => u !== target.url)
-      }
-      return prev.filter((item) => item.id !== id)
-    })
-  }
+  const insertImageChip = useCallback((item: HomeAttachedFileItem) => {
+    if (!item.visible) return
+    const token = mentionToken('node', item.id, item.label)
+    if (editorRef.current) editorRef.current.insertMention(token)
+    else setText((cur) => (cur.trim() ? `${cur.trim()} ${token}` : token))
+    setMentionOpen(false)
+    setTypingPulseCount((n) => n + 1)
+  }, [])
 
   const handlePickModel = (modelId: string) => {
     setSelectedModelId(modelId)
@@ -211,36 +198,36 @@ export function HomeAgentComposer({ scrollContainerRef }: HomeAgentComposerProps
     void presetStoreRef.current!.saveAgentDefault({ channelId: chId, model: modelId })
   }
 
-  const hasPayload = text.trim().length > 0 || attachments.length > 0
+  const hasPayload = hasContent || visibleAttachments.length > 0
 
   const handleSubmit = async () => {
     if (submitting) return
     setSubmitting(true)
     try {
-      const trimmed = text.trim()
+      const cleanTitleText = stripMentionMarkup(cleanText).trim()
       const project = await repoRef.current!.create({
-        name: hasPayload ? deriveProjectTitle(trimmed) : undefined,
+        name: hasPayload ? deriveProjectTitle(cleanTitleText || cleanText) : undefined,
         workbench: 'canvas',
       })
       const ctxDiff = contextWindow !== AGENT_CONTEXT_WINDOW ? contextWindow : undefined
-      const shouldHandoff =
-        hasPayload ||
-        Boolean(selectedSkillId) ||
-        Boolean(activeModel?.id) ||
-        Boolean(selectedImageModel) ||
-        Boolean(selectedVideoModel) ||
-        ctxDiff !== undefined ||
-        autoRun
-      if (shouldHandoff) {
+      const handoffAttachments = visibleAttachments.map((item) => ({
+        draftId: item.id,
+        file: item.file,
+        label: item.label,
+      }))
+      if (
+        hasPayload || selectedSkillId || activeModel?.id ||
+        selectedImageModel || selectedVideoModel || ctxDiff !== undefined || autoRun
+      ) {
         sendPromptToAgent(project.id, {
-          text: trimmed,
+          text: cleanText,
           skillId: selectedSkillId || undefined,
           model: activeModel?.id,
           imageModel: selectedImageModel || undefined,
           videoModel: selectedVideoModel || undefined,
           contextWindow: ctxDiff,
           autoRun: autoRun ? true : undefined,
-          files: attachments.length > 0 ? attachments.map((item) => item.file) : undefined,
+          attachments: handoffAttachments.length > 0 ? handoffAttachments : undefined,
           autoSend: hasPayload,
         })
       }
@@ -250,17 +237,50 @@ export function HomeAgentComposer({ scrollContainerRef }: HomeAgentComposerProps
     }
   }
 
-  const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (event.key === 'Tab' && text.length === 0) {
+  const handleEditorKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (mentionOpen && visibleAttachments.length > 0) {
+      if (event.key === 'ArrowDown') {
+        event.preventDefault()
+        setMentionActiveIdx((i) => (i + 1) % visibleAttachments.length)
+        return
+      }
+      if (event.key === 'ArrowUp') {
+        event.preventDefault()
+        setMentionActiveIdx((i) => (i - 1 + visibleAttachments.length) % visibleAttachments.length)
+        return
+      }
+      if (event.key === 'Enter' && !event.nativeEvent?.isComposing) {
+        event.preventDefault()
+        const picked = visibleAttachments[Math.min(mentionActiveIdx, visibleAttachments.length - 1)]
+        if (picked) insertImageChip(picked)
+        return
+      }
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        setMentionOpen(false)
+        return
+      }
+    }
+    if (event.key === 'Tab' && !hasContent) {
       event.preventDefault()
       setText(HOME_AUTO_EXAMPLES[exampleState.idx])
       setTypingPulseCount((n) => n + 1)
-      return
     }
-    if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing && hasPayload) {
-      event.preventDefault()
-      void handleSubmit()
-    }
+  }
+
+  const handlePaste = (event: ClipboardEvent<HTMLDivElement>) => {
+    const images = extractHomeImageFiles(event.clipboardData?.files)
+    if (images.length === 0) return
+    event.preventDefault()
+    addFileArray(images)
+  }
+
+  const handleDrop = (event: DragEvent<HTMLDivElement>) => {
+    setDragOver(false)
+    const images = extractHomeImageFiles(event.dataTransfer?.files)
+    if (images.length === 0) return
+    event.preventDefault()
+    addFileArray(images)
   }
 
   const modelLabel = activeModel ? activeModel.label : '未配对话模型'
@@ -278,54 +298,79 @@ export function HomeAgentComposer({ scrollContainerRef }: HomeAgentComposerProps
         onManageChannels={() => openGlobalSettings('channels')}
       />
 
-      <div ref={cardRef} className={styles.card} data-home-agent-composer>
-        <div className={styles.inputRow}>
-          <div className={styles.orbWrap} aria-hidden>
-            <div className={styles.orbSweep} />
-            <div className={styles.orbCore} />
-          </div>
-          <div className={styles.textareaStage}>
-            {text.length === 0 && (
-              <div className={styles.exampleOverlay} data-home-example-overlay aria-hidden>
-                <span>
-                  <span data-home-example-text>{exampleState.text}</span>
-                  <span className={styles.typeCursor} />
-                  <span className={styles.tabHint}>Tab 填入</span>
-                </span>
-              </div>
-            )}
-            <textarea
-              ref={inputRef}
-              className={styles.textarea}
-              data-home-agent-input
-              value={text}
-              rows={3}
-              aria-label="向 Agent 描述创作需求"
-              onChange={(e) => {
-                setText(e.target.value)
-                setTypingPulseCount((n) => n + 1)
-              }}
-              onKeyDown={handleKeyDown}
+      <div
+        ref={cardRef}
+        className={dragOver ? `${styles.card} ${styles.cardDragOver}` : styles.card}
+        data-home-agent-composer
+        onDragOver={(e) => {
+          if (e.dataTransfer?.types?.includes('Files')) {
+            e.preventDefault()
+            if (!dragOver) setDragOver(true)
+          }
+        }}
+        onDragLeave={() => { if (dragOver) setDragOver(false) }}
+        onDrop={handleDrop}
+      >
+        <input
+          ref={fileInputRef}
+          className={styles.hiddenInput}
+          type="file"
+          accept="image/*"
+          multiple
+          data-home-agent-file-input
+          onChange={(e) => { handleAddFiles(e.target.files); e.target.value = '' }}
+        />
+
+        <HomeAgentAssetsStrip
+          attachments={attachments}
+          onUploadClick={() => fileInputRef.current?.click()}
+          onToggleVisible={handleToggleVisible}
+          onRemove={handleRemoveAttachment}
+          onPickThumb={insertImageChip}
+        />
+
+        <div className={styles.textareaStage}>
+          {!hasContent && (
+            <div className={styles.exampleOverlay} data-home-example-overlay aria-hidden>
+              <span>
+                <span data-home-example-text>{exampleState.text}</span>
+                <span className={styles.typeCursor} />
+                <span className={styles.tabHint}>Tab 填入</span>
+              </span>
+            </div>
+          )}
+          <MentionEditor
+            ref={editorRef}
+            className={styles.editorInput}
+            label="向 Agent 描述创作需求"
+            value={text}
+            anchorAttr={{ 'data-home-agent-input': 'true', 'data-home-agent-value': text }}
+            thumbOf={thumbOf}
+            thumbVersion={thumbVersion}
+            onChange={(next) => { setText(next); setTypingPulseCount((n) => n + 1) }}
+            onMentionTrigger={() => {
+              if (visibleAttachments.length > 0) {
+                setMentionActiveIdx(0)
+                setMentionOpen(true)
+              }
+            }}
+            onKeyDown={handleEditorKeyDown}
+            onPaste={handlePaste}
+            onEnter={() => { if (hasPayload) void handleSubmit() }}
+          />
+          {mentionOpen && (
+            <HomeAgentMentionMenu
+              items={visibleAttachments}
+              activeIdx={mentionActiveIdx}
+              onHover={setMentionActiveIdx}
+              onPick={insertImageChip}
             />
-          </div>
+          )}
         </div>
 
-        {attachments.length > 0 && (
-          <div className={styles.attachments}>
-            {attachments.map((att) => (
-              <span key={att.id} className={styles.attChip}>
-                <img className={styles.attThumb} src={att.url} alt={att.file.name} />
-                <span className={styles.attName}>{att.file.name}</span>
-                <button type="button" className={styles.attRemove} aria-label={`移除 ${att.file.name}`} onClick={() => handleRemoveAttachment(att.id)}>×</button>
-              </span>
-            ))}
-          </div>
-        )}
-
         <HomeAgentToolsRow
-          fileInputRef={fileInputRef}
           openMenu={openMenu}
-          setOpenMenu={setOpenMenu}
+          setOpenMenu={(next) => { setMentionOpen(false); setOpenMenu(next) }}
           availableImageModels={availableImageModels}
           availableVideoModels={availableVideoModels}
           genMediaTab={genMediaTab}
@@ -335,7 +380,6 @@ export function HomeAgentComposer({ scrollContainerRef }: HomeAgentComposerProps
           genDisplayLabel={genDisplayLabel}
           webChannels={webChannels ?? null}
           globalModelOf={channelCtx?.globalModelOf}
-          onAddFiles={handleAddFiles}
           onPickGenModel={(value, label) => {
             if (genMediaTab === 'video') setSelectedVideoModel(value)
             else setSelectedImageModel(value)
@@ -344,12 +388,9 @@ export function HomeAgentComposer({ scrollContainerRef }: HomeAgentComposerProps
           onOpenSettings={openMenuSettings}
           selectedSkill={selectedSkill}
           skillModalOpen={skillModalOpen}
-          setSkillModalOpen={setSkillModalOpen}
+          setSkillModalOpen={(next) => { setMentionOpen(false); setSkillModalOpen(next) }}
           onSelectSkill={setSelectedSkillId}
-          onOpenSkillsPage={() => {
-            setSkillModalOpen(false)
-            navigate('/skills')
-          }}
+          onOpenSkillsPage={() => { setSkillModalOpen(false); navigate('/skills') }}
           contextWindow={contextWindow}
           onChangeContextWindow={setContextWindow}
           autoRun={autoRun}
@@ -361,7 +402,13 @@ export function HomeAgentComposer({ scrollContainerRef }: HomeAgentComposerProps
 
       <div className={styles.chips}>
         {HOME_PROMPT_SCENES.map((scene) => (
-          <button key={scene.label} type="button" className={styles.chip} data-home-prompt-chip onClick={() => { setText(scene.prompt); setTypingPulseCount((n) => n + 1); inputRef.current?.focus() }}>
+          <button
+            key={scene.label}
+            type="button"
+            className={styles.chip}
+            data-home-prompt-chip
+            onClick={() => { setText(scene.prompt); setTypingPulseCount((n) => n + 1); editorRef.current?.focus() }}
+          >
             <span>{scene.label}</span>
             <span className={styles.chipTag}>{scene.tag}</span>
           </button>

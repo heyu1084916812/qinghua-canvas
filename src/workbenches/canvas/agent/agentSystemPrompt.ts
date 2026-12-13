@@ -601,6 +601,8 @@ export interface AgentPromptExtras {
   webResearchEnabled?: boolean
   /** 当前聊天 route 的渠道能力，与视觉验收使用同一判据。 */
   imageInputAccepted?: boolean
+  /** 按多模态图片数组严格顺序排列的节点与标题（下标 0 对应图 1） */
+  attachedImages?: readonly { nodeId: string; title?: string }[]
   /**
    * 用户这句话是不是「只改一处、其余保持」那一类（见 `looksLikePreserveRequest`）。
    *
@@ -841,6 +843,7 @@ export function buildAgentSystemPromptWithContext(
   }
 
   const assets = extras.assetIds ?? []
+  const attachedImages = extras.attachedImages ?? []
   if (extras.perImage) {
     parts.push(
       [
@@ -851,6 +854,13 @@ export function buildAgentSystemPromptWithContext(
         '**不要**把多张图并成一个生成节点或一条链 —— 那是把两件事办成一件（用户明确抱怨过）。',
       ].join('\n'),
     )
+  }
+  if (attachedImages.length > 0) {
+    parts.push([
+      '## 本轮附带的图片（按多模态图片顺序，与「图 1 / 图 2」一一对应）',
+      ...attachedImages.map((img, i) => `- 图 ${i + 1}：节点 ${img.nodeId}${img.title ? `（${img.title}）` : ''}`),
+      '用户口头说的「图一 / 图 1 / 第一张图」对应图 1，「图二 / 图 2 / 第二张图」对应图 2；正文里 @ 到的芯片直接指向对应节点 id。',
+    ].join('\n'))
   }
   if (assets.length > 0) {
     parts.push(

@@ -30,7 +30,10 @@ import {
 } from '../../../../domain/agent/taskPlan'
 import { capabilityOfLogical } from '../../../../domain/project/modelCatalog'
 import { chatModelAcceptsImages } from '../../../../domain/shared/capability'
-import { imageInputsOf } from '../../../../domain/shared/execution/inputs'
+import {
+  imageAssetInputsOf,
+  imageInputsOf,
+} from '../../../../domain/shared/execution/inputs'
 import { collectAgentLoopInputs } from './agentLoopInputs'
 import type { AgentToolMode } from '../../../../features/shared/agent/toolSupport'
 import {
@@ -836,6 +839,25 @@ export async function prepareAgentTurnRequest(
     requestMode,
     referenceRootIds,
   )
+  const loopInputs = collectAgentLoopInputs(
+    input.graph.nodes,
+    visualNodeIds,
+    contextTrace?.assetRefs ?? [],
+  )
+  const orderedAttachedImages = imageAssetInputsOf(loopInputs, undefined, true).map(
+    (item) => {
+      const node = input.graph.nodes.find((n) => n.id === item.nodeId)
+      const assetRef = item.nodeId.startsWith('context-kit:')
+        ? contextTrace?.assetRefs?.find(
+            (ref) => `context-kit:${ref.hash}` === item.nodeId,
+          )
+        : undefined
+      return {
+        nodeId: item.nodeId,
+        title: node?.title?.trim() || assetRef?.name?.trim() || '',
+      }
+    },
+  )
   const systemPrompt = buildAgentSystemPromptWithContext(
     summary,
     { model: chatRoute.logicalModel },
@@ -851,12 +873,11 @@ export async function prepareAgentTurnRequest(
           chatRoute.logicalModel,
           chatRoute.channelId,
         ),
-        imageInputsOf(collectAgentLoopInputs(
-          input.graph.nodes,
-          visualNodeIds,
-          contextTrace?.assetRefs ?? [],
-        )).length > 0,
+        imageInputsOf(loopInputs).length > 0,
       ),
+      ...(orderedAttachedImages.length > 0
+        ? { attachedImages: orderedAttachedImages }
+        : {}),
       ...(looksLikePreserveRequest(plainText)
         ? { preserve: true }
         : {}),

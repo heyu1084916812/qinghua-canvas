@@ -78,13 +78,19 @@
  * 下沿，用 46px 会把对话区顶掉半屏。同一个组件、两档尺寸，比复制一份浮层便宜。
  */
 .chipCompact {
-  height: 26px;
-  padding: 0 var(--space-2);
-  gap: var(--space-1);
-  font-size: var(--picker-hint-fs, var(--fs-chip));
+  height: var(--home-chip-h, 26px);
+  padding: var(--home-chip-pad, 0 var(--space-2));
+  gap: var(--home-chip-gap, var(--space-1));
+  border-radius: var(--home-chip-r, var(--radius-control));
+  color: var(--home-chip-color, var(--text-1));
+  font-size: var(--home-chip-fs, var(--picker-hint-fs, var(--fs-chip)));
+}
+.chipCompact:hover:not(:disabled),
+.chipCompact:focus-visible {
+  color: var(--text-1);
 }
 .chipCompact .chipLabel {
-  max-width: 116px;
+  max-width: var(--home-chip-label-max, 116px);
 }
 
 /**

@@ -16,19 +16,23 @@
   cursor: pointer;
 }
 
-.toggle:hover {
-  background: var(--bg-hover);
-}
+.toggle:hover { background: var(--bg-hover); }
 
 .toggleMinimal {
-  padding: 0 var(--space-2);
-  gap: 5px;
+  height: var(--home-chip-h, 26px);
+  padding: var(--home-chip-pad, 0 var(--space-2));
+  gap: var(--home-chip-gap, 5px);
   border: 0;
-  color: var(--text-1);
+  border-radius: var(--home-chip-r, var(--radius-control));
+  color: var(--text-2);
+  font-size: var(--home-chip-fs, var(--fs-chip));
   font-weight: 500;
   transition: background var(--dur-hover) var(--ease-out), color var(--dur-hover) var(--ease-out);
 }
-.onMinimal { color: var(--accent); }
+.toggleMinimal:hover,
+.toggleMinimal:focus-visible { color: var(--text-1); }
+.onMinimal { color: var(--text-1); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.onMinimal:hover { background: color-mix(in srgb, var(--accent) 18%, transparent); }
 
 .toggle:focus-visible {
   outline: 2px solid var(--accent);
@@ -47,12 +51,6 @@
 
 /* 输入框较窄时只留地球图标，保证工具条与发送钮同一行（#1235） */
 @container agent-composer (max-width: 420px) {
-  .toggle {
-    width: 30px;
-    justify-content: center;
-    padding: 0;
-  }
-  .toggle span {
-    display: none;
-  }
+  .toggle { width: 30px; justify-content: center; padding: 0; }
+  .toggle span { display: none; }
 }

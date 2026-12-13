@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef } from 'react'
-import { mentionToken } from '../../text/MentionEditor'
+import { mentionToken, replaceMentionTargets } from '../../../../shared/mentionTokens'
 import { nodeLabelOf } from './agentConversationItems'
 import {
   subscribePromptAgentHandoff,
@@ -51,14 +51,38 @@ export function useAgentPromptHandoff({
     runningRef.current = true
     try {
       let addedMentions = ''
-      if (handoff.files && handoff.files.length > 0) {
+      let resolvedText = handoff.text
+      const orderedFiles = handoff.attachments?.length
+        ? handoff.attachments.map((item) => item.file)
+        : handoff.files ?? []
+      if (orderedFiles.length > 0) {
         const before = new Set(store.getSnapshot().nodes.map((node) => node.id))
-        await attachFiles(handoff.files)
+        await attachFiles(orderedFiles)
         const added = store.getSnapshot().nodes.filter((node) => !before.has(node.id))
         const allNodes = store.getSnapshot().nodes
-        addedMentions = added
-          .map((node) => mentionToken('node', node.id, nodeLabelOf(allNodes, node.id)))
-          .join(' ')
+        if (handoff.attachments?.length) {
+          const mapByDraft = new Map<string, { id: string; label: string }>()
+          handoff.attachments.forEach((item, idx) => {
+            const realNode = added[idx]
+            if (!realNode) return
+            mapByDraft.set(item.draftId, {
+              id: realNode.id,
+              label: nodeLabelOf(allNodes, realNode.id),
+            })
+          })
+          resolvedText = replaceMentionTargets(resolvedText, (ref) =>
+            ref.kind === 'node' ? mapByDraft.get(ref.id) : null,
+          )
+          if (!resolvedText.trim()) {
+            addedMentions = added
+              .map((node) => mentionToken('node', node.id, nodeLabelOf(allNodes, node.id)))
+              .join(' ')
+          }
+        } else {
+          addedMentions = added
+            .map((node) => mentionToken('node', node.id, nodeLabelOf(allNodes, node.id)))
+            .join(' ')
+        }
       }
       if (handoff.skillId) {
         await setSkill(handoff.skillId)
@@ -78,7 +102,9 @@ export function useAgentPromptHandoff({
       if (typeof handoff.autoRun === 'boolean' && setAutoRun) {
         await setAutoRun(handoff.autoRun)
       }
-      const body = [addedMentions, handoff.text].filter(Boolean).join(' ').trim()
+      const body = handoff.attachments?.length
+        ? (resolvedText.trim() || addedMentions)
+        : [addedMentions, resolvedText].filter(Boolean).join(' ').trim()
       if (handoff.autoSend && body) {
         await sendText(body)
       } else if (body) {

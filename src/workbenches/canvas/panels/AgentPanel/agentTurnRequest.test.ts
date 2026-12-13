@@ -1514,4 +1514,25 @@ describe('prepareAgentTurnRequest · @ 套件', () => {
     expect(res.systemPrompt).toContain('图片：web:doubao:seedream-5.5')
     expect(res.systemPrompt).toContain('豆包（可用）')
   })
+
+  it('C2 buildAgentTurnRequest 按多模态最终图片顺序把 图 1 / 图 2 对照注入系统提示词', async () => {
+    const { sessions, session } = await createSession({
+      pendingAssetIds: ['img-b', 'img-a'],
+    })
+    const nA = { ...imageNode('img-a'), title: '雨夜' }
+    const nB = { ...imageNode('img-b'), title: '晴天' }
+    const res = await prepareAgentTurnRequest(
+      inputFor({
+        sessions,
+        session,
+        graph: graphOf([nA, nB]),
+        text: `把 ${mentionToken('node', 'img-b', '晴天')} 和 图二 融合`,
+      }),
+    )
+    expect(res.kind).toBe('ready')
+    if (res.kind !== 'ready') return
+    expect(res.systemPrompt).toContain('## 本轮附带的图片（按多模态图片顺序，与「图 1 / 图 2」一一对应）')
+    expect(res.systemPrompt).toContain('- 图 1：节点 img-b（晴天）')
+    expect(res.systemPrompt).toContain('- 图 2：节点 img-a（雨夜）')
+  })
 })

@@ -639,4 +639,31 @@ describe('预设 / 情绪拼进提示词（用户 2026-10-05 第 14 条）', () 
      */
     expect(getSpec('group')!.toRunRequest).toBeUndefined()
   })
+
+  it('C3 toRunRequest 将正文混合 @引用 与 口头图序 按 inputs 图片数组顺序解析为 图k，隐藏/文本节点只留标题', () => {
+    const req = getSpec('generation')!.toRunRequest!({
+      node: node({
+        id: 'gen-1',
+        type: 'generation',
+        data: {
+          mode: 'image',
+          channelId: 'c',
+          model: 'm',
+          prompt: '@[雨夜](node:n1) 搭配 图一，风格参考 @[晴天](node:n2)，忽略 @[草稿](node:txt-1)',
+        } as never,
+      }),
+      inputs: [
+        { kind: 'asset', nodeId: 'n2', assetHash: 'h2', mime: 'image/png' },
+        { kind: 'asset', nodeId: 'n1', assetHash: 'h1', mime: 'image/png' },
+        { kind: 'text', nodeId: 'txt-1', text: '保持 @[晴天](node:n2) 光照' },
+      ],
+      params: {} as never,
+      graph: graph([], []),
+    })
+    expect(req).not.toBeNull()
+    expect(req!.prompt).toBe(
+      '图2 搭配 图一，风格参考 图1，忽略 草稿\n保持 图1 光照',
+    )
+    expect(req!.prompt).not.toContain('@[')
+  })
 })

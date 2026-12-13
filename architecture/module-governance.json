@@ -16043,12 +16043,54 @@
       "budget": 120
     },
     {
+      "module": "src/pages/HomePage/HomeAgentAssetsStrip.tsx",
+      "owner": "home-studio-launchpad",
+      "responsibility": "首页 Agent 启动框左上角参考图缩略条与 @ 候选浮层：连续有效角标（1/2/...）、右下眼标显隐切换、右上删除与末尾虚线上传钮。",
+      "owns": [
+        "HomeAttachedFileItem 类型、未隐藏连续编号渲染与 @ 候选缩略菜单"
+      ],
+      "doesNotOwn": [
+        "输入正文状态、附件存储与画布创建提交"
+      ],
+      "publicApi": [
+        "HomeAttachedFileItem",
+        "HomeAgentAssetsStripProps",
+        "HomeAgentAssetsStrip",
+        "HomeAgentMentionMenuProps",
+        "HomeAgentMentionMenu"
+      ],
+      "test": [
+        "src/pages/HomePage/HomePage.test.ts"
+      ],
+      "budget": 190
+    },
+    {
+      "module": "src/pages/HomePage/useHomeAgentAttachments.ts",
+      "owner": "home-studio-launchpad",
+      "responsibility": "首页参考图缩略条状态 Hook：管理上传、objectURL 释放、显隐切换同步清理 @ 芯片与删除。",
+      "owns": [
+        "isHomeImageFile、extractHomeImageFiles、useHomeAgentAttachments"
+      ],
+      "doesNotOwn": [
+        "UI 渲染与画布项目交接"
+      ],
+      "publicApi": [
+        "isHomeImageFile",
+        "extractHomeImageFiles",
+        "useHomeAgentAttachments"
+      ],
+      "test": [
+        "src/pages/HomePage/HomePage.test.ts"
+      ],
+      "budget": 130
+    },
+    {
       "module": "src/pages/HomePage/HomeAgentComposer.tsx",
       "owner": "home-studio-launchpad",
-      "responsibility": "首页 Hero 区的真实 Agent 创作输入框，支持自动示例 Tab 填入、画布同款生成参数、像素猫宠物切换对话模型及一键建画布直达执行。",
+      "responsibility": "首页 Hero 区的真实 Agent 创作输入框（接入 MentionEditor @ 引用、缩略图条、自动示例 Tab 填入、画布生成参数与像素猫宠物）。",
       "owns": [
-        "输入框文本、参考图附件列表、画布全套生成参数、像素猫挂载与场景预设状态",
-        "创建画布项目并写入扩展后的 sendPromptToAgent 后导航至画布页"
+        "输入框文本、参考图附件列表、@ 候选弹层、画布生成参数、像素猫挂载与场景预设状态",
+        "创建画布项目并写入带 attachments 序的 sendPromptToAgent 后导航至画布页"
       ],
       "doesNotOwn": [
         "像素猫精灵绘制与抓背摆动物理",
@@ -16067,10 +16109,10 @@
     {
       "module": "src/pages/HomePage/HomeAgentComposer.module.css",
       "owner": "home-studio-launchpad-style",
-      "responsibility": "首页 Hero Agent 输入框的彩色流动光球、自动打字示例层、参考图芯片、底部画布工具按钮、纯文字发送按钮与左靠齐预设样式，严格使用主题令牌。",
+      "responsibility": "首页 Hero Agent 输入框的左上缩略图参考条、MentionEditor 输入区、@ 候选弹层、自动打字示例层、统一 34px 参数按钮、纯文字发送钮与左靠齐预设样式，严格使用主题令牌。",
       "owns": [
-        "动态光球锥形渐变、光标闪烁与降动效暂停规则",
-        "输入卡片、附件芯片、左靠齐预设胶囊与无箭头发送按钮样式"
+        "参考图缩略条角标/眼标/删除徽标、@ 候选菜单、光标闪烁与降动效规则",
+        "输入卡片、极简参数按钮与无箭头发送按钮样式"
       ],
       "doesNotOwn": [
         "首页外层页面结构与点阵光效",
@@ -16081,25 +16123,29 @@
         "CSS_MODULE:首页 Agent 启动输入框",
         "CSS_CLASS:wrap",
         "CSS_CLASS:card",
-        "CSS_CLASS:inputRow",
-        "CSS_CLASS:orbWrap",
-        "CSS_CLASS:orbSweep",
-        "CSS_CLASS:orbCore",
+        "CSS_CLASS:cardDragOver",
+        "CSS_CLASS:assetsStrip",
+        "CSS_CLASS:assetThumb",
+        "CSS_CLASS:assetThumbHidden",
+        "CSS_CLASS:assetThumbFrame",
+        "CSS_CLASS:assetBadge",
+        "CSS_CLASS:assetDeleteBadge",
+        "CSS_CLASS:assetEye",
+        "CSS_CLASS:assetAddBtn",
         "CSS_CLASS:textareaStage",
-        "CSS_CLASS:textarea",
+        "CSS_CLASS:editorInput",
         "CSS_CLASS:exampleOverlay",
         "CSS_CLASS:typeCursor",
         "CSS_CLASS:tabHint",
-        "CSS_CLASS:attachments",
-        "CSS_CLASS:attChip",
-        "CSS_CLASS:attThumb",
-        "CSS_CLASS:attName",
-        "CSS_CLASS:attRemove",
+        "CSS_CLASS:mentionMenu",
+        "CSS_CLASS:mentionItem",
+        "CSS_CLASS:mentionItemActive",
+        "CSS_CLASS:mentionThumb",
+        "CSS_CLASS:mentionNum",
+        "CSS_CLASS:mentionName",
         "CSS_CLASS:footer",
         "CSS_CLASS:toolsLeft",
         "CSS_CLASS:hiddenInput",
-        "CSS_CLASS:toolBtn",
-        "CSS_CLASS:toolBtnOnly",
         "CSS_CLASS:paramBtn",
         "CSS_CLASS:paramBtnActive",
         "CSS_CLASS:submitBtn",
@@ -16110,7 +16156,36 @@
       "test": [
         "src/pages/HomePage/HomePage.test.ts"
       ],
-      "budget": 420
+      "budget": 480
+    },
+    {
+      "module": "src/shared/mentionTokens.ts",
+      "owner": "canvas-text-shared",
+      "responsibility": "@[label](kind:id) 引用令牌的纯文本解析、剥离、原位改写与按图片数组序解析为 图k 工具。",
+      "owns": [
+        "MENTION_SPLIT_RE、parseMentions、stripMentionMarkup、replaceMentionTargets、removeMentionTarget、resolveMentionImageRefs"
+      ],
+      "doesNotOwn": [
+        "contentEditable DOM 编辑区与选区管理"
+      ],
+      "publicApi": [
+        "MENTION_SPLIT_RE",
+        "MentionKind",
+        "MentionRef",
+        "mentionToken",
+        "mentionLabel",
+        "mentionKindOf",
+        "mentionIdOf",
+        "parseMentions",
+        "stripMentionMarkup",
+        "replaceMentionTargets",
+        "removeMentionTarget",
+        "resolveMentionImageRefs"
+      ],
+      "test": [
+        "src/shared/mentionTokens.test.ts"
+      ],
+      "budget": 160
     },
     {
       "module": "src/shared/pixelCat.ts",
@@ -16282,6 +16357,7 @@
         "useDraggableCatMenu"
       ],
       "test": [
+        "src/ui/pixelCat/useDraggableCatMenu.test.ts",
         "src/ui/pixelCat/pixelCatSprites.test.ts"
       ],
       "budget": 110

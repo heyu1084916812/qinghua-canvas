@@ -29,8 +29,12 @@ export function useDraggableCatMenu(
   const cleanupDragRef = useRef<(() => void) | null>(null)
 
   useEffect(() => {
-    setPos(initialPos)
-  }, [initialPos, open])
+    setPos((cur) =>
+      cur.left === initialPos.left && cur.top === initialPos.top
+        ? cur
+        : { left: initialPos.left, top: initialPos.top },
+    )
+  }, [initialPos.left, initialPos.top, open])
 
   useEffect(() => () => {
     cleanupDragRef.current?.()

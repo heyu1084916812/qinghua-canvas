@@ -1447,3 +1447,52 @@ describe('buildRunPlan · 「跟随素材」固定跟随参考图 1（2026-09-24
     expect(plan.tasks[0]!.request.params.ratio).toBeNull()
   })
 })
+
+describe('buildRunPlan · C3 正文 @ 引用按最终多模态顺序与 inputOrder 解析为 图k', () => {
+  it('自身带图与上游参考图经 inputOrder 混排后，正文混合 @雨夜 与 图一 按最终顺序解析', () => {
+    const platform = createMemoryPlatform()
+    const store = createCanvasStore({ platform, projectId: 'p1', debounceMs: 0 })
+    store.dispatch({
+      kind: 'node.create',
+      projectId: 'p1',
+      type: 'generation',
+      at: { x: 0, y: 0 },
+      id: 'ref-rain',
+      data: genDefaults({ assetHash: 'h-rain' }),
+    })
+    store.dispatch({
+      kind: 'node.create',
+      projectId: 'p1',
+      type: 'generation',
+      at: { x: 500, y: 0 },
+      id: 'gen',
+      data: {
+        ...genDefaults({
+          channelId: 'ch-mock',
+          model: 'mock-image-1',
+          assetHash: 'h-self',
+          prompt: '把 @[自身原图](node:gen) 与 @[雨夜](node:ref-rain) 及 图一 融合',
+        }),
+        inputOrder: ['ref-rain', 'gen'],
+      },
+    })
+    store.dispatch({ kind: 'edge.connect', source: 'ref-rain', target: 'gen' })
+
+    const plan = buildRunPlan('node', { originNodeId: 'gen' }, store.getSnapshot(), 'single')
+    expect(plan.tasks).toHaveLength(1)
+    expect(plan.tasks[0]!.request.inputs.filter((i) => i.kind === 'asset').map((i) => i.nodeId)).toEqual([
+      'ref-rain',
+      'gen',
+    ])
+    expect(plan.tasks[0]!.request.prompt).toBe('把 图2 与 图1 及 图一 融合')
+
+    // 拖动调换 inputOrder 顺序为 gen 在前、ref-rain 在后：编号随之翻转
+    store.dispatch({
+      kind: 'node.updateData',
+      id: 'gen',
+      patch: { inputOrder: ['gen', 'ref-rain'] } as never,
+    })
+    const reordered = buildRunPlan('node', { originNodeId: 'gen' }, store.getSnapshot(), 'single')
+    expect(reordered.tasks[0]!.request.prompt).toBe('把 图1 与 图2 及 图一 融合')
+  })
+})

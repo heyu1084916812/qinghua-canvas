@@ -9,6 +9,8 @@ import { batchItemsOf } from './batch'
 import { generationParams } from './params'
 import { presetPromptSuffix } from '../layout/presets'
 import { nodeContentUsable } from '../execution/disabledNode'
+import { imageAssetInputsOf } from '../../shared/execution/inputs'
+import { resolveMentionImageRefs } from '../../../shared/mentionTokens'
 import { contextAssetRolePrompt, usableContextAssets } from './contextAssetRoles'
 
 function contextAssetInputs(data: GenerationData): NodeInput[] {
@@ -236,25 +238,20 @@ export const generationSpec: NodeSpec<GenerationData> = {
     const data = node.data
     if (!data.channelId || !data.model) return null
 
+    const orderedImageIds = imageAssetInputsOf(inputs, undefined, true).map((i) => i.nodeId)
     const upstreamBlocks = [
       ...new Set(
         inputs
           .filter((i): i is Extract<NodeInput, { kind: 'text' }> => i.kind === 'text')
-          .map((i) => i.text.trim())
+          .map((i) => resolveMentionImageRefs(i.text.trim(), orderedImageIds))
           .filter(Boolean),
       ),
     ]
     /**
      * **真合并**（对账 #1156，用户 2026-11-19 拍板）：本节点面板写的正文 + 换行 + 上游提示词。
-     *
-     * 旧口径是 `data.prompt || upstreamText` —— 本节点一写正文，上游提示词节点那句就**整句作废**，
-     * 用户以为"两个都参与"，实际只有一句生效。现在两段都在，顺序是：本节点正文在前
-     *（它是对这次生成的直接指令），上游按连线顺序在后。
-     *
-     * 去重只做**段落级完全相等**：上游几个节点写同一句只留一次，且与本节点正文完全相同的那段
-     * 不重复拼进去。不做行级去重 —— 正文里故意重复的词句是用户的表达，不该被"优化"掉。
+     * 并在拼接前按最终有序图片列表将 `@[label](node:id)` 解析为 `图k` 或干净标题。
      */
-    const ownBlock = data.prompt.trim()
+    const ownBlock = resolveMentionImageRefs(data.prompt.trim(), orderedImageIds)
     const promptBlocks = [...new Set([ownBlock, ...upstreamBlocks].filter(Boolean))]
     /**
      * 「预设 / 情绪」（用户 2026-10-05 第 14 条）拼在提示词**后面**：

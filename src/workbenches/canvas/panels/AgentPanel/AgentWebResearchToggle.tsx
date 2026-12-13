@@ -14,11 +14,15 @@ import styles from './AgentWebResearchToggle.module.css'
  * researchDesign / readPage，系统提示词同步说明“联网已关闭”。
  */
 export interface AgentWebResearchToggleProps {
-  /** 无边框精简态（首页参数栏使用：仅悬停高亮，与 ParamPicker compact 同尺寸与 14px 图标） */
+  /** 无边框精简态（首页参数栏使用：仅悬停高亮，支持自定义图标字号） */
   minimal?: boolean
+  iconSize?: number
 }
 
-export function AgentWebResearchToggle({ minimal = false }: AgentWebResearchToggleProps) {
+export function AgentWebResearchToggle({
+  minimal = false,
+  iconSize,
+}: AgentWebResearchToggleProps) {
   const enabled = useSyncExternalStore(
     subscribeAgentWebResearch,
     getAgentWebResearch,
@@ -45,7 +49,7 @@ export function AgentWebResearchToggle({ minimal = false }: AgentWebResearchTogg
       data-agent-web-toggle={enabled ? 'on' : 'off'}
       onClick={() => setAgentWebResearch(!enabled)}
     >
-      <IconGlobe size={minimal ? 14 : 16} />
+      <IconGlobe size={iconSize ?? (minimal ? 14 : 16)} />
       <span>联网</span>
     </button>
   )

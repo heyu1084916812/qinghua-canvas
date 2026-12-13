@@ -7,6 +7,8 @@ import { childIdsOf } from './group'
 import { generationParams } from './params'
 import { presetPromptSuffix } from '../layout/presets'
 import { nodeContentUsable } from '../execution/disabledNode'
+import { imageAssetInputsOf } from '../../shared/execution/inputs'
+import { resolveMentionImageRefs } from '../../../shared/mentionTokens'
 
 /**
  * 批量节点规格（产品文档 §6.12）。
@@ -104,17 +106,18 @@ export const batchSpec: NodeSpec<BatchData> = {
      * 不把所有素材的描述全拼上——那会让第 1 次调用也带上第 2 张素材的描述，
      * 两张图互相污染，批量就退化成分组了。
      */
-    const own = data.prompt.trim()
+    const orderedImageIds = imageAssetInputsOf(inputs, undefined, true).map((i) => i.nodeId)
+    const own = resolveMentionImageRefs(data.prompt.trim(), orderedImageIds)
     const commonText = inputs
       .filter((i): i is Extract<NodeInput, { kind: 'text' }> => i.kind === 'text')
-      .map((i) => i.text.trim())
+      .map((i) => resolveMentionImageRefs(i.text.trim(), orderedImageIds))
       .filter(Boolean)
     /** 本次调用对应的那一项素材（展开时打了 collectionItemId） */
     const picked = inputs.find(
       (i): i is Extract<NodeInput, { kind: 'asset' }> =>
         i.kind === 'asset' && !!i.collectionItemId,
     )
-    const itemPrompt = picked?.prompt?.trim() ?? ''
+    const itemPrompt = resolveMentionImageRefs(picked?.prompt?.trim() ?? '', orderedImageIds)
     /** 末尾补「预设 / 情绪」（用户 2026-10-05 第 14 条）：它也是「对这批的统一要求」 */
     const parts = [itemPrompt, ...commonText, own, presetPromptSuffix(data)].filter(Boolean)
     const prompt = parts.join('\n')
