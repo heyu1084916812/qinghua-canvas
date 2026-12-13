@@ -696,4 +696,105 @@ describe('HomePage Studio Launchpad', () => {
       menuTree.unmount()
     })
   })
+
+  it('#1306 补修：项目无 coverHash 且最新节点为音频时，HomeFeaturedMedia 跳过 audio/* 回落取图片封面而不把音频塞进 <img>', async () => {
+    const platform = createMemoryPlatform()
+    const repo = createProjectRepository(platform.storage)
+    const proj = await repo.create({ name: '混剪与配乐项目', workbench: 'canvas' })
+    await platform.storage.put('assets', {
+      id: 'h-cover-img',
+      hash: 'h-cover-img',
+      mime: 'image/png',
+      bytes: new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]),
+    })
+    await platform.storage.put('assets', {
+      id: 'h-latest-aud',
+      hash: 'h-latest-aud',
+      mime: 'audio/mpeg',
+      bytes: new Uint8Array([73, 68, 51, 3, 0]),
+    })
+    await platform.storage.put('nodes', {
+      id: 'n-older-img',
+      projectId: proj.id,
+      type: 'generation',
+      x: 0,
+      y: 0,
+      w: 240,
+      h: 180,
+      updatedAt: 1000,
+      data: { assetHash: 'h-cover-img', assetMime: 'image/png' },
+    })
+    await platform.storage.put('nodes', {
+      id: 'n-newer-aud',
+      projectId: proj.id,
+      type: 'generation',
+      x: 300,
+      y: 0,
+      w: 240,
+      h: 160,
+      updatedAt: 2000,
+      data: { assetHash: 'h-latest-aud', assetMime: 'audio/mpeg' },
+    })
+
+    const { AssetPlatformProvider } = await import('../../features/shared/assets/AssetPlatformContext')
+    const { HomeFeaturedMedia } = await import('./HomeFeaturedMedia')
+    let tree!: TestRenderer.ReactTestRenderer
+    await act(async () => {
+      tree = TestRenderer.create(
+        createElement(
+          PlatformProvider,
+          { create: () => platform },
+          createElement(
+            AssetPlatformProvider,
+            { platform },
+            createElement(HomeFeaturedMedia, { project: proj }),
+          ),
+        ),
+      )
+    })
+    await flush()
+
+    const stage = tree.root.findByProps({ 'data-home-featured-media': 'image' })
+    expect(stage).toBeTruthy()
+    expect(stage.findByType('img')).toBeTruthy()
+
+    await act(async () => {
+      tree.unmount()
+    })
+
+    // 若只有音频节点、没有任何图片/视频节点，必须走空态底图，绝不渲染 <img>
+    const audOnly = await repo.create({ name: '纯音频项目', workbench: 'canvas' })
+    await platform.storage.put('nodes', {
+      id: 'n-only-aud',
+      projectId: audOnly.id,
+      type: 'generation',
+      x: 0,
+      y: 0,
+      w: 240,
+      h: 160,
+      updatedAt: 3000,
+      data: { assetHash: 'h-latest-aud', assetMime: 'audio/mpeg' },
+    })
+    let audTree!: TestRenderer.ReactTestRenderer
+    await act(async () => {
+      audTree = TestRenderer.create(
+        createElement(
+          PlatformProvider,
+          { create: () => platform },
+          createElement(
+            AssetPlatformProvider,
+            { platform },
+            createElement(HomeFeaturedMedia, { project: audOnly }),
+          ),
+        ),
+      )
+    })
+    await flush()
+    expect(audTree.root.findByProps({ 'data-home-featured-empty': true })).toBeTruthy()
+    expect(audTree.root.findAllByType('img')).toHaveLength(0)
+
+    await act(async () => {
+      audTree.unmount()
+    })
+  })
 })

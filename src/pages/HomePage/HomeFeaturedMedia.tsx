@@ -9,6 +9,9 @@ import styles from './HomePage.module.css'
 function readNodeHash(node: NodeSnapshot): string | undefined {
   const data = node.data as Record<string, unknown> | undefined
   if (!data) return undefined
+  if (typeof data.assetMime === 'string' && data.assetMime.trim().toLowerCase().startsWith('audio/')) {
+    return undefined
+  }
   for (const key of ['batchResultHash', 'assetHash']) {
     const raw = data[key]
     if (typeof raw === 'string' && raw.trim()) return raw.trim()
@@ -65,13 +68,14 @@ export function HomeFeaturedMedia({
 
   const resolvedHash = directHash ?? fallbackHash
   const meta = useAssetMeta(resolvedHash)
-  const hasMedia = Boolean(meta.url)
+  const isAudio = Boolean(meta.mime?.toLowerCase().startsWith('audio/'))
+  const hasMedia = Boolean(meta.url) && !isAudio
 
   useEffect(() => {
     onMediaChange?.(hasMedia)
   }, [hasMedia, onMediaChange])
 
-  if (!meta.url) {
+  if (!meta.url || isAudio) {
     return (
       <div className={styles.featuredEmptyBg} data-home-featured-empty aria-hidden="true">
         <span className={styles.featuredEmptyBadge}>

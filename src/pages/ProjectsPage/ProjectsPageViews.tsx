@@ -25,7 +25,7 @@ export function HomeEmptyState({ onCreate }: { onCreate: () => void }) {
 function ProjectCover({ item }: { item: ProjectListItem }) {
   const meta = useAssetMeta(item.coverHash ?? undefined)
 
-  if (!meta.url) {
+  if (!meta.url || meta.mime?.toLowerCase().startsWith('audio/')) {
     return <div className={styles.thumb} aria-hidden />
   }
   if (meta.mime?.startsWith('video/')) {
