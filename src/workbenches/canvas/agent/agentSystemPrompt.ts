@@ -14,6 +14,11 @@ export {
 } from './agentPromptIntent'
 import type { AgentPromptProfile, AgentRequestMode } from './agentContextPolicy'
 import type { AgentGenerationFlow } from './agentGenerationFlow'
+import { isAssetNodeMentionKind, type MentionKind } from '../../../shared/mentionTokens'
+import {
+  buildAttachedMediaPromptSections,
+  type AttachedMediaPromptItem,
+} from './agentMediaPromptSection'
 
 /**
  * Agent 的系统提示词（设计文档 §4.1 的四段）。
@@ -603,6 +608,8 @@ export interface AgentPromptExtras {
   imageInputAccepted?: boolean
   /** 按多模态图片数组严格顺序排列的节点与标题（下标 0 对应图 1） */
   attachedImages?: readonly { nodeId: string; title?: string }[]
+  /** 本轮附带的全部媒体素材（含视频与音频，用于在提示词中列出节点与 MIME 供计划复用） */
+  attachedMedia?: readonly AttachedMediaPromptItem[]
   /**
    * 用户这句话是不是「只改一处、其余保持」那一类（见 `looksLikePreserveRequest`）。
    *
@@ -658,19 +665,11 @@ export interface AgentPromptExtras {
   ecommerceTypographyRequired?: boolean
   /** 显式参考分析失败；存在时禁止创建计划与运行生成。 */
   referenceAnalysisBlocked?: readonly string[]
-  /**
-   * 用户在这句话里 **@ 引用**到的画布节点 / 模型（用户 2026-10-02）。
-   *
-   * 与「素材」那段的区别：素材是随对话**给进去**的输入，引用是用户在句子里
-   * **指到**了某个已有东西 —— 可能是提醒你「就用这张图」，也可能只是
-   * 「那个节点改一下」。所以这一段只说清「他指的是谁（含 id）」，不替用户
-   * 决定要拿它做什么。
-   */
+  /** 用户在这句话里 @ 引用到的画布节点 / 模型 */
   mentions?: readonly {
-    kind: 'node' | 'model'
+    kind: Extract<MentionKind, 'node' | 'video' | 'audio' | 'model'>
     id: string
     label: string
-    /** 被引用节点上的正文（带上了模型才可能「保留内容、只改风格」，见 §3 / 第六批） */
     prompt?: string
   }[]
   /**
@@ -844,6 +843,7 @@ export function buildAgentSystemPromptWithContext(
 
   const assets = extras.assetIds ?? []
   const attachedImages = extras.attachedImages ?? []
+  const attachedMedia = extras.attachedMedia ?? []
   if (extras.perImage) {
     parts.push(
       [
@@ -855,13 +855,9 @@ export function buildAgentSystemPromptWithContext(
       ].join('\n'),
     )
   }
-  if (attachedImages.length > 0) {
-    parts.push([
-      '## 本轮附带的图片（按多模态图片顺序，与「图 1 / 图 2」一一对应）',
-      ...attachedImages.map((img, i) => `- 图 ${i + 1}：节点 ${img.nodeId}${img.title ? `（${img.title}）` : ''}`),
-      '用户口头说的「图一 / 图 1 / 第一张图」对应图 1，「图二 / 图 2 / 第二张图」对应图 2；正文里 @ 到的芯片直接指向对应节点 id。',
-    ].join('\n'))
-  }
+  parts.push(
+    ...buildAttachedMediaPromptSections(attachedImages, attachedMedia, assets.length > 0),
+  )
   if (assets.length > 0) {
     parts.push(
       [
@@ -899,7 +895,7 @@ export function buildAgentSystemPromptWithContext(
 
   const mentions = extras.mentions ?? []
   if (mentions.length > 0) {
-    const nodes = mentions.filter((m) => m.kind === 'node')
+    const nodes = mentions.filter((m) => isAssetNodeMentionKind(m.kind))
     const models = mentions.filter((m) => m.kind === 'model')
     const lines = ['## 用户在这句话里 @ 引用到的（他指的是这些东西）']
     if (nodes.length > 0) {

@@ -12,8 +12,10 @@ import type { GenerationData } from '../../domain/canvas/model/node'
 import { rememberCanvasCover } from '../../state/project/cover'
 import { ensureFreshDisplayThumb, rememberFreshAsset } from '../../platform/freshAssets'
 
-/** 导入可接受的类型（§6.8 状态 A：图片 png/jpg/webp；视频 mp4/webm/mov） */
-export const IMPORT_ACCEPT = 'image/png,image/jpeg,image/webp,video/mp4,video/webm,video/quicktime'
+/** 导入可接受的类型（§6.8 状态 A：图片 png/jpg/webp；视频 mp4/webm/mov；音频 mp3/wav/ogg/m4a/flac/webm/aac） */
+export const IMPORT_AUDIO_ACCEPT =
+  'audio/mpeg,audio/wav,audio/ogg,audio/mp4,audio/flac,audio/webm,audio/aac'
+export const IMPORT_ACCEPT = `image/png,image/jpeg,image/webp,video/mp4,video/webm,video/quicktime,${IMPORT_AUDIO_ACCEPT}`
 
 /** 落库后的一份素材：足以建出一个「装着它的节点」 */
 export interface ImportedAsset {
@@ -30,9 +32,9 @@ export interface ImportDeps {
   projectId: string
 }
 
-/** 这个 mime 是不是画布能吃的素材（图片 / 视频） */
+/** 这个 mime 是不是画布能吃的素材（图片 / 视频 / 音频） */
 export function isImportableMedia(mime: string): boolean {
-  return mime.startsWith('image/') || mime.startsWith('video/')
+  return mime.startsWith('image/') || mime.startsWith('video/') || mime.startsWith('audio/')
 }
 
 /**
@@ -104,7 +106,7 @@ export async function importAssetFile(deps: ImportDeps, file?: File): Promise<Im
    * 安全性由 `rememberCanvasCover` 自己给：读 + 改 + 写在一个事务里
    * （不会覆盖并发的改名 / 删除），内部已 catch ⇒ 不会漏出未处理的拒绝。
    */
-  if (isImportableMedia(mime)) {
+  if (mime.startsWith('image/') || mime.startsWith('video/')) {
     void rememberCanvasCover(deps.platform.storage, deps.projectId, hash, now)
   }
   return { hash, mime, name, ...(size ?? {}) }

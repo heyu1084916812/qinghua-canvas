@@ -16003,6 +16003,48 @@
       "budget": 140
     },
     {
+      "module": "src/workbenches/canvas/panels/AgentPanel/handoffMentionResolution.ts",
+      "owner": "agent-conversation-ui",
+      "responsibility": "解析首页 Agent Prompt 交接中的显式 @ 芯片与口述序号（图N/视频N/音频N），按方案 A 计算应插入的画布节点与交接正文。",
+      "owns": [
+        "parseOrdinalNumber、extractOralAssetIndices、buildHandoffAutoSendBody、resolveHandoffNodesAndText"
+      ],
+      "doesNotOwn": [
+        "首页表单状态、文件上传与画布项目切换"
+      ],
+      "publicApi": [
+        "HandoffOrderedNode",
+        "parseOrdinalNumber",
+        "extractOralAssetIndices",
+        "buildHandoffAutoSendBody",
+        "resolveHandoffNodesAndText"
+      ],
+      "test": [
+        "src/workbenches/canvas/panels/AgentPanel/useAgentPromptHandoff.test.ts"
+      ],
+      "budget": 200
+    },
+    {
+      "module": "src/workbenches/canvas/agent/agentMediaPromptSection.ts",
+      "owner": "canvas-agent-runtime",
+      "responsibility": "构建 Agent 系统提示词的已挂载媒体列表片段与未提及素材禁用约束（覆盖图片、视频、音频节点）。",
+      "owns": [
+        "AttachedMediaPromptItem、UNMENTIONED_ASSET_GUARD、buildAttachedMediaPromptSections"
+      ],
+      "doesNotOwn": [
+        "Agent 对话主循环与模型参数装配"
+      ],
+      "publicApi": [
+        "AttachedMediaPromptItem",
+        "UNMENTIONED_ASSET_GUARD",
+        "buildAttachedMediaPromptSections"
+      ],
+      "test": [
+        "src/workbenches/canvas/agent/agentSystemPrompt.test.ts"
+      ],
+      "budget": 80
+    },
+    {
       "module": "src/pages/HomePage/HomeAgentToolsRow.tsx",
       "owner": "home-studio-launchpad",
       "responsibility": "首页 Agent 启动框底部公共控件工具条与 Portal 技能库（复用 SourceModelMenu、ParamPicker、AgentWebResearchToggle、SkillLibraryOverlay）。",
@@ -16062,27 +16104,30 @@
       "test": [
         "src/pages/HomePage/HomePage.test.ts"
       ],
-      "budget": 190
+      "budget": 260
     },
     {
       "module": "src/pages/HomePage/useHomeAgentAttachments.ts",
       "owner": "home-studio-launchpad",
-      "responsibility": "首页参考图缩略条状态 Hook：管理上传、objectURL 释放、显隐切换同步清理 @ 芯片与删除。",
+      "responsibility": "首页参考媒体缩略条状态 Hook：管理图片/视频/音频上传、objectURL 释放、显隐切换同步清理 @ 芯片与删除。",
       "owns": [
-        "isHomeImageFile、extractHomeImageFiles、useHomeAgentAttachments"
+        "HomeMediaKind、mediaKindForFile、isHomeMediaFile、extractHomeMediaFiles、mentionKindForHomeMedia、useHomeAgentAttachments"
       ],
       "doesNotOwn": [
         "UI 渲染与画布项目交接"
       ],
       "publicApi": [
-        "isHomeImageFile",
-        "extractHomeImageFiles",
+        "HomeMediaKind",
+        "mediaKindForFile",
+        "isHomeMediaFile",
+        "extractHomeMediaFiles",
+        "mentionKindForHomeMedia",
         "useHomeAgentAttachments"
       ],
       "test": [
         "src/pages/HomePage/HomePage.test.ts"
       ],
-      "budget": 130
+      "budget": 180
     },
     {
       "module": "src/pages/HomePage/HomeAgentComposer.tsx",
@@ -16128,6 +16173,9 @@
         "CSS_CLASS:assetThumb",
         "CSS_CLASS:assetThumbHidden",
         "CSS_CLASS:assetThumbFrame",
+        "CSS_CLASS:assetKindBadge",
+        "CSS_CLASS:assetAudioCard",
+        "CSS_CLASS:assetAudioLabel",
         "CSS_CLASS:assetBadge",
         "CSS_CLASS:assetDeleteBadge",
         "CSS_CLASS:assetEye",
@@ -16138,11 +16186,18 @@
         "CSS_CLASS:typeCursor",
         "CSS_CLASS:tabHint",
         "CSS_CLASS:mentionMenu",
-        "CSS_CLASS:mentionItem",
-        "CSS_CLASS:mentionItemActive",
-        "CSS_CLASS:mentionThumb",
-        "CSS_CLASS:mentionNum",
-        "CSS_CLASS:mentionName",
+        "CSS_CLASS:mentionHead",
+        "CSS_CLASS:mentionTitle",
+        "CSS_CLASS:mentionHint",
+        "CSS_CLASS:mentionGrid",
+        "CSS_CLASS:mentionGridExpanded",
+        "CSS_CLASS:mentionCell",
+        "CSS_CLASS:mentionCellActive",
+        "CSS_CLASS:mentionCellBadge",
+        "CSS_CLASS:mentionKindTag",
+        "CSS_CLASS:mentionAudioCell",
+        "CSS_CLASS:mentionAudioLabel",
+        "CSS_CLASS:mentionMore",
         "CSS_CLASS:footer",
         "CSS_CLASS:toolsLeft",
         "CSS_CLASS:hiddenInput",
@@ -16156,14 +16211,14 @@
       "test": [
         "src/pages/HomePage/HomePage.test.ts"
       ],
-      "budget": 480
+      "budget": 600
     },
     {
       "module": "src/shared/mentionTokens.ts",
       "owner": "canvas-text-shared",
-      "responsibility": "@[label](kind:id) 引用令牌的纯文本解析、剥离、原位改写与按图片数组序解析为 图k 工具。",
+      "responsibility": "@[label](kind:id) 引用令牌的纯文本解析、剥离、原位改写与按图片数组序解析为 图k 工具（支持 node/video/audio/model）。",
       "owns": [
-        "MENTION_SPLIT_RE、parseMentions、stripMentionMarkup、replaceMentionTargets、removeMentionTarget、resolveMentionImageRefs"
+        "MENTION_SPLIT_RE、isAssetNodeMentionKind、mentionKindForMime、parseMentions、stripMentionMarkup、replaceMentionTargets、removeMentionTarget、resolveMentionImageRefs"
       ],
       "doesNotOwn": [
         "contentEditable DOM 编辑区与选区管理"
@@ -16171,7 +16226,10 @@
       "publicApi": [
         "MENTION_SPLIT_RE",
         "MentionKind",
+        "AssetNodeMentionKind",
         "MentionRef",
+        "isAssetNodeMentionKind",
+        "mentionKindForMime",
         "mentionToken",
         "mentionLabel",
         "mentionKindOf",
@@ -16185,7 +16243,7 @@
       "test": [
         "src/shared/mentionTokens.test.ts"
       ],
-      "budget": 160
+      "budget": 220
     },
     {
       "module": "src/shared/pixelCat.ts",

@@ -21,7 +21,11 @@ import { HomeAgentAssetsStrip, HomeAgentMentionMenu, type HomeAttachedFileItem }
 import { HomeAgentToolsRow, type HomeOpenMenuKind } from './HomeAgentToolsRow'
 import { HomePixelCatPet } from './HomePixelCatPet'
 import { deriveProjectTitle, HOME_AUTO_EXAMPLES, HOME_PROMPT_SCENES, useHomeComposerExample } from './useHomeComposerExample'
-import { extractHomeImageFiles, useHomeAgentAttachments } from './useHomeAgentAttachments'
+import {
+  extractHomeMediaFiles,
+  mentionKindForHomeMedia,
+  useHomeAgentAttachments,
+} from './useHomeAgentAttachments'
 import styles from './HomeAgentComposer.module.css'
 
 const noopSubscribe = () => () => {}
@@ -184,7 +188,7 @@ export function HomeAgentComposer({ scrollContainerRef }: HomeAgentComposerProps
 
   const insertImageChip = useCallback((item: HomeAttachedFileItem) => {
     if (!item.visible) return
-    const token = mentionToken('node', item.id, item.label)
+    const token = mentionToken(mentionKindForHomeMedia(item.mediaKind), item.id, item.label)
     if (editorRef.current) editorRef.current.insertMention(token)
     else setText((cur) => (cur.trim() ? `${cur.trim()} ${token}` : token))
     setMentionOpen(false)
@@ -239,27 +243,26 @@ export function HomeAgentComposer({ scrollContainerRef }: HomeAgentComposerProps
 
   const handleEditorKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (mentionOpen && visibleAttachments.length > 0) {
+      const len = visibleAttachments.length
+      if (event.key === 'ArrowRight') { event.preventDefault(); setMentionActiveIdx((i) => (i + 1) % len); return }
+      if (event.key === 'ArrowLeft') { event.preventDefault(); setMentionActiveIdx((i) => (i - 1 + len) % len); return }
       if (event.key === 'ArrowDown') {
         event.preventDefault()
-        setMentionActiveIdx((i) => (i + 1) % visibleAttachments.length)
+        setMentionActiveIdx((i) => (len > 4 ? (i + 4 < len ? i + 4 : i % 4) : (i + 1) % len))
         return
       }
       if (event.key === 'ArrowUp') {
         event.preventDefault()
-        setMentionActiveIdx((i) => (i - 1 + visibleAttachments.length) % visibleAttachments.length)
+        setMentionActiveIdx((i) => (len > 4 ? (i - 4 >= 0 ? i - 4 : i) : (i - 1 + len) % len))
         return
       }
       if (event.key === 'Enter' && !event.nativeEvent?.isComposing) {
         event.preventDefault()
-        const picked = visibleAttachments[Math.min(mentionActiveIdx, visibleAttachments.length - 1)]
+        const picked = visibleAttachments[Math.min(mentionActiveIdx, len - 1)]
         if (picked) insertImageChip(picked)
         return
       }
-      if (event.key === 'Escape') {
-        event.preventDefault()
-        setMentionOpen(false)
-        return
-      }
+      if (event.key === 'Escape') { event.preventDefault(); setMentionOpen(false); return }
     }
     if (event.key === 'Tab' && !hasContent) {
       event.preventDefault()
@@ -269,18 +272,18 @@ export function HomeAgentComposer({ scrollContainerRef }: HomeAgentComposerProps
   }
 
   const handlePaste = (event: ClipboardEvent<HTMLDivElement>) => {
-    const images = extractHomeImageFiles(event.clipboardData?.files)
-    if (images.length === 0) return
+    const media = extractHomeMediaFiles(event.clipboardData?.files)
+    if (media.length === 0) return
     event.preventDefault()
-    addFileArray(images)
+    addFileArray(media)
   }
 
   const handleDrop = (event: DragEvent<HTMLDivElement>) => {
     setDragOver(false)
-    const images = extractHomeImageFiles(event.dataTransfer?.files)
-    if (images.length === 0) return
+    const media = extractHomeMediaFiles(event.dataTransfer?.files)
+    if (media.length === 0) return
     event.preventDefault()
-    addFileArray(images)
+    addFileArray(media)
   }
 
   const modelLabel = activeModel ? activeModel.label : '未配对话模型'
@@ -315,7 +318,7 @@ export function HomeAgentComposer({ scrollContainerRef }: HomeAgentComposerProps
           ref={fileInputRef}
           className={styles.hiddenInput}
           type="file"
-          accept="image/*"
+          accept="image/*,video/*,audio/*"
           multiple
           data-home-agent-file-input
           onChange={(e) => { handleAddFiles(e.target.files); e.target.value = '' }}

@@ -201,6 +201,7 @@
 }
 
 .libraryItem {
+  position: relative;
   aspect-ratio: 1;
   padding: 0;
   border: 1px solid transparent;
@@ -226,6 +227,45 @@
   display: block;
   width: 100%;
   height: 100%;
+}
+
+.libraryKindTag {
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  background: var(--overlay-scrim);
+  color: var(--overlay-text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.libraryAudioCard {
+  width: 100%;
+  height: 100%;
+  padding: 4px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  color: var(--text-1);
+}
+
+.libraryAudioLabel {
+  width: 100%;
+  font-size: 9.5px;
+  line-height: 1.15;
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-2);
 }
 
 .libraryEmpty {

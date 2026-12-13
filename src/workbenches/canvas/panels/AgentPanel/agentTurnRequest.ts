@@ -3,43 +3,21 @@ import { mergeSessionKits, sameSessionKits } from '../../../../domain/shared/kit
 import type { GenerationContextAsset } from '../../../../domain/canvas/model/node'
 import type { Channel } from '../../../../domain/project/channel'
 import type { GenerationAvailability } from '../../../../domain/project/generationRouting'
-import type {
-  ReferenceItem,
-  ReferenceSelection,
-  ReferenceUsage,
-} from '../../../../domain/project/referenceLedger'
+import type { ReferenceItem, ReferenceSelection, ReferenceUsage } from '../../../../domain/project/referenceLedger'
 import type { Skill } from '../../../../domain/prompt/skill'
-import type {
-  MentionRef,
-} from '../../text/MentionEditor'
-import {
-  parseMentions,
-  stripMentionMarkup,
-} from '../../text/MentionEditor'
-import type {
-  ToolDeclaration,
-} from '../../../../domain/shared/execution/types'
+import type { MentionRef } from '../../text/MentionEditor'
+import { isAssetNodeMentionKind, parseMentions, stripMentionMarkup } from '../../../../shared/mentionTokens'
+import type { NodeInput, ToolDeclaration } from '../../../../domain/shared/execution/types'
 import type { TextRunRequest } from '../../../../platform/channels/types'
-import {
-  formatContextBundleForPrompt,
-} from '../../../../domain/shared/context'
+import { formatContextBundleForPrompt } from '../../../../domain/shared/context'
 import { memoryCandidateFromText } from '../../../../domain/shared/memoryOrganizer'
-import {
-  agentTaskPlanProgress,
-  taskPlanPrompt,
-} from '../../../../domain/agent/taskPlan'
+import { agentTaskPlanProgress, taskPlanPrompt } from '../../../../domain/agent/taskPlan'
 import { capabilityOfLogical } from '../../../../domain/project/modelCatalog'
 import { chatModelAcceptsImages } from '../../../../domain/shared/capability'
-import {
-  imageAssetInputsOf,
-  imageInputsOf,
-} from '../../../../domain/shared/execution/inputs'
+import { imageAssetInputsOf, imageInputsOf } from '../../../../domain/shared/execution/inputs'
 import { collectAgentLoopInputs } from './agentLoopInputs'
 import type { AgentToolMode } from '../../../../features/shared/agent/toolSupport'
-import {
-  decideToolMode,
-  ensureToolSupport,
-} from '../../../../features/shared/agent/toolSupport'
+import { decideToolMode, ensureToolSupport } from '../../../../features/shared/agent/toolSupport'
 import type { AgentMemoryPort } from '../../../../features/shared/agent/MemoryPort'
 import type { RouteExecutionPort } from '../../../../features/shared/agent/RouteExecutionPort'
 import { directTextTrace } from '../../../../state/shared/directRun'
@@ -120,7 +98,7 @@ export interface AgentTurnContextTrace {
 }
 
 export type AgentTurnMention = MentionRef & {
-  kind: 'node' | 'model'
+  kind: 'node' | 'video' | 'audio' | 'model'
   prompt?: string
 }
 
@@ -254,11 +232,11 @@ export async function prepareAgentTurnRequest(
   const sentAssetIds = [...new Set(input.session.pendingAssetIds ?? [])]
   const mentions = rawMentions
     .filter(
-      (mention): mention is MentionRef & { kind: 'node' | 'model' } =>
-        mention.kind === 'node' || mention.kind === 'model',
+      (mention): mention is MentionRef & { kind: 'node' | 'video' | 'audio' | 'model' } =>
+        isAssetNodeMentionKind(mention.kind) || mention.kind === 'model',
     )
     .map((mention): AgentTurnMention => {
-      if (mention.kind !== 'node') return mention
+      if (mention.kind === 'model') return mention
       const node = input.graph.nodes.find((item) => item.id === mention.id)
       const data = (node?.data ?? {}) as {
         prompt?: unknown
@@ -275,8 +253,8 @@ export async function prepareAgentTurnRequest(
       ...sentAssetIds,
       ...mentions
         .filter(
-          (mention): mention is AgentTurnMention & { kind: 'node' } =>
-            mention.kind === 'node',
+          (mention): mention is AgentTurnMention & { kind: 'node' | 'video' | 'audio' } =>
+            isAssetNodeMentionKind(mention.kind),
         )
         .map((mention) => mention.id),
     ]),
@@ -317,7 +295,7 @@ export async function prepareAgentTurnRequest(
   const mentionedImageIds = imageNodeIdsAmong(
     input.graph.nodes,
     mentions
-      .filter((mention) => mention.kind === 'node')
+      .filter((mention) => isAssetNodeMentionKind(mention.kind))
       .map((mention) => mention.id),
   )
   const selectedImageIds = imageNodeIdsAmong(
@@ -858,6 +836,28 @@ export async function prepareAgentTurnRequest(
       }
     },
   )
+  const orderedAttachedMedia = loopInputs
+    .filter((item): item is Extract<NodeInput, { kind: 'asset' }> => item.kind === 'asset')
+    .map((item) => {
+      const node = input.graph.nodes.find((n) => n.id === item.nodeId)
+      const ref = item.nodeId.startsWith('context-kit:')
+        ? contextTrace?.assetRefs?.find(
+            (a) => `context-kit:${a.hash}` === item.nodeId,
+          )
+        : undefined
+      const mime = item.mime || ''
+      const kind: 'image' | 'video' | 'audio' = mime.startsWith('video/')
+        ? 'video'
+        : mime.startsWith('audio/')
+          ? 'audio'
+          : 'image'
+      return {
+        nodeId: item.nodeId,
+        title: node?.title?.trim() || ref?.name?.trim() || '',
+        kind,
+        ...(mime ? { mime } : {}),
+      }
+    })
   const systemPrompt = buildAgentSystemPromptWithContext(
     summary,
     { model: chatRoute.logicalModel },
@@ -877,6 +877,9 @@ export async function prepareAgentTurnRequest(
       ),
       ...(orderedAttachedImages.length > 0
         ? { attachedImages: orderedAttachedImages }
+        : {}),
+      ...(orderedAttachedMedia.some((m) => m.kind !== 'image')
+        ? { attachedMedia: orderedAttachedMedia }
         : {}),
       ...(looksLikePreserveRequest(plainText)
         ? { preserve: true }

@@ -1,24 +1,56 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { removeMentionTarget } from '../../shared/mentionTokens'
+import {
+  mentionKindForMime,
+  removeMentionTarget,
+  type AssetNodeMentionKind,
+} from '../../shared/mentionTokens'
 import type { HomeAttachedFileItem } from './HomeAgentAssetsStrip'
 
-function labelForFile(name: string): string {
-  const base = name.replace(/\.[^/.]+$/, '').trim()
-  return base || name || '参考图'
+export type HomeMediaKind = 'image' | 'video' | 'audio'
+
+const VIDEO_EXT_RE = /\.(mp4|webm|mov|mkv|avi)$/i
+const AUDIO_EXT_RE = /\.(mp3|wav|flac|ogg|m4a|m4b|aac|opus)$/i
+const IMAGE_EXT_RE = /\.(png|jpe?g|webp|gif|bmp|avif)$/i
+
+export function mediaKindForFile(file: File): HomeMediaKind {
+  if (file.type.startsWith('video/') || (!file.type && VIDEO_EXT_RE.test(file.name))) {
+    return 'video'
+  }
+  if (file.type.startsWith('audio/') || (!file.type && AUDIO_EXT_RE.test(file.name))) {
+    return 'audio'
+  }
+  if (VIDEO_EXT_RE.test(file.name)) return 'video'
+  if (AUDIO_EXT_RE.test(file.name)) return 'audio'
+  return 'image'
 }
 
-export function isHomeImageFile(file: File): boolean {
+export function isHomeMediaFile(file: File): boolean {
   return (
     file.type.startsWith('image/') ||
-    /\.(png|jpe?g|webp|gif|bmp|avif)$/i.test(file.name)
+    file.type.startsWith('video/') ||
+    file.type.startsWith('audio/') ||
+    IMAGE_EXT_RE.test(file.name) ||
+    VIDEO_EXT_RE.test(file.name) ||
+    AUDIO_EXT_RE.test(file.name)
   )
 }
 
-export function extractHomeImageFiles(files: FileList | null | undefined): File[] {
-  return files && files.length > 0 ? Array.from(files).filter(isHomeImageFile) : []
+export function extractHomeMediaFiles(files: FileList | null | undefined): File[] {
+  return files && files.length > 0 ? Array.from(files).filter(isHomeMediaFile) : []
 }
 
-/** 首页参考图缩略条状态 Hook：管理上传、对象 URL 释放、显隐切换（同步清 @ 芯片）与删除。 */
+export function mentionKindForHomeMedia(mediaKind: HomeMediaKind): AssetNodeMentionKind {
+  if (mediaKind === 'video') return mentionKindForMime('video/mp4')
+  if (mediaKind === 'audio') return mentionKindForMime('audio/mpeg')
+  return mentionKindForMime('image/png')
+}
+
+function labelForFile(name: string): string {
+  const base = name.replace(/\.[^/.]+$/, '').trim()
+  return base || name || '参考素材'
+}
+
+/** 首页参考媒体缩略条状态 Hook：支持图片 / 视频 / 音频上传、objectURL 释放、显隐联动清理 `@` 芯片与删除。 */
 export function useHomeAgentAttachments(
   onStripMention: (id: string) => void,
 ) {
@@ -39,7 +71,13 @@ export function useHomeAgentAttachments(
   )
 
   const attachmentUrlMap = useMemo(
-    () => new Map(attachments.map((item) => [item.id, item.url])),
+    () =>
+      new Map(
+        attachments.map((item) => [
+          item.id,
+          item.mediaKind === 'audio' ? null : item.url,
+        ]),
+      ),
     [attachments],
   )
 
@@ -51,7 +89,7 @@ export function useHomeAgentAttachments(
   const addFileArray = useCallback((files: readonly File[]) => {
     const next: HomeAttachedFileItem[] = []
     for (const file of files) {
-      if (!isHomeImageFile(file)) continue
+      if (!isHomeMediaFile(file)) continue
       const url = URL.createObjectURL(file)
       urlsRef.current.push(url)
       seqRef.current += 1
@@ -60,6 +98,7 @@ export function useHomeAgentAttachments(
         file,
         url,
         label: labelForFile(file.name),
+        mediaKind: mediaKindForFile(file),
         visible: true,
       })
     }
@@ -111,6 +150,6 @@ export function useHomeAgentAttachments(
     handleAddFiles,
     handleToggleVisible,
     handleRemoveAttachment,
-    removeFromText: (cur: string, id: string) => removeMentionTarget(cur, id, 'node'),
+    removeFromText: (cur: string, id: string) => removeMentionTarget(cur, id),
   }
 }

@@ -4,21 +4,20 @@ import { assetBoxCorrection } from '../../../../domain/canvas/layout/assetBoxCor
 import type { NodeViewProps } from '../registry'
 import { useAssetThumb } from '../../../../features/shared/assets/index'
 import { AssetMenu } from '../../panels/AssetMenu'
+import { Icon, Music } from '../../../../ui/icon'
 import { IconPause, IconPlay } from '../../toolbar/icons'
 import styles from './GenerationNodeView.module.css'
 
 /** 生成数量：固定四项（产品文档 §6.8「1张 / 2张 / 4张 / 9张，固定四项」） */
 export const COUNT_OPTIONS = [1, 2, 4, 9] as const
 
-/**
- * 这张素材到底是图还是视频：**以 assets 行的 mime 为准**，拿不到 mime 才退回节点
- * 自己的 `mode`。
- *
- * 用户 2026-10-03：「刚刚生成的视频只有双击进灯箱才能看」——灯箱按 mime 渲染，
- * 所以对；节点按 `data.mode` 渲染，只要 mode 与素材对不上（换过模型、Agent 落地、
- * 老节点），就会拿 `<img>` 去显示 mp4 —— 页面上就是一块空白，双击反而正常。
- */
+/** 判断素材 MIME 是否属于音频，避免被图片/视频标签误渲染 */
+export function assetIsAudio(mime: string | null): boolean {
+  return Boolean(mime?.startsWith('audio/'))
+}
+
 export function assetIsVideo(mime: string | null, mode: GenerationData['mode']): boolean {
+  if (assetIsAudio(mime)) return false
   if (mime) return mime.startsWith('video/')
   return mode === 'video'
 }
@@ -86,7 +85,8 @@ export function GenerationNodeView(props: NodeViewProps) {
     })
   }
 
-  const isVideo = assetIsVideo(mime, data.mode)
+  const isAudio = assetIsAudio(mime)
+  const isVideo = !isAudio && assetIsVideo(mime, data.mode)
   /**
    * 居中覆盖层只表达**本节点自己**的状态：运行中 / 失败（§6.19.5）。
    *
@@ -145,7 +145,25 @@ export function GenerationNodeView(props: NodeViewProps) {
     >
       {data.assetHash ? (
         url ? (
-          isVideo ? (
+          isAudio ? (
+            <div className={styles.audioCard} data-node-audio-card data-node-asset>
+              <div className={styles.audioHead}>
+                <span className={styles.audioIcon} aria-hidden="true">
+                  <Icon icon={Music} size="lg" />
+                </span>
+                <span className={styles.audioTitle} title={props.node.title || '音频素材'}>
+                  {props.node.title || '音频素材'}
+                </span>
+              </div>
+              <audio
+                className={styles.audioPlayer}
+                controls
+                preload="metadata"
+                src={url}
+                onPointerDown={(e) => e.stopPropagation()}
+              />
+            </div>
+          ) : isVideo ? (
             <VideoBody
               url={url}
               onOpen={() => props.emit({ type: 'openLightbox', assetHash: data.assetHash! })}

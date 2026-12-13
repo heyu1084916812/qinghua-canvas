@@ -234,12 +234,12 @@ describe('useAgentPromptHandoff & prompt agentHandoff', () => {
       {
         pid: 'proj-handoff-stale-1',
         text: '在 @[晴天](node:draft-2) 中放入图一',
-        expectedBody: '在 @[晴天](node:real-2) 中放入图一',
+        expectedBody: '@[雨夜](node:real-1) 在 @[晴天](node:real-2) 中放入图一',
       },
       {
         pid: 'proj-handoff-stale-2',
         text: '把图一放到图二里',
-        expectedBody: '把图一放到图二里',
+        expectedBody: '@[雨夜](node:real-1) @[晴天](node:real-2) 把图一放到图二里',
       },
     ]) {
       const nodes: Array<Record<string, unknown>> = []
@@ -365,5 +365,42 @@ describe('useAgentPromptHandoff & prompt agentHandoff', () => {
         tree.unmount()
       })
     }
+  })
+
+  it('#1306 方案 A 按意图智能补全 @ 芯片并支持音视频 MIME（4 场景 + 口述序数解析）', async () => {
+    const {
+      parseOrdinalNumber,
+      extractOralAssetIndices,
+      buildHandoffAutoSendBody,
+    } = await import('./handoffMentionResolution')
+
+    expect(parseOrdinalNumber('三')).toBe(3)
+    expect(parseOrdinalNumber('十一')).toBe(11)
+    expect(parseOrdinalNumber('20')).toBe(20)
+    expect(parseOrdinalNumber('0')).toBeNull()
+
+    expect(extractOralAssetIndices('在 @[雨夜](node:r1) 中放入图三和音频2，忽略第 99 张', 4)).toEqual([2, 1])
+
+    const nodes = [
+      { id: 'r1', label: '雨夜', kind: 'node' as const },
+      { id: 'r2', label: '开场视频', kind: 'video' as const },
+      { id: 'r3', label: '配乐', kind: 'audio' as const },
+    ]
+    // ① 已有 @ 且无口头序号 → 不额外补
+    expect(buildHandoffAutoSendBody('把 @[雨夜](node:r1) 裁为 16:9，再加入 @[配乐](audio:r3)', nodes)).toBe(
+      '把 @[雨夜](node:r1) 裁为 16:9，再加入 @[配乐](audio:r3)',
+    )
+    // ② 既有 @ 又有口头序号 → 只补口头点到但尚未 @ 的
+    expect(buildHandoffAutoSendBody('把 @[雨夜](node:r1) 接在视频2后面', nodes)).toBe(
+      '@[开场视频](video:r2) 把 @[雨夜](node:r1) 接在视频2后面',
+    )
+    // ③ 无 @ 但有口头序号 → 只补口头点到的
+    expect(buildHandoffAutoSendBody('让图一配合音频三做片头', nodes)).toBe(
+      '@[雨夜](node:r1) @[配乐](audio:r3) 让图一配合音频三做片头',
+    )
+    // ④ 无 @ 也无口头序号 → 全量按序补在开头
+    expect(buildHandoffAutoSendBody('把这些素材融合做个短片', nodes)).toBe(
+      '@[雨夜](node:r1) @[开场视频](video:r2) @[配乐](audio:r3) 把这些素材融合做个短片',
+    )
   })
 })

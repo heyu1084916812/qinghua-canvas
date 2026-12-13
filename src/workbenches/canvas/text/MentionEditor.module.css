@@ -150,6 +150,8 @@
  * 不需要像路径一样铺满整行。缩略图保持方形，名称最多占剩余宽度。
  */
 .chip[data-mention-kind='node'],
+.chip[data-mention-kind='video'],
+.chip[data-mention-kind='audio'],
 .chip[data-mention-kind='reference'] {
   max-width: 160px;
   height: 2em;
@@ -157,7 +159,13 @@
   padding: 2px 5px 2px 2px;
 }
 
+.chip[data-mention-kind='audio'],
+.chip[data-mention-kind='video']:not([data-has-thumb='true']) {
+  padding-left: 6px;
+}
+
 .chip[data-mention-kind='node'] .chipThumb,
+.chip[data-mention-kind='video'][data-has-thumb='true'] .chipThumb,
 .chip[data-mention-kind='reference'] .chipThumb {
   display: inline-flex;
   width: 1.4em;
@@ -167,6 +175,8 @@
 }
 
 .chip[data-mention-kind='node'] .chipLabel,
+.chip[data-mention-kind='video'] .chipLabel,
+.chip[data-mention-kind='audio'] .chipLabel,
 .chip[data-mention-kind='reference'] .chipLabel {
   flex: 1 1 auto;
   max-width: 112px;

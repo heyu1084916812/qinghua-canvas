@@ -5,7 +5,7 @@ import { createMemoryPlatform } from '../../../../platform/memory'
 import { createCanvasStore } from '../../../../state/workbenches/canvas/store'
 import { CanvasStoreProvider } from '../../storeContext'
 import { PlatformProvider } from '../../../../app/providers/PlatformProvider'
-import { AssetSwapIcon, GenerationNodeView, assetIsVideo } from './GenerationNodeView'
+import { AssetSwapIcon, GenerationNodeView, assetIsAudio, assetIsVideo } from './GenerationNodeView'
 import { registerAllSpecs } from '../../../../domain/canvas/nodeSpecs'
 import { generationSpec } from '../../../../domain/canvas/nodeSpecs/generation'
 import type { NodeViewProps } from '../registry'
@@ -229,5 +229,73 @@ describe('GenerationNodeView · 素材操作图标（矢量复刻）', () => {
     const centers = shafts.map((m) => Number(m[1]) + Number(m[2]) / 2)
     expect(centers[0] + centers[1]).toBeCloseTo(16, 5)
     expect(centers[1] - centers[0]).toBeGreaterThanOrEqual(4.5)
+  })
+})
+
+describe('GenerationNodeView · #1306 音频节点卡片', () => {
+  it('assetIsAudio 精确识别 audio/* 且音频节点渲染 <audio controls> 而不渲染 <img>/<video>', async () => {
+    expect(assetIsAudio('audio/mpeg')).toBe(true)
+    expect(assetIsAudio('audio/wav')).toBe(true)
+    expect(assetIsAudio('video/mp4')).toBe(false)
+    expect(assetIsAudio('image/png')).toBe(false)
+    expect(assetIsAudio(null)).toBe(false)
+
+    const { default: TestRenderer, act } = await import('react-test-renderer')
+    const { AssetPlatformProvider } = await import('../../../../features/shared/assets/AssetPlatformContext')
+    const platform = createMemoryPlatform()
+    const audHash = 'hash-aud-1'
+    await platform.storage.put('assets', {
+      id: audHash,
+      hash: audHash,
+      mime: 'audio/mpeg',
+      bytes: new Uint8Array([73, 68, 51, 3, 0]),
+    })
+    const canvasStore = createCanvasStore({
+      platform,
+      projectId: 'p1',
+      debounceMs: 0,
+    })
+    let tree!: ReturnType<typeof TestRenderer.create>
+    await act(async () => {
+      tree = TestRenderer.create(
+        createElement(
+          PlatformProvider,
+          { create: () => platform },
+          createElement(
+            AssetPlatformProvider,
+            { platform },
+            createElement(CanvasStoreProvider, {
+              store: canvasStore,
+              children: createElement(
+                GenerationNodeView,
+                baseProps({
+                  node: genNode({
+                    title: '背景配乐.mp3',
+                    data: {
+                      ...generationSpec.createDefaultData(),
+                      assetHash: audHash,
+                      assetMime: 'audio/mpeg',
+                    },
+                  }),
+                }),
+              ),
+            }),
+          ),
+        ),
+      )
+    })
+    await act(async () => {
+      await new Promise<void>((r) => setTimeout(r, 30))
+    })
+    const root = tree.root
+    const card = root.findByProps({ 'data-node-audio-card': true })
+    expect(card).toBeTruthy()
+    const audioEl = card.findByType('audio')
+    expect(audioEl.props.controls).toBe(true)
+    expect(root.findAllByType('img')).toHaveLength(0)
+    expect(root.findAllByType('video')).toHaveLength(0)
+    await act(async () => {
+      tree.unmount()
+    })
   })
 })

@@ -603,4 +603,97 @@ describe('HomePage Studio Launchpad', () => {
       tree.unmount()
     })
   })
+
+  it('#1306 首页支持图片/视频/音频混合上传、按类别生成 @ 芯片与 4 列网格「显示更多」展开', async () => {
+    const platform = createMemoryPlatform()
+    let tree!: TestRenderer.ReactTestRenderer
+    await act(async () => {
+      tree = TestRenderer.create(
+        createElement(
+          PlatformProvider,
+          { create: () => platform },
+          createElement(
+            MemoryRouter,
+            { initialEntries: ['/'] },
+            createElement(HomePage),
+            createElement(LocationProbe),
+          ),
+        ),
+      )
+    })
+    await flush()
+
+    const root = tree.root
+    const fileInput = root.findByProps({ 'data-home-agent-file-input': true })
+    expect(fileInput.props.accept).toBe('image/*,video/*,audio/*')
+    const fImg = new File(['img'], '主图.png', { type: 'image/png' })
+    const fVid = new File(['vid'], '片头.mp4', { type: 'video/mp4' })
+    const fAud = new File(['aud'], '配乐.mp3', { type: 'audio/mpeg' })
+    await act(async () => {
+      fileInput.props.onChange({
+        target: {
+          files: {
+            length: 3,
+            item: (i: number) => [fImg, fVid, fAud][i] ?? null,
+            0: fImg,
+            1: fVid,
+            2: fAud,
+          },
+          value: 'fake',
+        },
+      })
+    })
+
+    const items = root.findAll((node) => typeof node.props['data-home-asset-item'] === 'string')
+    expect(items).toHaveLength(3)
+    expect(items.map((n) => n.props['data-home-asset-kind'])).toEqual(['image', 'video', 'audio'])
+
+    const [idImg, idVid, idAud] = items.map((n) => String(n.props['data-home-asset-item']))
+    for (const id of [idImg!, idVid!, idAud!]) {
+      await act(async () => {
+        root.findByProps({ 'data-home-asset-pick': id }).props.onClick()
+      })
+    }
+    expect(
+      String(root.findByProps({ 'data-home-agent-input': 'true' }).props['data-home-agent-value']),
+    ).toBe(`@[主图](node:${idImg}) @[片头](video:${idVid}) @[配乐](audio:${idAud})`)
+
+    await act(async () => {
+      tree.unmount()
+    })
+
+    // 4 列网格浮层默认展示 8 项并支持「显示更多」展开全部 9 项
+    const { HomeAgentMentionMenu } = await import('./HomeAgentAssetsStrip')
+    const menuItems = Array.from({ length: 9 }, (_, i) => ({
+      id: `m-${i + 1}`,
+      file: new File(['x'], `素材-${i + 1}.${i === 7 ? 'mp4' : i === 8 ? 'mp3' : 'png'}`, {
+        type: i === 7 ? 'video/mp4' : i === 8 ? 'audio/mpeg' : 'image/png',
+      }),
+      url: i === 8 ? '' : `blob:mock-${i + 1}`,
+      label: `素材-${i + 1}`,
+      mediaKind: (i === 7 ? 'video' : i === 8 ? 'audio' : 'image') as 'image' | 'video' | 'audio',
+      visible: true,
+    }))
+    let menuTree!: TestRenderer.ReactTestRenderer
+    await act(async () => {
+      menuTree = TestRenderer.create(
+        createElement(HomeAgentMentionMenu, {
+          items: menuItems,
+          activeIdx: 0,
+          onHover: () => {},
+          onPick: () => {},
+        }),
+      )
+    })
+    expect(menuTree.root.findByProps({ 'data-home-mention-grid': true })).toBeTruthy()
+    expect(menuTree.root.findAll((n) => typeof n.props['data-home-mention-option'] === 'string')).toHaveLength(8)
+    const moreBtn = menuTree.root.findByProps({ 'data-home-mention-more': true })
+    await act(async () => {
+      moreBtn.props.onClick()
+    })
+    expect(menuTree.root.findAll((n) => typeof n.props['data-home-mention-option'] === 'string')).toHaveLength(9)
+    await act(async () => {
+      menuTree.unmount()
+    })
+  })
 })

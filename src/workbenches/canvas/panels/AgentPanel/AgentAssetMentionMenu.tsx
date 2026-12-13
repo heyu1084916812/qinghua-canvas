@@ -19,7 +19,7 @@ export interface AgentAssetMentionMenuProps {
   open: boolean
   onToggle: () => void
   onClose: () => void
-  onInsert: (id: string, label: string) => void
+  onInsert: (id: string, label: string, mime?: string) => void
   onLocate?: (id: string) => void
 }
 
@@ -50,15 +50,17 @@ export function AgentAssetMentionMenu({
   }, [open])
 
   const assetNodes = useMemo(() => {
-    const out: Array<{ id: string; label: string; hash: string }> = []
+    const out: Array<{ id: string; label: string; hash: string; mime?: string }> = []
     for (let i = nodes.length - 1; i >= 0; i -= 1) {
       const n = nodes[i]!
-      const hash = (n.data as { assetHash?: string } | undefined)?.assetHash
+      const data = n.data as { assetHash?: string; assetMime?: string } | undefined
+      const hash = data?.assetHash
       if (!hash) continue
       out.push({
         id: n.id,
         label: (n.title ?? '').trim() || n.type,
         hash,
+        mime: typeof data?.assetMime === 'string' ? data.assetMime : undefined,
       })
     }
     return out
@@ -67,11 +69,11 @@ export function AgentAssetMentionMenu({
   const visible = expanded ? assetNodes : assetNodes.slice(0, INITIAL_ASSET_COUNT)
   const hiddenCount = Math.max(0, assetNodes.length - INITIAL_ASSET_COUNT)
 
-  const handleClick = (item: { id: string; label: string }) => {
+  const handleClick = (item: { id: string; label: string; mime?: string }) => {
     if (clickTimerRef.current !== null) window.clearTimeout(clickTimerRef.current)
     clickTimerRef.current = window.setTimeout(() => {
       clickTimerRef.current = null
-      onInsert(item.id, item.label)
+      onInsert(item.id, item.label, item.mime)
       onClose()
     }, CLICK_DELAY_MS)
   }
@@ -92,7 +94,7 @@ export function AgentAssetMentionMenu({
       </div>
       {assetNodes.length === 0 ? (
         <div className={styles.empty} data-agent-asset-mention-empty>
-          画布上还没有已生成的素材图片
+          画布上还没有已生成的媒体素材
         </div>
       ) : (
         <>
@@ -113,7 +115,7 @@ export function AgentAssetMentionMenu({
                   handleDoubleClick(item)
                 }}
               >
-                <LibraryThumb hash={item.hash} />
+                <LibraryThumb hash={item.hash} mime={item.mime} title={item.label} />
               </button>
             ))}
           </div>

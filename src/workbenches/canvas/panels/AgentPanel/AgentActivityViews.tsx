@@ -6,6 +6,7 @@ import type {
 import { useAsset } from '../../../../features/shared/assets/index'
 import { openThumbnailLightbox } from '../../../../features/canvas/lightboxOpen'
 import { useCanvasStore } from '../../storeContext'
+import { Icon, Music, Video } from '../../../../ui/icon'
 import {
   IconCheck,
   IconChevronDown,
@@ -520,10 +521,40 @@ export function StepThumb({ hash }: { hash: string }) {
   )
 }
 
-/** 素材库里的一个缩略图：同样走 `useAsset`，不另写一条取图链路 */
-export function LibraryThumb({ hash }: { hash: string }) {
+/** 素材库 / @ 菜单里的一个缩略图（兼容图片 / 视频 / 音频） */
+export function LibraryThumb({
+  hash,
+  mime,
+  title,
+}: {
+  hash: string
+  mime?: string
+  title?: string
+}) {
   const url = useAsset(hash)
+  if (mime?.startsWith('audio/')) {
+    return (
+      <span className={styles.libraryAudioCard} data-library-media-kind="audio">
+        <Icon icon={Music} px={16} />
+        <span className={styles.libraryAudioLabel}>{title?.trim() || '音频'}</span>
+      </span>
+    )
+  }
   if (!url) return <span className={styles.libraryPlaceholder} />
+  if (mime?.startsWith('video/')) {
+    return (
+      <>
+        <video className={styles.libraryImg} src={url} muted playsInline preload="metadata" />
+        <span
+          className={styles.libraryKindTag}
+          data-library-media-kind="video"
+          aria-hidden="true"
+        >
+          <Icon icon={Video} px={10} />
+        </span>
+      </>
+    )
+  }
   return <img className={styles.libraryImg} src={url} alt="" />
 }
 

@@ -29,7 +29,13 @@ import {
 import { loadAssetUrl } from '../../../../features/shared/assets/index'
 import { createReferenceLedgerRepository } from '../../../../state/project/referenceLedgerRepository'
 import type { TaskLifecycle } from '../../../../features/shared/lifecycle/taskLifecycle'
-import { parseMentions } from '../../text/MentionEditor'
+import { isUnspecifiedMime } from '../../../../domain/shared/mimeSniff'
+import {
+  isAssetNodeMentionKind,
+  mentionKindForMime,
+  parseMentions,
+  type AssetNodeMentionKind,
+} from '../../../../shared/mentionTokens'
 import { viewportWorldOf } from './agentPanelViewHelpers'
 import { researchSelectionActions } from './researchSelection'
 import { appendWebPageLine, webPageDraftLine, webPageResearchItems } from './webPageHandoff'
@@ -46,7 +52,7 @@ export interface AgentAttachmentsControllerInput {
   viewport: Viewport
   library: AssetLibraryStore
   insertMention: (
-    kind: 'node' | 'model' | 'skill' | 'reference',
+    kind: AssetNodeMentionKind | 'model' | 'skill' | 'reference',
     id: string,
     label: string,
   ) => void
@@ -243,7 +249,7 @@ export function useAgentAttachmentsController(
           height: asset.height,
         })
         if (!id) return
-        input.insertMention('node', id, input.nodeLabelOf(id))
+        input.insertMention(mentionKindForMime(asset.mime), id, input.nodeLabelOf(id))
         const next = await input.appendPendingAssetIds(input.current.id, [id])
         if (next) input.applySessionSnapshot(next)
       }),
@@ -271,21 +277,24 @@ export function useAgentAttachmentsController(
           store: input.store,
           projectId: input.projectId,
         }
-        const added: string[] = []
+        const added: Array<{ id: string; kind: AssetNodeMentionKind }> = []
         for (const file of Array.from(files)) {
-          if (!isImportableMedia(file.type)) continue
+          if (!isUnspecifiedMime(file.type) && !isImportableMedia(file.type)) continue
           const asset = await importAssetFile(deps, file)
           if (!asset) continue
           const id = placeAsset(asset)
-          if (id) added.push(id)
+          if (id) added.push({ id, kind: mentionKindForMime(asset.mime) })
         }
         if (added.length === 0) return
         if (opts?.insertMentions !== false) {
-          for (const id of added) {
-            input.insertMention('node', id, input.nodeLabelOf(id))
+          for (const item of added) {
+            input.insertMention(item.kind, item.id, input.nodeLabelOf(item.id))
           }
         }
-        const next = await input.appendPendingAssetIds(input.current.id, added)
+        const next = await input.appendPendingAssetIds(
+          input.current.id,
+          added.map((item) => item.id),
+        )
         if (next) input.applySessionSnapshot(next)
       }),
     [
@@ -316,7 +325,7 @@ export function useAgentAttachmentsController(
   useEffect(() => {
     const nodeRefs = [
       ...parseMentions(input.draft).filter(
-        (mention) => mention.kind === 'node',
+        (mention) => isAssetNodeMentionKind(mention.kind),
       ),
       ...(input.current?.pendingAssetIds ?? []).map((id) => ({
         kind: 'node' as const,
@@ -324,7 +333,7 @@ export function useAgentAttachmentsController(
       })),
       ...input.messages.flatMap((message) =>
         parseMentions(message.display ?? message.content).filter(
-          (mention) => mention.kind === 'node',
+          (mention) => isAssetNodeMentionKind(mention.kind),
         ),
       ),
     ]
@@ -348,7 +357,7 @@ export function useAgentAttachmentsController(
         const hash = input.nodeHashes.get(ref.id)
         if (!hash) continue
         const meta = await loadAssetUrl(input.platform, hash)
-        if (!alive || !meta.url) continue
+        if (!alive || !meta.url || meta.mime?.startsWith('audio/')) continue
         thumbCacheRef.current.set(ref.id, meta.url)
         added = true
       }

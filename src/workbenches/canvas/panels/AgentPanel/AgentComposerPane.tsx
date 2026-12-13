@@ -45,6 +45,7 @@ import {
 import { withModelIcons } from './agentPanelViewHelpers'
 import {
   MentionEditor,
+  mentionKindForMime,
   type MentionEditorHandle,
   type MentionRef,
 } from '../../text/MentionEditor'
@@ -369,7 +370,7 @@ export function AgentComposerPane({
                     {
                       id: 'upload',
                       label: '本地上传',
-                      hint: '从这台电脑选图片或视频',
+                      hint: '从这台电脑选图片、视频或音频',
                       icon: 'upload',
                       onSelect: () => fileRef.current?.click(),
                     },
@@ -410,7 +411,7 @@ export function AgentComposerPane({
                           setOpenPicker(null)
                         }}
                       >
-                        <LibraryThumb hash={a.hash} />
+                        <LibraryThumb hash={a.hash} mime={a.mime} title={a.prompt} />
                       </button>
                     ))
                   )}
@@ -446,7 +447,7 @@ export function AgentComposerPane({
               open={openPicker === 'agent-mention'}
               onToggle={() => setOpenPicker(openPicker === 'agent-mention' ? null : 'agent-mention')}
               onClose={() => setOpenPicker(null)}
-              onInsert={(id, label) => insertMention('node', id, label)}
+              onInsert={(id, label, mime) => insertMention(mentionKindForMime(mime), id, label)}
               onLocate={onLocateNode}
             />
 
@@ -638,7 +639,7 @@ export function AgentComposerPane({
         <input
           ref={fileRef}
           type="file"
-          accept="image/*,video/*"
+          accept="image/*,video/*,audio/*"
           multiple
           hidden
           data-agent-file

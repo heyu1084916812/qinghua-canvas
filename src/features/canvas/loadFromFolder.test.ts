@@ -35,19 +35,19 @@ describe('从文件夹加载素材', () => {
     const store = createCanvasStore({ platform, projectId: 'p1', debounceMs: 0 })
 
     const result = await loadAssetsFromFolder({ platform, store, projectId: 'p1' }, { x: 0, y: 0 })
-    // 失败必须带原因（只报"1 个失败"等于没报）
+    // 失败必须带原因（只报"1 个失败"等于没报）；#1306 起音频（theme.mp3）也计入可导入媒体，仅 notes.md 跳过
     expect(result.failures).toEqual([])
-    expect(result).toMatchObject({ imported: 1, skipped: 2, failed: 0 })
+    expect(result).toMatchObject({ imported: 2, skipped: 1, failed: 0 })
 
     const nodes = store.getSnapshot().nodes
-    expect(nodes).toHaveLength(1)
-    expect(nodes[0].type).toBe('generation')
+    expect(nodes).toHaveLength(2)
+    expect(nodes.every((n) => n.type === 'generation')).toBe(true)
     // 节点名来自文件名（去掉扩展名）——正是"从文件夹加载"最直观的可用性
-    expect(nodes[0].title).toBe('pic-a')
-    expect((nodes[0].data as { assetHash?: string }).assetHash).toBeTruthy()
+    expect(nodes.map((n) => n.title).sort()).toEqual(['pic-a', 'theme'])
+    expect(nodes.every((n) => Boolean((n.data as { assetHash?: string }).assetHash))).toBe(true)
 
     await store.flush()
-    expect((await platform.storage.query('assets', {})).length).toBe(1)
+    expect((await platform.storage.query('assets', {})).length).toBe(2)
   })
 
   /**

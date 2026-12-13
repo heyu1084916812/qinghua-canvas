@@ -33,9 +33,10 @@ function ascii(b: Uint8Array, at: number, text: string): boolean {
 }
 
 export function sniffMimeFromBytes(bytes: Uint8Array): string | null {
-  if (bytes.length < 12) return null
+  if (bytes.length < 2) return null
   // PNG：89 50 4E 47 0D 0A 1A 0A
   if (
+    bytes.length >= 8 &&
     bytes[0] === 0x89 &&
     bytes[1] === 0x50 &&
     bytes[2] === 0x4e &&
@@ -48,24 +49,43 @@ export function sniffMimeFromBytes(bytes: Uint8Array): string | null {
     return 'image/png'
   }
   // JPEG：FF D8 FF
-  if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return 'image/jpeg'
+  if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) {
+    return 'image/jpeg'
+  }
   // GIF：GIF87a / GIF89a
   if (ascii(bytes, 0, 'GIF87a') || ascii(bytes, 0, 'GIF89a')) return 'image/gif'
-  // WebP：RIFF....WEBP
-  if (ascii(bytes, 0, 'RIFF') && ascii(bytes, 8, 'WEBP')) return 'image/webp'
+  // WebP：RIFF....WEBP / WAV：RIFF....WAVE
+  if (bytes.length >= 12 && ascii(bytes, 0, 'RIFF')) {
+    if (ascii(bytes, 8, 'WEBP')) return 'image/webp'
+    if (ascii(bytes, 8, 'WAVE')) return 'audio/wav'
+  }
   if (ascii(bytes, 0, 'BM')) return 'image/bmp'
-  if (ascii(bytes, 0, 'II') && bytes[2] === 42 && bytes[3] === 0) return 'image/tiff'
-  if (ascii(bytes, 0, 'MM') && bytes[2] === 0 && bytes[3] === 42) return 'image/tiff'
-  // MP4 / MOV 系：偏移 4 起是 ftyp（`isom` / `mp42` / `qt  ` 等）
-  if (ascii(bytes, 4, 'ftyp')) {
+  if (bytes.length >= 4 && ascii(bytes, 0, 'II') && bytes[2] === 42 && bytes[3] === 0) return 'image/tiff'
+  if (bytes.length >= 4 && ascii(bytes, 0, 'MM') && bytes[2] === 0 && bytes[3] === 42) return 'image/tiff'
+  // 常见音频魔数：MP3（ID3 标签 / MPEG Layer-III 同步帧）、FLAC（fLaC）、OGG（OggS）
+  if (ascii(bytes, 0, 'ID3')) return 'audio/mpeg'
+  if (bytes[0] === 0xff && (bytes[1] & 0xe6) === 0xe2 && (bytes[1] & 0x18) !== 0x08) {
+    return 'audio/mpeg'
+  }
+  if (ascii(bytes, 0, 'fLaC')) return 'audio/flac'
+  if (ascii(bytes, 0, 'OggS')) return 'audio/ogg'
+  // MP4 / M4A / MOV 系：偏移 4 起是 ftyp（`isom` / `mp42` / `qt  ` / `M4A ` / `M4B ` 等）
+  if (bytes.length >= 12 && ascii(bytes, 4, 'ftyp')) {
     const brand = String.fromCharCode(...bytes.subarray(8, 12))
     if (brand === 'avif' || brand === 'avis') return 'image/avif'
     if (['heic', 'heix', 'hevc', 'hevx'].includes(brand)) return 'image/heic'
     if (brand === 'mif1' || brand === 'msf1') return 'image/heif'
+    if (brand === 'M4A ' || brand === 'M4B ') return 'audio/mp4'
     return brand === 'qt  ' ? 'video/quicktime' : 'video/mp4'
   }
   // WebM / Matroska：EBML 头 1A 45 DF A3
-  if (bytes[0] === 0x1a && bytes[1] === 0x45 && bytes[2] === 0xdf && bytes[3] === 0xa3) {
+  if (
+    bytes.length >= 4 &&
+    bytes[0] === 0x1a &&
+    bytes[1] === 0x45 &&
+    bytes[2] === 0xdf &&
+    bytes[3] === 0xa3
+  ) {
     return 'video/webm'
   }
   return null

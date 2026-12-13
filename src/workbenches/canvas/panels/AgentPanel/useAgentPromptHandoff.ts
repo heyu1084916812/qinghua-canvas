@@ -1,5 +1,10 @@
 import { useCallback, useEffect, useRef } from 'react'
-import { mentionToken, replaceMentionTargets } from '../../../../shared/mentionTokens'
+import { mentionToken } from '../../../../shared/mentionTokens'
+import {
+  buildHandoffAutoSendBody,
+  resolveHandoffNodesAndText,
+  type HandoffOrderedNode,
+} from './handoffMentionResolution'
 import { nodeLabelOf } from './agentConversationItems'
 import {
   subscribePromptAgentHandoff,
@@ -56,7 +61,7 @@ export function useAgentPromptHandoff({
     if (!handoff) return
     runningRef.current = true
     try {
-      let addedMentions = ''
+      let orderedNodes: HandoffOrderedNode[] = []
       let resolvedText = handoff.text
       const orderedFiles = handoff.attachments?.length
         ? handoff.attachments.map((item) => item.file)
@@ -66,33 +71,17 @@ export function useAgentPromptHandoff({
         await attachFiles(orderedFiles, { insertMentions: false })
         const added = store.getSnapshot().nodes.filter((node) => !before.has(node.id))
         const allNodes = store.getSnapshot().nodes
-        if (handoff.attachments?.length) {
-          const mapByDraft = new Map<string, { id: string; label: string }>()
-          handoff.attachments.forEach((item, idx) => {
-            const realNode = added[idx]
-            if (!realNode) return
-            mapByDraft.set(item.draftId, {
-              id: realNode.id,
-              label: nodeLabelOf(allNodes, realNode.id),
-            })
-          })
-          resolvedText = replaceMentionTargets(resolvedText, (ref) =>
-            ref.kind === 'node' ? mapByDraft.get(ref.id) : null,
-          )
-          if (!resolvedText.trim()) {
-            addedMentions = added
-              .map((node) => mentionToken('node', node.id, nodeLabelOf(allNodes, node.id)))
-              .join(' ')
-          }
-        } else {
-          addedMentions = added
-            .map((node) => mentionToken('node', node.id, nodeLabelOf(allNodes, node.id)))
-            .join(' ')
-        }
+        const resolved = resolveHandoffNodesAndText(
+          added,
+          (id) => nodeLabelOf(allNodes, id),
+          resolvedText,
+          handoff.attachments,
+          handoff.files,
+        )
+        orderedNodes = resolved.orderedNodes
+        resolvedText = resolved.resolvedText
       }
-      if (handoff.skillId) {
-        await setSkill(handoff.skillId)
-      }
+      if (handoff.skillId) await setSkill(handoff.skillId)
       if (handoff.model) await pickModel(handoff.model)
       if (handoff.imageModel && setModelKind) await setModelKind('imageModel', handoff.imageModel)
       if (handoff.videoModel && setModelKind) await setModelKind('videoModel', handoff.videoModel)
@@ -100,9 +89,18 @@ export function useAgentPromptHandoff({
         await patchContextWindow(handoff.contextWindow)
       }
       if (typeof handoff.autoRun === 'boolean' && setAutoRun) await setAutoRun(handoff.autoRun)
-      const body = handoff.attachments?.length
-        ? (resolvedText.trim() || addedMentions)
-        : [addedMentions, resolvedText].filter(Boolean).join(' ').trim()
+      const body =
+        handoff.autoSend && orderedNodes.length > 0
+          ? buildHandoffAutoSendBody(resolvedText, orderedNodes)
+          : [
+              orderedNodes.length > 0 && !handoff.attachments?.length
+                ? orderedNodes.map((n) => mentionToken(n.kind, n.id, n.label)).join(' ')
+                : '',
+              resolvedText,
+            ]
+              .filter(Boolean)
+              .join(' ')
+              .trim()
       if (handoff.autoSend && body) {
         const latestSession = await loadLatestSession?.()
         await sendText(body, latestSession ?? undefined)

@@ -762,7 +762,7 @@ describe('#1295 独立新图与报错重试禁止误连无关旧图', () => {
     expect(prompt).toContain('不要说"不支持网页渠道"')
   })
 
-  it('attachedImages 按多模态图片数组严格顺序输出 图 1 / 图 2 对照节', () => {
+  it('attachedImages 按多模态图片数组严格顺序输出 图 1 / 图 2 对照节并附带防未提及混入约束', () => {
     const prompt = buildAgentSystemPromptWithContext(summarizeForPrompt([]), undefined, {
       attachedImages: [
         { nodeId: 'node_a', title: '雨夜主图' },
@@ -773,5 +773,21 @@ describe('#1295 独立新图与报错重试禁止误连无关旧图', () => {
     expect(prompt).toContain('- 图 1：节点 node_a（雨夜主图）')
     expect(prompt).toContain('- 图 2：节点 node_b（晴天参考）')
     expect(prompt).toContain('用户口头说的「图一 / 图 1 / 第一张图」对应图 1')
+    expect(prompt).toContain('未被本轮需求提及的素材仅留在画布上待命，不要擅自混入当前画面')
+  })
+
+  it('#1306 attachedMedia 把视频与音频按类别编号列出且不混入多模态图片节', () => {
+    const prompt = buildAgentSystemPromptWithContext(summarizeForPrompt([]), undefined, {
+      attachedMedia: [
+        { nodeId: 'n_img', title: '主视觉', kind: 'image', mime: 'image/png' },
+        { nodeId: 'n_vid', title: '开场片段', kind: 'video', mime: 'video/mp4' },
+        { nodeId: 'n_aud', title: '主题配乐', kind: 'audio', mime: 'audio/mpeg' },
+      ],
+    })
+    expect(prompt).not.toContain('## 本轮附带的图片')
+    expect(prompt).toContain('## 本轮附带的媒体素材')
+    expect(prompt).toContain('- 视频 1：节点 n_vid（开场片段｜video/mp4）')
+    expect(prompt).toContain('- 音频 1：节点 n_aud（主题配乐｜audio/mpeg）')
+    expect(prompt).toContain('未被本轮需求提及的素材仅留在画布上待命，不要擅自混入当前画面')
   })
 })

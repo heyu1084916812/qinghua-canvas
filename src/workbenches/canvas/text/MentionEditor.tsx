@@ -9,27 +9,33 @@ import {
 import styles from './MentionEditor.module.css'
 import { readEditorText } from './TokenEditor'
 import { presetGlyphSvg } from '../icons/presetGlyph'
-import { BookOpen, Box, Copy, FileText, Image, iconSvgString } from '../../../ui/icon'
+import { BookOpen, Box, Copy, FileText, Image, Music, Video, iconSvgString } from '../../../ui/icon'
 import {
   MENTION_SPLIT_RE,
+  isAssetNodeMentionKind,
   mentionIdOf,
+  mentionKindForMime,
   mentionKindOf,
   mentionLabel,
   mentionToken,
   parseMentions,
   stripMentionMarkup,
+  type AssetNodeMentionKind,
   type MentionKind,
   type MentionRef,
 } from '../../../shared/mentionTokens'
 
 export {
   MENTION_SPLIT_RE,
+  isAssetNodeMentionKind,
   mentionIdOf,
+  mentionKindForMime,
   mentionKindOf,
   mentionLabel,
   mentionToken,
   parseMentions,
   stripMentionMarkup,
+  type AssetNodeMentionKind,
   type MentionKind,
   type MentionRef,
 }
@@ -71,6 +77,8 @@ export {
  */
 export const MENTION_ICON: Record<MentionKind, string> = {
   node: iconSvgString(Image, 'sm'),
+  video: iconSvgString(Video, 'sm'),
+  audio: iconSvgString(Music, 'sm'),
   model: iconSvgString(Box, 'sm'),
   skill: iconSvgString(BookOpen, 'sm'),
   reference: iconSvgString(FileText, 'sm'),
@@ -125,14 +133,12 @@ export function mentionChipViewOf(
 ): MentionChipViewData {
   const kind = mentionKindOf(token)
   const id = mentionIdOf(token) ?? ''
+  const thumbAllowed = kind === 'node' || kind === 'reference' || kind === 'video'
   return {
     kind,
     id,
     label: mentionLabel(token),
-    thumbUrl:
-      (kind === 'node' || kind === 'reference') && id
-        ? thumbOf?.(id) ?? null
-        : null,
+    thumbUrl: thumbAllowed && id ? thumbOf?.(id) ?? null : null,
   }
 }
 
@@ -157,7 +163,17 @@ export function MentionChipView({
     >
       <span className={styles.chipThumb}>
         {view.thumbUrl ? (
-          <img className={styles.chipThumbImg} src={view.thumbUrl} alt="" />
+          view.kind === 'video' ? (
+            <video
+              className={styles.chipThumbImg}
+              src={view.thumbUrl}
+              muted
+              playsInline
+              preload="metadata"
+            />
+          ) : (
+            <img className={styles.chipThumbImg} src={view.thumbUrl} alt="" />
+          )
         ) : null}
       </span>
       {view.kind ? (
@@ -327,16 +343,36 @@ export const MentionEditor = forwardRef<
     if (!el || !thumbOf) return
     for (const slot of el.querySelectorAll<HTMLElement>('[data-mention-thumb-slot]')) {
       if (slot.firstChild) continue
+      const kind = slot.parentElement?.getAttribute('data-mention-kind')
+      if (kind === 'audio') continue
       const id = slot.dataset.mentionThumbSlot ?? ''
       const url = id ? thumbOf(id) : null
       if (!url) continue
-      const img = document.createElement('img')
-      img.src = url
-      img.alt = ''
-      img.className = styles.chipThumbImg ?? ''
-      slot.append(img)
-      /** 有图就把那枚矢量图标收起来 —— 图 6 里就是「缩略图 + 名字」 */
-      slot.parentElement?.setAttribute('data-has-thumb', 'true')
+      const isVideo = kind === 'video'
+      const media = isVideo
+        ? (() => {
+            const v = document.createElement('video')
+            v.src = url
+            v.muted = true
+            v.playsInline = true
+            v.preload = 'metadata'
+            v.addEventListener(
+              'loadeddata',
+              () => slot.parentElement?.setAttribute('data-has-thumb', 'true'),
+              { once: true },
+            )
+            return v
+          })()
+        : (() => {
+            const img = document.createElement('img')
+            img.src = url
+            img.alt = ''
+            return img
+          })()
+      media.className = styles.chipThumbImg ?? ''
+      slot.append(media)
+      /** 有图（或视频首帧解码成功）就把那枚矢量图标收起来 —— 视频未解出首帧时保留摄影机图标，避免黑块 */
+      if (!isVideo) slot.parentElement?.setAttribute('data-has-thumb', 'true')
     }
     // `value` 也要进依赖：新插进来的 chip 可能带着还没填的槽
   }, [thumbVersion, thumbOf, value])
@@ -353,8 +389,9 @@ export const MentionEditor = forwardRef<
     if (!el) return
     for (const chip of el.querySelectorAll<HTMLElement>('[data-token]')) {
       const token = chip.getAttribute('data-token') ?? ''
-      const id = /^@\[[^\]]*\]\(node:([^)]*)\)/.exec(token)?.[1] ?? ''
-      if (!id) continue
+      const kind = mentionKindOf(token)
+      const id = mentionIdOf(token)
+      if (!isAssetNodeMentionKind(kind) || !id) continue
       if (dimmedIds?.has(id)) chip.setAttribute('data-mention-off', '')
       else chip.removeAttribute('data-mention-off')
     }

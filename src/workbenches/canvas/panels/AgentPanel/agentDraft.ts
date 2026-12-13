@@ -1,3 +1,5 @@
+import { isAssetNodeMentionKind, parseMentions } from '../../../../shared/mentionTokens'
+
 const STORAGE_KEY = 'qinghua.canvas.agentDrafts.v1'
 const MAX_DRAFTS = 100
 
@@ -86,10 +88,8 @@ export function clearAgentDraft(
 
 export function draftNodeIds(text: string): string[] {
   const ids: string[] = []
-  const pattern = /@\[[^\]]*\]\(node:([^)]+)\)/g
-  for (const match of text.matchAll(pattern)) {
-    const id = match[1]?.trim()
-    if (id && !ids.includes(id)) ids.push(id)
+  for (const ref of parseMentions(text)) {
+    if (isAssetNodeMentionKind(ref.kind) && !ids.includes(ref.id)) ids.push(ref.id)
   }
   return ids
 }

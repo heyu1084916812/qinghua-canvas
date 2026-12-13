@@ -100,6 +100,7 @@ export {
   Minus,
   MousePointer2,
   Move,
+  Music,
   Network,
   NotebookText,
   Package,

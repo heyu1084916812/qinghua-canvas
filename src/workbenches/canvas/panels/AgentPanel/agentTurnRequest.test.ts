@@ -1535,4 +1535,42 @@ describe('prepareAgentTurnRequest · @ 套件', () => {
     expect(res.systemPrompt).toContain('- 图 1：节点 img-b（晴天）')
     expect(res.systemPrompt).toContain('- 图 2：节点 img-a（雨夜）')
   })
+
+  it('#1306 video/audio 节点经 @ 传入时进入 attachedMedia 媒体列表，且绝不作为图片塞进 attachedImages', async () => {
+    const { sessions, session } = await createSession({
+      pendingAssetIds: ['img-1', 'vid-1', 'aud-1'],
+    })
+    const nImg = { ...imageNode('img-1'), title: '主图' }
+    const nVid = {
+      ...imageNode('vid-1'),
+      title: '片头',
+      data: { ...nImg.data, assetHash: 'h-vid', assetMime: 'video/mp4', mode: 'video' } as unknown as typeof nImg.data,
+    }
+    const nAud = {
+      ...imageNode('aud-1'),
+      title: '配乐',
+      data: { ...nImg.data, assetHash: 'h-aud', assetMime: 'audio/mpeg' } as unknown as typeof nImg.data,
+    }
+    const res = await prepareAgentTurnRequest(
+      inputFor({
+        sessions,
+        session,
+        graph: graphOf([nImg, nVid, nAud]),
+        text: `把 ${mentionToken('node', 'img-1', '主图')} 配合 ${mentionToken('video', 'vid-1', '片头')} 与 ${mentionToken('audio', 'aud-1', '配乐')} 剪辑`,
+      }),
+    )
+    expect(res.kind).toBe('ready')
+    if (res.kind !== 'ready') return
+    expect(res.mentions.map((m) => [m.kind, m.id])).toEqual([
+      ['node', 'img-1'],
+      ['video', 'vid-1'],
+      ['audio', 'aud-1'],
+    ])
+    expect(res.systemPrompt).toContain('- 图 1：节点 img-1（主图）')
+    expect(res.systemPrompt).not.toContain('- 图 2：节点 vid-1')
+    expect(res.systemPrompt).not.toContain('- 图 2：节点 aud-1')
+    expect(res.systemPrompt).toContain('- 视频 1：节点 vid-1（片头｜video/mp4）')
+    expect(res.systemPrompt).toContain('- 音频 1：节点 aud-1（配乐｜audio/mpeg）')
+    expect(res.systemPrompt).toContain('未被本轮需求提及的素材仅留在画布上待命')
+  })
 })
