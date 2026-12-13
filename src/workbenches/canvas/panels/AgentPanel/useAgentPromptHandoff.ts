@@ -5,6 +5,7 @@ import {
   subscribePromptAgentHandoff,
   takePromptAgentHandoff,
 } from '../../../../features/canvas/agentHandoff'
+import type { AgentSession } from '../../../../state/agent/sessionStore'
 import type { CanvasStore } from '../../../../state/workbenches/canvas/store'
 
 export interface AgentPromptHandoffInput {
@@ -12,14 +13,18 @@ export interface AgentPromptHandoffInput {
   projectId: string
   currentId: string | undefined
   store: CanvasStore
-  attachFiles: (files: FileList | readonly File[] | null) => Promise<unknown>
+  attachFiles: (
+    files: FileList | readonly File[] | null,
+    opts?: { insertMentions?: boolean },
+  ) => Promise<unknown>
   setSkill: (skillId: string) => Promise<unknown>
   pickModel: (model: string) => Promise<unknown>
   setModelKind?: (kind: 'imageModel' | 'videoModel', model: string) => Promise<unknown>
   patchContextWindow?: (contextWindow: number) => Promise<unknown>
   setAutoRun?: (autoRun: boolean) => Promise<unknown>
   setDraft: (updater: (previous: string) => string) => void
-  sendText: (text: string) => Promise<unknown>
+  loadLatestSession?: () => Promise<AgentSession | null>
+  sendText: (text: string, queuedSession?: AgentSession) => Promise<unknown>
   runPromiseDetached: (task: Promise<unknown>, label: string) => void
 }
 
@@ -39,6 +44,7 @@ export function useAgentPromptHandoff({
   patchContextWindow,
   setAutoRun,
   setDraft,
+  loadLatestSession,
   sendText,
   runPromiseDetached,
 }: AgentPromptHandoffInput): void {
@@ -57,7 +63,7 @@ export function useAgentPromptHandoff({
         : handoff.files ?? []
       if (orderedFiles.length > 0) {
         const before = new Set(store.getSnapshot().nodes.map((node) => node.id))
-        await attachFiles(orderedFiles)
+        await attachFiles(orderedFiles, { insertMentions: false })
         const added = store.getSnapshot().nodes.filter((node) => !before.has(node.id))
         const allNodes = store.getSnapshot().nodes
         if (handoff.attachments?.length) {
@@ -87,26 +93,19 @@ export function useAgentPromptHandoff({
       if (handoff.skillId) {
         await setSkill(handoff.skillId)
       }
-      if (handoff.model) {
-        await pickModel(handoff.model)
-      }
-      if (handoff.imageModel && setModelKind) {
-        await setModelKind('imageModel', handoff.imageModel)
-      }
-      if (handoff.videoModel && setModelKind) {
-        await setModelKind('videoModel', handoff.videoModel)
-      }
+      if (handoff.model) await pickModel(handoff.model)
+      if (handoff.imageModel && setModelKind) await setModelKind('imageModel', handoff.imageModel)
+      if (handoff.videoModel && setModelKind) await setModelKind('videoModel', handoff.videoModel)
       if (typeof handoff.contextWindow === 'number' && patchContextWindow) {
         await patchContextWindow(handoff.contextWindow)
       }
-      if (typeof handoff.autoRun === 'boolean' && setAutoRun) {
-        await setAutoRun(handoff.autoRun)
-      }
+      if (typeof handoff.autoRun === 'boolean' && setAutoRun) await setAutoRun(handoff.autoRun)
       const body = handoff.attachments?.length
         ? (resolvedText.trim() || addedMentions)
         : [addedMentions, resolvedText].filter(Boolean).join(' ').trim()
       if (handoff.autoSend && body) {
-        await sendText(body)
+        const latestSession = await loadLatestSession?.()
+        await sendText(body, latestSession ?? undefined)
       } else if (body) {
         setDraft((previous) => (previous.trim() ? `${previous.trim()} ${body}` : body))
       }
@@ -114,18 +113,8 @@ export function useAgentPromptHandoff({
       runningRef.current = false
     }
   }, [
-    active,
-    attachFiles,
-    currentId,
-    patchContextWindow,
-    pickModel,
-    projectId,
-    sendText,
-    setAutoRun,
-    setDraft,
-    setModelKind,
-    setSkill,
-    store,
+    active, attachFiles, currentId, loadLatestSession, patchContextWindow,
+    pickModel, projectId, sendText, setAutoRun, setDraft, setModelKind, setSkill, store,
   ])
 
   useEffect(() => {

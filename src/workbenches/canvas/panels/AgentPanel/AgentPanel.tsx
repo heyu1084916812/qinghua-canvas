@@ -52,6 +52,8 @@ export function AgentPanel({
     patchContextWindow: (contextWindow) => session.patchSession({ contextWindow }),
     setAutoRun: turn.setAutoRun,
     setDraft: session.setDraft,
+    loadLatestSession: () =>
+      session.current?.id ? session.sessions.get(session.current.id) : Promise.resolve(null),
     sendText: turn.sendText,
     runPromiseDetached: session.runPromiseDetached,
   })

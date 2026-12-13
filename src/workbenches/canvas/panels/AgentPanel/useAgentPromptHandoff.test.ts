@@ -87,7 +87,7 @@ describe('useAgentPromptHandoff & prompt agentHandoff', () => {
     })
     await flush()
 
-    expect(attachFiles).toHaveBeenCalledWith([file])
+    expect(attachFiles).toHaveBeenCalledWith([file], { insertMentions: false })
     expect(setSkill).toHaveBeenCalledWith('sk-poster')
     expect(pickModel).toHaveBeenCalledWith('Gemini 3.8 Flash')
     expect(sendText).toHaveBeenCalledTimes(1)
@@ -218,13 +218,152 @@ describe('useAgentPromptHandoff & prompt agentHandoff', () => {
     })
     await flush()
 
-    expect(attachFiles).toHaveBeenCalledWith([f1, f2])
+    expect(attachFiles).toHaveBeenCalledWith([f1, f2], { insertMentions: false })
     expect(sendText).toHaveBeenCalledWith(
       '把 @[雨夜](node:real-node-1) 的氛围融入 @[晴天](node:real-node-2) 构图',
+      undefined,
     )
 
     await act(async () => {
       tree.unmount()
     })
+  })
+
+  it('首轮自动发送传 2 张图仅 @ 第 2 张或全用口头图序时，sendText 第 2 参读取最新落库 session（保序 pendingAssetIds + 全参数）且不写 draft', async () => {
+    for (const scenario of [
+      {
+        pid: 'proj-handoff-stale-1',
+        text: '在 @[晴天](node:draft-2) 中放入图一',
+        expectedBody: '在 @[晴天](node:real-2) 中放入图一',
+      },
+      {
+        pid: 'proj-handoff-stale-2',
+        text: '把图一放到图二里',
+        expectedBody: '把图一放到图二里',
+      },
+    ]) {
+      const nodes: Array<Record<string, unknown>> = []
+      const store = {
+        getSnapshot: () => ({ nodes, edges: [] }),
+      } as unknown as CanvasStore
+      let liveSession: Record<string, unknown> = {
+        id: `sess-${scenario.pid}`,
+        projectId: scenario.pid,
+        title: '默认',
+        messages: [],
+        queuedTurns: [],
+        pendingAssetIds: [],
+        model: undefined,
+        skillId: undefined,
+        imageModel: undefined,
+        videoModel: undefined,
+        contextWindow: 20,
+        autoRun: false,
+      }
+      const sendText = vi.fn().mockResolvedValue(undefined)
+      const setDraft = vi.fn()
+      const attachFiles = vi.fn(async (files: FileList | readonly File[] | null) => {
+        const arr = files ? Array.from(files) : []
+        const addedIds: string[] = []
+        arr.forEach((f, idx) => {
+          const id = `real-${idx + 1}`
+          addedIds.push(id)
+          nodes.push({
+            id,
+            type: 'media',
+            x: 0,
+            y: 0,
+            w: 200,
+            h: 200,
+            title: f.name.replace(/\.[^.]+$/, ''),
+            data: {},
+          })
+        })
+        liveSession = {
+          ...liveSession,
+          pendingAssetIds: [...(liveSession.pendingAssetIds as string[]), ...addedIds],
+        }
+      })
+      const setSkill = vi.fn(async (skillId: string) => {
+        liveSession = { ...liveSession, skillId }
+      })
+      const pickModel = vi.fn(async (model: string) => {
+        liveSession = { ...liveSession, model }
+      })
+      const setModelKind = vi.fn(async (kind: 'imageModel' | 'videoModel', model: string) => {
+        liveSession = { ...liveSession, [kind]: model }
+      })
+      const patchContextWindow = vi.fn(async (contextWindow: number) => {
+        liveSession = { ...liveSession, contextWindow }
+      })
+      const setAutoRun = vi.fn(async (autoRun: boolean) => {
+        liveSession = { ...liveSession, autoRun }
+      })
+      const loadLatestSession = vi.fn(async () => liveSession as never)
+
+      const f1 = new File(['a'], '雨夜.png', { type: 'image/png' })
+      const f2 = new File(['b'], '晴天.png', { type: 'image/png' })
+
+      sendPromptToAgent(scenario.pid, {
+        text: scenario.text,
+        skillId: 'sk-merge',
+        model: 'Deepseek 4.1 Flash',
+        imageModel: 'Nano Banana 3',
+        videoModel: 'Veo 3.1',
+        contextWindow: 50,
+        autoRun: true,
+        attachments: [
+          { draftId: 'draft-1', file: f1, label: '雨夜' },
+          { draftId: 'draft-2', file: f2, label: '晴天' },
+        ],
+        autoSend: true,
+      })
+
+      let tree!: TestRenderer.ReactTestRenderer
+      await act(async () => {
+        tree = TestRenderer.create(
+          createElement(HookHarness, {
+            active: true,
+            projectId: scenario.pid,
+            currentId: String(liveSession.id),
+            store,
+            attachFiles,
+            setSkill,
+            pickModel,
+            setModelKind,
+            patchContextWindow,
+            setAutoRun,
+            setDraft,
+            loadLatestSession,
+            sendText,
+            runPromiseDetached: (task) => {
+              void task
+            },
+          }),
+        )
+      })
+      await flush()
+
+      expect(attachFiles).toHaveBeenCalledWith([f1, f2], { insertMentions: false })
+      expect(setDraft).not.toHaveBeenCalled()
+      expect(loadLatestSession).toHaveBeenCalledTimes(1)
+      expect(sendText).toHaveBeenCalledTimes(1)
+      const [sentBody, passedSession] = sendText.mock.calls[0]!
+      expect(sentBody).toBe(scenario.expectedBody)
+      expect(passedSession).toMatchObject({
+        id: liveSession.id,
+        pendingAssetIds: ['real-1', 'real-2'],
+        skillId: 'sk-merge',
+        model: 'Deepseek 4.1 Flash',
+        imageModel: 'Nano Banana 3',
+        videoModel: 'Veo 3.1',
+        contextWindow: 50,
+        autoRun: true,
+      })
+
+      await act(async () => {
+        tree.unmount()
+      })
+    }
   })
 })
