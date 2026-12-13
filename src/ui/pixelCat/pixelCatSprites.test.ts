@@ -192,6 +192,48 @@ describe('pixelCatSprites (共享像素猫：6皮肤 + 首页趴姿 + 画布四�
     expect(drawn.some((p) => p.x >= 18 && p.x <= 22 && p.y === 27 && p.color === '#26262a')).toBe(true)
   })
 
+  it('画布 walk 全 4 帧腿部与躯干底部零断层无缝衔接', () => {
+    for (let walkFrame = 0; walkFrame < 4; walkFrame += 1) {
+      const drawn = new Map<string, string>()
+      let fillStyle = ''
+      const ctx = {
+        clearRect: vi.fn(),
+        save: vi.fn(),
+        restore: vi.fn(),
+        translate: vi.fn(),
+        scale: vi.fn(),
+        set fillStyle(v: string) { fillStyle = v },
+        get fillStyle() { return fillStyle },
+        fillRect: vi.fn((x: number, y: number) => {
+          drawn.set(`${x / CAT_PIXEL_SCALE},${y / CAT_PIXEL_SCALE}`, fillStyle)
+        }),
+      } as unknown as CanvasRenderingContext2D
+
+      drawQuadrupedCatFrame(ctx, {
+        pose: 'walk',
+        skin: getPixelCatSkin('calico'),
+        palette: TEST_PALETTE,
+        walkFrame,
+        tailFrame: 0,
+      })
+
+      const bob = walkFrame === 1 || walkFrame === 3 ? -1 : 0
+      const bellyY = 28 + bob
+      // 验证躯干底沿（bellyY）与往下每一行到地面均有实像素，无空白断层
+      const hasRow = (y: number) => [...drawn.keys()].some((k) => Number(k.split(',')[1]) === y)
+      expect(hasRow(bellyY)).toBe(true)
+      expect(hasRow(bellyY + 1)).toBe(true)
+      expect(hasRow(bellyY + 2)).toBe(true)
+      expect(hasRow(bellyY + 3)).toBe(true)
+      // 近侧前后腿大腿像素（x=10..13, 20..22）直接接在 bellyY-1 躯干里
+      const nearThighCount = [...drawn.entries()].filter(([k, col]) => {
+        const [x, y] = k.split(',').map(Number)
+        return y === 27 + bob && (col === TEST_PALETTE.F || col === TEST_PALETTE.S) && x >= 9 && x <= 23
+      }).length
+      expect(nearThighCount).toBeGreaterThanOrEqual(4)
+    }
+  })
+
   it('readPixelCatSkinPalette 统一读单一 --pixel-cat-ink-white-* 口径且与眼睛对比分明', () => {
     const fakeTokens: Record<string, string> = {
       '--pixel-cat-ink-white-o': '#e8e8e4',

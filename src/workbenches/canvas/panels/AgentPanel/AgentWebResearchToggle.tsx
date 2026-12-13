@@ -13,16 +13,29 @@ import styles from './AgentWebResearchToggle.module.css'
  * 全局一份，持久化由 `useAgentWebResearchPersistence` 负责。关闭后本轮不向模型暴露
  * researchDesign / readPage，系统提示词同步说明“联网已关闭”。
  */
-export function AgentWebResearchToggle() {
+export interface AgentWebResearchToggleProps {
+  /** 无边框精简态（首页参数栏使用：仅悬停高亮，与 ParamPicker compact 同尺寸与 14px 图标） */
+  minimal?: boolean
+}
+
+export function AgentWebResearchToggle({ minimal = false }: AgentWebResearchToggleProps) {
   const enabled = useSyncExternalStore(
     subscribeAgentWebResearch,
     getAgentWebResearch,
     getAgentWebResearch,
   )
+  const cls = [
+    styles.toggle,
+    minimal ? styles.toggleMinimal : '',
+    enabled ? (minimal ? styles.onMinimal : styles.on) : '',
+  ]
+    .filter(Boolean)
+    .join(' ')
+
   return (
     <button
       type="button"
-      className={`${styles.toggle} ${enabled ? styles.on : ''}`}
+      className={cls}
       aria-pressed={enabled}
       title={
         enabled
@@ -32,7 +45,7 @@ export function AgentWebResearchToggle() {
       data-agent-web-toggle={enabled ? 'on' : 'off'}
       onClick={() => setAgentWebResearch(!enabled)}
     >
-      <IconGlobe size={16} />
+      <IconGlobe size={minimal ? 14 : 16} />
       <span>联网</span>
     </button>
   )

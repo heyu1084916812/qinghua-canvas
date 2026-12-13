@@ -12,7 +12,6 @@ import {
   setPixelCatSkin,
   subscribePixelCatPrefs,
 } from '../../state/ui/pixelCatStore'
-import { ArrowRight, Icon } from '../../ui/icon'
 import {
   CAT_GRID_H,
   CAT_GRID_W,
@@ -20,6 +19,7 @@ import {
   clampCatMenuPosition,
   PixelCatBubble,
   PixelCatWardrobeGrid,
+  useDraggableCatMenu,
 } from '../../ui/pixelCat/pixelCatSprites'
 import { usePixelCatPhysics } from './usePixelCatPhysics'
 import styles from './HomePixelCatPet.module.css'
@@ -85,7 +85,15 @@ export function HomePixelCatPet({
     closeMenu,
   })
 
+  const { pos: dragMenuPos, dragging: menuDragging, dragHandleProps } = useDraggableCatMenu(
+    menuOpen,
+    menuPos,
+    menuRef,
+    { width: 276, height: 468 },
+  )
+
   const openMenuAt = useCallback((clientX: number, clientY: number) => {
+    window.getSelection?.()?.removeAllRanges()
     hideBubble()
     setMenuPos(clampCatMenuPosition(clientX, clientY, 276, 468, 12, 0.12))
     setMenuOpen(true)
@@ -93,18 +101,20 @@ export function HomePixelCatPet({
 
   useEffect(() => {
     if (!menuOpen || typeof window === 'undefined') return
-    const onPointerDown = (event: MouseEvent) => {
-      const target = event.target as Node
-      if (menuRef.current?.contains(target) || catRef.current?.contains(target)) return
+    const onPointerDown = (event: Event) => {
+      const target = event.target as Node | null
+      if (target && (menuRef.current?.contains(target) || catRef.current?.contains(target))) return
       closeMenu()
     }
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') closeMenu()
     }
-    window.addEventListener('mousedown', onPointerDown)
+    window.addEventListener('pointerdown', onPointerDown, true)
+    window.addEventListener('mousedown', onPointerDown, true)
     window.addEventListener('keydown', onKeyDown)
     return () => {
-      window.removeEventListener('mousedown', onPointerDown)
+      window.removeEventListener('pointerdown', onPointerDown, true)
+      window.removeEventListener('mousedown', onPointerDown, true)
       window.removeEventListener('keydown', onKeyDown)
     }
   }, [catRef, closeMenu, menuOpen])
@@ -176,9 +186,18 @@ export function HomePixelCatPet({
           role="menu"
           aria-label="选择 Agent 对话模型"
           data-home-model-menu
-          style={{ left: `${menuPos.left}px`, top: `${menuPos.top}px` }}
+          data-cat-menu-dragging={menuDragging ? 'true' : undefined}
+          style={{ left: `${dragMenuPos.left}px`, top: `${dragMenuPos.top}px` }}
         >
-          <div className={styles.ctxTitle}>小猫皮肤衣橱（与画布同步）</div>
+          <div
+            className={menuDragging ? `${styles.dragBar} ${styles.dragBarActive}` : styles.dragBar}
+            data-cat-menu-drag
+            title="按住拖动菜单"
+            {...dragHandleProps}
+          >
+            <span className={styles.dragGrip} aria-hidden="true" />
+          </div>
+          <div className={styles.ctxTitle} {...dragHandleProps}>小猫皮肤衣橱（与画布同步）</div>
           <PixelCatWardrobeGrid
             compact
             selectedSkinId={prefs.skinId}
@@ -219,12 +238,12 @@ export function HomePixelCatPet({
             className={styles.ctxManage}
             data-home-open-channels
             onClick={() => {
+              window.getSelection?.()?.removeAllRanges()
               closeMenu()
               onManageChannels()
             }}
           >
             <span>管理模型渠道</span>
-            <Icon icon={ArrowRight} size="sm" />
           </button>
         </div>
       )}

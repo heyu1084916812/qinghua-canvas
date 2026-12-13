@@ -87,10 +87,32 @@
   border: 1px solid var(--stroke-strong);
   background: var(--bg-surface);
   box-shadow: var(--shadow-float);
-  padding: 8px;
+  padding: 6px 8px 8px;
   z-index: 160;
   color: var(--text-1);
   font-family: var(--font-sans);
+  user-select: none;
+}
+
+.dragBar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 12px;
+  margin-bottom: 4px;
+  cursor: grab;
+  touch-action: none;
+}
+
+.dragBarActive {
+  cursor: grabbing;
+}
+
+.dragGrip {
+  width: 32px;
+  height: 3px;
+  border-radius: 999px;
+  background: var(--stroke-strong);
 }
 
 .ctxTabs {

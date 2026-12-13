@@ -26,6 +26,7 @@ export {
 } from './pixelCatPhysics'
 export { PixelCatBubble, type PixelCatBubbleProps } from './PixelCatBubble'
 export { PixelCatWardrobeGrid, type PixelCatWardrobeGridProps } from './PixelCatWardrobeGrid'
+export { useDraggableCatMenu, type CatMenuPos } from './useDraggableCatMenu'
 export { usePixelCatThemePalette } from './usePixelCatThemePalette'
 export {
   drawQuadrupedCatFrame,

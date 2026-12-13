@@ -16,6 +16,7 @@
   backdrop-filter: blur(6px);
   /* 入场（#1161）：以前整套设置是"啪"地出现；遮罩淡入、面板跟上 */
   animation: scrimIn var(--dur-lightbox) var(--ease-out);
+  user-select: none;
 }
 
 .scrimClosing {
@@ -262,6 +263,7 @@
 .content {
   container-type: inline-size;
   --settings-page-inset: var(--space-6);
+  user-select: text;
   --settings-title-size: 24px;
   --settings-title-weight: 600;
   --settings-label-size: 14px;

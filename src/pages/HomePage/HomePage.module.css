@@ -215,17 +215,6 @@
   transform: scale(1.03);
 }
 
-.featuredScrim {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    180deg,
-    var(--home-featured-scrim-top) 0%,
-    var(--home-featured-scrim-mid) 46%,
-    var(--home-featured-scrim-bottom) 100%
-  );
-}
-
 .featuredEmptyBg {
   position: absolute;
   inset: 0;
@@ -302,11 +291,22 @@
 }
 
 .featuredCardMedia .eyebrow {
-  color: var(--home-featured-text-muted);
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--home-featured-pill-border);
+  background: var(--home-featured-pill-bg);
+  color: var(--home-featured-text);
+  backdrop-filter: blur(8px);
 }
 
 .featuredCardMedia .featuredTitle {
+  max-width: 100%;
+  padding: 4px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--home-featured-pill-border);
+  background: var(--home-featured-pill-bg);
   color: var(--home-featured-text);
+  backdrop-filter: blur(8px);
 }
 
 .featuredCardMedia .featuredAction {

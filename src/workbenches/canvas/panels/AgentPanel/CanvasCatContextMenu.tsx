@@ -12,7 +12,7 @@ import {
   setPixelCatWander,
   type PixelCatPreferences,
 } from '../../../../state/ui/pixelCatStore'
-import { PixelCatWardrobeGrid } from '../../../../ui/pixelCat/pixelCatSprites'
+import { PixelCatWardrobeGrid, useDraggableCatMenu } from '../../../../ui/pixelCat/pixelCatSprites'
 import styles from './CanvasPixelCatPet.module.css'
 
 export interface CanvasCatContextMenuProps {
@@ -41,6 +41,12 @@ export function CanvasCatContextMenu({
   const [savedDefaultModel, setSavedDefaultModel] = useState<string | null>(null)
   const [selectedModelId, setSelectedModelId] = useState<string | null>(null)
   const menuRef = useRef<HTMLDivElement | null>(null)
+  const { pos: dragPos, dragging: menuDragging, dragHandleProps } = useDraggableCatMenu(
+    open,
+    pos,
+    menuRef,
+    { width: 280, height: 428 },
+  )
   const platform = usePlatformOptional()
   const channelCtx = useContext(ChannelStoreContext)
   const presetStore = useMemo(
@@ -80,17 +86,20 @@ export function CanvasCatContextMenu({
 
   useEffect(() => {
     if (!open || typeof window === 'undefined') return
-    const onPointerDown = (event: MouseEvent) => {
-      if (menuRef.current?.contains(event.target as Node)) return
+    const onPointerDown = (event: Event) => {
+      const target = event.target as Node | null
+      if (target && menuRef.current?.contains(target)) return
       onClose()
     }
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onClose()
     }
-    window.addEventListener('mousedown', onPointerDown)
+    window.addEventListener('pointerdown', onPointerDown, true)
+    window.addEventListener('mousedown', onPointerDown, true)
     window.addEventListener('keydown', onKeyDown)
     return () => {
-      window.removeEventListener('mousedown', onPointerDown)
+      window.removeEventListener('pointerdown', onPointerDown, true)
+      window.removeEventListener('mousedown', onPointerDown, true)
       window.removeEventListener('keydown', onKeyDown)
     }
   }, [onClose, open])
@@ -118,11 +127,25 @@ export function CanvasCatContextMenu({
       ref={menuRef}
       className={styles.ctxPanel}
       data-canvas-cat-menu
+      data-cat-menu-dragging={menuDragging ? 'true' : undefined}
       role="dialog"
       aria-label="画布像素猫设置与换装"
-      style={{ left: `${pos.left}px`, top: `${pos.top}px` }}
+      style={{ left: `${dragPos.left}px`, top: `${dragPos.top}px` }}
     >
-      <div className={styles.ctxTabs} role="tablist" aria-label="像素猫选项">
+      <div
+        className={menuDragging ? `${styles.dragBar} ${styles.dragBarActive}` : styles.dragBar}
+        data-cat-menu-drag
+        title="按住拖动菜单"
+        {...dragHandleProps}
+      >
+        <span className={styles.dragGrip} aria-hidden="true" />
+      </div>
+      <div
+        className={styles.ctxTabs}
+        role="tablist"
+        aria-label="像素猫选项"
+        {...dragHandleProps}
+      >
         <button
           type="button"
           role="tab"
@@ -233,11 +256,12 @@ export function CanvasCatContextMenu({
               className={styles.settingRow}
               data-cat-action="open-agent-settings"
               onClick={() => {
+                window.getSelection?.()?.removeAllRanges()
                 onClose()
                 openAgentSettings('basic')
               }}
             >
-              <span>进入 Agent 设置 →</span>
+              <span>进入 Agent 设置</span>
               <span className={styles.settingTag}>设置</span>
             </button>
             <button
@@ -245,11 +269,12 @@ export function CanvasCatContextMenu({
               className={styles.settingRow}
               data-cat-action="open-channel-settings"
               onClick={() => {
+                window.getSelection?.()?.removeAllRanges()
                 onClose()
                 openGlobalSettings('channels')
               }}
             >
-              <span>管理模型渠道 →</span>
+              <span>管理模型渠道</span>
               <span className={styles.settingTag}>渠道</span>
             </button>
           </div>

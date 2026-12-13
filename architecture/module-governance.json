@@ -7919,6 +7919,7 @@
         "联网工具过滤与执行"
       ],
       "publicApi": [
+        "AgentWebResearchToggleProps",
         "AgentWebResearchToggle"
       ],
       "test": [
@@ -7939,7 +7940,9 @@
       "publicApi": [
         "CSS_MODULE: Agent 输入框联网开关样式",
         "CSS_CLASS:toggle",
-        "CSS_CLASS:on"
+        "CSS_CLASS:toggleMinimal",
+        "CSS_CLASS:on",
+        "CSS_CLASS:onMinimal"
       ],
       "test": [
         "src/workbenches/canvas/panels/AgentPanel/AgentComposerPane.test.ts"
@@ -16097,7 +16100,8 @@
         "CSS_CLASS:hiddenInput",
         "CSS_CLASS:toolBtn",
         "CSS_CLASS:toolBtnOnly",
-        "CSS_CLASS:toolBtnActive",
+        "CSS_CLASS:paramBtn",
+        "CSS_CLASS:paramBtnActive",
         "CSS_CLASS:submitBtn",
         "CSS_CLASS:chips",
         "CSS_CLASS:chip",
@@ -16262,6 +16266,25 @@
         "src/ui/pixelCat/pixelCatSprites.test.ts"
       ],
       "budget": 80
+    },
+    {
+      "module": "src/ui/pixelCat/useDraggableCatMenu.ts",
+      "owner": "pixel-cat-shared",
+      "responsibility": "首页与画布像素猫右键菜单共用的视口内拖放移动 Hook（含点击防误触）。",
+      "owns": [
+        "useDraggableCatMenu"
+      ],
+      "doesNotOwn": [
+        "菜单内容渲染与主题调色"
+      ],
+      "publicApi": [
+        "CatMenuPos",
+        "useDraggableCatMenu"
+      ],
+      "test": [
+        "src/ui/pixelCat/pixelCatSprites.test.ts"
+      ],
+      "budget": 110
     },
     {
       "module": "src/ui/pixelCat/usePixelCatThemePalette.ts",
@@ -16511,7 +16534,10 @@
         "CSS_CLASS:catCanvas",
         "CSS_CLASS:statusDot",
         "CSS_CLASS:bubbleAnchor",
-        "CSS_CLASS:ctxPanel"
+        "CSS_CLASS:ctxPanel",
+        "CSS_CLASS:dragBar",
+        "CSS_CLASS:dragBarActive",
+        "CSS_CLASS:dragGrip"
       ],
       "test": [
         "src/workbenches/canvas/panels/AgentPanel/CanvasPixelCatPet.test.ts"
@@ -16581,6 +16607,9 @@
         "CSS_CLASS:bubbleAnchor",
         "CSS_CLASS:bubbleShow",
         "CSS_CLASS:ctxMenu",
+        "CSS_CLASS:dragBar",
+        "CSS_CLASS:dragBarActive",
+        "CSS_CLASS:dragGrip",
         "CSS_CLASS:ctxTitle",
         "CSS_CLASS:ctxEmpty",
         "CSS_CLASS:ctxOpt",

@@ -248,7 +248,10 @@ export function GlobalSettingsOverlay() {
   }, [open])
 
   useEffect(() => {
-    if (open) setQuery('')
+    if (open) {
+      setQuery('')
+      if (typeof window !== 'undefined') window.getSelection?.()?.removeAllRanges()
+    }
   }, [open])
 
   if (!rendered) return null

@@ -89,7 +89,6 @@ export function HomeFeaturedMedia({
       ) : (
         <img className={styles.featuredMediaEl} src={meta.url} alt="" aria-hidden="true" draggable={false} />
       )}
-      <div className={styles.featuredScrim} aria-hidden="true" />
     </div>
   )
 }

@@ -71,8 +71,9 @@ export function CanvasPixelCatPet({
   })
 
   const openMenuAt = useCallback((clientX: number, clientY: number) => {
+    window.getSelection?.()?.removeAllRanges()
     hideBubble()
-    setMenuPos(clampCatMenuPosition(clientX, clientY, 280, 428, 12, 0.72))
+    setMenuPos(clampCatMenuPosition(clientX, clientY, 280, 440, 12, 0.72))
     setMenuOpen(true)
   }, [hideBubble])
 

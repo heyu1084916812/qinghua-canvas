@@ -243,9 +243,9 @@
 }
 
 .toolBtn {
-  height: 32px;
+  height: 28px;
   padding: 0 10px;
-  border-radius: 9px;
+  border-radius: var(--radius-control);
   border: 1px solid var(--stroke);
   background: var(--bg-subtle);
   color: var(--text-2);
@@ -269,15 +269,36 @@
 }
 
 .toolBtnOnly {
-  width: 32px;
+  width: 28px;
   padding: 0;
   justify-content: center;
 }
 
-.toolBtnActive {
-  background: var(--bg-selected);
-  border-color: var(--stroke-strong);
+.paramBtn {
+  height: 26px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-control);
+  border: 0;
+  background: transparent;
   color: var(--text-1);
+  font-family: var(--font-sans);
+  font-size: var(--fs-chip);
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: background var(--dur-hover) var(--ease-out), color var(--dur-hover) var(--ease-out);
+}
+
+.paramBtn:hover,
+.paramBtn:focus-visible {
+  background: var(--bg-hover);
+}
+
+.paramBtnActive {
+  color: var(--accent);
 }
 
 .submitBtn {

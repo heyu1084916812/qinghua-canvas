@@ -121,7 +121,7 @@ export function HomeAgentToolsRow(props: HomeAgentToolsRowProps) {
             selected={{}}
             selectedValues={selectedGenModels}
             label={props.genDisplayLabel || '生成模型'}
-            icon={<IconModelCube size={16} />}
+            icon={<IconModelCube size={14} />}
             iconFor={iconForSource}
             open={props.openMenu === 'genModel'}
             onToggle={() => props.setOpenMenu((m) => (m === 'genModel' ? null : 'genModel'))}
@@ -132,7 +132,7 @@ export function HomeAgentToolsRow(props: HomeAgentToolsRowProps) {
 
           <button
             type="button"
-            className={props.selectedSkill ? `${styles.toolBtn} ${styles.toolBtnActive}` : styles.toolBtn}
+            className={props.selectedSkill ? `${styles.paramBtn} ${styles.paramBtnActive}` : styles.paramBtn}
             data-home-skill-picker
             aria-haspopup="dialog"
             onClick={() => {
@@ -148,7 +148,7 @@ export function HomeAgentToolsRow(props: HomeAgentToolsRowProps) {
             name="home-ctx"
             ariaLabel={`回读 ${props.contextWindow} 条`}
             label={`回读 ${props.contextWindow} 条`}
-            triggerIcon={<IconSettings size={16} />}
+            triggerIcon={<IconSettings size={14} />}
             size="compact"
             variant="list"
             preferredPlacement="below"
@@ -164,13 +164,13 @@ export function HomeAgentToolsRow(props: HomeAgentToolsRowProps) {
             name="home-autorun"
             ariaLabel={props.autoRun ? '自动生成：计划确认后自动执行' : '手动生成：每次生成前询问'}
             label={props.autoRun ? '自动生成' : '手动生成'}
-            triggerIcon={props.autoRun ? <IconAuto size={16} /> : <IconManual size={16} />}
+            triggerIcon={props.autoRun ? <IconAuto size={14} /> : <IconManual size={14} />}
             size="compact"
             variant="list"
             preferredPlacement="below"
             options={[
-              { value: 'manual', label: '手动生成', hint: '每次生成前询问', icon: <IconManual size={16} /> },
-              { value: 'auto', label: '自动生成', hint: '计划需你确认，之后自动执行并扣费', icon: <IconAuto size={16} /> },
+              { value: 'manual', label: '手动生成', hint: '每次生成前询问', icon: <IconManual size={14} /> },
+              { value: 'auto', label: '自动生成', hint: '计划需你确认，之后自动执行并扣费', icon: <IconAuto size={14} /> },
             ]}
             value={props.autoRun ? 'auto' : 'manual'}
             open={props.openMenu === 'autorun'}
@@ -179,7 +179,7 @@ export function HomeAgentToolsRow(props: HomeAgentToolsRowProps) {
             onSelect={(v) => props.onChangeAutoRun(v === 'auto')}
           />
 
-          <AgentWebResearchToggle />
+          <AgentWebResearchToggle minimal />
         </div>
 
         <button type="button" className={styles.submitBtn} data-home-agent-submit disabled={props.submitting} onClick={props.onSubmit}>
