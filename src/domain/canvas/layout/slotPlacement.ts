@@ -22,10 +22,10 @@ export interface SlotSearchOptions {
   reservedNodeIds?: ReadonlySet<string>
 }
 
-/** 空 = 显示快照为空（产品文档 §6.19.3） */
-function isEmptySlot(nodeId: string, graph: GraphSnapshot): boolean {
+/** 空 = 显示快照为空（产品文档 §6.19.3；#1309 兼容同类型 audio 空槽） */
+function isEmptySlot(nodeId: string, graph: GraphSnapshot, expectedType: 'generation' | 'audio'): boolean {
   const node = indexNodes(graph.nodes).get(nodeId)
-  if (!node || node.type !== 'generation') return false
+  if (!node || node.type !== expectedType) return false
   const data = node.data as { assetHash?: string }
   return !data.assetHash
 }
@@ -49,6 +49,7 @@ export function planSlots(opts: SlotSearchOptions): SlotPlan[] {
 
   const plans: SlotPlan[] = []
   const used = new Set<string>()
+  const expectedType: 'generation' | 'audio' = start.type === 'audio' ? 'audio' : 'generation'
 
   if (opts.newDownstream) {
     for (let i = 0; i < count; i += 1) {
@@ -68,7 +69,7 @@ export function planSlots(opts: SlotSearchOptions): SlotPlan[] {
     if (
       !used.has(current) &&
       !opts.reservedNodeIds?.has(current) &&
-      isEmptySlot(current, graph)
+      isEmptySlot(current, graph, expectedType)
     ) {
       used.add(current)
       plans.push({ kind: 'reuse', nodeId: current })

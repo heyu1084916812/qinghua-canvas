@@ -14,6 +14,7 @@
 import type { RunRecord as CanvasRunRecord } from '../../../domain/canvas/model/runRecord'
 import type { Command } from '../../../state/commands'
 import { assetNodeSize, ratioNodeSize } from '../../../domain/canvas/layout/assetNodeSize'
+import { AUDIO_NODE_DEFAULT_SIZE } from '../../../domain/canvas/layout/constants'
 import type { GenerationData } from '../../../domain/canvas/model/node'
 import { generatedNodeTitle, isGenericGenerationTitle } from '../../../domain/canvas/naming/autoTitle'
 import { createId } from '../../../shared/id'
@@ -75,56 +76,27 @@ export function createCanvasPlacement(getProjectId: () => string): ExecutionPlac
       const requestedRatio = follow
         ? `${Math.round(follow.width)}:${Math.round(follow.height)}`
         : ((task.sourceData as GenerationData | undefined)?.ratio ?? undefined)
+      const isSpeech = task.request.kind === 'speech'
       const cell = connectFrom
-        ? carrierCellAt(source, ctx.slotIndex, ctx.slotCount, requestedRatio)
+        ? carrierCellAt(source, ctx.slotIndex, ctx.slotCount, isSpeech ? '1:1' : requestedRatio)
         : null
       const at = cell ? { x: cell.x, y: cell.y } : { x: 0, y: 0 }
-      /**
-       * 容器运行时承载节点挂进**容器里**，与源节点是**兄弟**。
-       *
-       * 于是坐标系天然一致：`sourceRect` 与承载节点都在同一个父级下
-       * （NodeSnapshot 的 x/y 本就是相对父级的），不必再做一次 world ↔ local 换算。
-       * 挂进容器的理由：产物若建在容器外，「源节点 → 承载节点」这条连线就跨了
-       * 容器边界，连线会被拒。
-       */
-      // 新节点按请求比例定尺寸（未取到比例时由 node.create 用默认最小尺寸）
-      const nodeSize = cell ? { w: cell.w, h: cell.h } : undefined
+      const nodeSize = isSpeech
+        ? AUDIO_NODE_DEFAULT_SIZE
+        : cell
+          ? { w: cell.w, h: cell.h }
+          : undefined
       const targetId = createId('node')
       const title = task.autoTitle
-      /**
-       * 新节点的数据必须是**自己的拷贝**：
-       *  - 不能与源节点共享同一个 data 对象引用 —— reducer 会原样入库，
-       *    两个节点在状态里持有同一份对象，渲染层的引用比较会把
-       *    「给新节点写的产物」误判成「源节点也变了」；
-       *  - `assetHash` / `naturalSize` / `thumbOrder` 是**上一版的产物**，
-       *    新节点应回到「等待生成」的空态，而不是一开始就顶着旧图。
-       */
       const data = structuredClone(task.sourceData) as unknown as Record<string, unknown>
       data.prompt = actualPromptOf(task, task.request)
       delete data.assetHash
       delete data.naturalSize
-      data.thumbOrder = []
-      /**
-       * 打上「承载节点」来源标记（2026-09-24）。
-       *
-       * 所有新承载节点都要带它，不只批量 / 循环。普通生成节点重跑时也会新铺一个节点；
-       * 上层若只看「图里多了一个 generation」，无法知道它对应哪一次结果。电商的
-       * 「重跑这一张（抽卡）」正是靠这个字段把新节点追加回原任务。
-       *
-       * 分发器节点（批量 / 循环）跑完一次后，产物节点会带一条
-       * 「分发器 → 承载节点」的连线。那条线让承载节点在拓扑上成了分发器的下游，
-       * 而承载节点带着 `sourceData`（渠道 / 模型齐全）—— 于是「一键运行」
-       * 的下游判据（`hasRunnableDownstream`）会把**自己刚产出的承载节点**
-       * 当成「用户接的下游生成节点」，按钮被劫持到一个空提示词的节点上，
-       * 点下去什么都没有（实测：点前后节点数与图数都不变）。
-       *
-       * 用显式标记而不是「有没有连线」或「父节点是谁」来排除：
-       *  - 父节点关系靠不住 —— 顶层批量节点自己的 `parentId` 是 null，
-       *    它的承载节点同样落成顶层（`parentId: null`），与用户手建的下游无法区分；
-       *  - 连线关系正是要排除的那条，不能拿它当判据。
-       *
-       * 字段名与循环节点的运行期字段同一约定：`__` 前缀表示「引擎写的元信息」。
-       */
+      if (!isSpeech) {
+        data.thumbOrder = []
+      } else {
+        delete data.thumbOrder
+      }
       data.__carrierOf = task.nodeId
 
       return {
@@ -134,13 +106,13 @@ export function createCanvasPlacement(getProjectId: () => string): ExecutionPlac
           {
             kind: 'node.create',
             projectId: getProjectId(),
-            type: 'generation',
+            type: isSpeech ? 'audio' : 'generation',
             at,
             id: targetId,
             title,
             data,
             ...(task.containerId ? { parentId: task.containerId } : {}),
-            // 按请求比例定尺寸（§6.16「有内容锁原始比例」的落位侧同样适用）
+            // 按请求比例定尺寸（音频节点保持紧凑胶囊默认尺寸）
             ...(nodeSize ? { size: nodeSize } : {}),
           },
           // ② 连线：源节点 → 新节点
@@ -174,18 +146,28 @@ export function createCanvasPlacement(getProjectId: () => string): ExecutionPlac
           new Blob([asset.bytes as unknown as BlobPart], { type: asset.mime }),
         )
       }
-      const splitMulti = task.dynamicMultiOutput === true && assets.length > 1
+      const isSpeech = task.request.kind === 'speech'
+      const splitMulti = !isSpeech && task.dynamicMultiOutput === true && assets.length > 1
       const natural =
-        first && first.width && first.height ? { width: first.width, height: first.height } : undefined
+        !isSpeech && first && first.width && first.height
+          ? { width: first.width, height: first.height }
+          : undefined
       const promptText = actualPromptOf(task, task.request)
-      const patch: Record<string, unknown> = {
-        assetHash: first?.hash ?? null,
-        assetMime: first?.mime ?? null,
-        thumbOrder: splitMulti && first ? [first.hash] : assets.map((a) => a.hash),
-        naturalSize: natural,
-        prompt: promptText,
-        lastRunPrompt: promptText,
-      }
+      const patch: Record<string, unknown> = isSpeech
+        ? {
+            assetHash: first?.hash ?? null,
+            assetMime: first?.mime ?? null,
+            prompt: promptText,
+            lastRunPrompt: promptText,
+          }
+        : {
+            assetHash: first?.hash ?? null,
+            assetMime: first?.mime ?? null,
+            thumbOrder: splitMulti && first ? [first.hash] : assets.map((a) => a.hash),
+            naturalSize: natural,
+            prompt: promptText,
+            lastRunPrompt: promptText,
+          }
       /**
        * **一律按产物真实比例定尺寸**（用户 2026-09-17 报「白框」）。
        *

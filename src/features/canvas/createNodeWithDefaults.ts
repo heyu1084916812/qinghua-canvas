@@ -58,6 +58,7 @@ const TYPES_WITH_RECIPE: ReadonlySet<NodeType> = new Set<NodeType>([
   'generation',
   'batch',
   'prompt',
+  'audio',
 ])
 
 /**
@@ -91,16 +92,38 @@ export async function resolveDefaults(opts: {
   const category =
     type === 'prompt'
       ? 'chat'
-      : type === 'generation' || type === 'batch'
-        ? extraData?.mode === 'video'
-          ? 'video'
-          : 'image'
-        : undefined
+      : type === 'audio'
+        ? 'audio'
+        : type === 'generation' || type === 'batch'
+          ? extraData?.mode === 'video'
+            ? 'video'
+            : 'image'
+          : undefined
   const recipe = await channels.defaultForNewNode({}, category)
   if (!recipe) return data
 
   if (type === 'generation' || type === 'batch') {
     data = { ...newGeneratingNodeData(type, recipe), ...data }
+  } else if (type === 'audio') {
+    const allowed: Record<string, unknown> = {}
+    for (const k of [
+      'audioMode',
+      'voice',
+      'emotion',
+      'language',
+      'responseFormat',
+      'speed',
+      'pitch',
+      'volume',
+      'durationSec',
+      'stability',
+      'similarity',
+      'styleStrength',
+      'instrumental',
+    ]) {
+      if (recipe.params[k] !== undefined) allowed[k] = recipe.params[k]
+    }
+    data = { channelId: recipe.channelId, model: recipe.model, ...allowed, ...data }
   } else {
     data = { channelId: recipe.channelId, model: recipe.model, ...data }
   }
@@ -147,6 +170,26 @@ export function applyDefaults(opts: {
     if (type === 'generation' || type === 'batch') {
       const d = data as unknown as GenerationData
       void channels.rememberRecipe(ch, model, { mode: d.mode, ...generationParams(d) })
+    } else if (type === 'audio') {
+      const audioRecipe: Record<string, unknown> = {}
+      for (const k of [
+        'audioMode',
+        'voice',
+        'emotion',
+        'language',
+        'responseFormat',
+        'speed',
+        'pitch',
+        'volume',
+        'durationSec',
+        'stability',
+        'similarity',
+        'styleStrength',
+        'instrumental',
+      ]) {
+        if (data[k] !== undefined) audioRecipe[k] = data[k]
+      }
+      void channels.rememberRecipe(ch, model, audioRecipe)
     } else {
       void channels.rememberRecipe(ch, model, {})
     }

@@ -68,7 +68,7 @@ export interface CanvasRunPreflightInput {
   hasLocalCli: boolean
   loadCredential: (credentialRef: string) => Promise<unknown>
   planGenerationRoute: (opts: {
-    category: 'image' | 'video' | 'chat'
+    category: 'image' | 'video' | 'chat' | 'audio'
     logicalModel: string
     explicitChannelId?: string
   }) => Promise<RoutePlanResult>
@@ -263,9 +263,9 @@ export async function prepareCanvasRun(
           }
         : {}),
     } as RunRequest
-    if (task.request.kind === 'image' || task.request.kind === 'video') {
+    if (task.request.kind === 'image' || task.request.kind === 'video' || task.request.kind === 'speech') {
       const routePlan = await input.planGenerationRoute({
-        category: task.request.kind,
+        category: task.request.kind === 'speech' ? 'audio' : task.request.kind,
         logicalModel: logical,
         explicitChannelId: picked.channelId,
       })

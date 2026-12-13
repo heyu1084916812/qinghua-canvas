@@ -10,9 +10,12 @@
  * 关闭时机沿用面板的既有口径：**Esc / 点外面**都关，且同一时刻只开一个
  * （由父级持有 `openId` 保证，不在这里各自为政）。
  */
-import { useEffect, useRef } from 'react'
-import { History, Icon, LayoutGrid, Replace, Upload, X } from '../../../ui/icon'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { ArrowLeftRight, History, Icon, LayoutGrid, Upload, X } from '../../../ui/icon'
 import styles from './AssetMenu.module.css'
+
+const useIsoLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect
 
 export interface AssetMenuItem {
   id: string
@@ -30,7 +33,7 @@ export interface AssetMenuItem {
    * `library` 是用户 2026-10-03 要的「素材库添加」那一项：画布 Agent 的 `+`
    * 要分成本地上传与素材库两条路，两项都得带图标（参考产品图一）。
    */
-  /** `replace` = 换一张素材（两条箭头），与 `upload` 的本地上传入口区分开 */
+  /** `replace` = 换一张素材（简约左右双箭头），与 `upload` 的本地上传入口区分开 */
   icon?: 'upload' | 'replace' | 'clear' | 'history' | 'library'
   onSelect: () => void
 }
@@ -41,7 +44,7 @@ function MenuIcon({ name }: { name: AssetMenuItem['icon'] }) {
     name === 'upload'
       ? Upload
       : name === 'replace'
-        ? Replace
+        ? ArrowLeftRight
       : name === 'history'
         ? History
         : name === 'clear'
@@ -56,6 +59,7 @@ export function AssetMenu({
   items,
   onClose,
   anchor,
+  anchorEl,
 }: {
   items: readonly AssetMenuItem[]
   onClose: () => void
@@ -64,12 +68,52 @@ export function AssetMenu({
    * 被压成竖排的一列字（实测菜单宽 96px 被压到只剩 20px）。
    */
   anchor?: 'right' | 'below' | 'above'
+  /** 传入触发元素后切到 `document.body` Portal 视口定位，彻底避免被紧凑父节点（如 82px 音频胶囊）裁切。 */
+  anchorEl?: HTMLElement | null
 }) {
   const wrapRef = useRef<HTMLDivElement>(null)
+  const usePortal = Boolean(anchorEl) && typeof document !== 'undefined'
+  const [coords, setCoords] = useState<{ left: number; top: number } | null>(null)
+
+  const syncPortalCoords = useCallback(() => {
+    if (!anchorEl || typeof window === 'undefined') return
+    const rect = anchorEl.getBoundingClientRect()
+    const menuEl = wrapRef.current
+    const mw = menuEl?.offsetWidth || 152
+    const mh = menuEl?.offsetHeight || Math.max(84, items.length * 36 + 16)
+    const gap = 4
+    const margin = 8
+    let left = anchor === 'right' ? rect.right + gap : anchor === 'above' ? rect.left : rect.right - mw
+    let top = anchor === 'above' ? rect.top - mh - gap : anchor === 'right' ? rect.top : rect.bottom + gap
+
+    if (anchor === 'right' && left + mw > window.innerWidth - margin) {
+      left = rect.left - mw - gap
+    }
+    if (anchor !== 'above' && top + mh > window.innerHeight - margin && rect.top - mh - gap >= margin) {
+      top = rect.top - mh - gap
+    } else if (anchor === 'above' && top < margin && rect.bottom + mh + gap <= window.innerHeight - margin) {
+      top = rect.bottom + gap
+    }
+
+    left = Math.max(margin, Math.min(left, window.innerWidth - mw - margin))
+    top = Math.max(margin, Math.min(top, window.innerHeight - mh - margin))
+    setCoords({ left: Math.round(left), top: Math.round(top) })
+  }, [anchor, anchorEl, items.length])
+
+  useIsoLayoutEffect(() => {
+    if (!usePortal) {
+      setCoords(null)
+      return
+    }
+    syncPortalCoords()
+  }, [syncPortalCoords, usePortal])
 
   useEffect(() => {
+    if (typeof document === 'undefined' || typeof window === 'undefined') return
     const onDown = (e: PointerEvent) => {
-      if (!wrapRef.current?.contains(e.target as Node)) onClose()
+      const t = e.target as Node
+      if (wrapRef.current?.contains(t) || anchorEl?.contains(t)) return
+      onClose()
     }
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -82,22 +126,34 @@ export function AssetMenu({
         onClose()
       }
     }
+    const onWheel = (e: WheelEvent) => {
+      if (!usePortal) return
+      if (!wrapRef.current?.contains(e.target as Node)) onClose()
+    }
     document.addEventListener('pointerdown', onDown, true)
-    window.addEventListener('keydown', onKey)
+    window.addEventListener('keydown', onKey, true)
+    if (usePortal) window.addEventListener('wheel', onWheel, { passive: true })
     return () => {
       document.removeEventListener('pointerdown', onDown, true)
-      window.removeEventListener('keydown', onKey)
+      window.removeEventListener('keydown', onKey, true)
+      if (usePortal) window.removeEventListener('wheel', onWheel)
     }
-  }, [onClose])
+  }, [anchorEl, onClose, usePortal])
 
-  return (
+  const menuEl = (
     <div
       ref={wrapRef}
-      className={[
-        styles.menu,
-        anchor === 'right' ? styles.right : anchor === 'above' ? styles.above : styles.below,
-      ].join(' ')}
+      className={
+        usePortal
+          ? `${styles.menu} ${styles.portal}`
+          : [
+              styles.menu,
+              anchor === 'right' ? styles.right : anchor === 'above' ? styles.above : styles.below,
+            ].join(' ')
+      }
+      style={usePortal && coords ? { left: coords.left, top: coords.top } : undefined}
       data-asset-menu
+      data-asset-menu-portal={usePortal ? 'true' : undefined}
       role="menu"
     >
       {items.map((it) => (
@@ -120,4 +176,6 @@ export function AssetMenu({
       ))}
     </div>
   )
+
+  return usePortal ? createPortal(menuEl, document.body) : menuEl
 }

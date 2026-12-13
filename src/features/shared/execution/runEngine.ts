@@ -211,9 +211,32 @@ function callChannel(
         format === 'opus' ||
         format === 'aac' ||
         format === 'flac' ||
+        format === 'ogg' ||
         format === 'pcm'
           ? format
           : 'mp3'
+      const strParam = (key: string) => {
+        const v = request.params[key]
+        return typeof v === 'string' && v.trim() ? v.trim() : undefined
+      }
+      const numParam = (key: string) => {
+        const v = request.params[key]
+        return typeof v === 'number' && Number.isFinite(v) ? v : undefined
+      }
+      const instructions = strParam('instructions')
+      const emotion = strParam('emotion')
+      const language = strParam('language')
+      const lyrics = strParam('lyrics')
+      const audioMode = strParam('audioMode')
+      const pitch = numParam('pitch')
+      const volume = numParam('volume')
+      const durationSec = numParam('durationSec')
+      const stability = numParam('stability')
+      const similarity = numParam('similarity')
+      const styleStrength = numParam('styleStrength')
+      const instrumental =
+        typeof request.params.instrumental === 'boolean' ? request.params.instrumental : undefined
+
       return adapter
         .generateSpeech(
           {
@@ -223,6 +246,18 @@ function callChannel(
             voice,
             ...(speed !== undefined ? { speed } : {}),
             responseFormat,
+            ...(instructions !== undefined ? { instructions } : {}),
+            ...(emotion !== undefined ? { emotion } : {}),
+            ...(pitch !== undefined ? { pitch } : {}),
+            ...(volume !== undefined ? { volume } : {}),
+            ...(language !== undefined ? { language } : {}),
+            ...(lyrics !== undefined ? { lyrics } : {}),
+            ...(instrumental !== undefined ? { instrumental } : {}),
+            ...(durationSec !== undefined ? { durationSec } : {}),
+            ...(audioMode !== undefined ? { audioMode } : {}),
+            ...(stability !== undefined ? { stability } : {}),
+            ...(similarity !== undefined ? { similarity } : {}),
+            ...(styleStrength !== undefined ? { styleStrength } : {}),
             ...(request.timeoutMs !== undefined
               ? { timeoutMs: request.timeoutMs }
               : {}),

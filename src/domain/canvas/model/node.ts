@@ -1,3 +1,4 @@
+import type { AudioModeId } from '../../shared/modelParams/audioParams'
 import type { GenerationSource, SourceSlots } from './generationSource'
 export type NodeType =
   | 'prompt'
@@ -428,6 +429,30 @@ export interface AudioData {
   assetHash?: string
   assetMime?: string
   durationSec?: number
+  audioMode?: AudioModeId
+  prompt?: string
+  channelId?: string
+  model?: string
+  source?: GenerationSource
+  sourceSlots?: SourceSlots
+  voice?: string
+  emotion?: string
+  language?: string
+  responseFormat?: string
+  speed?: number
+  pitch?: number
+  volume?: number
+  stability?: number
+  similarity?: number
+  styleStrength?: number
+  instructions?: string
+  lyrics?: string
+  instrumental?: boolean
+  lastRunPrompt?: string
+  upstreamHidden?: string[]
+  thumbOrder?: string[]
+  hiddenIds?: string[]
+  inputOrder?: string[]
 }
 
 export type NodeData =
@@ -450,5 +475,11 @@ export function isContainerType(type: NodeType): boolean {
 
 /** 生成类节点：可发起模型调用（对比节点不可生成） */
 export function isGeneratableType(type: NodeType): boolean {
-  return type === 'prompt' || type === 'generation' || type === 'group' || type === 'batch'
+  return (
+    type === 'prompt' ||
+    type === 'generation' ||
+    type === 'group' ||
+    type === 'batch' ||
+    type === 'audio'
+  )
 }

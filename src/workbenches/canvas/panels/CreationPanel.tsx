@@ -8,7 +8,7 @@ import {
   useState,
 } from 'react'
 import type { ModelCapability } from '../../../domain/shared/capability'
-import type { GenerationData } from '../../../domain/canvas/model/node'
+import type { AudioData, GenerationData } from '../../../domain/canvas/model/node'
 import type { RecipeSnapshot } from './panelModel'
 import { moveInOrder } from './panelModel'
 import { useChannels } from '../../../app/providers/ChannelStoreProvider'
@@ -26,12 +26,7 @@ import type { ParamSection } from './ParamPicker'
 import { creationStyles as styles } from './creation/creationStyles'
 /** 浮层外壳（与情绪面板共用一份，见那个文件） */
 import shell from './PanelShell.module.css'
-import {
-  VIDEO_MODE_LABELS,
-  videoParamsFor,
-  type VideoModeId,
-} from '../../../domain/canvas/layout/videoParams'
-import { mjSettingsOf } from '../../../domain/canvas/layout/mjParams'
+import { VIDEO_MODE_LABELS, videoParamsFor } from '../../../domain/canvas/layout/videoParams'
 import { imageParamsFor } from '../../../domain/canvas/layout/imageParams'
 import {
   capabilityOfLogical,
@@ -57,14 +52,16 @@ import {
   createPromptCommitScheduler,
   insertMentionAction,
   mentionPointerAction,
-  mjParamSections,
-  mjSliderEvent,
   modelBelongsToCategory,
   openMentionAtCaretAction,
   presetPointerAction,
   runPromptToolAction,
   type PromptCommitScheduler,
 } from './creation/creationPromptCoordinator'
+import { AudioParameterControls } from './creation/AudioParameterControls'
+import { AudioSubPanel } from './creation/AudioSubPanel'
+import { buildCreationFieldActions } from './creation/creationFieldActions'
+import { useCreationAudioPanel } from './creation/useCreationAudioPanel'
 import { CreationAssetsView } from './creation/CreationAssetsView'
 import { CreationParameterControls } from './creation/CreationParameterControls'
 import { CreationPromptToolsView } from './creation/CreationPromptToolsView'
@@ -132,10 +129,12 @@ export function CreationPanel(props: CreationPanelProps) {
     () => channels.getState().uncommonModelIds,
     () => [],
   )
-  /** 面板形态判定要先于兜底：解析链按它决定模型类别（chat / video / image） */
+  /** 面板形态判定要先于兜底：解析链按它决定模型类别（chat / audio / video / image） */
   const promptMode = props.mode === 'prompt'
+  /** 专有音频节点采用音频生成面板与模型/声学参数目录（#1309） */
+  const audioMode = props.mode === 'audio'
   /** 视频是生成节点的功能类别（`data.mode`），参数集与图片模式不同（§6.8） */
-  const videoMode = !promptMode && data.mode === 'video'
+  const videoMode = !promptMode && !audioMode && data.mode === 'video'
   /** 仅在节点模型为空时解析并写回默认配方，已有模型绝不覆盖。 */
   const [fallback, setFallback] = useState<{ channelId: string; model: string } | null>(null)
   /** onEvent 每次渲染都会新建，effect 通过 ref 读取最新值。 */
@@ -158,7 +157,7 @@ export function CreationPanel(props: CreationPanelProps) {
       setFallback(null)
       return
     }
-    const category = promptMode ? 'chat' : videoMode ? 'video' : 'image'
+    const category = promptMode ? 'chat' : audioMode ? 'audio' : videoMode ? 'video' : 'image'
     void channels
       .defaultForNewNode({ channelId: ownedChannelId, model: ownedModel }, category)
       .then((recipe) => {
@@ -172,7 +171,7 @@ export function CreationPanel(props: CreationPanelProps) {
     return () => {
       cancelled = true
     }
-  }, [channels, ownedChannelId, ownedModel, promptMode, videoMode, channelSignature])
+  }, [channels, ownedChannelId, ownedModel, promptMode, audioMode, videoMode, channelSignature])
   /** 有模型无渠道时只补渠道，并保持用户刚选的模型不变。 */
   useEffect(() => {
     if (ownedChannelId || enabled.length === 0) return
@@ -404,14 +403,8 @@ export function CreationPanel(props: CreationPanelProps) {
    * 面板是**唯一**知道「用户眼前这套值是什么」的地方，所以由它带出来。
    * `overrides` 是本次正要写入的那一项（例如刚选的 ratio），因为 state 还没更新。
    */
-  const recipeSnapshot = (overrides: Partial<GenerationData> = {}): RecipeSnapshot => {
-    return buildRecipeSnapshot({
-      data,
-      overrides,
-      channelId: shownChannelId,
-      model: shownModel,
-    })
-  }
+  const recipeSnapshot = (overrides: Partial<GenerationData & AudioData> = {}): RecipeSnapshot =>
+    buildRecipeSnapshot({ data, overrides, channelId: shownChannelId, model: shownModel, audioMode })
 
   /**
    * 选模型时同步“哪条渠道能提供它”。
@@ -459,7 +452,7 @@ export function CreationPanel(props: CreationPanelProps) {
    * 过滤（图片 / 视频两套模型，§6.8）。都从 `models`（用户勾选的）里取，
    * 不是 `modelCache`（拉回来的全部）——§7.4。
    */
-  const wantedCategory = promptMode ? 'chat' : videoMode ? 'video' : 'image'
+  const wantedCategory = promptMode ? 'chat' : audioMode ? 'audio' : videoMode ? 'video' : 'image'
   const models: ModelCapability[] = channelModels.filter((m) => m.category === wantedCategory)
   /** M7-4：下拉列的是**逻辑名**（同一模型各站 ID 不同），真正发哪个 ID 由渠道 `modelMap` 决定。 */
   /**
@@ -507,7 +500,7 @@ export function CreationPanel(props: CreationPanelProps) {
       tools,
     })
   /** 类别名：写进占位文案与空态提示，让「没模型」这件事说得出是**哪一类**没有 */
-  const categoryLabel = promptMode ? '文本模型' : videoMode ? '视频模型' : '生图模型'
+  const categoryLabel = promptMode ? '文本模型' : audioMode ? '音频模型' : videoMode ? '视频模型' : '生图模型'
   /** 未选模型时用固定清单第一项作为可执行默认提示。 */
   const defaultModelLabel = logicalModelNames[0] ?? categoryLabel
   /** 来源（API / 工作流 / 本机 CLI，#1133）：模型菜单、参数行、运行前拦截都按它走 */
@@ -525,9 +518,20 @@ export function CreationPanel(props: CreationPanelProps) {
     capabilityOfLogical(allChannels, shownLogicalModel, shownChannelId || undefined)
   /** 未声明 maxCount 表示不设限；图片参数有规格时只渲染模型真实支持的档位。 */
   const imageSpec =
-    !promptMode && !videoMode
+    !promptMode && !videoMode && !audioMode
       ? imageParamsFor(shownLogicalModel || String(data.model ?? ''))
       : undefined
+  const audioPanel = useCreationAudioPanel({
+    enabled: audioMode,
+    data,
+    logicalModel: shownLogicalModel || defaultModelLabel,
+    ownedChannelId,
+    enabledChannels: enabled,
+    allChannels,
+    globalModelIds,
+    recipeFor: recipeSnapshot,
+    onEvent,
+  })
 
   /** 视频参数有模型规格时只渲染真实能力，否则退回通用档位。 */
   const videoSpec = videoMode
@@ -638,33 +642,22 @@ export function CreationPanel(props: CreationPanelProps) {
    * （用户原话：「把 mj 的自己独有的参数设置面板做一个，放在参数的后面」）——
    * 理由也是清楚的：它们是**风格**，不是「这次出几张、什么比例」那种每次都要动的量。
    */
-  const isMj = !promptMode && imageSpec?.dialect === 'midjourney'
-  const mj = mjSettingsOf({
-    stylize: data.mjStylize,
-    weird: data.mjWeird,
-    chaos: data.mjChaos,
-    personalize: data.mjPersonalize,
+  const isMj = !promptMode && !audioMode && imageSpec?.dialect === 'midjourney'
+  const fieldActions = buildCreationFieldActions({
+    data,
+    isMj,
+    recipeFor: recipeSnapshot,
+    onEvent,
   })
-  /**
-   * 滑杆 → 事件。**事件名必须与节点字段同名**（`setMjStylize` ↔ `mjStylize`）——
-   * 配方记忆那条规则是靠「事件名剥掉 set 就是字段名」认出来的（见 `generationPreset`），
-   * 名字对不上就会「改了参数、新建节点却没记住」。
-   */
-  const onMjSlider = (key: 'stylize' | 'weird' | 'chaos', n: number) => {
-    const event = mjSliderEvent({ key, value: n, recipeFor: recipeSnapshot })
-    if (event) onEvent(event)
-  }
-  const mjSections: ParamSection[] = mjParamSections({
-    enabled: isMj,
-    settings: mj,
-    onPersonalize: (value) =>
-      onEvent({
-        type: 'setMjPersonalize',
-        value,
-        recipe: recipeSnapshot({ mjPersonalize: value }),
-      }),
-    onSlider: onMjSlider,
-  })
+  const {
+    mjSections,
+    setDurationSeconds,
+    selectVideoMode,
+    selectRatio,
+    selectSize,
+    selectGenerateAudio,
+    selectCount,
+  } = fieldActions
   /**
    * 切换功能类别时，**节点自己存的**模型是否属于目标类别；不属于就得清掉
    * （否则会把图片模型发给视频渠道）。
@@ -764,92 +757,19 @@ export function CreationPanel(props: CreationPanelProps) {
     promptTimer.cancel()
     onEvent({ type: 'setPrompt', text: promptDraft })
   }
-  const setDurationSeconds = (raw: string) => {
-    const value = Number(raw)
-    if (!Number.isFinite(value) || raw.trim() === '') return
-    onEvent({
-      type: 'setDurationSec',
-      sec: value,
-      recipe: recipeSnapshot({ durationSec: value }),
-    })
-  }
-  const selectVideoMode = (videoMode: VideoModeId) =>
-    onEvent({
-      type: 'setVideoMode',
-      videoMode,
-      recipe: recipeSnapshot({ videoMode }),
-    })
-  const selectRatio = (ratio: string) =>
-    onEvent({ type: 'setRatio', ratio, recipe: recipeSnapshot({ ratio }) })
-  const selectSize = (size: string) =>
-    onEvent({ type: 'setSize', size, recipe: recipeSnapshot({ size }) })
-  const selectGenerateAudio = (value: string) =>
-    onEvent({
-      type: 'setGenerateAudio',
-      generateAudio: value === 'on',
-      recipe: recipeSnapshot({ generateAudio: value === 'on' }),
-    })
-  const selectCount = (value: string) =>
-    onEvent({
-      type: 'setCount',
-      count: Number(value),
-      recipe: recipeSnapshot({ count: Number(value) }),
-    })
-  const togglePreset = () => {
-    setMentionOpen(false)
-    setPresetOptionsOpen(false)
-    setPresetOpen((open) => !open)
-  }
-  const pickPreset = (preset: string) => {
-    setPresetOpen(false)
-    onEvent({ type: 'setPreset', preset })
-  }
-  const pickEmotion = () => {
-    closePresetMenus()
-    onEvent({ type: 'setEmotion', emotion: model.emotion ?? DEFAULT_EMOTION_ID })
-  }
-  const pickPresetOption = (group: string, choice: string) =>
-    onEvent({ type: 'setPresetOption', group, choice })
-
   return (
     <div
-      className={`${shell.panel} ${promptExpanded ? shell.panelExpanded : shell.panelStandard}`}
-      data-creation-panel
-      data-panel-expanded={promptExpanded ? 'true' : 'false'}
-      data-panel-comfort="fixed"
+      className={styles.panelStack}
       onPointerDown={(e) => e.stopPropagation()}
       onKeyDown={(e) => {
         if (e.key !== 'Escape') return
-        // Esc 先关参数浮层，浮层没了才关整个面板——否则想收起一个下拉，
-        // 结果把面板也一起关掉了（§6.8「参数面板内 Esc → 关闭当前参数选择面板」）。
         if (openPicker) {
-          /**
-           * 关浮层的同时必须**声明这次 Esc 已被消费**。
-           *
-           * 少了这一句会踩一个真实的坑：`NodeFollowBar` 在 **window** 上监听 Esc
-           * 并 `setSelection([])`（它得挂 window，否则焦点不在画布上时 Esc 会失灵）。
-           * 而 React 的 `onKeyDown` 不会拦住事件继续冒到 window —— 于是一次 Esc
-           * 做了两件事：收起下拉 **并且** 清空选中，面板当场消失。
-           * 用户看到的就是「想收起下拉，整个面板没了」。
-           *
-           * 用 `preventDefault()` 而不是 `stopPropagation()`：后者依赖「React 把监听器
-           * 挂在哪个节点」这一实现细节（React 17+ 挂在 root container 上），
-           * 换挂载点即失效；`defaultPrevented` 是**跨层协商**，谁吃掉谁标记，与传播路径无关。
-           */
           e.preventDefault()
           setOpenPicker(null)
         } else if (mentionOpen) {
-          /**
-           * 再往下才轮到 `@` 候选菜单。
-           *
-           * 顺序不能反：菜单是**浮在面板上的**一层，Esc 的语义按「最上面那层」来。
-           * 这一步也必须 `preventDefault()`（同下）—— 否则一次 Esc 会既收菜单
-           * 又关掉整个面板（实测：只点开菜单再按 Esc，面板一起没了）。
-           */
           e.preventDefault()
           setMentionOpen(false)
         } else if (presetOpen || presetOptionsOpen) {
-          /** 再往下是预设菜单 / 它的二级搭配（同一条「逐层收」的规则，见上） */
           e.preventDefault()
           closePresetMenus()
         } else {
@@ -857,41 +777,52 @@ export function CreationPanel(props: CreationPanelProps) {
         }
       }}
     >
-      <CreationAssetsView
-        assetsEmpty={assetsEmpty}
-        emptyHint={model.emptyHint}
-        collections={model.collections}
-        thumbs={model.thumbs}
-        dragIndex={dragIndex}
-        mode={data.mode}
-        /** 工作流模式下类别由条目输出类型决定，没有可切的「图片 / 视频」 */
-        showCategoryToggle={props.showCategoryToggle && !workflowMode}
-        onDragStart={setDragIndex}
-        onDrop={reorderThumb}
-        onToggleCollection={(id) => onEvent({ type: 'toggleCollection', id })}
-        onToggleThumb={(owner, id) => onEvent({ type: 'toggleThumb', owner, id })}
-        onRemoveThumb={(owner, id) => onEvent({ type: 'removeThumb', owner, id })}
-        onFocusThumb={(id) => onEvent({ type: 'focusNode', id })}
-        onBeginUpstreamPick={() => {
-          if (nodeId) onEvent({ type: 'beginUpstreamPick', nodeId })
-        }}
-        onModeChange={changeMode}
-      />
+      <div
+        className={`${shell.panel} ${promptExpanded ? shell.panelExpanded : shell.panelStandard}`}
+        data-creation-panel
+        data-panel-expanded={promptExpanded ? 'true' : 'false'}
+        data-panel-comfort="fixed"
+      >
+        <CreationAssetsView
+          assetsEmpty={assetsEmpty}
+          emptyHint={model.emptyHint}
+          collections={model.collections}
+          thumbs={model.thumbs}
+          dragIndex={dragIndex}
+          mode={data.mode}
+          audioMode={audioMode}
+          audioModeValue={audioPanel.state.audioMode}
+          /** 工作流模式下类别由条目输出类型决定，没有可切的「图片 / 视频」 */
+          showCategoryToggle={props.showCategoryToggle && !workflowMode}
+          onDragStart={setDragIndex}
+          onDrop={reorderThumb}
+          onToggleCollection={(id) => onEvent({ type: 'toggleCollection', id })}
+          onToggleThumb={(owner, id) => onEvent({ type: 'toggleThumb', owner, id })}
+          onRemoveThumb={(owner, id) => onEvent({ type: 'removeThumb', owner, id })}
+          onFocusThumb={(id) => onEvent({ type: 'focusNode', id })}
+          onBeginUpstreamPick={() => {
+            if (nodeId) onEvent({ type: 'beginUpstreamPick', nodeId })
+          }}
+          onModeChange={changeMode}
+          onAudioModeChange={audioPanel.selectAudioMode}
+        />
 
-      <CreationPromptView
-        promptExpanded={promptExpanded}
-        promptOverflow={promptOverflow}
-        promptBoxRef={promptBoxRef}
-        promptEditorRef={promptEditorRef}
-        promptValue={promptValue}
-        label={promptMode ? '提示词节点正文' : '生成提示词'}
-        placeholder={
-          activePreset && !promptMode
-            ? activePreset.hint
-            : promptMode
-              ? '输入提示词（下游生成节点读的就是这里）'
-              : '输入提示词，或连线上游提示词节点'
-        }
+        <CreationPromptView
+          promptExpanded={promptExpanded}
+          promptOverflow={promptOverflow}
+          promptBoxRef={promptBoxRef}
+          promptEditorRef={promptEditorRef}
+          promptValue={promptValue}
+          label={promptMode ? '提示词节点正文' : audioMode ? '音频文案 / 声音描述' : '生成提示词'}
+          placeholder={
+            activePreset && !promptMode
+              ? activePreset.hint
+              : promptMode
+                ? '输入提示词（下游生成节点读的就是这里）'
+                : audioMode
+                  ? '输入配音文本、音乐氛围描述，或音效场景提示词...'
+                  : '输入提示词，或连线上游提示词节点'
+          }
         mentionOpen={mentionOpen}
         mentionPos={mentionPos}
         mentionCandidates={mentionCandidates}
@@ -920,6 +851,26 @@ export function CreationPanel(props: CreationPanelProps) {
       >
         {workflowMode ? (
           <WorkflowParameterControls data={data} sources={props.workflowSources ?? { channels: [] }} modelPicker={sourceMenu.picker} openPicker={openPicker} onTogglePicker={togglePicker} onClosePicker={closePicker} onEvent={onEvent} disabled={props.disabled} />
+        ) : audioMode ? (
+          <AudioParameterControls
+            noPlatform={noPlatform}
+            platformGap={platformGap}
+            categoryLabel={categoryLabel}
+            modelPicker={sourceMenu.picker}
+            modelLabel={shownLogicalModel || defaultModelLabel}
+            modelOptions={modelOptions}
+            modelValue={shownLogicalModel}
+            openPicker={openPicker}
+            state={audioPanel.state}
+            subPanelOpen={audioPanel.subPanelOpen}
+            disabled={props.disabled}
+            onOpenSettings={() => onEvent({ type: 'openSettings' })}
+            onTogglePicker={togglePicker}
+            onClosePicker={closePicker}
+            onSelectModel={selectModel}
+            onSelectVoice={audioPanel.selectVoice}
+            onToggleSubPanel={audioPanel.toggleSubPanel}
+          />
         ) : sourceMenu.source === 'cli' ? (
           <>{sourceMenu.picker}<CliParameterControls tool={sourceMenu.cliTool} blockedReason={sourceMenu.blockedReason} open={openPicker === 'cliTemplate'} onToggle={() => togglePicker('cliTemplate')} onClose={closePicker} onOpenCliSettings={sourceMenu.openCliSettings} disabled={props.disabled} /></>
         ) : sourceMenu.source === 'web' ? (
@@ -948,7 +899,7 @@ export function CreationPanel(props: CreationPanelProps) {
           onRunTool={runPromptTool}
         />
         <CreationRunActionsView
-          hidePreset={workflowMode}
+          hidePreset={workflowMode || audioMode}
           promptMode={promptMode}
           activePreset={activePreset}
           presetOptionsAvailable={activePreset?.options != null}
@@ -963,13 +914,37 @@ export function CreationPanel(props: CreationPanelProps) {
           runTitle={runTitle}
           blockedReason={blockedReason}
           disabled={props.disabled === true}
-          onTogglePreset={togglePreset}
-          onPickPreset={pickPreset}
-          onPickEmotion={pickEmotion}
-          onPickPresetOption={pickPresetOption}
+          onTogglePreset={() => {
+            setMentionOpen(false)
+            setPresetOptionsOpen(false)
+            setPresetOpen((open) => !open)
+          }}
+          onPickPreset={(preset) => {
+            setPresetOpen(false)
+            onEvent({ type: 'setPreset', preset })
+          }}
+          onPickEmotion={() => {
+            closePresetMenus()
+            onEvent({ type: 'setEmotion', emotion: model.emotion ?? DEFAULT_EMOTION_ID })
+          }}
+          onPickPresetOption={(group, choice) => onEvent({ type: 'setPresetOption', group, choice })}
           onRunAction={() => onEvent({ type: props.running ? 'cancel' : 'run' })}
         />
       </section>
+      </div>
+      {audioPanel.subPanelOpen && audioPanel.state.subPanelKind && (
+        <AudioSubPanel
+          kind={audioPanel.state.subPanelKind}
+          value={
+            audioPanel.state.subPanelKind === 'lyrics'
+              ? String(data.lyrics ?? '')
+              : String(data.instructions ?? '')
+          }
+          disabled={props.disabled}
+          onChange={audioPanel.changeSubPanelText}
+          onCollapse={audioPanel.collapseSubPanel}
+        />
+      )}
     </div>
   )
 }

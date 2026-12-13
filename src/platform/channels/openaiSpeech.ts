@@ -20,6 +20,7 @@ const MIME_BY_FORMAT: Record<NonNullable<SpeechRunRequest['responseFormat']>, st
   opus: 'audio/ogg',
   aac: 'audio/aac',
   flac: 'audio/flac',
+  ogg: 'audio/ogg',
   pcm: 'audio/wav',
 }
 
@@ -53,6 +54,7 @@ export function createOpenAiSpeechAdapter(
           voice,
           response_format: format,
           speed,
+          ...(request.instructions?.trim() ? { instructions: request.instructions.trim() } : {}),
         },
         timeoutMs: request.timeoutMs ?? GENERATE_TIMEOUT_MS,
       },

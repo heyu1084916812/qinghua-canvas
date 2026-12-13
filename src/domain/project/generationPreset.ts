@@ -43,6 +43,19 @@ export const RECIPE_TRACKED_KEYS = [
   'mjWeird',
   'mjChaos',
   'mjPersonalize',
+  /** 音频参数（#1309） */
+  'audioMode',
+  'voice',
+  'emotion',
+  'language',
+  'responseFormat',
+  'speed',
+  'pitch',
+  'volume',
+  'stability',
+  'similarity',
+  'styleStrength',
+  'instrumental',
 ] as const
 
 export type RecipeTrackedKey = (typeof RECIPE_TRACKED_KEYS)[number]
@@ -62,6 +75,7 @@ export function isRecipeEdit(eventType: string): boolean {
    * 用**映射**而不是「名单里存事件名」：名单随后要用来决定记哪些字段，
    * 存事件名会让「字段」与「事件」两个概念混在一起；而事件名是可推导的。
    */
+  if (eventType === 'setAudioParam') return true
   const field = eventType.startsWith('set')
     ? eventType.slice(3, 4).toLowerCase() + eventType.slice(4)
     : eventType

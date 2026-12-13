@@ -171,7 +171,7 @@ export interface ChannelStoreActions {
   setRouteStrategy(strategy: RouteStrategy): Promise<void>
   setRoutingPolicy(patch: Partial<RoutePolicy>): Promise<void>
   planGenerationRoute(opts: {
-    category: 'image' | 'video' | 'chat'
+    category: 'image' | 'video' | 'chat' | 'audio'
     logicalModel: string
     explicitChannelId?: string
   }): Promise<RoutePlanResult>

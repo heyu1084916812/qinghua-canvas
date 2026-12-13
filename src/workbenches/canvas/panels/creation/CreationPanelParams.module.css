@@ -390,6 +390,39 @@
 }
 
 /* 正文内预设/@ 引用 chip：20px 字号，高 38px（面板 0.75 缩放下屏幕 28.5px）；[data-token] 为命令式 DOM */
+.subPanelToggle {
+  display: inline-flex;
+  align-items: center;
+  height: 46px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  background: transparent;
+  font-family: var(--font-sans);
+  font-size: var(--picker-fs, 16px);
+  font-weight: 500;
+  color: var(--text-2);
+  cursor: pointer;
+  transition: background var(--dur-hover) var(--ease-out), color var(--dur-hover) var(--ease-out),
+    border-color var(--dur-hover) var(--ease-out);
+}
+
+.subPanelToggle:hover:not(:disabled) {
+  background: var(--bg-hover);
+  color: var(--text-1);
+}
+
+.subPanelToggleOn {
+  background: var(--bg-hover);
+  border-color: var(--stroke);
+  color: var(--text-1);
+}
+
+.subPanelToggle:disabled {
+  color: var(--text-3);
+  cursor: not-allowed;
+}
+
 :global([data-panel-prompt-box]) [data-token] {
   height: 38px;
   /* 内距对齐缩略图（#1160 五轮）：左 5 + 缩略图 28（38−上下各 5）→ 左/上/下同档，右留 10 给文字 */

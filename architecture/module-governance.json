@@ -5077,6 +5077,7 @@
         "CSS_CLASS:assetsHead",
         "CSS_CLASS:category",
         "CSS_CLASS:catBtn",
+        "CSS_CLASS:catBtnAudio",
         "CSS_CLASS:catOn",
         "CSS_CLASS:thumbs"
       ],
@@ -5142,7 +5143,7 @@
     {
       "module": "src/domain/canvas/nodeSpecs/audio.ts",
       "owner": "canvas-node-specs",
-      "responsibility": "定义画布专有音频节点（audio）的行为规格与最小尺寸。",
+      "responsibility": "定义画布专有音频节点（audio）的双向连线端口、上游输入收集与 Speech 生成请求投影。",
       "owns": [
         "audioSpec"
       ],
@@ -5155,7 +5156,7 @@
       "test": [
         "src/domain/canvas/nodeSpecs/nodeSpecs.test.ts"
       ],
-      "budget": 40
+      "budget": 160
     },
     {
       "module": "src/workbenches/canvas/media/mediaPlaybackBus.ts",
@@ -5303,7 +5304,7 @@
     {
       "module": "src/workbenches/canvas/nodes/audio/AudioNodeView.tsx",
       "owner": "canvas-nodes-ui",
-      "responsibility": "专有音频节点（audio）画布视图：空态拖入/上传入口与有内容态音频胶囊+替换菜单。",
+      "responsibility": "专有音频节点（audio）画布视图：空态拖入/上传/生成提示、生成中计时动画、错误态叠加层与有内容态音频胶囊+替换菜单。",
       "owns": [
         "AudioNodeView"
       ],
@@ -5316,12 +5317,12 @@
       "test": [
         "src/workbenches/canvas/nodes/audio/AudioNodeView.test.ts"
       ],
-      "budget": 140
+      "budget": 180
     },
     {
       "module": "src/workbenches/canvas/nodes/audio/AudioNodeView.module.css",
       "owner": "canvas-nodes-ui",
-      "responsibility": "专有音频节点空态、拖入态与替换按钮浮层样式，严格使用主题令牌。",
+      "responsibility": "专有音频节点空态、拖入态、生成中计时环与错误覆盖层样式，严格使用主题令牌。",
       "owns": [
         "音频节点壳内布局样式"
       ],
@@ -5331,6 +5332,7 @@
       "publicApi": [
         "CSS_MODULE:AudioNodeView 局部样式域",
         "CSS_CLASS:root",
+        "CSS_CLASS:rootRunning",
         "CSS_CLASS:dropping",
         "CSS_CLASS:emptyWrap",
         "CSS_CLASS:emptyLead",
@@ -5338,12 +5340,17 @@
         "CSS_CLASS:uploadBtn",
         "CSS_CLASS:loading",
         "CSS_CLASS:assetActions",
-        "CSS_CLASS:assetMenuTrigger"
+        "CSS_CLASS:assetMenuTrigger",
+        "CSS_CLASS:overlay",
+        "CSS_CLASS:running",
+        "CSS_CLASS:orbit",
+        "CSS_CLASS:runningText",
+        "CSS_CLASS:errorText"
       ],
       "test": [
         "src/workbenches/canvas/nodes/audio/AudioNodeView.test.ts"
       ],
-      "budget": 120
+      "budget": 200
     },
     {
       "module": "src/workbenches/canvas/panels/creation/CreationPanelBase.module.css",
@@ -5361,6 +5368,7 @@
       ],
       "publicApi": [
         "CSS_MODULE:CreationPanelBase 的页面局部样式域",
+        "CSS_CLASS:panelStack",
         "CSS_CLASS:section",
         "CSS_CLASS:promptSection",
         "CSS_CLASS:promptSectionComfort",
@@ -5370,7 +5378,7 @@
       "test": [
         "src/workbenches/canvas/panels/creation/creationStyles.test.ts"
       ],
-      "budget": 58
+      "budget": 70
     },
     {
       "module": "src/workbenches/canvas/panels/creation/creationPanelGeometry.ts",
@@ -5415,12 +5423,14 @@
         "CSS_CLASS:toolGroup",
         "CSS_CLASS:paramDivider",
         "CSS_CLASS:error",
-        "CSS_CLASS:setupHint"
+        "CSS_CLASS:setupHint",
+        "CSS_CLASS:subPanelToggle",
+        "CSS_CLASS:subPanelToggleOn"
       ],
       "test": [
         "src/workbenches/canvas/panels/creation/creationStyles.test.ts"
       ],
-      "budget": 430
+      "budget": 465
     },
     {
       "module": "src/workbenches/canvas/panels/creation/CreationPanelPrompt.module.css",
@@ -7645,10 +7655,10 @@
     {
       "module": "src/workbenches/canvas/panels/creation/CreationAssetsView.tsx",
       "owner": "canvas-creation-assets-view",
-      "responsibility": "渲染创作面板上游素材条、空态和图片/视频类别切换。",
+      "responsibility": "渲染创作面板上游素材条、空态和图片/视频与音频四段类别切换。",
       "owns": [
         "素材 section、素材/集合卡顺序与拖放回调",
-        "图片/视频类别按钮、aria 和模式回调"
+        "图片/视频与音频四段类别按钮、aria 和模式回调"
       ],
       "doesNotOwn": [
         "素材读取、排序状态和节点写入",
@@ -7661,7 +7671,7 @@
       "test": [
         "src/workbenches/canvas/panels/creation/CreationPanelViews.test.ts"
       ],
-      "budget": 125
+      "budget": 155
     },
     {
       "module": "src/workbenches/canvas/panels/creation/CreationPromptView.tsx",
@@ -17011,6 +17021,185 @@
         "src/pages/HomePage/HomePage.test.ts"
       ],
       "budget": 120
+    },
+    {
+      "module": "src/domain/shared/modelParams/audioParams.ts",
+      "owner": "domain-model-params",
+      "responsibility": "官方音频模型（Seed Audio/TTS、MiniMax Speech、ElevenLabs V3、OpenAI TTS、Suno）能力规格与支持类别目录。",
+      "owns": [
+        "AUDIO_MODE_OPTIONS、AUDIO_MODEL_SPECS 与 audioParamsFor"
+      ],
+      "doesNotOwn": [
+        "音频请求发送与解码",
+        "音频创作面板 JSX 渲染"
+      ],
+      "publicApi": [
+        "AudioModeId",
+        "AudioFormatId",
+        "AudioDialect",
+        "AudioRangeSpec",
+        "AudioVoiceOption",
+        "AudioOptionItem",
+        "AudioParamSpec",
+        "AUDIO_MODE_OPTIONS",
+        "AUDIO_MODEL_SPECS",
+        "audioParamsFor"
+      ],
+      "test": [
+        "src/domain/shared/modelParams/audioParams.test.ts"
+      ],
+      "budget": 320
+    },
+    {
+      "module": "src/domain/canvas/layout/audioParams.ts",
+      "owner": "canvas-layout",
+      "responsibility": "画布面板层对音频模型参数目录的再导出门面。",
+      "owns": [
+        "audioParams 重导出门面"
+      ],
+      "doesNotOwn": [
+        "官方模型参数表定义"
+      ],
+      "publicApi": [
+        "AudioModeId",
+        "AudioFormatId",
+        "AudioDialect",
+        "AudioRangeSpec",
+        "AudioVoiceOption",
+        "AudioOptionItem",
+        "AudioParamSpec",
+        "AUDIO_MODE_OPTIONS",
+        "AUDIO_MODEL_SPECS",
+        "audioParamsFor"
+      ],
+      "test": [
+        "src/domain/shared/modelParams/audioParams.test.ts"
+      ],
+      "budget": 20
+    },
+    {
+      "module": "src/workbenches/canvas/panels/creation/creationAudioParams.ts",
+      "owner": "canvas-creation-ui",
+      "responsibility": "从音频节点状态与官方能力表推导音色候选、多段分组参数、摘要文案、音频类别自动选模与配方快照。",
+      "owns": [
+        "deriveAudioControlsState、pickModelForAudioMode、normalizeAudioMode 与 buildAudioRecipeSnapshot"
+      ],
+      "doesNotOwn": [
+        "React 组件状态",
+        "ChannelStore 与 CanvasStore 持久化"
+      ],
+      "publicApi": [
+        "AudioSubPanelKind",
+        "AudioControlsState",
+        "buildAudioRecipeSnapshot",
+        "normalizeAudioMode",
+        "pickModelForAudioMode",
+        "deriveAudioControlsState"
+      ],
+      "test": [
+        "src/workbenches/canvas/panels/creation/audioCreationPanel.test.ts"
+      ],
+      "budget": 350
+    },
+    {
+      "module": "src/workbenches/canvas/panels/creation/AudioParameterControls.tsx",
+      "owner": "canvas-creation-ui",
+      "responsibility": "渲染专有音频创作面板底部参数行：模型选择器、音色下拉、多段分组声学参数浮层与演绎指令/歌词副面板开关。",
+      "owns": [
+        "AudioParameterControls 视图组件"
+      ],
+      "doesNotOwn": [
+        "音频参数推导与事件存储逻辑"
+      ],
+      "publicApi": [
+        "AudioParameterControls"
+      ],
+      "test": [
+        "src/workbenches/canvas/panels/creation/audioCreationPanel.test.ts"
+      ],
+      "budget": 160
+    },
+    {
+      "module": "src/workbenches/canvas/panels/creation/AudioSubPanel.tsx",
+      "owner": "canvas-creation-ui",
+      "responsibility": "渲染主面板下方独立展开的演绎指令与自定义歌词副面板（含快捷预设标签与结构标签插入）。",
+      "owns": [
+        "AudioSubPanel 视图组件"
+      ],
+      "doesNotOwn": [
+        "副面板开关状态持有"
+      ],
+      "publicApi": [
+        "AudioSubPanel"
+      ],
+      "test": [
+        "src/workbenches/canvas/panels/creation/audioCreationPanel.test.ts"
+      ],
+      "budget": 110
+    },
+    {
+      "module": "src/workbenches/canvas/panels/creation/AudioSubPanel.module.css",
+      "owner": "canvas-creation-ui",
+      "responsibility": "音频独立底部副面板壳体、预设芯片与多行输入框样式，严格使用主题令牌。",
+      "owns": [
+        "AudioSubPanel 局部样式"
+      ],
+      "doesNotOwn": [
+        "PanelShell 主面板高度规则"
+      ],
+      "publicApi": [
+        "CSS_MODULE:AudioSubPanel 局部样式域",
+        "CSS_CLASS:subPanel",
+        "CSS_CLASS:head",
+        "CSS_CLASS:titleGroup",
+        "CSS_CLASS:title",
+        "CSS_CLASS:chips",
+        "CSS_CLASS:chip",
+        "CSS_CLASS:closeBtn",
+        "CSS_CLASS:input"
+      ],
+      "test": [
+        "src/workbenches/canvas/panels/creation/audioCreationPanel.test.ts"
+      ],
+      "budget": 140
+    },
+    {
+      "module": "src/workbenches/canvas/panels/creation/useCreationAudioPanel.ts",
+      "owner": "canvas-creation-ui",
+      "responsibility": "封装音频创作面板的状态绑定、音色/四段类别切换与独立底部副面板展开控制。",
+      "owns": [
+        "useCreationAudioPanel hook"
+      ],
+      "doesNotOwn": [
+        "模型能力表定义与底层网络调用"
+      ],
+      "publicApi": [
+        "UseCreationAudioPanelInput",
+        "CreationAudioPanelBinding",
+        "useCreationAudioPanel"
+      ],
+      "test": [
+        "src/workbenches/canvas/panels/creation/audioCreationPanel.test.ts"
+      ],
+      "budget": 140
+    },
+    {
+      "module": "src/workbenches/canvas/panels/creation/creationFieldActions.ts",
+      "owner": "canvas-creation-ui",
+      "responsibility": "构造 Midjourney 风格参数段与常规生图/视频参数事件派发回调，分担创作面板装配代码量。",
+      "owns": [
+        "buildCreationFieldActions"
+      ],
+      "doesNotOwn": [
+        "面板组件状态与 JSX 渲染"
+      ],
+      "publicApi": [
+        "buildCreationFieldActions"
+      ],
+      "test": [
+        "src/workbenches/canvas/panels/creation/CreationPanelViews.test.ts"
+      ],
+      "budget": 100
     }
   ]
 }

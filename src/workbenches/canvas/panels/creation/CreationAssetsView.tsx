@@ -1,4 +1,5 @@
-import type { GenerationData } from '../../../../domain/canvas/model/node'
+import type { AudioData, GenerationData } from '../../../../domain/canvas/model/node'
+import { AUDIO_MODE_OPTIONS, type AudioModeId } from '../../../../domain/canvas/layout/audioParams'
 import type { PanelModel } from '../panelModel'
 import { CATEGORY_OPTIONS } from './creationCatalog'
 import { creationStyles as styles } from './creationStyles'
@@ -10,6 +11,8 @@ interface CreationAssetsViewProps {
   thumbs: PanelModel['thumbs']
   dragIndex: number | null
   mode: GenerationData['mode']
+  audioMode?: boolean
+  audioModeValue?: AudioData['audioMode']
   showCategoryToggle?: boolean
   onDragStart: (index: number) => void
   onDrop: (index: number) => void
@@ -19,6 +22,7 @@ interface CreationAssetsViewProps {
   onFocusThumb: (id: string) => void
   onBeginUpstreamPick: () => void
   onModeChange: (mode: 'image' | 'video') => void
+  onAudioModeChange?: (mode: AudioModeId) => void
 }
 
 export function CreationAssetsView({
@@ -28,6 +32,8 @@ export function CreationAssetsView({
   thumbs,
   dragIndex,
   mode,
+  audioMode = false,
+  audioModeValue = 'tts',
   showCategoryToggle,
   onDragStart,
   onDrop,
@@ -37,6 +43,7 @@ export function CreationAssetsView({
   onFocusThumb,
   onBeginUpstreamPick,
   onModeChange,
+  onAudioModeChange,
 }: CreationAssetsViewProps) {
   return (
     <section className={`${styles.section} ${styles.assetsSection}`} data-panel-part="assets">
@@ -77,7 +84,28 @@ export function CreationAssetsView({
             +
           </button>
         </div>
-        {showCategoryToggle && (
+        {showCategoryToggle && audioMode && (
+          <div className={styles.category} role="group" aria-label="音频功能类别" data-audio-mode-rail>
+            {AUDIO_MODE_OPTIONS.map((category) => (
+              <button
+                key={category.id}
+                type="button"
+                className={
+                  audioModeValue === category.id
+                    ? `${styles.catBtn} ${styles.catBtnAudio} ${styles.catOn}`
+                    : `${styles.catBtn} ${styles.catBtnAudio}`
+                }
+                data-param-audio-mode={category.id}
+                aria-pressed={audioModeValue === category.id}
+                title={`切换为${category.label}`}
+                onClick={() => onAudioModeChange?.(category.id)}
+              >
+                {category.label}
+              </button>
+            ))}
+          </div>
+        )}
+        {showCategoryToggle && !audioMode && (
           <div className={styles.category} role="group" aria-label="功能类别">
             {CATEGORY_OPTIONS.map((category) => (
               <button

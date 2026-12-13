@@ -7,9 +7,9 @@ import {
   type GenerationSource,
   type SourceInferenceContext,
 } from '../../../../domain/canvas/model/generationSource'
-import { capabilityLabel, CLI_PROTOCOL_TOOL, type CliCapability } from '../../../../domain/shared/cliTools'
+import { CLI_PROTOCOL_TOOL } from '../../../../domain/shared/cliTools'
 import { findWebChannelModel, parseWebModelId, type WebChannelModel, type WebChannelSite } from '../../../../domain/shared/webChannels'
-import type { CliPanelSources, CliPanelTool, WebChannelPanelSources } from './sourceMenuModel'
+import { sourceCategoryLabel, type CliPanelSources, type CliPanelTool, type SourceWantedCategory, type WebChannelPanelSources } from './sourceMenuModel'
 import { findWorkflowSourceRow, type WorkflowPanelSources } from './workflowPanelSources'
 
 /**
@@ -23,7 +23,7 @@ export interface CreationSourceInput {
   channels: readonly { id: string; protocol: string }[]
   cli: CliPanelSources | null
   webChannels?: WebChannelPanelSources | null
-  wantedCategory: CliCapability
+  wantedCategory: SourceWantedCategory
   /** API 模型 id → 菜单里那一行的显示名（老数据可能存的是上游 id） */
   apiLabelOf: (model: string) => string
   /** 节点还没存模型时 API 实际生效的默认模型（chip 上显示的那个）：勾它，别让 API 标签一行都不勾 */
@@ -131,7 +131,7 @@ function blockedReasonOf(
     if (!webSite.enabled) return `网页渠道「${webSite.name}」已停用，请去全局设置开启`
     if (input.webChannels.unavailable?.has(webSite.id)) return `网页渠道「${webSite.name}」没有可用的已登录账号，请去全局设置登录并启用账号`
     if (!webModel || webModel.category !== input.wantedCategory) {
-      return `「${webSite.name}」当前选中的模型不能${capabilityLabel(input.wantedCategory)}，请换一个模型`
+      return `「${webSite.name}」当前选中的模型不能${sourceCategoryLabel(input.wantedCategory)}，请换一个模型`
     }
     return null
   }
@@ -140,7 +140,7 @@ function blockedReasonOf(
   if (!input.cli.desktop) return '本机 CLI 需要桌面版：网页版不能运行，请换 API / 工作流来源'
   if (!tool) return `找不到本机 CLI 工具「${toolId ?? ''}」，换一个工具再生成`
   if (!tool.tool.models.some((model) => model.category === input.wantedCategory)) {
-    return `「${tool.tool.name}」不能${capabilityLabel(input.wantedCategory)}，换一个工具或换回 API`
+    return `「${tool.tool.name}」不能${sourceCategoryLabel(input.wantedCategory)}，换一个工具或换回 API`
   }
   if (tool.status === 'missing') return `本机未检测到「${tool.tool.name}」的命令「${tool.tool.program}」，去本机 CLI 设置装好再生成`
   return null

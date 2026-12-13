@@ -1,4 +1,4 @@
-import type { GenerationData } from '../../../../domain/canvas/model/node'
+import type { AudioData, GenerationData } from '../../../../domain/canvas/model/node'
 import type { PromptToolAction } from '../../../../features/shared/promptTools/promptTools'
 import type { PromptToolTarget } from '../../../../features/shared/promptTools/usePromptTools'
 import type { PanelEvent, PanelModel } from '../panelModel'
@@ -13,7 +13,7 @@ export interface PanelPromptTools {
 export interface CreationPanelProps {
   /** 当前节点 id；面板实例会在不同节点间复用。 */
   nodeId?: string
-  data: GenerationData
+  data: GenerationData & Partial<AudioData>
   model: PanelModel
   disabled?: boolean
   running: boolean
@@ -21,7 +21,7 @@ export interface CreationPanelProps {
   error: string | null
   onEvent: (event: PanelEvent) => void
   onClose: () => void
-  mode?: 'generation' | 'prompt'
+  mode?: 'generation' | 'prompt' | 'audio'
   promptTools?: PanelPromptTools | null
   onOpenSkills?: () => void
   promptImageCount?: number

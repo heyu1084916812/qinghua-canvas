@@ -78,4 +78,13 @@ describe('OpenAI 兼容 TTS', () => {
       appError: { kind: 'parse' },
     })
   })
+
+  it('#1309 instructions 非空时随 /audio/speech 请求体下发，空串不注入', async () => {
+    const a = adapter()
+    await a.fn(request({ model: 'gpt-4o-mini-tts', instructions: '温柔慢速旁白' }), new AbortController().signal)
+    expect((a.calls[0] as { body: Record<string, unknown> }).body.instructions).toBe('温柔慢速旁白')
+
+    await a.fn(request({ model: 'tts-1', instructions: '   ' }), new AbortController().signal)
+    expect('instructions' in (a.calls[1] as { body: Record<string, unknown> }).body).toBe(false)
+  })
 })

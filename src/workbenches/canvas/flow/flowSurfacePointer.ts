@@ -6,6 +6,7 @@ import type { MarqueeRect } from './flowGraph'
 
 export const FLOATING_SELECTORS = [
   '[data-creation-panel]',
+  '[data-audio-subpanel]',
   '[data-emotion-panel]',
   '[data-node-follow-bar]',
   '[data-multi-select-bar]',

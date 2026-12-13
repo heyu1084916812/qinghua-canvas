@@ -160,14 +160,19 @@ export const PRESET_VIDEO_MODELS: readonly PresetModel[] = [
   { id: 'Wan 3.0', category: 'video', vendor: 'alibaba' },
 ]
 
-/** OpenAI 兼容 TTS；逻辑名固定，上游 ID 由渠道映射负责。 */
+/** 音频官方模型目录（#1309）：逻辑名固定，上游 ID 由渠道映射/别名负责。 */
 export const PRESET_AUDIO_MODELS: readonly PresetModel[] = [
-  {
-    id: 'OpenAI TTS',
-    category: 'audio',
-    vendor: 'openai',
-    aliases: ['tts-1', 'tts-1-hd', 'gpt-4o-mini-tts'],
-  },
+  { id: 'Seed Audio 1.5', category: 'audio', vendor: 'bytedance', aliases: ['bytedance/seed-audio-1.5', 'seed-audio-1.5'] },
+  { id: 'Seed Audio 1.0', category: 'audio', vendor: 'bytedance', aliases: ['bytedance/seed-audio-1.0', 'seed-audio-1.0'] },
+  { id: 'Seed TTS 3.0', category: 'audio', vendor: 'bytedance', aliases: ['bytedance/seed-tts-3.0', 'seed-tts-3.0', 'seed-tts-3'] },
+  { id: 'Seed TTS', category: 'audio', vendor: 'bytedance', aliases: ['bytedance/seed-tts', 'seed-tts', 'seed-tts-2.0'] },
+  { id: 'MiniMax Speech 2.8 HD', category: 'audio', vendor: 'minimax', aliases: ['speech-2.8-hd', 'minimax/speech-2.8-hd'] },
+  { id: 'MiniMax Speech 2.8 Turbo', category: 'audio', vendor: 'minimax', aliases: ['speech-2.8-turbo', 'minimax/speech-2.8-turbo'] },
+  { id: 'MiniMax Speech 2.6 HD', category: 'audio', vendor: 'minimax', aliases: ['speech-2.6-hd', 'minimax/speech-2.6-hd'] },
+  { id: 'MiniMax Speech 2.6 Turbo', category: 'audio', vendor: 'minimax', aliases: ['speech-2.6-turbo', 'minimax/speech-2.6-turbo'] },
+  { id: 'ElevenLabs V3', category: 'audio', vendor: 'elevenlabs', aliases: ['eleven_v3', 'eleven_multilingual_v2'] },
+  { id: 'OpenAI TTS', category: 'audio', vendor: 'openai', aliases: ['gpt-4o-mini-tts', 'tts-1', 'tts-1-hd'] },
+  { id: 'Suno', category: 'audio', vendor: 'suno', aliases: ['chirp-v6', 'suno-v4.5', 'suno'] },
 ]
 
 /**

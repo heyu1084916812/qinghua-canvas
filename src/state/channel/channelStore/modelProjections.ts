@@ -290,7 +290,7 @@ export function tokenlessRoutableChannels(
 export function buildRoutePlan(
   channels: readonly Channel[],
   opts: {
-    category: 'image' | 'video' | 'chat'
+    category: 'image' | 'video' | 'chat' | 'audio'
     logicalModel: string
     explicitChannelId?: string
   },

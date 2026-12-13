@@ -24,7 +24,7 @@ import {
 } from './routePlan'
 
 export type GenerationMediaKind = 'image' | 'video'
-export type GenerationRouteKind = GenerationMediaKind | 'chat'
+export type GenerationRouteKind = GenerationMediaKind | 'chat' | 'audio'
 
 export interface GenerationRoutingRecipe {
   channelId?: string

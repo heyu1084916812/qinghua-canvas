@@ -59,6 +59,12 @@
   color: var(--text-1);
 }
 
+/* 音频 4 档分段按钮适当收窄水平内距，保证 840px 面板内右侧不挤压左侧素材条 */
+.catBtnAudio {
+  padding: 0 12px;
+  font-size: 16px;
+}
+
 .catOn {
   background: var(--bg-hover);
   color: var(--text-1);

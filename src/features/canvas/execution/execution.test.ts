@@ -19,7 +19,7 @@ import { freshAssetOf } from '../../../platform/freshAssets'
 // 引擎上移共享层（M6-5 路径 B）；画布测试通过注入 CanvasPlacement 复现原行为
 import { runEngine, type RunEngineDeps } from '../../shared/execution/runEngine'
 import { pixelSummaryOf } from '../../../domain/shared/execution/runRecord'
-import { RATIO_FOLLOW_SOURCE } from '../../../domain/canvas/layout/constants'
+import { AUDIO_NODE_DEFAULT_SIZE, RATIO_FOLLOW_SOURCE } from '../../../domain/canvas/layout/constants'
 
 /**
  * M0-11 契约验证点：渠道配置 → 生成节点 → buildRunPlan → runEngine → 结果写回 → RunRecord 落库。
@@ -1494,5 +1494,57 @@ describe('buildRunPlan · C3 正文 @ 引用按最终多模态顺序与 inputOrd
     })
     const reordered = buildRunPlan('node', { originNodeId: 'gen' }, store.getSnapshot(), 'single')
     expect(reordered.tasks[0]!.request.prompt).toBe('把 图1 与 图2 及 图一 融合')
+  })
+
+  it('#1309 audio 节点经 buildRunPlan → runEngine → canvasPlacement 生成与落位：空槽复用自身，有素材则右建 324×82 audio 节点', async () => {
+    const platform = createMemoryPlatform()
+    const store = createCanvasStore({ platform, projectId: 'p1' })
+    store.dispatch({
+      kind: 'node.create',
+      projectId: 'p1',
+      type: 'audio',
+      at: { x: 40, y: 60 },
+      id: 'aud-src',
+      size: AUDIO_NODE_DEFAULT_SIZE,
+      data: {
+        channelId: 'mock',
+        model: 'mock-speech-1',
+        prompt: '在凌晨三点的霓虹雨巷里缓缓读出这段独白',
+        voice: 'alloy',
+        responseFormat: 'wav',
+        speed: 1.0,
+      },
+    })
+
+    const mockAdapter = createMockChannel()
+
+    // 1. 空 audio 节点：reuse 自身
+    const plan1 = buildRunPlan('node', { originNodeId: 'aud-src' }, store.getSnapshot(), 'single')
+    expect(plan1.tasks).toHaveLength(1)
+    expect(plan1.tasks[0]!.request.kind).toBe('speech')
+    expect(plan1.tasks[0]!.slot).toEqual({ kind: 'reuse', nodeId: 'aud-src' })
+    await runEngine(plan1, deps(store, mockAdapter))
+
+    const reused = store.getSnapshot().nodes.find((n) => n.id === 'aud-src')!
+    expect(reused.type).toBe('audio')
+    expect(reused.w).toBe(AUDIO_NODE_DEFAULT_SIZE.w)
+    expect(reused.h).toBe(AUDIO_NODE_DEFAULT_SIZE.h)
+    expect((reused.data as { assetHash?: string; assetMime?: string }).assetHash).toBeTruthy()
+    expect((reused.data as { assetMime?: string }).assetMime).toBe('audio/wav')
+
+    // 2. 已有音频的 audio 节点再次生成：右侧新建 type='audio' 节点（保持 324×82）并连线
+    const plan2 = buildRunPlan('node', { originNodeId: 'aud-src' }, store.getSnapshot(), 'single')
+    expect(plan2.tasks).toHaveLength(1)
+    expect(plan2.tasks[0]!.slot.kind).toBe('new')
+    await runEngine(plan2, deps(store, mockAdapter))
+
+    const nodesAfter = store.getSnapshot().nodes
+    expect(nodesAfter).toHaveLength(2)
+    const createdCarrier = nodesAfter.find((n) => n.id !== 'aud-src')!
+    expect(createdCarrier.type).toBe('audio')
+    expect(createdCarrier.w).toBe(AUDIO_NODE_DEFAULT_SIZE.w)
+    expect(createdCarrier.h).toBe(AUDIO_NODE_DEFAULT_SIZE.h)
+    expect((createdCarrier.data as { assetHash?: string }).assetHash).toBeTruthy()
+    expect(store.getSnapshot().edges.some((e) => e.source === 'aud-src' && e.target === createdCarrier.id)).toBe(true)
   })
 })

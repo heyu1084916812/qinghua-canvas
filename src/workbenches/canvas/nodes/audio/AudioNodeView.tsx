@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { AudioData } from '../../../../domain/canvas/model/node'
 import { useAssetMeta } from '../../../../features/shared/assets/index'
-import { Icon, Music, Replace } from '../../../../ui/icon'
+import { Icon, Music } from '../../../../ui/icon'
+import { IconReplace } from '../../toolbar/icons'
 import { AudioCapsulePlayer } from '../../media/AudioCapsulePlayer'
 import { AssetMenu } from '../../panels/AssetMenu'
 import type { NodeViewProps } from '../registry'
@@ -18,10 +19,26 @@ export function AudioNodeView(props: NodeViewProps) {
   const meta = useAssetMeta(data.assetHash)
   const [dropping, setDropping] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
+  const [triggerEl, setTriggerEl] = useState<HTMLButtonElement | null>(null)
+  const [elapsed, setElapsed] = useState(0)
+  const running = props.running === true
+  useEffect(() => {
+    if (!running) {
+      setElapsed(0)
+      return
+    }
+    const startedAt = Date.now()
+    setElapsed(0)
+    const timer = setInterval(() => {
+      setElapsed(Math.floor((Date.now() - startedAt) / 1000))
+    }, 500)
+    return () => clearInterval(timer)
+  }, [running])
+  const overlay = props.error ? 'error' : running ? 'running' : null
 
   return (
     <div
-      className={`${styles.root} ${dropping ? styles.dropping : ''}`}
+      className={`${styles.root} ${dropping ? styles.dropping : ''} ${running ? styles.rootRunning : ''}`}
       data-audio-node
       onDragOver={(e) => {
         if (!e.dataTransfer.types.includes('Files')) return
@@ -53,6 +70,7 @@ export function AudioNodeView(props: NodeViewProps) {
             {props.selected && (
               <div className={styles.assetActions} data-node-asset-actions>
                 <button
+                  ref={setTriggerEl}
                   type="button"
                   className={`${styles.assetMenuTrigger} nodrag nopan`}
                   data-node-asset-menu
@@ -66,10 +84,11 @@ export function AudioNodeView(props: NodeViewProps) {
                     setMenuOpen((v) => !v)
                   }}
                 >
-                  <Icon icon={Replace} px={12} />
+                  <IconReplace size={12} />
                 </button>
                 {menuOpen && (
                   <AssetMenu
+                    anchorEl={triggerEl}
                     onClose={() => setMenuOpen(false)}
                     items={[
                       {
@@ -99,7 +118,7 @@ export function AudioNodeView(props: NodeViewProps) {
         <div className={styles.emptyWrap} data-audio-empty>
           <span className={styles.emptyLead}>
             <Icon icon={Music} px={16} />
-            <span className={styles.emptyText}>拖入或上传音频（MP3 / WAV / FLAC / M4A）</span>
+            <span className={styles.emptyText}>拖入音频，或在下方输入文案生成</span>
           </span>
           <button
             type="button"
@@ -113,6 +132,22 @@ export function AudioNodeView(props: NodeViewProps) {
           >
             上传音频
           </button>
+        </div>
+      )}
+      {overlay && (
+        <div className={styles.overlay} data-node-status={overlay}>
+          {overlay === 'error' ? (
+            <span className={styles.errorText} data-node-error title={props.error ?? undefined}>
+              {props.error}
+            </span>
+          ) : (
+            <div className={styles.running} data-node-running>
+              <span className={styles.orbit} aria-hidden="true" />
+              <span className={styles.runningText} data-node-elapsed={elapsed}>
+                生成中 {elapsed}s
+              </span>
+            </div>
+          )}
         </div>
       )}
     </div>

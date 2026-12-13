@@ -5,6 +5,13 @@
  * 宽度约 840px、高度自适应；三部分之间只用留白区分，不出现边线（§6.7）。
  */
 
+.panelStack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
 .section {
   display: flex;
   flex-direction: column;

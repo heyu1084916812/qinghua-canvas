@@ -15,14 +15,26 @@ export type ImageRunRequest = RunRequest & { kind: 'image' }
 export type VideoRunRequest = RunRequest & { kind: 'video' }
 export type TextRunRequest = RunRequest & { kind: 'text' }
 
-/** 一次 TTS 请求；音频不走画布节点执行，故不塞进 RunRequest。 */
+/** 一次语音/音频生成请求（TTS / 音乐 / 音效 / 音色）。 */
 export interface SpeechRunRequest {
   channelId: string
   model: string
   text: string
   voice: string
   speed?: number
-  responseFormat?: 'mp3' | 'wav' | 'opus' | 'aac' | 'flac' | 'pcm'
+  responseFormat?: 'mp3' | 'wav' | 'opus' | 'aac' | 'flac' | 'pcm' | 'ogg'
+  instructions?: string
+  emotion?: string
+  pitch?: number
+  volume?: number
+  language?: string
+  lyrics?: string
+  instrumental?: boolean
+  durationSec?: number
+  audioMode?: string
+  stability?: number
+  similarity?: number
+  styleStrength?: number
   timeoutMs?: number
 }
 

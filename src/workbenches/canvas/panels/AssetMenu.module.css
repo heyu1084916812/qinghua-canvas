@@ -20,6 +20,12 @@
   animation: menuInkIn var(--dur-menu) var(--ease-panel);
 }
 
+.portal {
+  position: fixed;
+  z-index: 160;
+  margin: 0;
+}
+
 /* 向右展开（触发器在左、菜单在右） */
 .right {
   top: 0;

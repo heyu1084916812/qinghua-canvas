@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, type ReactNode } from 'react'
-import type { GenerationData } from '../../../../domain/canvas/model/node'
+import type { AudioData, GenerationData } from '../../../../domain/canvas/model/node'
 import { sourceSlotOf, type GenerationSource } from '../../../../domain/canvas/model/generationSource'
 import type { Channel } from '../../../../domain/project/channel'
 import { channelIdForLogical, toLogicalName } from '../../../../domain/project/modelCatalog'
@@ -7,7 +7,7 @@ import { openGlobalSettings } from '../../../../state/ui/globalSettings'
 import type { PanelEvent, RecipeSnapshot } from '../panelModel'
 import { creationSourceState } from './creationSourceState'
 import { channelIconFor, SourceModelMenu, vendorIconFor } from './SourceModelMenu'
-import { buildSourceMenu, cliProtocolOf, type SourceSettingsAction, type SourceMenuRow } from './sourceMenuModel'
+import { buildSourceMenu, cliProtocolOf, type SourceSettingsAction, type SourceMenuRow, type SourceWantedCategory } from './sourceMenuModel'
 import { defaultWebModelParams, webChannelVendor, webModelId } from '../../../../domain/shared/webChannels'
 import { useCliPanelSources } from './useCliPanelSources'
 import { useWebChannelPanelSources } from './useWebChannelPanelSources'
@@ -27,13 +27,13 @@ export interface CreationSourceMenuInput {
   enabled: readonly Channel[]
   allChannels: readonly Channel[]
   globalModelIds: readonly string[]
-  wantedCategory: 'image' | 'video' | 'chat'
+  wantedCategory: SourceWantedCategory
   /** 模型 chip 的无障碍名（「生图模型」/「视频模型」，与原单列下拉一致） */
   categoryLabel: string
   ownedChannelId: string
   apiLabel: string
   iconForModel: (name: string) => ReactNode | undefined
-  recipeFor: (overrides: Partial<GenerationData>) => RecipeSnapshot
+  recipeFor: (overrides: Partial<GenerationData & AudioData>) => RecipeSnapshot
   openPicker: string | null
   onTogglePicker: (key: string) => void
   onClosePicker: () => void

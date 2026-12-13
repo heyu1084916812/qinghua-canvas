@@ -26,7 +26,6 @@ import { usePlatform } from '../../../app/providers/PlatformProvider'
 import { GRID_CUSTOM_MAX, GRID_PRESETS, splitNodeToGrid } from '../../../features/canvas/splitToGrid'
 import { noOverlapDelta } from '../../../features/canvas/duplicatePlacement'
 import { uploadAssetToNode } from '../../../features/canvas/importAsset'
-import { Icon, Replace } from '../../../ui/icon'
 import { followBarAnchor } from './followBarAnchor'
 import styles from './NodeFollowBar.module.css'
 import { FormatToolbar, type FormatAction } from '../text/FormatToolbar'
@@ -44,6 +43,7 @@ import {
   IconDuplicate,
   IconPlay,
   IconRename,
+  IconReplace,
   IconScan,
   IconSettings,
   IconStop,
@@ -94,7 +94,7 @@ export interface NodeFollowBarProps {
 
 /** 生成与提示词节点都应保留直达渠道设置的入口。 */
 export function hasChannelSettingsEntry(nodeType: NodeType): boolean {
-  return nodeType === 'generation' || nodeType === 'prompt'
+  return nodeType === 'generation' || nodeType === 'prompt' || nodeType === 'audio'
 }
 
 /** 按节点类型与 MIME 识别当前跟随栏应收敛到哪种媒体工具集（#1307）。 */
@@ -279,6 +279,7 @@ function NodeActions({
    */
   const canRun =
     node.type === 'generation' ||
+    node.type === 'audio' ||
     node.type === 'batch' ||
     node.type === 'fusion'
   /**
@@ -323,7 +324,7 @@ function NodeActions({
 
   return (
     <div className={styles.actions} data-follow-media-kind={mediaKind}>
-      {canRun && (!node.disabled || busy) && (!isAudio || busy) && (!assetMode || busy) && (
+      {canRun && (!node.disabled || busy) && (!isAudio || node.type === 'audio' || busy) && (!assetMode || busy) && (
         <FollowButton
           action="run"
           icon={busy ? <IconStop /> : <IconPlay />}
@@ -510,7 +511,7 @@ function NodeActions({
       {isAudio && (
         <FollowButton
           action="replace-audio"
-          icon={<Icon icon={Replace} px={16} />}
+          icon={<IconReplace />}
           label={hasAsset ? '替换音频' : '上传音频'}
           onClick={() =>
             void uploadAssetToNode(
@@ -578,7 +579,7 @@ function NodeActions({
       {!assetMode && !isAudio && (
         <FollowButton action="close" icon={<IconChevronDown />} label="关闭" onClick={onClose} />
       )}
-      {hasChannelSettingsEntry(node.type) && !isAudio && onOpenSettings && !running && (
+      {hasChannelSettingsEntry(node.type) && (!isAudio || node.type === 'audio') && onOpenSettings && !running && (
         <FollowButton action="settings" icon={<IconSettings />} label="渠道设置" onClick={onOpenSettings} />
       )}
     </div>

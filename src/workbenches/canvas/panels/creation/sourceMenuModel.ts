@@ -88,12 +88,25 @@ export interface SourceMenuInput {
   /** 已接入且启用的网页渠道（方案 B 在左栏分割线下方直出独立渠道 Tab，#1241）。 */
   webChannels?: WebChannelPanelSources | null
   /** 节点要的类别：CLI 工具报不出这一类时那一行置灰 */
-  wantedCategory: CliCapability
+  wantedCategory: SourceWantedCategory
   /** 仅展示 API 模型标签（提示词节点还保留支持对话的网页渠道，对账 #1227 / #1241） */
   apiOnly?: boolean
   /** 当前工作流条目的实例规格（只用来写副标题 24G / 48G） */
   currentModel: string
   currentInstance: 'default' | 'plus'
+}
+
+export type SourceWantedCategory = CliCapability | 'audio'
+
+const WANTED_CATEGORY_LABEL: Record<SourceWantedCategory, string> = {
+  image: capabilityLabel('image'),
+  video: capabilityLabel('video'),
+  chat: capabilityLabel('chat'),
+  audio: '音频生成',
+}
+
+export function sourceCategoryLabel(category: SourceWantedCategory): string {
+  return WANTED_CATEGORY_LABEL[category]
 }
 
 const STATUS_TEXT: Record<CliToolStatus, string> = { checking: '检测中', ok: '可用', missing: '未检测到' }
@@ -193,7 +206,7 @@ function cliTab(input: SourceMenuInput): SourceMenuTab {
       hint: `本机账号额度 · ${cliCapabilityText(tool)}`,
       icon: { kind: 'channel', protocol: cliProtocolOf(tool.id) },
       status,
-      ...(able ? {} : { disabled: true, title: `「${tool.name}」不能${capabilityLabel(input.wantedCategory)}` }),
+      ...(able ? {} : { disabled: true, title: `「${tool.name}」不能${sourceCategoryLabel(input.wantedCategory)}` }),
       pick: { source: 'cli', model: id, channelId: id },
     }
   })

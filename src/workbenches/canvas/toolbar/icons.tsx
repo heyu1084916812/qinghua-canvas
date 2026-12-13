@@ -14,7 +14,7 @@
  */
 import type { ReactNode, SVGProps } from 'react'
 import type { NodeType } from '../../../domain/canvas/model/node'
-import { ArrowUp, AtSign, Bold, BookOpen, Box, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Columns2, Columns3, Combine, Copy, CornerUpRight, Crop, Download, Ellipsis, FlipHorizontal2, FlipVertical2, Globe, Grid3x3, Hand, Heading1, Heading2, Heading3, Icon, Image, Images, Italic, Layers, Lightbulb, Link, List, ListOrdered, LoaderCircle, Maximize2, MessageCircle, Minimize2, Minus, Music, Palette, Pause, PenLine, Pencil, Pilcrow, Play, Plus, Power, Redo2, RefreshCw, Repeat2, RotateCcw, RotateCw, Rows3, Scan, Settings, SlidersHorizontal, Smile, Square, SquareDashed, Star, Trash2, Type, Undo2, Ungroup, Upload, WandSparkles, Workflow, X, ZoomIn } from '../../../ui/icon'
+import { ArrowLeftRight, ArrowUp, AtSign, Bold, BookOpen, Box, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Columns2, Columns3, Combine, Copy, CornerUpRight, Crop, Download, Ellipsis, FlipHorizontal2, FlipVertical2, Globe, Grid3x3, Hand, Heading1, Heading2, Heading3, Icon, Image, Images, Italic, Layers, Lightbulb, Link, List, ListOrdered, LoaderCircle, Maximize2, MessageCircle, Minimize2, Minus, Music, Palette, Pause, PenLine, Pencil, Pilcrow, Play, Plus, Power, Redo2, RefreshCw, Repeat2, RotateCcw, RotateCw, Rows3, Scan, Settings, SlidersHorizontal, Smile, Square, SquareDashed, Star, Trash2, Type, Undo2, Ungroup, Upload, WandSparkles, Workflow, X, ZoomIn } from '../../../ui/icon'
 
 import {
   PRESET_GLYPH_STROKE_WIDTH,
@@ -501,6 +501,11 @@ export function IconPower({ size = 16, ...props }: IconProps) {
 /** 音频节点：音符图标 */
 export function IconAudio({ size = 16, ...props }: IconProps) {
   return <Icon icon={Music} px={size} {...props} />
+}
+
+/** 替换素材：简约左右双箭头（替代复杂 Replace 框图标） */
+export function IconReplace({ size = 16, ...props }: IconProps) {
+  return <Icon icon={ArrowLeftRight} px={size} {...props} />
 }
 
 /** 新建节点类型到矢量图标的唯一映射，供工具栏、右键菜单与拖线菜单共用。 */

@@ -67,8 +67,8 @@
 
 .assetActions {
   position: absolute;
-  top: 6px;
-  right: 6px;
+  top: 4px;
+  right: 24px;
   z-index: 2;
 }
 
@@ -96,4 +96,76 @@
 
 .assetMenuTrigger:hover {
   background: var(--bg-hover);
+}
+
+.rootRunning {
+  animation: audioRing 2.4s ease-in-out infinite;
+}
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 var(--space-3);
+  background: color-mix(in srgb, var(--bg-surface) 88%, transparent);
+  backdrop-filter: blur(4px);
+}
+
+.running {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.orbit {
+  width: 16px;
+  height: 16px;
+  border-radius: var(--radius-pill);
+  border: 2px solid var(--stroke);
+  border-top-color: var(--accent);
+  border-left-color: var(--accent);
+  animation: audioSpin 1s linear infinite;
+}
+
+.runningText {
+  font-size: var(--fs-label);
+  color: var(--text-1);
+  font-variant-numeric: tabular-nums;
+}
+
+.errorText {
+  font-size: var(--fs-label);
+  font-weight: var(--fw-title);
+  color: var(--danger);
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+
+@keyframes audioSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes audioRing {
+  0%,
+  100% {
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent);
+  }
+  50% {
+    box-shadow: inset 0 0 0 2px var(--accent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rootRunning,
+  .orbit {
+    animation: none;
+  }
 }

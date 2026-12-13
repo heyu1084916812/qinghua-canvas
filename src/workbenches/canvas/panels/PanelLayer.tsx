@@ -59,7 +59,7 @@ const PANEL_GAP = 12
  */
 const PANEL_ZOOM = 0.75
 /** 出现创作参数面板的节点类型（§6.1「单选提示词 / 生成 / 分组 / 批量节点时出现」） */
-const PANEL_TYPES = new Set<NodeSnapshot['type']>(['prompt', 'generation', 'batch'])
+const PANEL_TYPES = new Set<NodeSnapshot['type']>(['prompt', 'generation', 'batch', 'audio'])
 /**
  * 创作参数面板层（架构 §4.7）。
  *
@@ -232,7 +232,7 @@ const workflowSources = useWorkflowPanelSources()
        * 两者互斥、同一位置、同一套外壳几何（`PanelShell.module.css`），
        * 所以这里只切内容，不各画一层。
        */}
-      {panelModel.emotion ? (
+      {visibleNode.type !== 'audio' && panelModel.emotion ? (
         <EmotionPanel
           key={visibleNode.id}
           model={panelModel}
@@ -254,9 +254,8 @@ const workflowSources = useWorkflowPanelSources()
         error={error}
         onEvent={emitPanelEvent}
         onClose={() => store.setSelection([])}
-        mode={visibleNode.type === 'prompt' ? 'prompt' : 'generation'}
-        // 功能类别切换只给生成节点（§6.8）：分组 / 批量共用同一面板，但类别由内容决定
-        showCategoryToggle={visibleNode.type === 'generation'}
+        mode={visibleNode.type === 'prompt' ? 'prompt' : visibleNode.type === 'audio' ? 'audio' : 'generation'}
+        showCategoryToggle={visibleNode.type === 'generation' || visibleNode.type === 'audio'}
         /**
          * 「跟随素材」这一档的开放条件：这次生成**有图片参考**（用户 2026-09-24）。
          *
@@ -361,7 +360,7 @@ function buildPanelModel(node: NodeSnapshot, graph: ReturnType<typeof useGraph>)
       prompt: data.prompt,
       promptToggle: null,
       mentionCandidates: upstreamMentionCandidates(node, graph),
-      ...presetFieldsOf(data),
+      ...presetFieldsOf(data, node.type),
     }
   }
   // 生成 / 提示词节点：上游素材。批量上游折叠为集合卡（§6.12「作为上游：集合卡」）
@@ -429,10 +428,10 @@ function buildPanelModel(node: NodeSnapshot, graph: ReturnType<typeof useGraph>)
       owner: 'self',
       id: node.id,
       assetHash: data.assetHash,
-      assetMime: data.assetMime ?? (data.mode === 'video' ? 'video/mp4' : undefined),
+      assetMime: data.assetMime ?? (node.type === 'audio' ? 'audio/mpeg' : data.mode === 'video' ? 'video/mp4' : undefined),
       title: node.title,
       visible: !selfHidden.has(node.id),
-      removable: node.type === 'generation',
+      removable: node.type === 'generation' || node.type === 'audio',
     })
   }
   /* 缩略图顺序 = 喂给模型的图片顺序（用户 2026-11-19）；`inputOrder` 没列到的按原相对顺序排末尾，不丢项 */
@@ -450,10 +449,7 @@ function buildPanelModel(node: NodeSnapshot, graph: ReturnType<typeof useGraph>)
      * 提示词节点：面板只绑定**输入草稿**（`draft`），节点正文是结果（`text`）。
      * 不回退读取正文 —— 否则在节点里手写结果会反向同步到面板（对账 #729）。
      */
-    prompt:
-      node.type === 'prompt'
-        ? ((node.data as PromptData).draft ?? '')
-        : data.prompt,
+    prompt: node.type === 'prompt' ? ((node.data as PromptData).draft ?? '') : (data.prompt ?? ''),
     promptToggle: null,
     /**
      * 已选技能（用户 2026-09-24）：技能是「设定」，面板要显示**选了哪一条**，
@@ -461,7 +457,7 @@ function buildPanelModel(node: NodeSnapshot, graph: ReturnType<typeof useGraph>)
      */
     selectedSkillId: node.type === 'prompt' ? ((node.data as PromptData).skillId ?? null) : null,
     mentionCandidates: upstreamMentionCandidates(node, graph),
-    ...presetFieldsOf(data),
+    ...presetFieldsOf(data, node.type),
   }
 }
 
@@ -471,10 +467,11 @@ function buildPanelModel(node: NodeSnapshot, graph: ReturnType<typeof useGraph>)
  * 抽出来的原因只是**三处 return 都要**（生成 / 分组 / 批量），分散写三遍迟早漏一处 ——
  * 而漏一处的表现是「某种节点上预设选了不生效」，很难从界面上看出来。
  */
-function presetFieldsOf(data: GenerationData): Pick<
-  PanelModel,
-  'preset' | 'presetOptions' | 'emotion'
-> {
+function presetFieldsOf(
+  data: GenerationData,
+  nodeType: NodeSnapshot['type'] = 'generation',
+): Pick<PanelModel, 'preset' | 'presetOptions' | 'emotion'> {
+  if (nodeType === 'audio') return { preset: null, presetOptions: {}, emotion: null }
   return {
     preset: data.preset ?? null,
     presetOptions: data.presetOptions ?? {},
@@ -710,6 +707,10 @@ function handlePanelEvent(
       break
     case 'setGenerateAudio':
       patch({ generateAudio: event.generateAudio })
+      remember(event.type, event.recipe)
+      break
+    case 'setAudioParam':
+      patch(event.patch as Partial<GenerationData>)
       remember(event.type, event.recipe)
       break
     case 'selectSource':

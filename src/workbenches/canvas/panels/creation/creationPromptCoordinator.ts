@@ -1,4 +1,5 @@
-import type { GenerationData } from '../../../../domain/canvas/model/node'
+import type { AudioData, GenerationData } from '../../../../domain/canvas/model/node'
+import { buildAudioRecipeSnapshot } from './creationAudioParams'
 import {
   MJ_PERSONALIZE_MAX,
   MJ_SLIDERS,
@@ -151,14 +152,16 @@ export function applyPromptValueChange(next: string, ports: PromptValuePorts): v
 }
 
 export interface RecipeSnapshotInput {
-  data: GenerationData
-  overrides?: Partial<GenerationData>
+  data: GenerationData & Partial<AudioData>
+  overrides?: Partial<GenerationData & AudioData>
   channelId: string
   model: string
+  audioMode?: boolean
 }
 
 /** 配方以面板当前可见值为准，overrides 表示本次尚未写入节点的目标值。 */
 export function buildRecipeSnapshot(input: RecipeSnapshotInput): RecipeSnapshot {
+  if (input.audioMode) return buildAudioRecipeSnapshot(input)
   const merged = { ...input.data, ...input.overrides }
   const mode = merged.mode ?? 'image'
   return {

@@ -115,4 +115,87 @@ describe('AudioNodeView (#1307)', () => {
       filledTree.unmount()
     })
   })
+
+  it('运行态显示生成中动画与耗时，失败态显示错误覆盖层', async () => {
+    const platform = createMemoryPlatform()
+    const store = createCanvasStore({ platform, projectId: 'p1', debounceMs: 0 })
+    const emit = vi.fn()
+    const baseNode = {
+      id: 'aud-run',
+      projectId: 'p1',
+      type: 'audio' as const,
+      parentId: null,
+      x: 0,
+      y: 0,
+      w: 324,
+      h: 82,
+      title: '配音',
+      disabled: false,
+      data: {},
+    }
+
+    let runningTree!: TestRenderer.ReactTestRenderer
+    await act(async () => {
+      runningTree = TestRenderer.create(
+        createElement(
+          PlatformProvider,
+          { create: () => platform },
+          createElement(
+            AssetPlatformProvider,
+            { platform },
+            createElement(CanvasStoreProvider, {
+              store,
+              children: createElement(AudioNodeView, {
+                node: baseNode,
+                size: { w: 324, h: 82 },
+                scale: 1,
+                selected: true,
+                running: true,
+                runMode: 'idle',
+                error: null,
+                emit,
+              }),
+            }),
+          ),
+        ),
+      )
+    })
+    expect(runningTree.root.findByProps({ 'data-node-status': 'running' })).toBeTruthy()
+    expect(runningTree.root.findByProps({ 'data-node-elapsed': 0 })).toBeTruthy()
+    await act(async () => {
+      runningTree.unmount()
+    })
+
+    let errorTree!: TestRenderer.ReactTestRenderer
+    await act(async () => {
+      errorTree = TestRenderer.create(
+        createElement(
+          PlatformProvider,
+          { create: () => platform },
+          createElement(
+            AssetPlatformProvider,
+            { platform },
+            createElement(CanvasStoreProvider, {
+              store,
+              children: createElement(AudioNodeView, {
+                node: baseNode,
+                size: { w: 324, h: 82 },
+                scale: 1,
+                selected: true,
+                running: false,
+                runMode: 'idle',
+                error: 'TTS 渠道超时',
+                emit,
+              }),
+            }),
+          ),
+        ),
+      )
+    })
+    expect(errorTree.root.findByProps({ 'data-node-status': 'error' })).toBeTruthy()
+    expect(errorTree.root.findByProps({ 'data-node-error': true }).children.join('')).toBe('TTS 渠道超时')
+    await act(async () => {
+      errorTree.unmount()
+    })
+  })
 })

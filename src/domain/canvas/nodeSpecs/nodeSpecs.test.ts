@@ -225,8 +225,8 @@ describe('#1307 audioSpec 与生成上游音频连线', () => {
     const audioSpec = getSpec('audio')
     const genSpec = getSpec('generation')
     expect(audioSpec?.label).toBe('音频')
-    expect(audioSpec?.ports).toEqual({ input: false, output: true })
-    expect(audioSpec?.accepts.upstream).toEqual([])
+    expect(audioSpec?.ports).toEqual({ input: true, output: true })
+    expect(audioSpec?.accepts.upstream).toEqual(['prompt', 'audio', 'generation'])
     expect(genSpec?.accepts.upstream).toContain('audio')
 
     const audioNode = {
@@ -266,5 +266,77 @@ describe('#1307 audioSpec 与生成上游音频连线', () => {
     expect(collected).toEqual([
       { kind: 'asset', nodeId: 'aud-1', assetHash: 'hash-aud-1', mime: 'audio/mpeg' },
     ])
+  })
+
+  it('#1309 audioSpec 支持收集上游提示词与音视频素材，并产出 kind=speech 请求', () => {
+    registerAllSpecs()
+    const audioSpec = getSpec('audio')!
+    const promptNode = {
+      id: 'p-1',
+      projectId: 'p1',
+      type: 'prompt' as const,
+      parentId: null,
+      x: 0,
+      y: 0,
+      w: 200,
+      h: 100,
+      title: '台词',
+      disabled: false,
+      data: { text: '夜晚霓虹下的赛博独白', upstreamPromptLinked: false },
+    }
+    const audioNode = {
+      id: 'aud-run',
+      projectId: 'p1',
+      type: 'audio' as const,
+      parentId: null,
+      x: 320,
+      y: 0,
+      w: 324,
+      h: 82,
+      title: '音频节点',
+      disabled: false,
+      data: {
+        channelId: 'ch-1',
+        model: 'Seed TTS 3.0',
+        prompt: '本节点补充',
+        voice: 'zh_male_chenwen',
+        emotion: 'warm',
+        pitch: -2,
+        volume: 1.2,
+        language: 'zh',
+        instructions: '低沉电影旁白口吻',
+        lyrics: '[Verse] 夜雨',
+        instrumental: false,
+      },
+    }
+    const graph = {
+      projectId: 'p1',
+      nodes: [promptNode, audioNode],
+      edges: [{ id: 'e-p-a', projectId: 'p1', source: 'p-1', target: 'aud-run' }],
+    }
+    const inputs = audioSpec.collectInputs({ node: audioNode as never, graph })
+    expect(inputs).toEqual([{ kind: 'text', nodeId: 'p-1', text: '夜晚霓虹下的赛博独白' }])
+    const req = audioSpec.toRunRequest?.({
+      node: audioNode as never,
+      inputs,
+      params: audioNode.data as never,
+      graph,
+    })
+    expect(req).toMatchObject({
+      kind: 'speech',
+      channelId: 'ch-1',
+      model: 'Seed TTS 3.0',
+      prompt: '本节点补充\n夜晚霓虹下的赛博独白',
+      params: {
+        voice: 'zh_male_chenwen',
+        emotion: 'warm',
+        pitch: -2,
+        volume: 1.2,
+        language: 'zh',
+        instructions: '低沉电影旁白口吻',
+        lyrics: '[Verse] 夜雨',
+        instrumental: false,
+      },
+    })
   })
 })

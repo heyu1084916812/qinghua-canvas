@@ -147,7 +147,7 @@ function channelStoreFixture(
         category,
         logicalModel,
       }: {
-        category: 'image' | 'video' | 'chat'
+        category: 'image' | 'video' | 'chat' | 'audio'
         logicalModel: string
       }) =>
         buildGenerationRoutePlan({

@@ -58,8 +58,8 @@ export const CREATABLE_TYPES: readonly { type: NodeType; label: string }[] = [
   { type: 'fusion', label: '融合节点' },
 ]
 
-/** 右键菜单里带「生成」项的类型（§4.1：生成节点 / 批量节点） */
-const RUNNABLE: ReadonlySet<NodeType> = new Set<NodeType>(['generation', 'batch'])
+/** 右键菜单里带「生成」项的类型（§4.1：生成节点 / 批量节点 / 音频节点） */
+const RUNNABLE: ReadonlySet<NodeType> = new Set<NodeType>(['generation', 'batch', 'audio'])
 
 /** 节点菜单的可选上下文：决定「按范围跑」与「清除陈旧」两项该不该出现 */
 /**

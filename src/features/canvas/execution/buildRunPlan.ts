@@ -394,7 +394,7 @@ export function buildRunPlan(
         const withSourceImage = [...expansion.inputs]
         const hasAsset = withSourceImage.some(i => i.kind === 'asset')
         // 混排只用于用户发起生成的素材节点，不把下游重跑节点的旧产物变成参考图。
-        if (!targetIsSelf && !selfHidden && sourceAsset && (!hasAsset || (node.type === 'generation' && node.id === originNodeId))) {
+        if (!targetIsSelf && !selfHidden && sourceAsset && node.type === 'generation' && (!hasAsset || node.id === originNodeId)) {
           const order = (sourceData as { inputOrder?: string[] }).inputOrder ?? []
           const rank = new Map(order.map((id, i) => [id, i]))
           const selfRank = rank.get(node.id) ?? Infinity

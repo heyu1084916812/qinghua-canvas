@@ -1380,4 +1380,76 @@ describe('runEngine / 语音任务', () => {
       result: [{ hash: 'speech-hash', mime: 'audio/mpeg' }],
     })
   })
+
+  it('#1309 speech task 透传 instructions / emotion / pitch / volume / language / lyrics / durationSec 等扩展音频参数', async () => {
+    const generateSpeech = vi.fn(async () => ({
+      hash: 'speech-ext',
+      mime: 'audio/wav',
+      bytes: new Uint8Array([1, 2]),
+    }))
+    const task: RunTask = {
+      id: 'speech-ext-task',
+      nodeId: 'aud-1',
+      request: {
+        kind: 'speech',
+        channelId: 'ch-1',
+        model: 'Seed TTS 3.0',
+        prompt: '开始配音',
+        inputs: [],
+        params: {
+          voice: 'zh_female_wenrou',
+          responseFormat: 'wav',
+          audioMode: 'tts',
+          instructions: '轻快活泼',
+          emotion: 'happy',
+          pitch: 3,
+          volume: 1.3,
+          language: 'zh',
+          lyrics: '[Chorus] hello',
+          instrumental: false,
+          durationSec: 15,
+        },
+      },
+      dependsOn: [],
+      fingerprint: 'fp-ext',
+      params: {},
+    }
+    const plan: RunPlan<RunTask> = {
+      id: 'plan-speech-ext',
+      scope: 'node',
+      mode: 'single',
+      tasks: [task],
+    }
+
+    await runEngine(plan, {
+      signal: new AbortController().signal,
+      projectId: 'p1',
+      recordScope: scopeOf,
+      channelResolver: () => ({ protocol: 'mock', generateSpeech }) as never,
+      writeBack: () => {},
+      placement: {
+        begin: (item: RunTask) => ({ targetId: item.nodeId, commands: [] }),
+        commit: () => [],
+        shouldCollect: () => false,
+        record: () => null,
+        finalize: () => [],
+      },
+      now: () => 0,
+    })
+
+    expect(generateSpeech).toHaveBeenCalledWith(
+      expect.objectContaining({
+        instructions: '轻快活泼',
+        emotion: 'happy',
+        pitch: 3,
+        volume: 1.3,
+        language: 'zh',
+        lyrics: '[Chorus] hello',
+        instrumental: false,
+        durationSec: 15,
+        audioMode: 'tts',
+      }),
+      expect.any(AbortSignal),
+    )
+  })
 })

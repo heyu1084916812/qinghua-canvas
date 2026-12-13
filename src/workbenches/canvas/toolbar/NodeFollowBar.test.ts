@@ -21,10 +21,10 @@ const vp = (x: number, y: number, zoom = 1): Viewport => ({ x, y, zoom })
 const rect = (x: number, y: number, w = 240, h = 240): Rect => ({ x, y, w, h })
 
 describe('followBarAnchor / 跟随栏锚点', () => {
-  it('生成节点与提示词节点始终保留渠道设置入口；音频节点不展示渠道设置', () => {
+  it('生成节点、提示词节点与专有音频节点均保留渠道设置入口', () => {
     expect(hasChannelSettingsEntry('generation')).toBe(true)
     expect(hasChannelSettingsEntry('prompt')).toBe(true)
-    expect(hasChannelSettingsEntry('audio')).toBe(false)
+    expect(hasChannelSettingsEntry('audio')).toBe(true)
     expect(hasChannelSettingsEntry('group')).toBe(false)
     expect(mediaKindOfFollowNode({ type: 'audio', data: {} })).toBe('audio')
     expect(mediaKindOfFollowNode({ type: 'generation', data: { assetMime: 'audio/wav', mode: 'image' } as never })).toBe('audio')
@@ -185,7 +185,7 @@ describe('followBarAnchor / 跟随栏锚点', () => {
 
     try {
       const audioActions = await mountBar('n-aud-1')
-      expect(audioActions).toEqual(['rename', 'download', 'replace-audio', 'agent', 'delete'])
+      expect(audioActions).toEqual(['run', 'rename', 'download', 'replace-audio', 'agent', 'delete', 'settings'])
 
       const videoActions = await mountBar('n-vid-1')
       expect(videoActions).toEqual(['download', 'preview', 'agent', 'settings'])

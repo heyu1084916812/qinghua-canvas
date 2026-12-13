@@ -1,6 +1,5 @@
-﻿import type { WebChatParams } from '../../../domain/canvas/model/node'
+﻿import type { AudioData, NodeSnapshot, WebChatParams } from '../../../domain/canvas/model/node'
 import type { GenerationSource, SourcePick } from '../../../domain/canvas/model/generationSource'
-import type { NodeSnapshot } from '../../../domain/canvas/model/node'
 import type { MentionCandidate } from '../text/mentionValue'
 
 /**
@@ -140,7 +139,7 @@ export interface PanelCollection {
 export interface RecipeSnapshot {
   channelId: string
   model: string
-  mode: 'image' | 'video'
+  mode: 'image' | 'video' | 'audio'
   params: Record<string, unknown>
 }
 
@@ -181,6 +180,8 @@ export type PanelEvent =
   | { type: 'setVideoMode'; videoMode: string; recipe?: RecipeSnapshot }
   /** 视频「生成音频」开关（图三/图六） */
   | { type: 'setGenerateAudio'; generateAudio: boolean; recipe?: RecipeSnapshot }
+  /** 专有音频节点参数（配音 / 音乐 / 音效 / 音色 + 声学滑杆 + 演绎指令 / 歌词） */
+  | { type: 'setAudioParam'; patch: Partial<AudioData>; recipe?: RecipeSnapshot }
   /**
    * 工作流条目：面板把「暴露字段 + 值」拼成整份提交体交给节点。
    *
