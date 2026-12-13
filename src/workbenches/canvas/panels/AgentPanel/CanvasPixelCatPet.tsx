@@ -9,8 +9,13 @@ import {
   getPixelCatPrefs,
   subscribePixelCatPrefs,
 } from '../../../../state/ui/pixelCatStore'
-import { CAT_GRID_H, CAT_GRID_W, CAT_PIXEL_SCALE } from '../../../../ui/pixelCat/pixelCatSprites'
-import bubbleStyles from '../../../../ui/pixelCat/pixelCatBubble.module.css'
+import {
+  CAT_GRID_H,
+  CAT_GRID_W,
+  CAT_PIXEL_SCALE,
+  clampCatMenuPosition,
+  PixelCatBubble,
+} from '../../../../ui/pixelCat/pixelCatSprites'
 import { CanvasCatContextMenu } from './CanvasCatContextMenu'
 import { isMotionReduced, useCanvasCatController } from './useCanvasCatController'
 import styles from './CanvasPixelCatPet.module.css'
@@ -67,14 +72,7 @@ export function CanvasPixelCatPet({
 
   const openMenuAt = useCallback((clientX: number, clientY: number) => {
     hideBubble()
-    if (typeof window !== 'undefined') {
-      const panelW = 280
-      const panelH = 428
-      setMenuPos({
-        left: Math.max(12, Math.min(window.innerWidth - panelW - 12, clientX)),
-        top: Math.max(12, Math.min(window.innerHeight - panelH - 12, clientY - panelH * 0.72)),
-      })
-    }
+    setMenuPos(clampCatMenuPosition(clientX, clientY, 280, 428, 12, 0.72))
     setMenuOpen(true)
   }, [hideBubble])
 
@@ -126,30 +124,19 @@ export function CanvasPixelCatPet({
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
       >
-        <div
-          className={`${styles.bubbleAnchor} ${showBubble ? styles.bubbleShow : ''}`}
-          data-canvas-cat-bubble
+        <PixelCatBubble
+          open={showBubble}
+          asSpanButton
+          anchorClassName={styles.bubbleAnchor}
+          anchorOpenClassName={styles.bubbleShow}
+          anchorDataProps={{ 'data-canvas-cat-bubble': true }}
+          onClick={(event) => {
+            event.stopPropagation()
+            hideBubble()
+          }}
         >
-          <span
-            role="button"
-            tabIndex={showBubble ? 0 : -1}
-            className={`${bubbleStyles.pixelBubble} ${bubbleStyles.steppedClassic}`}
-            onClick={(event) => {
-              event.stopPropagation()
-              hideBubble()
-            }}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter' || event.key === ' ') {
-                event.preventDefault()
-                event.stopPropagation()
-                hideBubble()
-              }
-            }}
-          >
-            <span>{bubbleText}</span>
-            <span className={bubbleStyles.tailPixels} aria-hidden="true" />
-          </span>
-        </div>
+          {bubbleText}
+        </PixelCatBubble>
 
         <span
           className={open ? `${styles.statusDot} ${styles.statusDotOn}` : styles.statusDot}

@@ -182,28 +182,28 @@
   --home-spot-mask-mid: rgba(0, 0, 0, 0.45);
   --home-composer-shadow: 0 14px 40px -16px rgba(23, 23, 22, 0.11), 0 1px 2px rgba(23, 23, 22, 0.04);
   --home-card-inner-highlight: rgba(255, 255, 255, 0.85);
-  /* 方案 A 像素猫（浅色墨白剪影猫）与气泡 1（经典白底阶梯像素气泡） */
-  --px-cat-o: #111110;
-  --px-cat-f: #222220;
-  --px-cat-s: #171716;
-  --px-cat-l: #2c2c2a;
-  --px-cat-i: #6c6c68;
-  --px-cat-n: #e4a6b0;
-  --px-cat-e: #ffffff;
-  --px-cat-p: #171716;
-  --px-cat-k: #e4a6b0;
-  --px-cat-w: #555555;
-  /* 6 套像素猫皮肤调色板令牌（#1305，供首页与画布共用；-h 为首页脸颊专色确保眼睛高对比） */
+  /* 方案 A 像素猫（浅色墨白剪影猫）与 --pixel-cat-ink-white-* 单一真相源 */
+  --px-cat-o: var(--pixel-cat-ink-white-o);
+  --px-cat-f: var(--pixel-cat-ink-white-f);
+  --px-cat-s: var(--pixel-cat-ink-white-s);
+  --px-cat-l: var(--pixel-cat-ink-white-l);
+  --px-cat-i: var(--pixel-cat-ink-white-i);
+  --px-cat-n: var(--pixel-cat-ink-white-n);
+  --px-cat-e: var(--pixel-cat-ink-white-e);
+  --px-cat-p: var(--pixel-cat-ink-white-p);
+  --px-cat-k: var(--pixel-cat-ink-white-k);
+  --px-cat-w: var(--pixel-cat-ink-white-w);
+  /* 6 套像素猫皮肤调色板令牌（#1305，首页与画布完全统一，-h 为高对比脸颊专色） */
   --pixel-cat-ink-white-o: #111110;
   --pixel-cat-ink-white-f: #222220;
   --pixel-cat-ink-white-s: #171716;
-  --pixel-cat-ink-white-l: #2e2e2c;
+  --pixel-cat-ink-white-l: #2c2c2a;
   --pixel-cat-ink-white-h: #2c2c2a;
   --pixel-cat-ink-white-i: #6c6c68;
   --pixel-cat-ink-white-n: #e4a6b0;
   --pixel-cat-ink-white-e: #ffffff;
-  --pixel-cat-ink-white-p: #141416;
-  --pixel-cat-ink-white-k: #f3a6b6;
+  --pixel-cat-ink-white-p: #171716;
+  --pixel-cat-ink-white-k: #e4a6b0;
   --pixel-cat-ink-white-w: #555555;
   --pixel-cat-ink-white-a: #f4d35e;
   --pixel-cat-ink-white-b: #e84855;
@@ -589,24 +589,13 @@
   --home-spot-halo: rgba(255, 255, 255, 0.036);
   --home-composer-shadow: 0 24px 56px -20px rgba(0, 0, 0, 0.72), 0 1px 0 rgba(255, 255, 255, 0.05);
   --home-card-inner-highlight: rgba(255, 255, 255, 0.055);
-  /* 方案 A 像素猫（深色亮轮廓剪影猫，100% 还原 7c777e3）与气泡 1 */
-  --px-cat-o: #e8e8e4;
-  --px-cat-f: #1c1c1c;
-  --px-cat-s: #141414;
-  --px-cat-l: #242424;
-  --px-cat-i: #555555;
-  --px-cat-n: #e8e8e4;
-  --px-cat-e: #f5f4ef;
-  --px-cat-p: #161616;
-  --px-cat-k: #e4a6b0;
-  --px-cat-w: #9a9a9a;
-
+  /* 方案 A 像素猫（深色亮轮廓剪影猫）统一单一真相源 */
   --pixel-cat-ink-white-o: #e8e8e4;
   --pixel-cat-ink-white-f: #1c1c1c;
-  --pixel-cat-ink-white-s: #2e2e36;
-  --pixel-cat-ink-white-l: #26262a;
+  --pixel-cat-ink-white-s: #141414;
+  --pixel-cat-ink-white-l: #242424;
   --pixel-cat-ink-white-h: #242424;
-  --pixel-cat-ink-white-i: #666670;
+  --pixel-cat-ink-white-i: #555555;
   --pixel-cat-ink-white-n: #e8e8e4;
   --pixel-cat-ink-white-e: #f5f4ef;
   --pixel-cat-ink-white-p: #161616;

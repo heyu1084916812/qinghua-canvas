@@ -1,4 +1,9 @@
-import { CAT_GRID_W, CAT_PIXEL_SCALE, type CanvasCatPose } from '../../../../ui/pixelCat/pixelCatSprites'
+import {
+  CAT_GRID_W,
+  CAT_PIXEL_SCALE,
+  isPixelCatReducedMotion,
+  type CanvasCatPose,
+} from '../../../../ui/pixelCat/pixelCatSprites'
 
 export const CAT_SIZE = CAT_GRID_W * CAT_PIXEL_SCALE
 export const FLOOR_MARGIN = 4
@@ -18,11 +23,7 @@ export const CANVAS_CAT_CHATTER: readonly string[] = [
   '要不要试试「像素法师」帽子？',
 ]
 
-export function isMotionReduced(): boolean {
-  if (typeof window === 'undefined' || typeof document === 'undefined') return false
-  if (document.documentElement.getAttribute('data-motion') === 'reduced') return true
-  return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
-}
+export const isMotionReduced = isPixelCatReducedMotion
 
 export const floorYFor = (h: number): number => Math.max(12, h - CAT_SIZE - FLOOR_MARGIN)
 
@@ -44,7 +45,10 @@ export interface CanvasCatMutableState {
   hopVy: number
   swingAngle: number
   swingVel: number
-  landSquash: number
+  scaleX: number
+  scaleY: number
+  scaleVx: number
+  scaleVy: number
   flipX: boolean
   pose: CanvasCatPose
   nextDecisionAt: number
@@ -73,11 +77,12 @@ export interface CanvasCatMutableState {
 export function createInitialCatState(): CanvasCatMutableState {
   return {
     stageW: 960, stageH: 640, homeX: 720, catX: 720, catY: 528, targetX: 720,
-    vy: 0, hopY: 0, hopVy: 0, swingAngle: 0, swingVel: 0, landSquash: 0,
+    vy: 0, hopY: 0, hopVy: 0, swingAngle: 0, swingVel: 0,
+    scaleX: 1, scaleY: 1, scaleVx: 0, scaleVy: 0,
     flipX: false, pose: 'sit', nextDecisionAt: 0, nextChatterAt: 0,
     walkFrame: 0, tailFrame: 0, groomFrame: 0, breathFrame: 0, kickFrame: 0,
     blinking: false, chatterIdx: 0, dragActive: false, dragging: false,
-    startX: 0, startY: 0, grabOffsetX: 54, grabOffsetY: 32, lastPtrX: 0,
+    startX: 0, startY: 0, grabOffsetX: 54, grabOffsetY: 24, lastPtrX: 0,
     maxDist: 0, lastTs: 0, lastStepTs: 0, tick: 0, modeReported: 'sit',
   }
 }

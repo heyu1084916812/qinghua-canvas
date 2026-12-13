@@ -16221,9 +16221,133 @@
       "budget": 300
     },
     {
+      "module": "src/ui/pixelCat/pixelCatAccessories.ts",
+      "owner": "pixel-cat-shared",
+      "responsibility": "像素猫 6 套皮肤共有饰品（巫师帽、护目镜、领结、铃铛、霓虹圈、虎纹）锚点绘制。",
+      "owns": [
+        "drawCatWizardHat、drawCatStripes、drawCatCollar、drawCatVisor"
+      ],
+      "doesNotOwn": [
+        "物理循环与 DOM 事件"
+      ],
+      "publicApi": [
+        "PixelCatAccessoryDrawer",
+        "drawCatWizardHat",
+        "drawCatStripes",
+        "drawCatCollar",
+        "drawCatVisor"
+      ],
+      "test": [
+        "src/ui/pixelCat/pixelCatSprites.test.ts"
+      ],
+      "budget": 120
+    },
+    {
+      "module": "src/ui/pixelCat/pixelCatPhysics.ts",
+      "owner": "pixel-cat-shared",
+      "responsibility": "首页与画布像素猫共用的减动效检测、菜单视口钳位、抓背钟摆阻尼与落底回弹弹簧。",
+      "owns": [
+        "isPixelCatReducedMotion、clampCatMenuPosition、stepGrabPendulum、stepElasticScale"
+      ],
+      "doesNotOwn": [
+        "React 组件与 Canvas 绘图"
+      ],
+      "publicApi": [
+        "isPixelCatReducedMotion",
+        "clampCatMenuPosition",
+        "stepGrabPendulum",
+        "stepElasticScale"
+      ],
+      "test": [
+        "src/ui/pixelCat/pixelCatSprites.test.ts"
+      ],
+      "budget": 80
+    },
+    {
+      "module": "src/ui/pixelCat/usePixelCatThemePalette.ts",
+      "owner": "pixel-cat-shared",
+      "responsibility": "共享像素猫皮肤切换与 data-theme 变更监听 Hook（同步刷新调色板缓存）。",
+      "owns": [
+        "usePixelCatThemePalette"
+      ],
+      "doesNotOwn": [
+        "像素猫物理坐标与菜单展示"
+      ],
+      "publicApi": [
+        "usePixelCatThemePalette"
+      ],
+      "test": [
+        "src/workbenches/canvas/panels/AgentPanel/CanvasPixelCatPet.test.ts"
+      ],
+      "budget": 60
+    },
+    {
+      "module": "src/ui/pixelCat/PixelCatBubble.tsx",
+      "owner": "pixel-cat-shared",
+      "responsibility": "首页与画布像素猫共用的经典白底阶梯像素气泡 1 组件。",
+      "owns": [
+        "PixelCatBubble"
+      ],
+      "doesNotOwn": [
+        "气泡定时策略与模型选择逻辑"
+      ],
+      "publicApi": [
+        "PixelCatBubbleProps",
+        "PixelCatBubble"
+      ],
+      "test": [
+        "src/workbenches/canvas/panels/AgentPanel/CanvasPixelCatPet.test.ts"
+      ],
+      "budget": 90
+    },
+    {
+      "module": "src/ui/pixelCat/PixelCatWardrobeGrid.tsx",
+      "owner": "pixel-cat-shared",
+      "responsibility": "首页与画布共用的 6 套皮肤像素头像换装衣橱网格（以首页 Agent 猫实时绘制头像）。",
+      "owns": [
+        "PixelCatWardrobeGrid 与主题感知 6 皮肤头像画布预览"
+      ],
+      "doesNotOwn": [
+        "皮肤偏好存储实现"
+      ],
+      "publicApi": [
+        "PixelCatWardrobeGridProps",
+        "PixelCatWardrobeGrid"
+      ],
+      "test": [
+        "src/pages/HomePage/HomePage.test.ts"
+      ],
+      "budget": 110
+    },
+    {
+      "module": "src/ui/pixelCat/PixelCatWardrobeGrid.module.css",
+      "owner": "pixel-cat-shared",
+      "responsibility": "共享 6 皮肤像素头像换装衣橱网格与选中态纯令牌样式。",
+      "owns": [
+        "grid、gridCompact、card、cardActive、canvas、name、tag"
+      ],
+      "doesNotOwn": [
+        "右键浮层定位与对话模型列表样式"
+      ],
+      "publicApi": [
+        "CSS_MODULE:共享像素猫换装衣橱网格",
+        "CSS_CLASS:grid",
+        "CSS_CLASS:gridCompact",
+        "CSS_CLASS:card",
+        "CSS_CLASS:cardActive",
+        "CSS_CLASS:canvas",
+        "CSS_CLASS:name",
+        "CSS_CLASS:tag"
+      ],
+      "test": [
+        "src/pages/HomePage/HomePage.test.ts"
+      ],
+      "budget": 90
+    },
+    {
       "module": "src/ui/pixelCat/pixelCatSprites.ts",
       "owner": "pixel-cat-shared",
-      "responsibility": "像素猫皮肤、首页趴姿与画布四足动作的统一无状态导出入口。",
+      "responsibility": "像素猫皮肤、首页趴姿、共用抓背、物理步进、气泡与衣橱的统一出口。",
       "owns": [
         "像素猫共享 UI 模块导出聚合"
       ],
@@ -16233,15 +16357,20 @@
       "publicApi": [
         "drawPixelCatFrame",
         "drawHomePixelCatFrame",
+        "drawPixelCatGrabBack",
         "drawQuadrupedCatFrame",
         "PIXEL_CAT_SKINS",
         "readPixelCatSkinPalette",
-        "resolvePawDirection"
+        "resolvePawDirection",
+        "PixelCatBubble",
+        "PixelCatWardrobeGrid",
+        "stepGrabPendulum",
+        "stepElasticScale"
       ],
       "test": [
         "src/ui/pixelCat/pixelCatSprites.test.ts"
       ],
-      "budget": 60
+      "budget": 80
     },
     {
       "module": "src/ui/pixelCat/pixelCatBubble.module.css",
@@ -16451,9 +16580,6 @@
         "CSS_CLASS:catCanvas",
         "CSS_CLASS:bubbleAnchor",
         "CSS_CLASS:bubbleShow",
-        "CSS_CLASS:skinChips",
-        "CSS_CLASS:skinChip",
-        "CSS_CLASS:skinChipOn",
         "CSS_CLASS:ctxMenu",
         "CSS_CLASS:ctxTitle",
         "CSS_CLASS:ctxEmpty",

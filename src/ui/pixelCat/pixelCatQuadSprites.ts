@@ -1,4 +1,11 @@
+import {
+  drawCatCollar,
+  drawCatStripes,
+  drawCatVisor,
+  drawCatWizardHat,
+} from './pixelCatAccessories'
 import { CAT_GRID_H, CAT_GRID_W, CAT_PIXEL_SCALE } from './pixelCatHomeMatrices'
+import { drawPixelCatGrabBack } from './pixelCatHomeSprites'
 import type { PixelCatColorCode, PixelCatPalette, PixelCatSkinMeta } from './pixelCatSkins'
 
 export type CanvasCatPose = 'walk' | 'sit' | 'stretch' | 'groom' | 'loaf' | 'drag' | 'fall'
@@ -75,12 +82,12 @@ function drawCatHead(
 ) {
   d.stamp(hx, hy, HEAD_STAMP)
   if (skin.stripes) {
-    d.px(hx + 5, hy + 4, 'A'); d.px(hx + 7, hy + 4, 'A'); d.px(hx + 9, hy + 4, 'A')
-    d.px(hx + 7, hy + 5, 'S')
+    drawCatStripes(d, [
+      [hx + 5, hy + 4, 'A'], [hx + 7, hy + 4, 'A'], [hx + 9, hy + 4, 'A'], [hx + 7, hy + 5, 'S'],
+    ])
   }
   if (skin.visor) {
-    d.row(hx + 4, hy + 6, 'OAAAAAAAO')
-    d.row(hx + 4, hy + 7, 'OEEAAEEBO')
+    drawCatVisor(d, 'quad', hx, hy)
   } else if (opts.closedEyes) {
     const lineChar = skin.id === 'lucky' ? 'O' : 'E'
     d.row(hx + 5, hy + 7, `${lineChar}${lineChar}`)
@@ -96,29 +103,7 @@ function drawCatHead(
     d.rect(hx + 10, hy + 6, 2, 2, 'E')
     d.px(hx + 11, hy + 7, 'P')
   }
-  if (skin.hat === 'wizard') {
-    d.stamp(hx + 1, hy - 4, [
-      '......OOO....',
-      '.....OAAAO...',
-      '....OABAAAO..',
-      '...OAAAAAAAO.',
-      '.OOBBBBBBBBBO',
-      'OOAAAAAAAAAAO',
-    ])
-  }
-}
-
-function drawCollar(d: Drawer, skin: PixelCatSkinMeta, cx: number, cy: number) {
-  if (skin.collar === 'bowtie') {
-    d.row(cx, cy, 'ABAA')
-    d.row(cx, cy + 1, 'AABA')
-  } else if (skin.collar === 'bell') {
-    d.row(cx - 1, cy, 'AAAAA')
-    d.row(cx + 1, cy + 1, 'OBO')
-    d.row(cx + 1, cy + 2, 'OOO')
-  } else if (skin.collar === 'neon') {
-    d.row(cx - 1, cy, 'AABAA')
-  }
+  if (skin.hat === 'wizard') drawCatWizardHat(d, hx + 1, hy - 4)
 }
 
 const WALK_TAILS: readonly (readonly QuadPoint[])[] = [
@@ -175,7 +160,7 @@ function drawWalk(d: Drawer, skin: PixelCatSkinMeta, frame: number, tailFrame: n
   }
   for (const [x, y, c] of WALK_NEAR_LEGS[f]) d.px(x, y + 3, c)
   drawCatHead(d, skin, 18, 12 + bob, { closedEyes: blinking })
-  drawCollar(d, skin, 20, 22 + bob)
+  drawCatCollar(d, skin, 20, 22 + bob)
 }
 
 function drawSit(d: Drawer, skin: PixelCatSkinMeta, tailFrame: number, blinking: boolean) {
@@ -187,7 +172,7 @@ function drawSit(d: Drawer, skin: PixelCatSkinMeta, tailFrame: number, blinking:
   d.row(20, 32, 'OLLO'); d.row(20, 33, 'OOOO')
   if (skin.stripes) { d.rect(13, 24, 2, 3, 'A'); d.rect(12, 28, 3, 2, 'A') }
   drawCatHead(d, skin, 14, 12, { closedEyes: blinking })
-  drawCollar(d, skin, 18, 23)
+  drawCatCollar(d, skin, 18, 23)
 }
 
 function drawStretch(d: Drawer, skin: PixelCatSkinMeta, tailFrame: number) {
@@ -200,14 +185,14 @@ function drawStretch(d: Drawer, skin: PixelCatSkinMeta, tailFrame: number) {
   ])
   d.row(24, 31, 'OOOOOO'); d.row(24, 32, 'OLLLLLO'); d.row(25, 33, 'OOOOOO')
   drawCatHead(d, skin, 19, 18, { closedEyes: true })
-  drawCollar(d, skin, 21, 29)
+  drawCatCollar(d, skin, 21, 29)
 }
 
 function drawGroom(d: Drawer, skin: PixelCatSkinMeta, groomFrame: number) {
   d.stamp(10, 22, SIT_BODY)
   d.row(20, 32, 'OLLO'); d.row(20, 33, 'OOOO')
   drawCatHead(d, skin, 14, 13, { closedEyes: true })
-  drawCollar(d, skin, 18, 24)
+  drawCatCollar(d, skin, 18, 24)
   d.stamp(Math.abs(groomFrame) % 2 === 0 ? 25 : 24, Math.abs(groomFrame) % 2 === 0 ? 21 : 22, [
     '.OOO.', 'OKLLO', 'OLLLO', '.OOO.',
   ])
@@ -221,42 +206,29 @@ function drawLoaf(d: Drawer, skin: PixelCatSkinMeta, breathFrame: number) {
   ])
   if (skin.stripes) { d.rect(12, 26 + b, 2, 3, 'A'); d.rect(16, 26 + b, 2, 3, 'A') }
   drawCatHead(d, skin, 17, 17 + b, { closedEyes: true })
-  drawCollar(d, skin, 20, 28 + b)
+  drawCatCollar(d, skin, 20, 28 + b)
 }
 
-function drawDangle(d: Drawer, skin: PixelCatSkinMeta, kickFrame: number) {
-  const t: readonly QuadPoint[] = Math.abs(kickFrame) % 2 === 0
-    ? [[9,22,'O'],[8,24,'F'],[8,26,'F'],[9,28,'F'],[10,30,'O'],[10,23,'O'],[9,25,'O'],[9,27,'O'],[10,29,'O']]
-    : [[9,22,'O'],[7,24,'F'],[7,26,'F'],[8,28,'F'],[9,30,'O'],[10,23,'O'],[8,25,'O'],[8,27,'O'],[9,29,'O']]
-  for (const [x, y, c] of t) d.px(x, y, c)
-  d.stamp(11, 14, [
-    '...OOOOOO...', '..OFFFFFFO..', '.OFFFFFFFFO.', '.OFFFFFFFFO.', 'OSSSSFFSSSSO',
-    'OSSSSFFSSSSO', 'OSSSFFFFSSSO', 'OSSSLLLLSSSO', '.OSSLLLLSSO.', '.OOSLLLLSOO.', '..OOOOOOOO..',
-  ])
-  if (Math.abs(kickFrame) % 2 === 0) {
-    d.stamp(11, 25, ['OOO...OOO', 'OLO...OLO', '.OO...OO.'])
-    d.stamp(21, 21, ['OOO', 'OLO', 'OOO'])
-  } else {
-    d.stamp(10, 25, ['OOO.....OOO', 'OLO.....OLO', '.OO.....OO.'])
-    d.stamp(22, 20, ['OOO', 'OLO', 'OOO'])
-  }
-  drawCatHead(d, skin, 14, 7, { surprised: true })
-  drawCollar(d, skin, 18, 18)
-}
-
-function drawFall(d: Drawer, skin: PixelCatSkinMeta) {
-  const tail: readonly QuadPoint[] = [[8,18,'O'],[7,16,'O'],[6,14,'O'],[6,12,'O'],[8,19,'F'],[7,17,'F'],[7,15,'F'],[7,13,'F'],[9,18,'O'],[8,16,'O'],[8,14,'O']]
-  for (const [x, y, c] of tail) d.px(x, y, c)
-  d.stamp(8, 18, [
-    '..OOOOOOOOOOOO..', '.OFFFFFFFFFFFFO.', 'OFFFFFFFFFFFFFFO', 'OSSSSFFFFFFSSSSO', '.OSSSLLLLLLSSSO.', '..OOOOOOOOOOOO..',
-  ])
-  d.stamp(9, 24, ['OOO........OOO', 'OLO........OLO', 'OLO........OLO', '.OO........OO.'])
-  drawCatHead(d, skin, 17, 12, { surprised: true })
-  drawCollar(d, skin, 20, 22)
-}
-
-/** 在 crisp 108×108 canvas 上绘制画布四足像素猫动作帧（支持水平镜像翻转与 6 皮肤） */
+/** 在 crisp 108×108 canvas 上绘制画布四足像素猫动作帧（drag/fall 复用首页 Agent 猫抓背形态，walk/sit 等复用共享饰品） */
 export function drawQuadrupedCatFrame(ctx: CanvasRenderingContext2D, opts: QuadrupedDrawOptions): void {
+  if (opts.pose === 'drag') {
+    drawPixelCatGrabBack(ctx, opts.palette, {
+      skin: opts.skin,
+      kickFrame: opts.kickFrame ?? 0,
+      flipX: opts.flipX,
+    })
+    return
+  }
+  if (opts.pose === 'fall') {
+    drawPixelCatGrabBack(ctx, opts.palette, {
+      skin: opts.skin,
+      kickFrame: 1,
+      flipX: opts.flipX,
+      spreadPaws: true,
+    })
+    return
+  }
+
   const d = createDrawer(ctx, opts.palette, opts.flipX === true)
   const tail = opts.tailFrame ?? 0
   const blink = opts.blinking === true
@@ -272,12 +244,6 @@ export function drawQuadrupedCatFrame(ctx: CanvasRenderingContext2D, opts: Quadr
       break
     case 'loaf':
       drawLoaf(d, opts.skin, opts.breathFrame ?? 0)
-      break
-    case 'drag':
-      drawDangle(d, opts.skin, opts.kickFrame ?? 0)
-      break
-    case 'fall':
-      drawFall(d, opts.skin)
       break
     case 'sit':
     default:

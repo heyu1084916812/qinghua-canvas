@@ -8,9 +8,10 @@ import {
 import {
   drawQuadrupedCatFrame,
   getPixelCatSkin,
-  readPixelCatSkinPalette,
+  stepElasticScale,
+  stepGrabPendulum,
+  usePixelCatThemePalette,
   type CanvasCatPose,
-  type PixelCatPalette,
 } from '../../../../ui/pixelCat/pixelCatSprites'
 import type { PixelCatSkinId } from '../../../../shared/pixelCat'
 import {
@@ -51,7 +52,7 @@ export function useCanvasCatController({
   const [bubbleText, setBubbleText] = useState<string>('')
   const [bubbleOpen, setBubbleOpen] = useState(false)
 
-  const paletteRef = useRef<PixelCatPalette | null>(null)
+  const { paletteRef, refreshPalette } = usePixelCatThemePalette(skinId, catRef)
   const bubbleTimerRef = useRef<number | null>(null)
   const skinRef = useRef(skinId)
   skinRef.current = skinId
@@ -72,14 +73,6 @@ export function useCanvasCatController({
     const rect = parent.getBoundingClientRect()
     return { w: Math.max(320, Math.round(rect.width)), h: Math.max(240, Math.round(rect.height)) }
   }, [])
-
-  const refreshPalette = useCallback(() => {
-    paletteRef.current = readPixelCatSkinPalette(skinRef.current, catRef.current)
-  }, [])
-
-  useEffect(() => {
-    refreshPalette()
-  }, [skinId, refreshPalette])
 
   const sayBubble = useCallback((customText?: string, force = false) => {
     if (!force && !bubblesRef.current) return
@@ -128,14 +121,6 @@ export function useCanvasCatController({
     }
     sayBubble('回到右下角巡逻位啦~', true)
   }, [measureStage, sayBubble])
-
-  useEffect(() => {
-    if (typeof window === 'undefined' || typeof document === 'undefined') return
-    refreshPalette()
-    const observer = new MutationObserver(() => refreshPalette())
-    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
-    return () => observer.disconnect()
-  }, [refreshPalette])
 
   useEffect(() => {
     if (typeof window === 'undefined') return
@@ -194,17 +179,28 @@ export function useCanvasCatController({
       const fy = floorYFor(s.stageH)
       if (s.dragActive && s.dragging) {
         s.pose = 'drag'
-        s.swingVel += (-36 * s.swingAngle - 5.4 * s.swingVel) * dt
-        s.swingAngle = Math.max(-34, Math.min(34, s.swingAngle + s.swingVel * dt * 20))
+        const pend = stepGrabPendulum(s.swingAngle, s.swingVel, dt)
+        s.swingAngle = pend.angle
+        s.swingVel = pend.angVel
+        s.scaleX += (0.96 - s.scaleX) * 0.18
+        s.scaleY += (1.06 - s.scaleY) * 0.18
       } else if (s.pose === 'fall') {
         s.vy += GRAVITY * dt
         s.catY += s.vy * dt
-        s.swingAngle *= 0.86
+        const pend = stepGrabPendulum(s.swingAngle, s.swingVel, dt)
+        s.swingAngle = pend.angle
+        s.swingVel = pend.angVel
+        s.scaleX += (0.97 - s.scaleX) * 0.15
+        s.scaleY += (1.04 - s.scaleY) * 0.15
         if (s.catY >= fy) {
           s.catY = fy
           s.vy = 0
           s.swingAngle = 0
-          s.landSquash = reduced ? 0 : 1
+          s.swingVel = 0
+          s.scaleX = reduced ? 1 : 1.18
+          s.scaleY = reduced ? 1 : 0.82
+          s.scaleVx = 0
+          s.scaleVy = 0
           s.catX = clampXFor(s.catX, s.stageW)
           s.homeX = s.catX
           s.pose = 'sit'
@@ -219,7 +215,11 @@ export function useCanvasCatController({
           s.hopY += s.hopVy * dt
           if (s.hopY >= 0) { s.hopY = 0; s.hopVy = 0 }
         }
-        s.landSquash = Math.max(0, s.landSquash - dt * 6)
+        const elastic = stepElasticScale(s.scaleX, s.scaleY, s.scaleVx, s.scaleVy, dt)
+        s.scaleX = elastic.scaleX
+        s.scaleY = elastic.scaleY
+        s.scaleVx = elastic.vx
+        s.scaleVy = elastic.vy
         if (reduced || !wanderRef.current) {
           s.pose = 'sit'
         } else if (s.pose === 'walk') {
@@ -242,12 +242,10 @@ export function useCanvasCatController({
         setModeState(s.pose)
       }
 
-      const sx = 1 + s.landSquash * 0.14
-      const sy = 1 - s.landSquash * 0.14
       if (catRef.current) {
         catRef.current.style.transform =
           `translate3d(${s.catX.toFixed(1)}px, ${(s.catY + s.hopY).toFixed(1)}px, 0) ` +
-          `rotate(${s.swingAngle.toFixed(1)}deg) scale(${sx.toFixed(3)}, ${sy.toFixed(3)})`
+          `rotate(${s.swingAngle.toFixed(1)}deg) scale(${s.scaleX.toFixed(3)}, ${s.scaleY.toFixed(3)})`
       }
 
       const ctx = canvasRef.current?.getContext('2d')
@@ -293,7 +291,7 @@ export function useCanvasCatController({
       s.grabOffsetX = event.clientX - parentRect.left - s.catX
       s.grabOffsetY = event.clientY - parentRect.top - s.catY
     } else {
-      s.grabOffsetX = 54; s.grabOffsetY = 32
+      s.grabOffsetX = 54; s.grabOffsetY = 24
     }
     event.currentTarget.setPointerCapture?.(event.pointerId)
   }
@@ -315,7 +313,7 @@ export function useCanvasCatController({
       s.catX = clampXFor(event.clientX - parentRect.left - s.grabOffsetX, s.stageW)
       s.catY = Math.max(4, Math.min(floorYFor(s.stageH), event.clientY - parentRect.top - s.grabOffsetY))
     }
-    s.swingVel -= dx * 0.34
+    s.swingVel -= dx * 0.28
     if (Math.abs(dx) > 1.5) s.flipX = dx < 0
   }
 

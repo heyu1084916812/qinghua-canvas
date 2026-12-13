@@ -12,34 +12,8 @@ import {
   setPixelCatWander,
   type PixelCatPreferences,
 } from '../../../../state/ui/pixelCatStore'
-import {
-  CAT_GRID_H,
-  CAT_GRID_W,
-  CAT_PIXEL_SCALE,
-  drawQuadrupedCatFrame,
-  PIXEL_CAT_SKINS,
-  readPixelCatSkinPalette,
-  type PixelCatSkinMeta,
-} from '../../../../ui/pixelCat/pixelCatSprites'
+import { PixelCatWardrobeGrid } from '../../../../ui/pixelCat/pixelCatSprites'
 import styles from './CanvasPixelCatPet.module.css'
-
-function SkinPreviewCanvas({ skin }: { skin: PixelCatSkinMeta }) {
-  const ref = useRef<HTMLCanvasElement | null>(null)
-  useEffect(() => {
-    const ctx = ref.current?.getContext('2d')
-    if (!ctx) return
-    const palette = readPixelCatSkinPalette(skin.id, ref.current)
-    drawQuadrupedCatFrame(ctx, { pose: 'sit', skin, palette, blinking: false, tailFrame: 0 })
-  }, [skin])
-  return (
-    <canvas
-      ref={ref}
-      className={styles.skinCanvas}
-      width={CAT_GRID_W * CAT_PIXEL_SCALE}
-      height={CAT_GRID_H * CAT_PIXEL_SCALE}
-    />
-  )
-}
 
 export interface CanvasCatContextMenuProps {
   open: boolean
@@ -172,25 +146,11 @@ export function CanvasCatContextMenu({
       </div>
 
       {tab === 'wardrobe' ? (
-        <div className={styles.skinGrid} data-cat-wardrobe>
-          {PIXEL_CAT_SKINS.map((skin) => {
-            const on = prefs.skinId === skin.id
-            return (
-              <button
-                key={skin.id}
-                type="button"
-                data-canvas-cat-skin={skin.id}
-                aria-pressed={on}
-                className={on ? `${styles.skinCard} ${styles.skinCardOn}` : styles.skinCard}
-                onClick={() => pickSkin(skin.id, skin.name)}
-              >
-                <SkinPreviewCanvas skin={skin} />
-                <span className={styles.skinName}>{skin.name}</span>
-                <span className={styles.skinTag}>{skin.tag}</span>
-              </button>
-            )
-          })}
-        </div>
+        <PixelCatWardrobeGrid
+          selectedSkinId={prefs.skinId}
+          itemAttrName="data-canvas-cat-skin"
+          onSelectSkin={pickSkin}
+        />
       ) : (
         <div className={styles.settingsList} data-cat-settings>
           <button

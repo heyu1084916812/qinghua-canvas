@@ -316,6 +316,7 @@ describe('HomePage Studio Launchpad', () => {
       })
     })
     expect(root.findByProps({ 'data-home-model-menu': true })).toBeTruthy()
+    expect(root.findByProps({ 'data-cat-wardrobe': true })).toBeTruthy()
 
     __resetPixelCatPrefsForTest()
     await act(async () => {

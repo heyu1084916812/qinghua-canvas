@@ -17,9 +17,10 @@ import {
   CAT_GRID_H,
   CAT_GRID_W,
   CAT_PIXEL_SCALE,
-  PIXEL_CAT_SKINS,
+  clampCatMenuPosition,
+  PixelCatBubble,
+  PixelCatWardrobeGrid,
 } from '../../ui/pixelCat/pixelCatSprites'
-import bubbleStyles from '../../ui/pixelCat/pixelCatBubble.module.css'
 import { usePixelCatPhysics } from './usePixelCatPhysics'
 import styles from './HomePixelCatPet.module.css'
 
@@ -56,18 +57,7 @@ export function HomePixelCatPet({
   const menuRef = useRef<HTMLDivElement | null>(null)
   const [menuOpen, setMenuOpen] = useState(false)
   const [menuPos, setMenuPos] = useState({ left: 16, top: 16 })
-
   const closeMenu = useCallback(() => setMenuOpen(false), [])
-  const openMenuAt = useCallback((clientX: number, clientY: number) => {
-    if (typeof window !== 'undefined') {
-      const menuW = 240
-      const menuH = 260
-      const left = Math.min(window.innerWidth - menuW - 12, Math.max(12, clientX))
-      const top = Math.min(window.innerHeight - menuH - 12, Math.max(12, clientY))
-      setMenuPos({ left, top })
-    }
-    setMenuOpen(true)
-  }, [])
 
   const prefs = useSyncExternalStore(
     subscribePixelCatPrefs,
@@ -81,6 +71,7 @@ export function HomePixelCatPet({
     modeState,
     hiddenByScroll,
     bubbleShow,
+    hideBubble,
     triggerBounce,
     handlePointerDown,
     handlePointerMove,
@@ -93,6 +84,12 @@ export function HomePixelCatPet({
     menuOpen,
     closeMenu,
   })
+
+  const openMenuAt = useCallback((clientX: number, clientY: number) => {
+    hideBubble()
+    setMenuPos(clampCatMenuPosition(clientX, clientY, 276, 468, 12, 0.12))
+    setMenuOpen(true)
+  }, [hideBubble])
 
   useEffect(() => {
     if (!menuOpen || typeof window === 'undefined') return
@@ -118,12 +115,15 @@ export function HomePixelCatPet({
     openMenuAt(event.clientX, event.clientY)
   }
 
-  const handleBubbleClick = (event?: ReactMouseEvent<HTMLButtonElement>) => {
+  const handleBubbleClick = (event?: ReactMouseEvent<HTMLElement>) => {
     event?.stopPropagation()
     const rect = event?.currentTarget?.getBoundingClientRect?.()
     if (rect) openMenuAt(rect.left, rect.bottom + 8)
     else openMenuAt(24, 24)
   }
+
+  const showBubble = bubbleShow && !menuOpen && modeState === 'perched'
+  const hideHoverTip = showBubble || menuOpen || modeState === 'dragging'
 
   const petClass = [
     styles.catPet,
@@ -140,29 +140,27 @@ export function HomePixelCatPet({
         className={petClass}
         data-home-cat-pet
         data-home-cat-mode={modeState}
-        title="左键抓背拎起 · 右键切换对话模型"
+        data-home-cat-skin={prefs.skinId}
+        data-global-tooltip-ignore={hideHoverTip ? 'true' : undefined}
+        title={hideHoverTip ? undefined : '左键抓背拎起 · 右键换装与切换对话模型'}
         onContextMenu={handleContextMenu}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={releaseDrag}
         onPointerCancel={releaseDrag}
       >
-        <div
-          className={`${styles.bubbleAnchor} ${bubbleShow && modeState === 'perched' ? styles.bubbleShow : ''}`}
-          data-home-cat-bubble
+        <PixelCatBubble
+          open={showBubble}
+          anchorClassName={styles.bubbleAnchor}
+          anchorOpenClassName={styles.bubbleShow}
+          anchorDataProps={{ 'data-home-cat-bubble': true }}
+          buttonDataProps={{ 'data-home-model-picker': true }}
+          ariaExpanded={menuOpen}
+          title={hideHoverTip ? undefined : `当前对话模型：${modelLabel}（点击或右键小猫切换）`}
+          onClick={handleBubbleClick}
         >
-          <button
-            type="button"
-            className={`${bubbleStyles.pixelBubble} ${bubbleStyles.steppedClassic}`}
-            data-home-model-picker
-            aria-expanded={menuOpen}
-            title={`当前对话模型：${modelLabel}（点击或右键小猫切换）`}
-            onClick={handleBubbleClick}
-          >
-            <span data-home-agent-model>{modelLabel}</span>
-            <span className={bubbleStyles.tailPixels} aria-hidden="true" />
-          </button>
-        </div>
+          <span data-home-agent-model>{modelLabel}</span>
+        </PixelCatBubble>
         <canvas
           ref={canvasRef}
           className={styles.catCanvas}
@@ -180,27 +178,16 @@ export function HomePixelCatPet({
           data-home-model-menu
           style={{ left: `${menuPos.left}px`, top: `${menuPos.top}px` }}
         >
-          <div className={styles.ctxTitle}>小猫皮肤（与画布同步）</div>
-          <div className={styles.skinChips} role="group" aria-label="选择像素猫皮肤">
-            {PIXEL_CAT_SKINS.map((skin) => {
-              const selected = prefs.skinId === skin.id
-              return (
-                <button
-                  key={skin.id}
-                  type="button"
-                  data-home-cat-skin={skin.id}
-                  aria-pressed={selected}
-                  className={selected ? `${styles.skinChip} ${styles.skinChipOn}` : styles.skinChip}
-                  onClick={() => {
-                    setPixelCatSkin(skin.id)
-                    triggerBounce()
-                  }}
-                >
-                  {skin.name}
-                </button>
-              )
-            })}
-          </div>
+          <div className={styles.ctxTitle}>小猫皮肤衣橱（与画布同步）</div>
+          <PixelCatWardrobeGrid
+            compact
+            selectedSkinId={prefs.skinId}
+            itemAttrName="data-home-cat-skin"
+            onSelectSkin={(id) => {
+              setPixelCatSkin(id)
+              triggerBounce()
+            }}
+          />
           <div className={styles.ctxTitle}>选择 Agent 对话模型</div>
           {chatModels.length === 0 ? (
             <div className={styles.ctxEmpty}>暂无可用对话模型</div>

@@ -13,9 +13,20 @@ export {
 export {
   drawPixelCatFrame,
   drawPixelCatFrame as drawHomePixelCatFrame,
+  drawPixelCatGrabBack,
   resolvePawDirection,
   type PixelCatDrawState,
+  type PixelCatGrabBackOptions,
 } from './pixelCatHomeSprites'
+export {
+  clampCatMenuPosition,
+  isPixelCatReducedMotion,
+  stepElasticScale,
+  stepGrabPendulum,
+} from './pixelCatPhysics'
+export { PixelCatBubble, type PixelCatBubbleProps } from './PixelCatBubble'
+export { PixelCatWardrobeGrid, type PixelCatWardrobeGridProps } from './PixelCatWardrobeGrid'
+export { usePixelCatThemePalette } from './usePixelCatThemePalette'
 export {
   drawQuadrupedCatFrame,
   type CanvasCatPose,
@@ -25,7 +36,6 @@ export {
   getPixelCatSkin,
   PIXEL_CAT_COLOR_CODES,
   PIXEL_CAT_SKINS,
-  readHomePixelCatSkinPalette,
   readPixelCatPalette,
   readPixelCatSkinPalette,
   type PixelCatColorCode,

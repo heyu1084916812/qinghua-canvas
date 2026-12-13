@@ -11,9 +11,11 @@ import {
   CAT_PIXEL_SCALE,
   drawPixelCatFrame,
   getPixelCatSkin,
-  readHomePixelCatSkinPalette,
+  isPixelCatReducedMotion,
   resolvePawDirection,
-  type PixelCatPalette,
+  stepElasticScale,
+  stepGrabPendulum,
+  usePixelCatThemePalette,
   type PixelCatPointDir,
 } from '../../ui/pixelCat/pixelCatSprites'
 import type { PixelCatSkinId } from '../../shared/pixelCat'
@@ -23,12 +25,6 @@ export type PetMode = 'perched' | 'dragging' | 'falling'
 const CAT_PX = CAT_GRID_W * CAT_PIXEL_SCALE
 const DEFAULT_PERCH_RATIO_X = 0.89
 const SCRATCH_KEYS = ['scratch0', 'scratch1', 'scratch2'] as const
-
-function isReducedMotion(): boolean {
-  if (typeof window === 'undefined' || typeof document === 'undefined') return false
-  if (document.documentElement.getAttribute('data-motion') === 'reduced') return true
-  return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
-}
 
 export interface UsePixelCatPhysicsInput {
   anchorRef: RefObject<HTMLElement | null>
@@ -60,7 +56,7 @@ export function usePixelCatPhysics({
   const bubbleTimerRef = useRef<number | null>(null)
   const pawIdleTimerRef = useRef<number | null>(null)
   const excitedUntilRef = useRef(0)
-  const paletteRef = useRef<PixelCatPalette | null>(null)
+  const { paletteRef, refreshPalette } = usePixelCatThemePalette(skinId, catRef)
 
   const physRef = useRef({
     mode: 'perched' as PetMode,
@@ -93,13 +89,13 @@ export function usePixelCatPhysics({
   const skinIdRef = useRef(skinId)
   skinIdRef.current = skinId
 
-  const refreshPalette = useCallback(() => {
-    paletteRef.current = readHomePixelCatSkinPalette(skinIdRef.current, catRef.current)
+  const hideBubble = useCallback(() => {
+    setBubbleShow(false)
+    if (bubbleTimerRef.current !== null && typeof window !== 'undefined') {
+      window.clearTimeout(bubbleTimerRef.current)
+      bubbleTimerRef.current = null
+    }
   }, [])
-
-  useEffect(() => {
-    refreshPalette()
-  }, [skinId, refreshPalette])
 
   const applyTransform = useCallback(() => {
     const el = catRef.current
@@ -173,18 +169,6 @@ export function usePixelCatPhysics({
   }, [popBubble])
 
   useEffect(() => {
-    if (typeof window === 'undefined' || typeof document === 'undefined') return
-    refreshPalette()
-    if (typeof MutationObserver === 'undefined') return
-    const observer = new MutationObserver(() => refreshPalette())
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ['data-theme'],
-    })
-    return () => observer.disconnect()
-  }, [refreshPalette])
-
-  useEffect(() => {
     if (typeof window === 'undefined') return
     snapToPerch()
     const scrollEl = scrollContainerRef?.current
@@ -256,7 +240,7 @@ export function usePixelCatPhysics({
 
     const frame = (ts: number) => {
       const p = physRef.current
-      const reduced = isReducedMotion()
+      const reduced = isPixelCatReducedMotion()
       const dt = Math.min(0.032, p.lastTs ? (ts - p.lastTs) / 1000 : 0.016)
       p.lastTs = ts
 
@@ -273,8 +257,9 @@ export function usePixelCatPhysics({
       if (p.mode === 'dragging') {
         p.x += (p.ptrTargetX - p.x) * 0.44
         p.y += (p.ptrTargetY - p.y) * 0.44
-        p.angVel += (-28 * p.angle - 5.2 * p.angVel) * dt
-        p.angle = Math.max(-42, Math.min(42, p.angle + p.angVel * dt * 24))
+        const pend = stepGrabPendulum(p.angle, p.angVel, dt)
+        p.angle = pend.angle
+        p.angVel = pend.angVel
         p.scaleX += (0.96 - p.scaleX) * 0.18
         p.scaleY += (1.06 - p.scaleY) * 0.18
         applyTransform()
@@ -285,8 +270,9 @@ export function usePixelCatPhysics({
           p.y += p.vy
           p.x += (target.x - p.x) * Math.min(1, 7.5 * dt) + p.vx * 0.35
           p.vx *= 0.88
-          p.angVel += (-24 * p.angle - 6 * p.angVel) * dt
-          p.angle += p.angVel * dt * 20
+          const pend = stepGrabPendulum(p.angle, p.angVel, dt)
+          p.angle = pend.angle
+          p.angVel = pend.angVel
           p.scaleX += (0.97 - p.scaleX) * 0.15
           p.scaleY += (1.04 - p.scaleY) * 0.15
           if (p.y > target.y + 44) {
@@ -302,15 +288,12 @@ export function usePixelCatPhysics({
           setModeState('perched')
         }
       } else {
-        if (Math.abs(p.scaleX - 1) > 0.002 || Math.abs(p.scaleY - 1) > 0.002 || Math.abs(p.angle) > 0.05) {
-          p.scaleVx += (-180 * (p.scaleX - 1) - 14 * p.scaleVx) * dt
-          p.scaleVy += (-180 * (p.scaleY - 1) - 14 * p.scaleVy) * dt
-          p.scaleX += p.scaleVx * dt
-          p.scaleY += p.scaleVy * dt
-          p.angle *= 0.82
-        } else {
-          p.scaleX = 1; p.scaleY = 1; p.angle = 0
-        }
+        const elastic = stepElasticScale(p.scaleX, p.scaleY, p.scaleVx, p.scaleVy, dt)
+        p.scaleX = elastic.scaleX
+        p.scaleY = elastic.scaleY
+        p.scaleVx = elastic.vx
+        p.scaleVy = elastic.vy
+        p.angle = elastic.settled ? 0 : p.angle * 0.82
         snapToPerch()
       }
 
@@ -393,6 +376,7 @@ export function usePixelCatPhysics({
     modeState,
     hiddenByScroll,
     bubbleShow,
+    hideBubble,
     triggerBounce,
     handlePointerDown,
     handlePointerMove,

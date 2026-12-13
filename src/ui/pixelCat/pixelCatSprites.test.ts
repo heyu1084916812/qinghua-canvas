@@ -3,7 +3,9 @@ import {
   CAT_GRID_H,
   CAT_GRID_W,
   CAT_PIXEL_SCALE,
+  clampCatMenuPosition,
   drawPixelCatFrame,
+  drawPixelCatGrabBack,
   drawQuadrupedCatFrame,
   getPixelCatSkin,
   PIXEL_CAT_BASE,
@@ -12,8 +14,10 @@ import {
   PIXEL_CAT_PAW_SPRITES,
   PIXEL_CAT_SKINS,
   PIXEL_CAT_TAIL_FRAMES,
-  readHomePixelCatSkinPalette,
+  readPixelCatSkinPalette,
   resolvePawDirection,
+  stepElasticScale,
+  stepGrabPendulum,
   type CanvasCatPose,
   type PixelCatPalette,
 } from './pixelCatSprites'
@@ -188,15 +192,14 @@ describe('pixelCatSprites (共享像素猫：6皮肤 + 首页趴姿 + 画布四�
     expect(drawn.some((p) => p.x >= 18 && p.x <= 22 && p.y === 27 && p.color === '#26262a')).toBe(true)
   })
 
-  it('readHomePixelCatSkinPalette 对 ink-white 优先还原 --px-cat-* 且脸颊色 H 与眼睛对比分明', () => {
+  it('readPixelCatSkinPalette 统一读单一 --pixel-cat-ink-white-* 口径且与眼睛对比分明', () => {
     const fakeTokens: Record<string, string> = {
-      '--pixel-cat-ink-white-l': '#f5f5f2',
+      '--pixel-cat-ink-white-o': '#e8e8e4',
+      '--pixel-cat-ink-white-f': '#1c1c1c',
+      '--pixel-cat-ink-white-s': '#141414',
+      '--pixel-cat-ink-white-l': '#242424',
       '--pixel-cat-ink-white-h': '#242424',
-      '--px-cat-o': '#e8e8e4',
-      '--px-cat-f': '#1c1c1c',
-      '--px-cat-s': '#141414',
-      '--px-cat-l': '#242424',
-      '--px-cat-e': '#f5f4ef',
+      '--pixel-cat-ink-white-e': '#f5f4ef',
     }
     vi.stubGlobal('document', { documentElement: {} })
     vi.stubGlobal('window', {
@@ -204,11 +207,85 @@ describe('pixelCatSprites (共享像素猫：6皮肤 + 首页趴姿 + 画布四�
         getPropertyValue: (name: string) => fakeTokens[name] ?? '',
       }),
     })
-    const homeInk = readHomePixelCatSkinPalette('ink-white')
-    expect(homeInk.L).toBe('#242424')
-    expect(homeInk.H).toBe('#242424')
-    expect(homeInk.E).toBe('#f5f4ef')
-    expect(homeInk.H).not.toBe(homeInk.E)
+    const ink = readPixelCatSkinPalette('ink-white')
+    expect(ink.L).toBe('#242424')
+    expect(ink.H).toBe('#242424')
+    expect(ink.E).toBe('#f5f4ef')
+    expect(ink.H).not.toBe(ink.E)
+    vi.unstubAllGlobals()
+  })
+
+  it('画布 drag 与首页抓背拎起共用同一 drawPixelCatGrabBack 输出（含全 6 皮肤饰品）', () => {
+    const capture = (fn: (ctx: CanvasRenderingContext2D) => void) => {
+      const calls: Array<[number, number, string]> = []
+      let fillStyle = ''
+      const ctx = {
+        clearRect: vi.fn(),
+        save: vi.fn(),
+        restore: vi.fn(),
+        translate: vi.fn(),
+        scale: vi.fn(),
+        set fillStyle(v: string) { fillStyle = v },
+        get fillStyle() { return fillStyle },
+        fillRect: vi.fn((x: number, y: number) => calls.push([x, y, fillStyle])),
+      } as unknown as CanvasRenderingContext2D
+      fn(ctx)
+      return calls
+    }
+
+    for (const skin of PIXEL_CAT_SKINS) {
+      const homeDangling = capture((ctx) =>
+        drawPixelCatFrame(ctx, TEST_PALETTE, {
+          dangling: true,
+          pawKey: 'scratch0',
+          lookX: 0,
+          lookY: 0,
+          blinking: false,
+          tailFrame: 0,
+          kickFrame: 1,
+          skin,
+        }),
+      )
+      const canvasDrag = capture((ctx) =>
+        drawQuadrupedCatFrame(ctx, {
+          pose: 'drag',
+          skin,
+          palette: TEST_PALETTE,
+          kickFrame: 1,
+          flipX: false,
+        }),
+      )
+      const directGrab = capture((ctx) =>
+        drawPixelCatGrabBack(ctx, TEST_PALETTE, { skin, kickFrame: 1 }),
+      )
+      expect(canvasDrag).toEqual(homeDangling)
+      expect(canvasDrag).toEqual(directGrab)
+    }
+  })
+
+  it('共享物理步进 stepGrabPendulum、stepElasticScale 与 clampCatMenuPosition 边界正确', () => {
+    const p1 = stepGrabPendulum(15, -40, 0.016)
+    expect(p1.angle).toBeLessThan(15)
+    expect(Math.abs(stepGrabPendulum(60, 500, 0.032).angle)).toBeLessThanOrEqual(42)
+
+    let sx = 1.18
+    let sy = 0.82
+    let vx = 0
+    let vy = 0
+    let settled = false
+    for (let i = 0; i < 120; i += 1) {
+      const step = stepElasticScale(sx, sy, vx, vy, 0.016)
+      sx = step.scaleX; sy = step.scaleY; vx = step.vx; vy = step.vy; settled = step.settled
+      if (settled) break
+    }
+    expect(settled).toBe(true)
+    expect(sx).toBe(1)
+    expect(sy).toBe(1)
+
+    vi.stubGlobal('window', { innerWidth: 1024, innerHeight: 700 })
+    const clamped = clampCatMenuPosition(990, 680, 280, 420, 12, 0.5)
+    expect(clamped.left).toBe(732)
+    expect(clamped.top).toBe(268)
     vi.unstubAllGlobals()
   })
 })
