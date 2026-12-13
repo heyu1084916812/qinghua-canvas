@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   ASSET_EXT_FALLBACK,
+  assetExtensionsOfMime,
   assetFileName,
   assetMimeOfName,
   expectedAssetPath,
@@ -39,6 +40,12 @@ describe('素材文件名规则', () => {
   it('认不出的类型落 fallback，而不是丢素材', () => {
     expect(assetFileName('h', 'application/octet-stream')).toBe(`h.${ASSET_EXT_FALLBACK}`)
     expect(assetFileName('h', '')).toBe(`h.${ASSET_EXT_FALLBACK}`)
+  })
+
+  it('#1308 audio/mp4 扩展名只认 m4a，绝不包含 .mp4 防止音频选择器放行视频', () => {
+    expect(assetExtensionsOfMime('audio/mp4')).toEqual(['m4a'])
+    expect(assetExtensionsOfMime('audio/*')).toContain('m4a')
+    expect(assetExtensionsOfMime('audio/*')).not.toContain('mp4')
   })
 })
 

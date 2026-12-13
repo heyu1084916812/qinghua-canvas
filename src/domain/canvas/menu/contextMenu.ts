@@ -50,12 +50,12 @@ export interface ContextMenuItem {
  */
 export const CREATABLE_TYPES: readonly { type: NodeType; label: string }[] = [
   { type: 'prompt', label: '提示词节点' },
+  { type: 'audio', label: '音频节点' },
   { type: 'generation', label: '生成节点' },
   { type: 'compare', label: '对比节点' },
   { type: 'batch', label: '批量节点' },
   { type: 'loop', label: '循环节点' },
   { type: 'fusion', label: '融合节点' },
-  { type: 'audio', label: '音频节点' },
 ]
 
 /** 右键菜单里带「生成」项的类型（§4.1：生成节点 / 批量节点） */

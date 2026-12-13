@@ -20,7 +20,7 @@ interface FileSystemFileHandleLike {
  */
 const EXT_BY_MIME: Record<string, string[]> = {
   ...Object.fromEntries(
-    [...Object.keys(ASSET_EXT_BY_MIME), 'image/*', 'video/*'].map((mime) => [
+    [...Object.keys(ASSET_EXT_BY_MIME), 'image/*', 'video/*', 'audio/*'].map((mime) => [
       mime,
       assetExtensionsOfMime(mime).map((ext) => `.${ext}`),
     ]),

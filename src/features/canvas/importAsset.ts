@@ -202,19 +202,33 @@ export async function uploadAssetToNode(
   )
   if (!asset) return null
   const isAudioNode = targetNode?.type === 'audio'
+  if (isAudioNode && !asset.mime.startsWith('audio/')) {
+    deps.store.notify('音频节点只支持上传音频文件（MP3 / WAV / FLAC / OGG / M4A / AAC）', 'error')
+    return null
+  }
   const natural =
     !isAudioNode && asset.width && asset.height ? { width: asset.width, height: asset.height } : undefined
+  const nextTitle = titleFromName(asset.name)
+  const patch = {
+    assetHash: asset.hash,
+    assetMime: asset.mime,
+    ...(targetNode?.type === 'generation' && asset.mime.startsWith('video/')
+      ? { mode: 'video' as const }
+      : {}),
+    ...(natural ? { naturalSize: natural } : {}),
+  }
+  if (nextTitle) deps.store.beginPlan(`upload:${nodeId}`, '上传素材')
   deps.store.dispatch({
     kind: 'node.updateData',
     id: nodeId,
-    patch: {
-      assetHash: asset.hash,
-      assetMime: asset.mime,
-      ...(natural ? { naturalSize: natural } : {}),
-    },
+    patch,
     ...(natural ? { size: assetNodeSize(natural) } : {}),
     transient: false,
   })
+  if (nextTitle) {
+    deps.store.dispatch({ kind: 'node.rename', id: nodeId, title: nextTitle })
+    deps.store.endPlan()
+  }
   return asset
 }
 

@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react'
-import type { ReactNode } from 'react'
 import { useSyncExternalStore } from 'react'
 import { useCanvasStore, useGraph } from '../storeContext'
 import { screenToWorld } from '../../../domain/canvas/geometry/coords'
@@ -9,13 +8,7 @@ import { createId } from '../../../shared/id'
 import { useChannels } from '../../../app/providers/ChannelStoreProvider'
 import { applyDefaults, resolveDefaults } from '../../../features/canvas/createNodeWithDefaults'
 import { wireAll } from '../../../features/canvas/useEdgeDrag'
-import {
-  IconBatch,
-  IconCompare,
-  IconGeneration,
-  IconLink,
-  IconPrompt,
-} from '../toolbar/icons'
+import { IconLink, nodeTypeIcon } from '../toolbar/icons'
 import styles from './LinkMenu.module.css'
 import { useOverlayExit } from '../overlay/useOverlayExit'
 
@@ -27,15 +20,8 @@ import { useOverlayExit } from '../overlay/useOverlayExit'
  */
 const MENU_ICON_SIZE = 16
 
-const CREATE_ICONS: Record<string, ReactNode> = {
-  prompt: <IconPrompt size={MENU_ICON_SIZE} />,
-  generation: <IconGeneration size={MENU_ICON_SIZE} />,
-  compare: <IconCompare size={MENU_ICON_SIZE} />,
-  batch: <IconBatch size={MENU_ICON_SIZE} />,
-}
-
 function iconOf(item: LinkMenuItem) {
-  return CREATE_ICONS[item.action.type] ?? <IconLink size={MENU_ICON_SIZE} />
+  return nodeTypeIcon(item.action.type, MENU_ICON_SIZE) ?? <IconLink size={MENU_ICON_SIZE} />
 }
 
 /** §6.14：菜单打开在「指针右侧 12px」 */

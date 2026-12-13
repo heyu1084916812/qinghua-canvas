@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest'
 import { createCanvasStore } from '../../state/workbenches/canvas/store'
 import { createMemoryPlatform } from '../../platform/memory'
 import { registerAllSpecs, resetSpecs } from '../../domain/canvas/nodeSpecs'
-import { createAssetNode, importAssetFile, isImportableMedia, IMPORT_ACCEPT } from './importAsset'
+import { createAssetNode, importAssetFile, isImportableMedia, uploadAssetToNode, IMPORT_ACCEPT } from './importAsset'
 import type { PlatformKit } from '../../platform/ports'
 
 let platform: PlatformKit
@@ -127,5 +127,80 @@ describe('importAssetFile', () => {
     expect(node.w).toBe(324)
     expect(node.h).toBe(82)
     expect(node.data).toMatchObject({ assetHash: 'h-aud', assetMime: 'audio/mpeg' })
+  })
+})
+
+describe('#1308 uploadAssetToNode 点击上传文件名同步与音频格式守卫', () => {
+  const makeWavFile = (name = '夜景配乐.wav') => {
+    const buf = new Uint8Array([82, 73, 70, 70, 0, 0, 0, 0, 87, 65, 86, 69])
+    return new File([buf], name, { type: 'audio/wav' })
+  }
+  const makeMp4File = (name = '宣传片.mp4') => {
+    const buf = new Uint8Array([0, 0, 0, 24, 102, 116, 121, 112, 109, 112, 52, 50])
+    return new File([buf], name, { type: 'video/mp4' })
+  }
+
+  it('audio 节点上传音频时同步写回数据并按文件名重命名节点，且可一步撤销', async () => {
+    const store = storeOf()
+    const id = 'n-aud-1'
+    store.dispatch({
+      kind: 'node.create',
+      projectId: 'p-import',
+      id,
+      type: 'audio',
+      at: { x: 20, y: 30 },
+      size: { w: 324, h: 82 },
+      title: '音频节点',
+    })
+    const res = await uploadAssetToNode({ platform, store, projectId: 'p-import' }, id, makeWavFile('雨夜爵士.wav'))
+    expect(res?.mime).toBe('audio/wav')
+    const after = store.getSnapshot().nodes.find((n) => n.id === id)!
+    expect(after.title).toBe('雨夜爵士')
+    expect(after.data).toMatchObject({ assetHash: res!.hash, assetMime: 'audio/wav' })
+    expect(after.w).toBe(324)
+    expect(after.h).toBe(82)
+
+    store.undo()
+    const undone = store.getSnapshot().nodes.find((n) => n.id === id)!
+    expect(undone.title).toBe('音频节点')
+    expect((undone.data as { assetHash?: string }).assetHash).toBeUndefined()
+  })
+
+  it('audio 节点拒绝非音频（如误选 .mp4），弹 error 提示且不污染原节点', async () => {
+    const store = storeOf()
+    const id = 'n-aud-2'
+    store.dispatch({
+      kind: 'node.create',
+      projectId: 'p-import',
+      id,
+      type: 'audio',
+      at: { x: 0, y: 0 },
+      title: '音频节点',
+    })
+    const res = await uploadAssetToNode({ platform, store, projectId: 'p-import' }, id, makeMp4File('误传视频.mp4'))
+    expect(res).toBeNull()
+    const after = store.getSnapshot().nodes.find((n) => n.id === id)!
+    expect(after.title).toBe('音频节点')
+    expect((after.data as { assetHash?: string }).assetHash).toBeUndefined()
+    expect(store.getNotice()?.tone).toBe('error')
+    expect(store.getNotice()?.text).toContain('音频节点只支持上传音频文件')
+  })
+
+  it('generation 节点上传视频时同步设置 mode: video 与文件名标题', async () => {
+    const store = storeOf()
+    const id = 'n-gen-1'
+    store.dispatch({
+      kind: 'node.create',
+      projectId: 'p-import',
+      id,
+      type: 'generation',
+      at: { x: 0, y: 0 },
+      title: '生成节点',
+    })
+    const res = await uploadAssetToNode({ platform, store, projectId: 'p-import' }, id, makeMp4File('产品片头.mp4'))
+    expect(res?.mime).toBe('video/mp4')
+    const after = store.getSnapshot().nodes.find((n) => n.id === id)!
+    expect(after.title).toBe('产品片头')
+    expect(after.data).toMatchObject({ mode: 'video', assetHash: res!.hash, assetMime: 'video/mp4' })
   })
 })

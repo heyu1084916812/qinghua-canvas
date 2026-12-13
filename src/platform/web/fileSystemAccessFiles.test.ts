@@ -38,4 +38,13 @@ describe('acceptToTypes（File System Access 的 types 构造）', () => {
   it('空串 / 空白也返回空数组', () => {
     expect(acceptToTypes('  ,  ')).toEqual([])
   })
+
+  it('#1308 音频过滤支持 audio/* 与 audio/mp4 且不包含 .mp4 视频扩展名', () => {
+    expect(acceptToTypes('audio/mp4')).toEqual([{ accept: { 'audio/mp4': ['.m4a'] } }])
+    const wild = acceptToTypes('audio/*')
+    expect(wild).toHaveLength(1)
+    expect(wild[0]!.accept['audio/*']).toContain('.mp3')
+    expect(wild[0]!.accept['audio/*']).toContain('.m4a')
+    expect(wild[0]!.accept['audio/*']).not.toContain('.mp4')
+  })
 })

@@ -85,7 +85,7 @@ const EXT_ALIASES: Record<string, string[]> = {
   jpg: ['jpg', 'jpeg'],
   mp3: ['mp3'],
   wav: ['wav'],
-  m4a: ['m4a', 'mp4'],
+  m4a: ['m4a'],
 }
 
 /**

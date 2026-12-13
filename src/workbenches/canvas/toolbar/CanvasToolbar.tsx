@@ -5,27 +5,23 @@ import { useArrangeTools } from '../../../features/canvas/useArrangeTools'
 import { canArrange } from '../../../domain/canvas/layout/arrange'
 import { ARRANGE_MODES, type ArrangeMode } from '../../../domain/canvas/layout/arrangeModes'
 import type { NodeType } from '../../../domain/canvas/model/node'
+import { CREATABLE_TYPES } from '../../../domain/canvas/menu/contextMenu'
 import { fitCanvasView } from '../surface/fitView'
-import { Icon, Music, Slice } from '../../../ui/icon'
+import { Slice } from '../../../ui/icon'
 import { toggleKnifePinned } from '../../../features/canvas/knifeMode'
 import { useKnifeOn } from '../../../features/canvas/useKnifeMode'
 import styles from './CanvasToolbar.module.css'
 import {
-  IconBatch,
   IconColumnArrange,
-  IconCompare,
-  IconGeneration,
-  IconFusion,
   IconGridArrange,
   IconImport,
-  IconLoop,
   IconPlus,
-  IconPrompt,
   IconRedo,
   IconReset,
   IconRowArrange,
   IconTidy,
   IconUndo,
+  nodeTypeIcon,
 } from './icons'
 import type { ReactNode } from 'react'
 
@@ -64,19 +60,12 @@ const ICON_SIZE = 18
  * 分组仍照常渲染、照常收纳。领域侧同一口径见 `domain/canvas/menu/contextMenu.ts`
  * 的 `CREATABLE_TYPES`（右键菜单与拖线菜单共用它）。
  */
-const NODE_MENU: readonly { type: NodeType; label: string; icon: ReactNode }[] = [
-  { type: 'prompt', label: '提示词节点', icon: <IconPrompt size={ICON_SIZE} /> },
-  /**
-   * 文案：「图片·视频生成节点」→「生成节点」（用户 2026-09-19）。
-   * 图片与视频是同一个节点的两种功能类别（`data.mode`），名字里不必再复述一遍。
-   */
-  { type: 'generation', label: '生成节点', icon: <IconGeneration size={ICON_SIZE} /> },
-  { type: 'compare', label: '对比节点', icon: <IconCompare size={ICON_SIZE} /> },
-  { type: 'batch', label: '批量节点', icon: <IconBatch size={ICON_SIZE} /> },
-  { type: 'loop', label: '循环节点', icon: <IconLoop size={ICON_SIZE} /> },
-  { type: 'fusion', label: '融合节点', icon: <IconFusion size={ICON_SIZE} /> },
-  { type: 'audio', label: '音频节点', icon: <Icon icon={Music} px={ICON_SIZE} /> },
-]
+const NODE_MENU: readonly { type: NodeType; label: string; icon: ReactNode }[] =
+  CREATABLE_TYPES.map((t) => ({
+    type: t.type,
+    label: t.label,
+    icon: nodeTypeIcon(t.type, ICON_SIZE),
+  }))
 
 /**
  * 三种排列的图标（§6.5 ②，用户 2026-09-19 指定形状）。

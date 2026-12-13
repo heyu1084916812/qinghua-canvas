@@ -3,6 +3,7 @@ import { useSyncExternalStore } from 'react'
 import { useCanvasStore, useGraph } from '../storeContext'
 import { useCanvasExecution } from '../execution/CanvasExecutionProvider'
 import {
+  CREATABLE_TYPES,
   nodeMenuItems,
   canvasMenuItems,
   type ContextMenuItem,
@@ -23,23 +24,18 @@ import { Download, Icon } from '../../../ui/icon'
 import styles from './ContextMenu.module.css'
 import { useOverlayExit } from '../overlay/useOverlayExit'
 import {
-  IconBatch,
-  IconCompare,
   IconCopyText,
   IconCrop,
   IconDelete,
   IconDuplicate,
   IconExpand,
-  IconFusion,
-  IconGeneration,
   IconImport,
-  IconLoop,
   IconPlay,
   IconPower,
-  IconPrompt,
   IconRename,
   IconReset,
   IconScan,
+  nodeTypeIcon,
 } from '../toolbar/icons'
 
 /**
@@ -52,20 +48,9 @@ import {
  */
 const MENU_ICON_SIZE = 18
 const MENU_ICON: Record<string, ReactNode> = {
-  'create:prompt': <IconPrompt size={MENU_ICON_SIZE} />,
-  'create:generation': <IconGeneration size={MENU_ICON_SIZE} />,
-  'create:compare': <IconCompare size={MENU_ICON_SIZE} />,
-  'create:batch': <IconBatch size={MENU_ICON_SIZE} />,
-  /**
-   * 循环节点（用户 2026-09-25 报）：`loop` 进 `CREATABLE_TYPES` 时只补了左侧
-   * 「＋」菜单的图标，右键菜单这张映射**漏了它** —— 六个类型里唯独循环节点
-   * 没有图标，视觉上断一档。
-   *
-   * 图标与功能栏取**同一份**（`toolbar/icons` 的 `IconLoop`），不另画一套。
-   */
-  'create:loop': <IconLoop size={MENU_ICON_SIZE} />,
-  /** 融合节点：与左侧「＋」菜单取同一份图标组件（各画一套迟早漂） */
-  'create:fusion': <IconFusion size={MENU_ICON_SIZE} />,
+  ...Object.fromEntries(
+    CREATABLE_TYPES.map((t) => [`create:${t.type}`, nodeTypeIcon(t.type, MENU_ICON_SIZE)]),
+  ),
   /** 运行类 / 编辑类：与节点功能栏取同一份矢量图标（用户 2026-10-16：#550） */
   run: <IconPlay size={MENU_ICON_SIZE} />,
   duplicate: <IconDuplicate size={MENU_ICON_SIZE} />,

@@ -98,11 +98,11 @@ describe('linkMenuSections / 空白松手菜单（§6.14）', () => {
     const g = graphOf([node('g', 'generation'), node('p', 'prompt')])
     expect(idsOf('input', 'g', g, 'create')).toEqual([
       'prompt',
+      'audio',
       'generation',
       'batch',
       'loop',
       'fusion',
-      'audio',
     ])
     expect(idsOf('input', 'g', g, 'connect')).toEqual([])
   })

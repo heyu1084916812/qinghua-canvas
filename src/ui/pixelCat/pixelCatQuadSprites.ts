@@ -213,9 +213,9 @@ function drawStretch(d: Drawer, skin: PixelCatSkinMeta, tailFrame: number) {
   d.stamp(8, 22, [
     '.OOOOOO.........', 'OFFFFFFOO.......', 'OFFFFFFFFOO.....', 'OSSSFFFFFFFOO...',
     '.OSSSFFFFFFFFOO.', '..OSSSFFFFFFLLLO', '...OOSOOOSSLLLLO', '....OFO...OLLLLL',
-    '....OFO.....OOOO', '....OLO.........', '....OOO.........',
+    '....OFO.....OLLL', '....OLO.........', '....OOO.........',
   ])
-  d.row(24, 31, 'OOOOOO'); d.row(24, 32, 'OLLLLLO'); d.row(25, 33, 'OOOOOO')
+  d.row(24, 30, 'LOOOO'); d.row(21, 31, 'OOLLLLLLO'); d.row(23, 32, 'OLLLLLLO'); d.row(24, 33, 'OOOOOO')
   drawCatHead(d, skin, 19, 18, { closedEyes: true })
   drawCatCollar(d, skin, 21, 29)
 }

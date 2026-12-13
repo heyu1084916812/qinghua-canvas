@@ -330,4 +330,45 @@ describe('pixelCatSprites (共享像素猫：6皮肤 + 首页趴姿 + 画布四�
     expect(clamped.top).toBe(268)
     vi.unstubAllGlobals()
   })
+
+  it('画布 stretch 姿态前腿与前脚掌从胸脯 L 像素正交连通到地面（无斜角悬断）', () => {
+    const drawn = new Map<string, string>()
+    let fillStyle = ''
+    const ctx = {
+      clearRect: vi.fn(),
+      save: vi.fn(),
+      restore: vi.fn(),
+      translate: vi.fn(),
+      scale: vi.fn(),
+      set fillStyle(v: string) { fillStyle = v },
+      get fillStyle() { return fillStyle },
+      fillRect: vi.fn((x: number, y: number) => {
+        drawn.set(`${x / CAT_PIXEL_SCALE},${y / CAT_PIXEL_SCALE}`, fillStyle)
+      }),
+    } as unknown as CanvasRenderingContext2D
+
+    drawQuadrupedCatFrame(ctx, {
+      pose: 'stretch',
+      skin: getPixelCatSkin('calico'),
+      palette: TEST_PALETTE,
+      tailFrame: 0,
+    })
+
+    // 胸腹到底部前脚掌（y=28..32）之间每行均存在正交相邻的浅色被毛 L 像素
+    for (const [x, y] of [
+      [21, 29],
+      [21, 30],
+      [23, 30],
+      [23, 31],
+      [24, 31],
+      [24, 32],
+      [29, 32],
+    ]) {
+      expect(drawn.get(`${x},${y}`)).toBe(TEST_PALETTE.L)
+    }
+    // 脚底外轮廓闭合到 (24..29, 33)
+    for (let x = 24; x <= 29; x += 1) {
+      expect(drawn.get(`${x},33`)).toBe(TEST_PALETTE.O)
+    }
+  })
 })
