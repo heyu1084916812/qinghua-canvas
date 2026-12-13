@@ -114,4 +114,18 @@ describe('importAssetFile', () => {
     expect(asset).toBeNull()
     expect(store.getSnapshot().nodes).toHaveLength(0)
   })
+
+  it('#1307 createAssetNode 导入 audio/* 自动创建专有 audio 节点且 uploadAssetToNode 不拉伸其尺寸', async () => {
+    const store = storeOf()
+    const id = createAssetNode(
+      { platform, store, projectId: 'p-import' },
+      { hash: 'h-aud', mime: 'audio/mpeg', name: '主题配乐.mp3' },
+      { x: 40, y: 60 },
+    )
+    const node = store.getSnapshot().nodes.find((n) => n.id === id)!
+    expect(node.type).toBe('audio')
+    expect(node.w).toBe(324)
+    expect(node.h).toBe(82)
+    expect(node.data).toMatchObject({ assetHash: 'h-aud', assetMime: 'audio/mpeg' })
+  })
 })

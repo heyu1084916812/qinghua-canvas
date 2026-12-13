@@ -1,5 +1,6 @@
 import type { CanvasStore } from '../../state/workbenches/canvas/store'
 import type { NodeType } from '../../domain/canvas/model/node'
+import { AUDIO_NODE_DEFAULT_SIZE } from '../../domain/canvas/layout/constants'
 import type { ChannelStore } from '../../state/channel/channelStore'
 import { newGeneratingNodeData } from '../../domain/canvas/nodeSpecs/newNodePreset'
 import { generationParams } from '../../domain/canvas/nodeSpecs/params'
@@ -126,6 +127,7 @@ export function applyDefaults(opts: {
     projectId,
     type,
     at,
+    ...(type === 'audio' ? { size: AUDIO_NODE_DEFAULT_SIZE } : {}),
     ...(Object.keys(data).length > 0 ? { data } : {}),
   })
   const created = res.patches.find((p) => p.op === 'upsert' && p.table === 'nodes') as

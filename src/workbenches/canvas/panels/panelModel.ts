@@ -21,6 +21,10 @@ export interface PanelThumb {
   id: string
   /** 预览用素材 hash；提示词项没有 hash */
   assetHash?: string
+  /** 素材真实 MIME（用于面板区分图片 / 视频首帧 / AUD 声波卡） */
+  assetMime?: string
+  /** 节点名称（如音频文件名，供缩略图提示与无障碍文本使用） */
+  title?: string
   /** 提示词引用用与图片同一套缩略图几何，但画 TXT 图示而不是正文摘要 */
   kind?: 'media' | 'prompt'
   /** 提示词项：显示文本摘要而非图片 */

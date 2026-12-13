@@ -15,16 +15,22 @@ import {
   FOLLOW_BAR_GAP,
   NODE_TITLE_BAND,
 } from './followBarAnchor'
-import { hasChannelSettingsEntry } from './NodeFollowBar'
+import { hasChannelSettingsEntry, mediaKindOfFollowNode } from './NodeFollowBar'
 
 const vp = (x: number, y: number, zoom = 1): Viewport => ({ x, y, zoom })
 const rect = (x: number, y: number, w = 240, h = 240): Rect => ({ x, y, w, h })
 
 describe('followBarAnchor / 跟随栏锚点', () => {
-  it('生成节点与提示词节点始终保留渠道设置入口', () => {
+  it('生成节点与提示词节点始终保留渠道设置入口；音频节点不展示渠道设置', () => {
     expect(hasChannelSettingsEntry('generation')).toBe(true)
     expect(hasChannelSettingsEntry('prompt')).toBe(true)
+    expect(hasChannelSettingsEntry('audio')).toBe(false)
     expect(hasChannelSettingsEntry('group')).toBe(false)
+    expect(mediaKindOfFollowNode({ type: 'audio', data: {} })).toBe('audio')
+    expect(mediaKindOfFollowNode({ type: 'generation', data: { assetMime: 'audio/wav', mode: 'image' } as never })).toBe('audio')
+    expect(mediaKindOfFollowNode({ type: 'generation', data: { assetMime: 'video/mp4', mode: 'image' } as never })).toBe('video')
+    expect(mediaKindOfFollowNode({ type: 'generation', data: { mode: 'video' } as never })).toBe('video')
+    expect(mediaKindOfFollowNode({ type: 'generation', data: { assetMime: 'image/png', mode: 'image' } as never })).toBe('image')
   })
 
   it('挂在节点**上方**且水平居中（与创作面板同一套 screen 换算）', () => {
@@ -87,5 +93,107 @@ describe('followBarAnchor / 跟随栏锚点', () => {
     const a = followBarAnchor(r, vp(0, 0))
     /** 栏底（top + 栏高）落在标题带上沿之上 */
     expect(a.top + FOLLOW_BAR_HEIGHT).toBeLessThanOrEqual(r.y - NODE_TITLE_BAND)
+  })
+
+  it('#1307 跟随栏按音频与视频媒体类型收敛动作集合', async () => {
+    const { createElement } = await import('react')
+    const TestRenderer = (await import('react-test-renderer')).default
+    const { act } = await import('react-test-renderer')
+    const { PlatformProvider } = await import('../../../app/providers/PlatformProvider')
+    const { ChannelStoreProvider } = await import('../../../app/providers/ChannelStoreProvider')
+    const { createMemoryPlatform } = await import('../../../platform/memory')
+    const { createCanvasStore } = await import('../../../state/workbenches/canvas/store')
+    const { CanvasStoreProvider } = await import('../storeContext')
+    const { CanvasExecutionProvider } = await import('../execution/CanvasExecutionProvider')
+    const { registerAllSpecs } = await import('../../../domain/canvas/nodeSpecs')
+    const { NodeFollowBar } = await import('./NodeFollowBar')
+
+    registerAllSpecs()
+    const platform = createMemoryPlatform()
+    const store = createCanvasStore({ platform, projectId: 'p1', debounceMs: 0 })
+    store.dispatch({
+      kind: 'node.create',
+      projectId: 'p1',
+      id: 'n-aud-1',
+      type: 'audio',
+      at: { x: 100, y: 100 },
+      title: '配乐.mp3',
+      data: { assetHash: 'h-aud', assetMime: 'audio/mpeg' },
+    })
+    store.dispatch({
+      kind: 'node.create',
+      projectId: 'p1',
+      id: 'n-vid-1',
+      type: 'generation',
+      at: { x: 500, y: 100 },
+      title: '片头.mp4',
+      data: {
+        mode: 'video',
+        assetHash: 'h-vid',
+        assetMime: 'video/mp4',
+        prompt: '',
+        linkedPromptNodeIds: [],
+        channelId: '',
+        model: '',
+        thumbOrder: [],
+        upstreamHidden: [],
+      },
+    })
+
+    const g = globalThis as { window?: unknown; document?: unknown }
+    const prevWin = g.window
+    const prevDoc = g.document
+    g.window = {
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      innerWidth: 1440,
+      innerHeight: 900,
+    }
+    g.document = {
+      documentElement: { dataset: {} },
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }
+
+    const mountBar = async (nodeId: string) => {
+      store.setSelection([nodeId])
+      let tree!: ReturnType<typeof TestRenderer.create>
+      await act(async () => {
+        tree = TestRenderer.create(
+          createElement(
+            PlatformProvider,
+            { create: () => platform },
+            createElement(ChannelStoreProvider, {
+              children: createElement(CanvasStoreProvider, {
+                store,
+                children: createElement(CanvasExecutionProvider, {
+                  children: createElement(NodeFollowBar, { onDownload: () => {}, onOpenSettings: () => {} } as Record<string, unknown>),
+                }),
+              }),
+            }),
+          ),
+        )
+      })
+      const actions = tree.root
+        .findAll((el) => typeof el.props['data-follow-action'] === 'string')
+        .map((el) => String(el.props['data-follow-action']))
+      await act(async () => {
+        tree.unmount()
+      })
+      return actions
+    }
+
+    try {
+      const audioActions = await mountBar('n-aud-1')
+      expect(audioActions).toEqual(['rename', 'download', 'replace-audio', 'agent', 'delete'])
+
+      const videoActions = await mountBar('n-vid-1')
+      expect(videoActions).toEqual(['download', 'preview', 'agent', 'settings'])
+    } finally {
+      if (prevWin === undefined) delete g.window
+      else g.window = prevWin
+      if (prevDoc === undefined) delete g.document
+      else g.document = prevDoc
+    }
   })
 })

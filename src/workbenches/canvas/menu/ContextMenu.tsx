@@ -142,9 +142,17 @@ export function ContextMenu() {
 
   const nodeId = menu.target.kind === 'node' ? menu.target.nodeId : null
   const node = nodeId ? graph.nodes.find((n) => n.id === nodeId) : null
-  const hasAsset = !!(node?.data as { assetHash?: string } | undefined)?.assetHash
+  const nodeData = node?.data as { assetHash?: string; assetMime?: string; mode?: string } | undefined
+  const hasAsset = !!nodeData?.assetHash
+  const assetKind: 'image' | 'video' | 'audio' | undefined = !hasAsset
+    ? undefined
+    : node?.type === 'audio' || nodeData?.assetMime?.startsWith('audio/')
+      ? 'audio'
+      : nodeData?.assetMime?.startsWith('video/') || nodeData?.mode === 'video'
+        ? 'video'
+        : 'image'
   const items: ContextMenuItem[] = nodeId
-    ? nodeMenuItems(node?.type ?? 'prompt', { hasAsset, disabled: node?.disabled === true })
+    ? nodeMenuItems(node?.type ?? 'prompt', { hasAsset, disabled: node?.disabled === true, assetKind })
     // 剪贴板是模块级单例、不触发重渲染；菜单每次打开都会重算这里，故读到的即当前值
     : canvasMenuItems({
         canPaste: hasClipboard(),

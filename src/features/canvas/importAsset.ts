@@ -1,4 +1,6 @@
+import { audioSpec } from '../../domain/canvas/nodeSpecs/audio'
 import { generationSpec } from '../../domain/canvas/nodeSpecs/generation'
+import { AUDIO_NODE_DEFAULT_SIZE } from '../../domain/canvas/layout/constants'
 import { assetNodeSize } from '../../domain/canvas/layout/assetNodeSize'
 import { resolveMediaMime } from '../../domain/shared/mimeSniff'
 import { fingerprintBytes } from '../../domain/shared/hash'
@@ -8,7 +10,7 @@ import { createId } from '../../shared/id'
 import type { PlatformKit } from '../../platform/ports'
 import type { CanvasStore } from '../../state/workbenches/canvas/store'
 import type { Point } from '../../domain/canvas/geometry/rect'
-import type { GenerationData } from '../../domain/canvas/model/node'
+import type { AudioData, GenerationData } from '../../domain/canvas/model/node'
 import { rememberCanvasCover } from '../../state/project/cover'
 import { ensureFreshDisplayThumb, rememberFreshAsset } from '../../platform/freshAssets'
 
@@ -43,9 +45,14 @@ export function isImportableMedia(mime: string): boolean {
  * `file` 有值（拖放）时直接用，没有（点击 `+`）才开文件选择器——两条路径
  * 汇到同一段落库逻辑，不会出现「拖进来的图有尺寸、点选的没有」这类分叉。
  */
-export async function importAssetFile(deps: ImportDeps, file?: File): Promise<ImportedAsset | null> {
-  const blob: Blob | undefined = file ?? (await deps.platform.files.pickFile(IMPORT_ACCEPT))?.blob
-  const name = file?.name
+export async function importAssetFile(
+  deps: ImportDeps,
+  file?: File,
+  accept: string = IMPORT_ACCEPT,
+): Promise<ImportedAsset | null> {
+  const picked = file ? undefined : await deps.platform.files.pickFile(accept)
+  const blob: Blob | undefined = file ?? picked?.blob
+  const name = file?.name ?? picked?.name
   if (!blob) return null
   const bytes = new Uint8Array(await blob.arrayBuffer())
   if (bytes.length === 0) return null
@@ -129,6 +136,27 @@ export function createAssetNode(
   at?: Point,
   ownPlan = true,
 ): string | null {
+  if (asset.mime.startsWith('audio/')) {
+    const id = createId('node')
+    const data: AudioData = {
+      ...audioSpec.createDefaultData(),
+      assetHash: asset.hash,
+      assetMime: asset.mime,
+    }
+    if (ownPlan) deps.store.beginPlan(`import:${id}`, '导入音频')
+    deps.store.dispatch({
+      kind: 'node.create',
+      projectId: deps.projectId,
+      type: 'audio',
+      at: at ?? { x: 0, y: 0 },
+      id,
+      size: AUDIO_NODE_DEFAULT_SIZE,
+      title: titleFromName(asset.name),
+      data,
+    })
+    if (ownPlan) deps.store.endPlan()
+    return id
+  }
   const mode: 'image' | 'video' = asset.mime.startsWith('video/') ? 'video' : 'image'
   const size = assetNodeSize({ width: asset.width, height: asset.height })
   const id = createId('node')
@@ -157,6 +185,37 @@ export function createAssetNode(
   })
   if (ownPlan) deps.store.endPlan()
   return id
+}
+
+/** 上传或替换素材到画布已有节点；audio 节点保持紧凑尺寸不变，不套图片自然尺寸拉伸。 */
+export async function uploadAssetToNode(
+  deps: ImportDeps,
+  nodeId: string,
+  file?: File,
+  accept?: string,
+): Promise<ImportedAsset | null> {
+  const targetNode = deps.store.getSnapshot().nodes.find((n) => n.id === nodeId)
+  const asset = await importAssetFile(
+    deps,
+    file,
+    accept ?? (targetNode?.type === 'audio' ? IMPORT_AUDIO_ACCEPT : IMPORT_ACCEPT),
+  )
+  if (!asset) return null
+  const isAudioNode = targetNode?.type === 'audio'
+  const natural =
+    !isAudioNode && asset.width && asset.height ? { width: asset.width, height: asset.height } : undefined
+  deps.store.dispatch({
+    kind: 'node.updateData',
+    id: nodeId,
+    patch: {
+      assetHash: asset.hash,
+      assetMime: asset.mime,
+      ...(natural ? { naturalSize: natural } : {}),
+    },
+    ...(natural ? { size: assetNodeSize(natural) } : {}),
+    transient: false,
+  })
+  return asset
 }
 
 /** 文件名当节点名（去掉扩展名）；空名不设 title，让 store 用默认名 */

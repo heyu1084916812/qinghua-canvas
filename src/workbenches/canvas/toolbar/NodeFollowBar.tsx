@@ -25,6 +25,8 @@ import { useArrangeTools } from '../../../features/canvas/useArrangeTools'
 import { usePlatform } from '../../../app/providers/PlatformProvider'
 import { GRID_CUSTOM_MAX, GRID_PRESETS, splitNodeToGrid } from '../../../features/canvas/splitToGrid'
 import { noOverlapDelta } from '../../../features/canvas/duplicatePlacement'
+import { uploadAssetToNode } from '../../../features/canvas/importAsset'
+import { Icon, Replace } from '../../../ui/icon'
 import { followBarAnchor } from './followBarAnchor'
 import styles from './NodeFollowBar.module.css'
 import { FormatToolbar, type FormatAction } from '../text/FormatToolbar'
@@ -62,7 +64,7 @@ import { createId } from '../../../shared/id'
  *
  * 与创作面板同一批（§6.1）。
  */
-const FOLLOW_TYPES = new Set<NodeType>(['prompt', 'generation', 'group', 'batch', 'compare', 'fusion'])
+const FOLLOW_TYPES = new Set<NodeType>(['prompt', 'generation', 'group', 'batch', 'compare', 'fusion', 'audio'])
 
 /** 六档的中文名（给人看；档位名本身是给数据与样式用的） */
 const GROUP_BG_LABEL: Record<GroupBgTone, string> = {
@@ -93,6 +95,16 @@ export interface NodeFollowBarProps {
 /** 生成与提示词节点都应保留直达渠道设置的入口。 */
 export function hasChannelSettingsEntry(nodeType: NodeType): boolean {
   return nodeType === 'generation' || nodeType === 'prompt'
+}
+
+/** 按节点类型与 MIME 识别当前跟随栏应收敛到哪种媒体工具集（#1307）。 */
+export function mediaKindOfFollowNode(node: Pick<NodeSnapshot, 'type' | 'data'>): 'audio' | 'video' | 'image' {
+  if (node.type === 'audio') return 'audio'
+  const data = node.data as { assetMime?: unknown; mode?: unknown } | undefined
+  const mime = typeof data?.assetMime === 'string' ? data.assetMime.toLowerCase() : ''
+  if (mime.startsWith('audio/')) return 'audio'
+  if (mime.startsWith('video/') || data?.mode === 'video') return 'video'
+  return 'image'
 }
 
 export function NodeFollowBar({ onClose, onOpenSettings, onDownload }: NodeFollowBarProps = {}) {
@@ -277,17 +289,12 @@ function NodeActions({
    */
   const hasAsset = !!(node.data as { assetHash?: string }).assetHash
   const assetHash = (node.data as { assetHash?: string }).assetHash
-
-  /**
-   * **有素材时，功能栏只留「跟这张素材有关」的动作**（用户 2026-10-05 第 13 条：
-   * 「生成节点的功能栏有素材的时候……把目前的生成、重命名、复制、删除、关闭、渠道设置
-   * 的功能删掉」）。
-   *
-   * 那一栏在那张图出来之后就该围着图服务：生成 / 重命名 / 渠道设置与它无关，
-   * 删除 / 关闭又紧挨着容易误触。素材相关的（提取选区 / 下载）照旧保留；
-   * **正在生成时的「取消生成」例外**：那是这一栏唯一能中止它的入口，撤了就没处停。
-   */
-  const assetMode = hasAsset
+  const mediaKind = mediaKindOfFollowNode(node)
+  const isAudio = mediaKind === 'audio'
+  const isVideo = mediaKind === 'video'
+  const isImage = !isAudio && !isVideo
+  /** 有素材的非音频节点继续走紧凑素材栏；音频节点走专属收敛工具栏（下载 · 重命名 · 替换音频 · 添加到 agent · 删除）。 */
+  const assetMode = hasAsset && !isAudio
 
   const onRun = () => {
     if (busy) exec.cancel(node.id)
@@ -315,8 +322,8 @@ function NodeActions({
   }
 
   return (
-    <div className={styles.actions}>
-      {canRun && (!node.disabled || busy) && (!assetMode || busy) && (
+    <div className={styles.actions} data-follow-media-kind={mediaKind}>
+      {canRun && (!node.disabled || busy) && (!isAudio || busy) && (!assetMode || busy) && (
         <FollowButton
           action="run"
           icon={busy ? <IconStop /> : <IconPlay />}
@@ -343,7 +350,7 @@ function NodeActions({
           onClick={() => store.beginRename(node.id)}
         />
       )}
-      {!assetMode && (
+      {!assetMode && !isAudio && (
         <FollowButton
           action="duplicate"
           icon={<IconDuplicate />}
@@ -371,7 +378,7 @@ function NodeActions({
         主位置（右键菜单里也有同一项）。它与「下载」一样属于普通操作，故贴在复制之后、
         危险操作之前；没有素材时不出现 —— 摆一个点了没反应的按钮比不摆更糟。
       */}
-      {hasAsset && (
+      {hasAsset && isImage && (
         <FollowButton
           action="extract"
           icon={<IconScan />}
@@ -391,7 +398,7 @@ function NodeActions({
         **不带上下文**（当参考图 / 单独用）。并排放是为了让差别一眼可见；
         真正的解释写在灯箱那一档的说明小字与融合节点的拒绝提示里。
       */}
-      {hasAsset && (
+      {hasAsset && isImage && (
         <FollowButton
           action="crop"
           icon={<IconCrop />}
@@ -410,7 +417,7 @@ function NodeActions({
         宫格切分（用户 2026-10-05 第 9 条）：切完在**原图右侧**排出一批新节点，
         原图不动（与「提取选区」同一条约定）。只在有素材时出现 —— 没图可切。
       */}
-      {hasAsset && (
+      {hasAsset && isImage && (
         <span className={styles.splitAnchor}>
           <FollowButton
             action="split"
@@ -500,7 +507,19 @@ function NodeActions({
         三件都只在**有素材**时出现 —— 空节点没得标、没得转、没得预览。
         位置不动「下载」是刻意的：那是用户已经用熟的那一格，新增的排在它之后。
       */}
-      {hasAsset && (
+      {isAudio && (
+        <FollowButton
+          action="replace-audio"
+          icon={<Icon icon={Replace} px={16} />}
+          label={hasAsset ? '替换音频' : '上传音频'}
+          onClick={() =>
+            void uploadAssetToNode(
+              { platform, store, projectId: node.projectId },
+              node.id,
+            )}
+        />
+      )}
+      {hasAsset && isImage && (
         <FollowButton
           action="annotate"
           icon={<IconAnnotate />}
@@ -514,10 +533,10 @@ function NodeActions({
           }
         />
       )}
-      {hasAsset && (
+      {hasAsset && isImage && (
         <FollowButton action="rotate" icon={<IconRotate />} label="旋转" onClick={onRotate} />
       )}
-      {hasAsset && (
+      {hasAsset && !isAudio && (
         <FollowButton
           action="preview"
           icon={<IconExpand />}
@@ -555,11 +574,11 @@ function NodeActions({
           }}
         />
       )}
-      {!assetMode && <span className={styles.divider} />}
-      {!assetMode && (
+      {!assetMode && !isAudio && <span className={styles.divider} />}
+      {!assetMode && !isAudio && (
         <FollowButton action="close" icon={<IconChevronDown />} label="关闭" onClick={onClose} />
       )}
-      {hasChannelSettingsEntry(node.type) && onOpenSettings && !running && (
+      {hasChannelSettingsEntry(node.type) && !isAudio && onOpenSettings && !running && (
         <FollowButton action="settings" icon={<IconSettings />} label="渠道设置" onClick={onOpenSettings} />
       )}
     </div>

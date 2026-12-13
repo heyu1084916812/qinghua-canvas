@@ -203,4 +203,20 @@ describe('canvasMenuItems / 画布空白右键菜单（§4.1 / §6.5）', () => 
     expect(ids(items).indexOf('paste')).toBeGreaterThan(ids(items).indexOf('create:batch'))
     expect(items[items.length - 1].id).toBe('resetView')
   })
+
+  it('#1307 CREATABLE_TYPES 含 audio 且音视频节点隐藏图片专用菜单项（saveLibrary / extractSelection / crop）', () => {
+    expect(CREATABLE_TYPES.some((t) => t.type === 'audio' && t.label === '音频节点')).toBe(true)
+    const audioIds = ids(nodeMenuItems('audio', { hasAsset: true, assetKind: 'audio' }))
+    expect(audioIds).not.toContain('saveLibrary')
+    expect(audioIds).not.toContain('extractSelection')
+    expect(audioIds).not.toContain('crop')
+    expect(audioIds).toContain('duplicate')
+    expect(audioIds).toContain('rename')
+    expect(audioIds).toContain('delete')
+
+    const videoIds = ids(nodeMenuItems('generation', { hasAsset: true, assetKind: 'video' }))
+    expect(videoIds).toContain('saveLibrary')
+    expect(videoIds).not.toContain('extractSelection')
+    expect(videoIds).not.toContain('crop')
+  })
 })

@@ -1,13 +1,29 @@
 /** 创作面板素材条里的缩略图 / 集合卡：只负责局部素材展示，不拥有面板状态。 */
 import { useEffect } from 'react'
-import { useAsset } from '../../../../features/shared/assets/index'
+import { useAsset, useAssetThumb } from '../../../../features/shared/assets/index'
+import { Icon, Music, Play } from '../../../../ui/icon'
 import { IconClose } from '../../toolbar/icons'
 import type { PanelCollection, PanelThumb } from '../panelModel'
 import { creationStyles as styles } from './creationStyles'
+import audioThumbStyles from './AudioReferenceThumb.module.css'
 import promptThumbStyles from './PromptReferenceThumb.module.css'
 
 export function MentionThumb({ hash }: { hash: string | undefined }) {
-  const url = useAsset(hash)
+  const { url, mime } = useAssetThumb(hash)
+  if (mime?.startsWith('audio/')) {
+    return (
+      <span className={`${styles.mentionThumb} ${styles.mentionAudioThumb}`}>
+        <Icon icon={Music} size="sm" />
+      </span>
+    )
+  }
+  if (url && mime?.startsWith('video/')) {
+    return (
+      <span className={styles.mentionThumb}>
+        <video src={url} muted playsInline preload="metadata" />
+      </span>
+    )
+  }
   return <span className={styles.mentionThumb}>{url ? <img src={url} alt="" /> : null}</span>
 }
 
@@ -50,8 +66,13 @@ export function Thumb({
   onRemove: () => void
   onFocus: () => void
 }) {
-  const url = useAsset(thumb.assetHash)
+  const { url, mime } = useAssetThumb(thumb.assetHash)
+  const effectiveMime = thumb.assetMime ?? mime ?? undefined
+  const isAudio = Boolean(effectiveMime?.startsWith('audio/'))
+  const isVideo = Boolean(effectiveMime?.startsWith('video/'))
   const promptTitle = thumb.text?.trim() ? thumb.text : '空提示词'
+  const mediaLabel = thumb.title?.trim() || (isAudio ? '音频素材' : '视频素材')
+
   return (
     <div
       className={[styles.thumb, dragging ? styles.thumbDragging : '', thumb.visible ? '' : styles.thumbHidden]
@@ -76,6 +97,34 @@ export function Thumb({
           <span className={promptThumbStyles.rule} aria-hidden="true" />
           <span className={`${promptThumbStyles.rule} ${promptThumbStyles.ruleShort}`} aria-hidden="true" />
         </button>
+      ) : isAudio ? (
+        <button
+          type="button"
+          className={`${styles.thumbFrame} ${audioThumbStyles.frame}`}
+          data-panel-audio-thumb={thumb.id}
+          title={mediaLabel}
+          aria-label={`定位到音频节点：${mediaLabel}`}
+          onClick={onFocus}
+        >
+          <span className={audioThumbStyles.head}>
+            <span className={audioThumbStyles.label}>AUD</span>
+            <Icon icon={Music} px={11} />
+          </span>
+          <span className={audioThumbStyles.bars} aria-hidden="true">
+            <span className={`${audioThumbStyles.bar} ${audioThumbStyles.bar1}`} />
+            <span className={`${audioThumbStyles.bar} ${audioThumbStyles.bar2}`} />
+            <span className={`${audioThumbStyles.bar} ${audioThumbStyles.bar3}`} />
+            <span className={`${audioThumbStyles.bar} ${audioThumbStyles.bar4}`} />
+            <span className={`${audioThumbStyles.bar} ${audioThumbStyles.bar5}`} />
+          </span>
+        </button>
+      ) : isVideo && url ? (
+        <span className={styles.thumbFrame} data-panel-video-thumb={thumb.id} title={mediaLabel}>
+          <video src={url} muted playsInline preload="metadata" />
+          <span className={styles.thumbVideoBadge} aria-hidden="true">
+            <Icon icon={Play} px={10} />
+          </span>
+        </span>
       ) : (
         <span className={styles.thumbFrame}>
           {url ? (

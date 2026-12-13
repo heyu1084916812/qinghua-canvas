@@ -2,8 +2,7 @@ import { useCallback } from 'react'
 import { usePlatform } from '../../app/providers/PlatformProvider'
 import type { CanvasStore } from '../../state/workbenches/canvas/store'
 import type { NodeViewEvent } from '../../workbenches/canvas/nodes/registry'
-import { importAssetFile } from './importAsset'
-import { assetNodeSize } from '../../domain/canvas/layout/assetNodeSize'
+import { uploadAssetToNode } from './importAsset'
 import { openNodeLightbox } from './lightboxOpen'
 
 
@@ -17,28 +16,10 @@ import { openNodeLightbox } from './lightboxOpen'
 export function useCanvasPageEvents(store: CanvasStore, onOpenSettings?: () => void) {
   const platform = usePlatform()
 
-  /**
-   * 上传素材到**已有**节点（§6.8 状态 A）。
-   *
-   * 取文件 / 算哈希 / 落库三步统一走 `importAssetFile`（与「画布空白处导入」
-   * 共用同一段）——否则两条路径迟早在「有没有 naturalSize」「哈希口径一不一致」
-   * 上分叉。这里只多一步：把 hash 写回当前节点。
-   */
+  /** 上传或替换素材到已有节点，统一走 uploadAssetToNode。 */
   const handleUpload = useCallback(
     async (nodeId: string, file?: File) => {
-      const asset = await importAssetFile({ platform, store, projectId: store.getSnapshot().projectId }, file)
-      if (!asset) return
-      const natural =
-        asset.width && asset.height ? { width: asset.width, height: asset.height } : undefined
-      store.dispatch({
-        kind: 'node.updateData',
-        id: nodeId,
-        patch: { assetHash: asset.hash, assetMime: asset.mime, naturalSize: natural },
-        // 有内容即锁原始比例（§6.16）：不换框的话，一张 2:1 的图会缩在
-        // 240×192 的默认框中间，长图会留出白边。
-        ...(natural ? { size: assetNodeSize(natural) } : {}),
-        transient: false,
-      })
+      await uploadAssetToNode({ platform, store, projectId: store.getSnapshot().projectId }, nodeId, file)
     },
     [platform, store],
   )

@@ -6,6 +6,7 @@ import { groupSpec } from './group'
 import { batchSpec } from './batch'
 import { loopSpec } from './loop'
 import { fusionSpec } from './fusion'
+import { audioSpec } from './audio'
 
 /**
  * 注册全部节点行为规格。
@@ -20,6 +21,7 @@ export function registerAllSpecs(): void {
   registerSpec(batchSpec)
   registerSpec(loopSpec)
   registerSpec(fusionSpec)
+  registerSpec(audioSpec)
 }
 
 export { getSpec, allSpecs, registeredTypes, resetSpecs } from './registry'

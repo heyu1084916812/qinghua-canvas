@@ -306,7 +306,8 @@ function upstreamMentionCandidates(
   for (const id of directUpstream(node.id, graph.edges)) {
     const up = index.get(id)
     if (!up) continue
-    if (!(up.data as Partial<GenerationData>).assetHash) continue
+    const hash = (up.data as Partial<GenerationData>).assetHash
+    if (!hash) continue
     const label = (up.title ?? '').trim()
     if (!label) continue
     if (out.some((c) => c.id === up.id)) continue
@@ -341,8 +342,17 @@ function buildPanelModel(node: NodeSnapshot, graph: ReturnType<typeof useGraph>)
         })
         continue
       }
-      const hash = (child.data as Partial<GenerationData>).assetHash
-      if (hash) thumbs.push({ owner: 'self', id: child.id, assetHash: hash, visible: !hidden.has(child.id) })
+      const childData = child.data as Partial<GenerationData>
+      if (childData.assetHash) {
+        thumbs.push({
+          owner: 'self',
+          id: child.id,
+          assetHash: childData.assetHash,
+          assetMime: childData.assetMime,
+          title: child.title,
+          visible: !hidden.has(child.id),
+        })
+      }
     }
     return {
       thumbs,
@@ -393,17 +403,18 @@ function buildPanelModel(node: NodeSnapshot, graph: ReturnType<typeof useGraph>)
       })
       continue
     }
-    const hash = (up.data as Partial<GenerationData>).assetHash
-    if (hash) {
-      /*
-       * 上游缩略图现在**可删**（用户 2026-09-21）：删除动作是「删掉那条连线」，
-       * 上游节点本身不动。故这里必须把连线 id 一起带给面板——
-       * 视图层不读图（架构 §4.7），查边的活由模型层做。
-       */
+    const upData = up.data as Partial<GenerationData>
+    if (upData.assetHash) {
+      const upMime =
+        up.type === 'audio'
+          ? (upData.assetMime ?? 'audio/mpeg')
+          : (upData.assetMime ?? (upData.mode === 'video' ? 'video/mp4' : undefined))
       thumbs.push({
         owner: 'upstream',
         id: up.id,
-        assetHash: hash,
+        assetHash: upData.assetHash,
+        assetMime: upMime,
+        title: up.title,
         visible: !upstreamHidden.has(up.id),
         removable: true,
         edgeId: graph.edges.find((e) => e.source === up.id && e.target === node.id)?.id,
@@ -418,6 +429,8 @@ function buildPanelModel(node: NodeSnapshot, graph: ReturnType<typeof useGraph>)
       owner: 'self',
       id: node.id,
       assetHash: data.assetHash,
+      assetMime: data.assetMime ?? (data.mode === 'video' ? 'video/mp4' : undefined),
+      title: node.title,
       visible: !selfHidden.has(node.id),
       removable: node.type === 'generation',
     })

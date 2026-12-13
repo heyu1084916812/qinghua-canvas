@@ -55,6 +55,7 @@ export const CREATABLE_TYPES: readonly { type: NodeType; label: string }[] = [
   { type: 'batch', label: '批量节点' },
   { type: 'loop', label: '循环节点' },
   { type: 'fusion', label: '融合节点' },
+  { type: 'audio', label: '音频节点' },
 ]
 
 /** 右键菜单里带「生成」项的类型（§4.1：生成节点 / 批量节点） */
@@ -82,13 +83,15 @@ const RUNNABLE: ReadonlySet<NodeType> = new Set<NodeType>(['generation', 'batch'
  */
 export function nodeMenuItems(
   type: NodeType,
-  opts: { hasAsset?: boolean; disabled?: boolean } = {},
+  opts: { hasAsset?: boolean; disabled?: boolean; assetKind?: 'image' | 'video' | 'audio' } = {},
 ): ContextMenuItem[] {
   const items: ContextMenuItem[] = []
+  const isAudioNode = type === 'audio' || opts.assetKind === 'audio'
+  const isVideoAsset = opts.assetKind === 'video'
   if (RUNNABLE.has(type) && !opts.disabled) {
     items.push({ id: 'run', label: '生成', action: { kind: 'run' }, separatorAfter: true })
   }
-  if (type === 'generation' && opts.hasAsset) {
+  if (type === 'generation' && opts.hasAsset && !isAudioNode) {
     items.push({
       id: 'saveLibrary',
       label: '保存到素材库',
@@ -97,10 +100,9 @@ export function nodeMenuItems(
   }
   /**
    * 「提取选区」（§6.23）：**图片节点**才有的动作 —— 在素材灯箱里框选一块局部，
-   * 生成一张带上下文的新局部图。所以条件是「有素材」，与类型无关：
-   * 生成节点、以及融合节点（它的产物也是一张图）都能提取。
+   * 生成一张带上下文的新局部图。音频与视频素材不提供图片裁剪与选区。
    */
-  if (opts.hasAsset) {
+  if (opts.hasAsset && !isAudioNode && !isVideoAsset) {
     items.push({
       id: 'extractSelection',
       label: '提取选区',

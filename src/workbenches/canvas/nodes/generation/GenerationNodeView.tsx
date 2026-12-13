@@ -3,9 +3,9 @@ import type { GenerationData } from '../../../../domain/canvas/model/node'
 import { assetBoxCorrection } from '../../../../domain/canvas/layout/assetBoxCorrection'
 import type { NodeViewProps } from '../registry'
 import { useAssetThumb } from '../../../../features/shared/assets/index'
+import { AudioCapsulePlayer } from '../../media/AudioCapsulePlayer'
+import { VideoNodePlayer } from '../../media/VideoNodePlayer'
 import { AssetMenu } from '../../panels/AssetMenu'
-import { Icon, Music } from '../../../../ui/icon'
-import { IconPause, IconPlay } from '../../toolbar/icons'
 import styles from './GenerationNodeView.module.css'
 
 /** 生成数量：固定四项（产品文档 §6.8「1张 / 2张 / 4张 / 9张，固定四项」） */
@@ -146,26 +146,17 @@ export function GenerationNodeView(props: NodeViewProps) {
       {data.assetHash ? (
         url ? (
           isAudio ? (
-            <div className={styles.audioCard} data-node-audio-card data-node-asset>
-              <div className={styles.audioHead}>
-                <span className={styles.audioIcon} aria-hidden="true">
-                  <Icon icon={Music} size="lg" />
-                </span>
-                <span className={styles.audioTitle} title={props.node.title || '音频素材'}>
-                  {props.node.title || '音频素材'}
-                </span>
-              </div>
-              <audio
-                className={styles.audioPlayer}
-                controls
-                preload="metadata"
-                src={url}
-                onPointerDown={(e) => e.stopPropagation()}
-              />
-            </div>
-          ) : isVideo ? (
-            <VideoBody
+            <AudioCapsulePlayer
               url={url}
+              assetHash={data.assetHash}
+              mime={data.assetMime ?? mime}
+              title={props.node.title}
+              nodeId={props.node.id}
+            />
+          ) : isVideo ? (
+            <VideoNodePlayer
+              url={url}
+              nodeId={props.node.id}
               onOpen={() => props.emit({ type: 'openLightbox', assetHash: data.assetHash! })}
               onNatural={reportNatural}
             />
@@ -339,56 +330,7 @@ export function GenerationNodeView(props: NodeViewProps) {
   )
 }
 
-/** 视频本体：hover 显示播放 / 暂停（§6.8「视频 hover 显示播放 / 暂停控件」） */
-function VideoBody({
-  url,
-  onOpen,
-  onNatural,
-}: {
-  url: string
-  onOpen: () => void
-  onNatural: (width: number, height: number) => void
-}) {
-  const [playing, setPlaying] = useState(false)
-  return (
-    <div className={styles.videoWrap}>
-      {/*
-        先把元数据（含首帧）取回来：不写 `preload` 时，节点上可能只有一块黑 ——
-        用户看到的现象就是「只有双击进灯箱才能看」。
-      */}
-      <video
-        className={styles.asset}
-        src={url}
-        muted
-        loop
-        playsInline
-        preload="metadata"
-        autoPlay={playing}
-        data-node-asset
-        /*
-         * 视频的尺寸**只能在解码到元数据之后才知道**（导入那一刻读不出来），
-         * 所以节点框的纠正必须由这里喂 —— 这就是"视频不按原视频比例"那条的落点。
-         */
-        onLoadedMetadata={(e) => onNatural(e.currentTarget.videoWidth, e.currentTarget.videoHeight)}
-        onDoubleClick={onOpen}
-      />
-      <button
-        type="button"
-        className={styles.playBtn}
-        data-video-toggle
-        title={playing ? '暂停' : '播放'}
-        aria-label={playing ? '暂停' : '播放'}
-        onPointerDown={(e) => e.stopPropagation()}
-        onClick={(e) => {
-          e.stopPropagation()
-          setPlaying((p) => !p)
-        }}
-      >
-        {playing ? <IconPause size={14} /> : <IconPlay size={14} />}
-      </button>
-    </div>
-  )
-}
+
 
 
 /**

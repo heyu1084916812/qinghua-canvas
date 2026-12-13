@@ -102,6 +102,7 @@ describe('linkMenuSections / 空白松手菜单（§6.14）', () => {
       'batch',
       'loop',
       'fusion',
+      'audio',
     ])
     expect(idsOf('input', 'g', g, 'connect')).toEqual([])
   })

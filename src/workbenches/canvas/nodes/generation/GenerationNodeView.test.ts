@@ -288,10 +288,11 @@ describe('GenerationNodeView · #1306 音频节点卡片', () => {
       await new Promise<void>((r) => setTimeout(r, 30))
     })
     const root = tree.root
-    const card = root.findByProps({ 'data-node-audio-card': true })
+    const card = root.findByProps({ 'data-audio-capsule': true })
     expect(card).toBeTruthy()
-    const audioEl = card.findByType('audio')
-    expect(audioEl.props.controls).toBe(true)
+    expect(card.findByProps({ 'data-audio-toggle': true })).toBeTruthy()
+    expect(card.findByProps({ 'data-audio-waveform': true })).toBeTruthy()
+    expect(card.findByType('audio')).toBeTruthy()
     expect(root.findAllByType('img')).toHaveLength(0)
     expect(root.findAllByType('video')).toHaveLength(0)
     await act(async () => {

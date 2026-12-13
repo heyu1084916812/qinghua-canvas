@@ -206,11 +206,19 @@
   background: var(--bg-subtle);
 }
 
-.mentionThumb img {
+.mentionThumb img,
+.mentionThumb video {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+
+.mentionAudioThumb {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-2);
 }
 
 /* 名字过长时省略（用户原话：「小框图片缩略图加上省略的名称」） */

@@ -1,9 +1,5 @@
-import {
-  normalizeAgentPlan,
-  validateAgentPlan,
-  type AgentNodeType,
-  type AgentPlan,
-} from '../../../domain/agent/plan'
+import type { NodeType } from '../../../domain/canvas/model/node'
+import { normalizeAgentPlan, validateAgentPlan, type AgentNodeType, type AgentPlan } from '../../../domain/agent/plan'
 import { completeEndpointRows } from './agentPlanEndpoints'
 import { asRecord } from './canvasReadTools'
 
@@ -88,7 +84,7 @@ function disambiguateAttachAliases(raw: unknown): unknown {
 
 export interface ExistingAgentNode {
   id: string
-  type: AgentNodeType
+  type: NodeType
 }
 
 function alignAttachedNodeTypes(
@@ -131,9 +127,11 @@ export function planProblems(
   const existingNodeIds = existingNodes.map((node) =>
     typeof node === 'string' ? node : node.id,
   )
-  const existingTypes = new Map(
+  const existingTypes = new Map<string, AgentNodeType>(
     existingNodes.flatMap((node) =>
-      typeof node === 'string' ? [] : [[node.id, node.type] as const],
+      typeof node === 'string'
+        ? []
+        : [[node.id, (node.type === 'audio' ? 'generation' : node.type) as AgentNodeType] as const],
     ),
   )
   const aligned = alignAttachedNodeTypes(args, existingTypes)

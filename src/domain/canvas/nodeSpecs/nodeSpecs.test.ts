@@ -41,6 +41,7 @@ describe('节点规格注册表', () => {
     registerAllSpecs()
     registerAllSpecs()
     expect(registeredTypes().sort()).toEqual([
+      'audio',
       'batch',
       'compare',
       'fusion',
@@ -49,7 +50,7 @@ describe('节点规格注册表', () => {
       'loop',
       'prompt',
     ])
-    expect(allSpecs()).toHaveLength(7)
+    expect(allSpecs()).toHaveLength(8)
   })
 
   it('提示词节点默认数据可用，输入收集返回自身文本', () => {
@@ -213,6 +214,57 @@ describe('节点规格注册表', () => {
     expect(spec?.collectInputs({ node, graph })).toEqual([
       { kind: 'asset', nodeId: 'g1', assetHash: 'r1', mime: 'image/png' },
       { kind: 'asset', nodeId: 'c1', assetHash: 'r5', mime: 'image/png' },
+    ])
+  })
+})
+
+
+describe('#1307 audioSpec 与生成上游音频连线', () => {
+  it('audioSpec 注册成功，且 generationSpec.collectInputs 支持音频节点连线作为上游输入', () => {
+    registerAllSpecs()
+    const audioSpec = getSpec('audio')
+    const genSpec = getSpec('generation')
+    expect(audioSpec?.label).toBe('音频')
+    expect(audioSpec?.ports).toEqual({ input: false, output: true })
+    expect(audioSpec?.accepts.upstream).toEqual([])
+    expect(genSpec?.accepts.upstream).toContain('audio')
+
+    const audioNode = {
+      id: 'aud-1',
+      projectId: 'p1',
+      type: 'audio' as const,
+      parentId: null,
+      x: 0,
+      y: 0,
+      w: 324,
+      h: 82,
+      title: '配乐.mp3',
+      disabled: false,
+      data: { assetHash: 'hash-aud-1', assetMime: 'audio/mpeg' },
+    }
+    const targetGen = {
+      id: 'gen-target',
+      projectId: 'p1',
+      type: 'generation' as const,
+      parentId: null,
+      x: 420,
+      y: 0,
+      w: 240,
+      h: 192,
+      title: 'MV 视频',
+      disabled: false,
+      data: { ...(genSpec!.createDefaultData() as Record<string, unknown>), mode: 'video' } as never,
+    }
+    const collected = genSpec!.collectInputs({
+      node: targetGen as never,
+      graph: {
+        projectId: 'p1',
+        nodes: [audioNode, targetGen],
+        edges: [{ id: 'e-aud', projectId: 'p1', source: 'aud-1', target: 'gen-target' }],
+      },
+    })
+    expect(collected).toEqual([
+      { kind: 'asset', nodeId: 'aud-1', assetHash: 'hash-aud-1', mime: 'audio/mpeg' },
     ])
   })
 })

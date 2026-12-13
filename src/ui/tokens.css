@@ -282,6 +282,14 @@
   --home-featured-text: #f7f7fa;
   --home-featured-pill-bg: rgba(18, 18, 22, 0.62);
   --home-featured-pill-border: rgba(255, 255, 255, 0.24);
+  /* 音视频播放器控件与声波（#1307：视频内联控制条走深半透明压底亮字；声波随主题对比） */
+  --video-bar-scrim: rgba(16, 16, 18, 0.72);
+  --video-bar-text: #ffffff;
+  --video-bar-track: rgba(255, 255, 255, 0.28);
+  --video-bar-fill: #ffffff;
+  --wave-bar-idle: #c4c4ca;
+  --wave-bar-hover: #7c7c85;
+  --wave-bar-active: #171716;
 
   --px-bubble-border: #1d1d1c;
   --px-bubble-bg: #ffffff;
@@ -623,6 +631,13 @@
   --control-inverse-text-hover: #ffffff;
   /* 暗色下整屏遮罩要压得更狠才分得出层次（亮色 0.18 在这里几乎看不出） */
   --scrim: rgba(0, 0, 0, 0.52);
+  --video-bar-scrim: rgba(18, 18, 22, 0.78);
+  --video-bar-text: #ffffff;
+  --video-bar-track: rgba(255, 255, 255, 0.26);
+  --video-bar-fill: #ffffff;
+  --wave-bar-idle: #47474e;
+  --wave-bar-hover: #8d8d97;
+  --wave-bar-active: #efefef;
 
   /* 投影在暗底上几乎不可见，加深并加大模糊才能撑开浮层的层次（§3.3） */
   --shadow-float: 0 2px 10px rgba(0, 0, 0, 0.45);

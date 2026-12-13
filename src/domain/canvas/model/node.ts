@@ -7,6 +7,7 @@ export type NodeType =
   | 'batch'
   | 'loop'
   | 'fusion'
+  | 'audio'
 
 /** 容器类节点：子节点用 parentId 归属（结果组不在 NodeType 内，见 model/resultGroup.ts） */
 export const CONTAINER_TYPES: ReadonlySet<NodeType> = new Set<NodeType>(['group', 'batch'])
@@ -423,6 +424,12 @@ export interface FusionData {
  */
 export type CropContext = { full: true } | Omit<FusionContext, 'id'>
 
+export interface AudioData {
+  assetHash?: string
+  assetMime?: string
+  durationSec?: number
+}
+
 export type NodeData =
   | PromptData
   | GenerationData
@@ -431,6 +438,7 @@ export type NodeData =
   | BatchData
   | LoopData
   | FusionData
+  | AudioData
 
 export interface NodeSnapshot<TData extends NodeData = NodeData> extends NodeBase {
   data: TData

@@ -6,6 +6,7 @@ import { GroupNodeView } from './group/GroupNodeView'
 import { BatchNodeView } from './batch/BatchNodeView'
 import { LoopNodeView } from './loop/LoopNodeView'
 import { FusionNodeView } from './fusion/FusionNodeView'
+import { AudioNodeView } from './audio/AudioNodeView'
 
 /**
  * 注册全部节点渲染绑定。
@@ -23,6 +24,7 @@ export function registerAllViews(): void {
   registerView('batch', { View: BatchNodeView })
   registerView('loop', { View: LoopNodeView })
   registerView('fusion', { View: FusionNodeView })
+  registerView('audio', { View: AudioNodeView })
   assertRegistryConsistent()
 }
 

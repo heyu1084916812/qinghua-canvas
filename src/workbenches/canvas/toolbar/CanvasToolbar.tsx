@@ -6,7 +6,7 @@ import { canArrange } from '../../../domain/canvas/layout/arrange'
 import { ARRANGE_MODES, type ArrangeMode } from '../../../domain/canvas/layout/arrangeModes'
 import type { NodeType } from '../../../domain/canvas/model/node'
 import { fitCanvasView } from '../surface/fitView'
-import { Slice } from '../../../ui/icon'
+import { Icon, Music, Slice } from '../../../ui/icon'
 import { toggleKnifePinned } from '../../../features/canvas/knifeMode'
 import { useKnifeOn } from '../../../features/canvas/useKnifeMode'
 import styles from './CanvasToolbar.module.css'
@@ -75,6 +75,7 @@ const NODE_MENU: readonly { type: NodeType; label: string; icon: ReactNode }[] =
   { type: 'batch', label: '批量节点', icon: <IconBatch size={ICON_SIZE} /> },
   { type: 'loop', label: '循环节点', icon: <IconLoop size={ICON_SIZE} /> },
   { type: 'fusion', label: '融合节点', icon: <IconFusion size={ICON_SIZE} /> },
+  { type: 'audio', label: '音频节点', icon: <Icon icon={Music} px={ICON_SIZE} /> },
 ]
 
 /**

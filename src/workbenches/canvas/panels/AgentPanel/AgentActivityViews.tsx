@@ -3,7 +3,7 @@ import type {
   AgentLoopActivity,
   AgentToolRequest,
 } from '../../agent/agentLoop'
-import { useAsset } from '../../../../features/shared/assets/index'
+import { useAsset, useAssetThumb } from '../../../../features/shared/assets/index'
 import { openThumbnailLightbox } from '../../../../features/canvas/lightboxOpen'
 import { useCanvasStore } from '../../storeContext'
 import { Icon, Music, Video } from '../../../../ui/icon'
@@ -531,8 +531,9 @@ export function LibraryThumb({
   mime?: string
   title?: string
 }) {
-  const url = useAsset(hash)
-  if (mime?.startsWith('audio/')) {
+  const { url, mime: probeMime } = useAssetThumb(hash)
+  const effectiveMime = mime ?? probeMime ?? undefined
+  if (effectiveMime?.startsWith('audio/')) {
     return (
       <span className={styles.libraryAudioCard} data-library-media-kind="audio">
         <Icon icon={Music} px={16} />
@@ -541,7 +542,7 @@ export function LibraryThumb({
     )
   }
   if (!url) return <span className={styles.libraryPlaceholder} />
-  if (mime?.startsWith('video/')) {
+  if (effectiveMime?.startsWith('video/')) {
     return (
       <>
         <video className={styles.libraryImg} src={url} muted playsInline preload="metadata" />

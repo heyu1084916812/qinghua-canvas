@@ -4998,7 +4998,7 @@
       "test": [
         "src/workbenches/canvas/panels/creation/CreationAssetViews.test.ts"
       ],
-      "budget": 161
+      "budget": 220
     },
     {
       "module": "src/workbenches/canvas/panels/creation/creationCatalog.ts",
@@ -5109,6 +5109,241 @@
         "src/workbenches/canvas/panels/creation/CreationPanelViews.test.ts"
       ],
       "budget": 50
+    },
+    {
+      "module": "src/workbenches/canvas/panels/creation/AudioReferenceThumb.module.css",
+      "owner": "canvas-creation-ui",
+      "responsibility": "定义创作面板素材条里音频素材 AUD 图标与声波竖条卡片的明暗表面色、排版与焦点态。",
+      "owns": [
+        "AUD 图标与 5 根声波竖条排版"
+      ],
+      "doesNotOwn": [
+        "缩略图尺寸与编号角标（CreationPanelAssets）",
+        "音频解码与节点创建语义"
+      ],
+      "publicApi": [
+        "CSS_MODULE:AudioReferenceThumb 的页面局部样式域",
+        "CSS_CLASS:frame",
+        "CSS_CLASS:head",
+        "CSS_CLASS:label",
+        "CSS_CLASS:bars",
+        "CSS_CLASS:bar",
+        "CSS_CLASS:bar1",
+        "CSS_CLASS:bar2",
+        "CSS_CLASS:bar3",
+        "CSS_CLASS:bar4",
+        "CSS_CLASS:bar5"
+      ],
+      "test": [
+        "src/workbenches/canvas/panels/creation/CreationPanelViews.test.ts"
+      ],
+      "budget": 70
+    },
+    {
+      "module": "src/domain/canvas/nodeSpecs/audio.ts",
+      "owner": "canvas-node-specs",
+      "responsibility": "定义画布专有音频节点（audio）的行为规格与最小尺寸。",
+      "owns": [
+        "audioSpec"
+      ],
+      "doesNotOwn": [
+        "音频波形渲染与播放控件"
+      ],
+      "publicApi": [
+        "audioSpec"
+      ],
+      "test": [
+        "src/domain/canvas/nodeSpecs/nodeSpecs.test.ts"
+      ],
+      "budget": 40
+    },
+    {
+      "module": "src/workbenches/canvas/media/mediaPlaybackBus.ts",
+      "owner": "canvas-media-ui",
+      "responsibility": "提供画布音视频节点单播互斥总线，任意媒体开始播放时自动暂停其余节点。",
+      "owns": [
+        "claimMediaPlayback、releaseMediaPlayback、resetMediaPlaybackBusForTest"
+      ],
+      "doesNotOwn": [
+        "具体播放器 UI 与 DOM 事件"
+      ],
+      "publicApi": [
+        "claimMediaPlayback",
+        "releaseMediaPlayback",
+        "resetMediaPlaybackBusForTest"
+      ],
+      "test": [
+        "src/workbenches/canvas/media/mediaPlaybackBus.test.ts"
+      ],
+      "budget": 60
+    },
+    {
+      "module": "src/workbenches/canvas/media/audioWaveform.ts",
+      "owner": "canvas-media-ui",
+      "responsibility": "音频波形异步解码、下采样、按 hash 缓存与确定性降级声波计算。",
+      "owns": [
+        "AUDIO_WAVEFORM_BARS、formatAudioFormatBadge、fallbackWaveform、downsampleWaveformPeaks、loadAudioWaveform"
+      ],
+      "doesNotOwn": [
+        "画布节点视图与播放状态管理"
+      ],
+      "publicApi": [
+        "AUDIO_WAVEFORM_BARS",
+        "formatAudioFormatBadge",
+        "fallbackWaveform",
+        "downsampleWaveformPeaks",
+        "loadAudioWaveform",
+        "clearAudioWaveformCacheForTest"
+      ],
+      "test": [
+        "src/workbenches/canvas/media/audioWaveform.test.ts"
+      ],
+      "budget": 140
+    },
+    {
+      "module": "src/workbenches/canvas/media/VideoNodePlayer.tsx",
+      "owner": "canvas-media-ui",
+      "responsibility": "画布视频节点内联播放器（真实 play/pause、底部可拖进度条、时间码、静音/开声与单播互斥）。",
+      "owns": [
+        "formatMediaTime、seekTimeFromPointer、VideoNodePlayer"
+      ],
+      "doesNotOwn": [
+        "节点上传菜单与灯箱预览弹窗"
+      ],
+      "publicApi": [
+        "formatMediaTime",
+        "seekTimeFromPointer",
+        "VideoNodePlayer"
+      ],
+      "test": [
+        "src/workbenches/canvas/media/VideoNodePlayer.test.ts"
+      ],
+      "budget": 270
+    },
+    {
+      "module": "src/workbenches/canvas/media/VideoNodePlayer.module.css",
+      "owner": "canvas-media-ui",
+      "responsibility": "画布视频播放器底栏、进度轨道、时间码与播放遮罩样式，严格使用主题令牌。",
+      "owns": [
+        "视频播放器控件层与进度条样式"
+      ],
+      "doesNotOwn": [
+        "全局主题颜色令牌"
+      ],
+      "publicApi": [
+        "CSS_MODULE:VideoNodePlayer 局部样式域",
+        "CSS_CLASS:videoWrap",
+        "CSS_CLASS:video",
+        "CSS_CLASS:centerPlay",
+        "CSS_CLASS:controlsBar",
+        "CSS_CLASS:controlsBarScrubbing",
+        "CSS_CLASS:scrubber",
+        "CSS_CLASS:scrubberTrack",
+        "CSS_CLASS:scrubberFill",
+        "CSS_CLASS:controlsRow",
+        "CSS_CLASS:controlsLeft",
+        "CSS_CLASS:controlsRight",
+        "CSS_CLASS:iconBtn",
+        "CSS_CLASS:timecode"
+      ],
+      "test": [
+        "src/workbenches/canvas/media/VideoNodePlayer.test.ts"
+      ],
+      "budget": 160
+    },
+    {
+      "module": "src/workbenches/canvas/media/AudioCapsulePlayer.tsx",
+      "owner": "canvas-media-ui",
+      "responsibility": "方案 B 极简音频胶囊播放器（播放钮、标题/格式徽章/时间码、36 根点击拖动波形与静音钮）。",
+      "owns": [
+        "AudioCapsulePlayer"
+      ],
+      "doesNotOwn": [
+        "节点删除/上传菜单与命令派发"
+      ],
+      "publicApi": [
+        "AudioCapsulePlayer"
+      ],
+      "test": [
+        "src/workbenches/canvas/media/AudioCapsulePlayer.test.ts"
+      ],
+      "budget": 280
+    },
+    {
+      "module": "src/workbenches/canvas/media/AudioCapsulePlayer.module.css",
+      "owner": "canvas-media-ui",
+      "responsibility": "方案 B 极简音频胶囊卡片、声波竖条高亮态与控制按钮样式，严格使用主题令牌。",
+      "owns": [
+        "音频胶囊与声波进度条样式"
+      ],
+      "doesNotOwn": [
+        "全局主题颜色令牌"
+      ],
+      "publicApi": [
+        "CSS_MODULE:AudioCapsulePlayer 局部样式域",
+        "CSS_CLASS:capsule",
+        "CSS_CLASS:playBtn",
+        "CSS_CLASS:playBtnPlaying",
+        "CSS_CLASS:body",
+        "CSS_CLASS:topRow",
+        "CSS_CLASS:title",
+        "CSS_CLASS:badge",
+        "CSS_CLASS:timecode",
+        "CSS_CLASS:waveform",
+        "CSS_CLASS:waveBar",
+        "CSS_CLASS:waveBarHover",
+        "CSS_CLASS:waveBarActive",
+        "CSS_CLASS:muteBtn"
+      ],
+      "test": [
+        "src/workbenches/canvas/media/AudioCapsulePlayer.test.ts"
+      ],
+      "budget": 160
+    },
+    {
+      "module": "src/workbenches/canvas/nodes/audio/AudioNodeView.tsx",
+      "owner": "canvas-nodes-ui",
+      "responsibility": "专有音频节点（audio）画布视图：空态拖入/上传入口与有内容态音频胶囊+替换菜单。",
+      "owns": [
+        "AudioNodeView"
+      ],
+      "doesNotOwn": [
+        "波形解码与全局播放互斥实现"
+      ],
+      "publicApi": [
+        "AudioNodeView"
+      ],
+      "test": [
+        "src/workbenches/canvas/nodes/audio/AudioNodeView.test.ts"
+      ],
+      "budget": 140
+    },
+    {
+      "module": "src/workbenches/canvas/nodes/audio/AudioNodeView.module.css",
+      "owner": "canvas-nodes-ui",
+      "responsibility": "专有音频节点空态、拖入态与替换按钮浮层样式，严格使用主题令牌。",
+      "owns": [
+        "音频节点壳内布局样式"
+      ],
+      "doesNotOwn": [
+        "节点外框 NodeFrame 与音频胶囊样式"
+      ],
+      "publicApi": [
+        "CSS_MODULE:AudioNodeView 局部样式域",
+        "CSS_CLASS:root",
+        "CSS_CLASS:dropping",
+        "CSS_CLASS:emptyWrap",
+        "CSS_CLASS:emptyLead",
+        "CSS_CLASS:emptyText",
+        "CSS_CLASS:uploadBtn",
+        "CSS_CLASS:loading",
+        "CSS_CLASS:assetActions",
+        "CSS_CLASS:assetMenuTrigger"
+      ],
+      "test": [
+        "src/workbenches/canvas/nodes/audio/AudioNodeView.test.ts"
+      ],
+      "budget": 120
     },
     {
       "module": "src/workbenches/canvas/panels/creation/CreationPanelBase.module.css",

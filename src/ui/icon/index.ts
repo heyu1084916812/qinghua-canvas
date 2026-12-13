@@ -149,6 +149,8 @@ export {
   Unlink,
   Upload,
   Video,
+  Volume2,
+  VolumeX,
   WandSparkles,
   Workflow,
   X,

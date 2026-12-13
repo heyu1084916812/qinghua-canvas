@@ -1,4 +1,4 @@
-import type { BatchData, GenerationData, PromptData, NodeSnapshot } from '../model/node'
+import type { AudioData, BatchData, GenerationData, PromptData, NodeSnapshot } from '../model/node'
 import { GENERATION_ASSET_MIME } from '../model/node'
 import type { NodeInput } from '../model/runRecord'
 import type { InputContext, NodeSpec, RunContext, RunRequest } from './types'
@@ -40,8 +40,8 @@ export const generationSpec: NodeSpec<GenerationData> = {
    * `loop` 必须在内（§6.22）：循环节点正是通过"被下游连接"来把本轮输入交出去的，
    * 少了它，「循环 → 生成」这条主链路直接连不上（实测报「不接受来自 loop 的输入」）。
    */
-  /** `fusion` 一并接受（§6.23）：融合产物是一张普通图片，能当参考图喂给下游模型 */
-  accepts: { upstream: ['prompt', 'generation', 'batch', 'loop', 'fusion'] },
+  /** `fusion` 与 `audio` 一并接受：音频可作为生成节点的配乐 / 口播参考输入 */
+  accepts: { upstream: ['prompt', 'generation', 'batch', 'loop', 'fusion', 'audio'] },
   createDefaultData(): GenerationData {
     return {
       mode: 'image',
@@ -131,6 +131,20 @@ export const generationSpec: NodeSpec<GenerationData> = {
           if (seenAssetHashes.has(hash)) continue
           seenAssetHashes.add(hash)
           inputs.push({ kind: 'asset', nodeId: upstream.id, assetHash: hash, mime: GENERATION_ASSET_MIME })
+        }
+        continue
+      }
+      if (upstream.type === 'audio') {
+        const audioData = upstream.data as AudioData
+        const hash = audioData.assetHash
+        if (hash && !presetOn && !seenAssetHashes.has(hash)) {
+          seenAssetHashes.add(hash)
+          inputs.push({
+            kind: 'asset',
+            nodeId: upstream.id,
+            assetHash: hash,
+            mime: audioData.assetMime ?? 'audio/mpeg',
+          })
         }
         continue
       }

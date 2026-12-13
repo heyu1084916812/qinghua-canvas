@@ -41,7 +41,7 @@ describe('从文件夹加载素材', () => {
 
     const nodes = store.getSnapshot().nodes
     expect(nodes).toHaveLength(2)
-    expect(nodes.every((n) => n.type === 'generation')).toBe(true)
+    expect(nodes.map((n) => n.type).sort()).toEqual(['audio', 'generation'])
     // 节点名来自文件名（去掉扩展名）——正是"从文件夹加载"最直观的可用性
     expect(nodes.map((n) => n.title).sort()).toEqual(['pic-a', 'theme'])
     expect(nodes.every((n) => Boolean((n.data as { assetHash?: string }).assetHash))).toBe(true)

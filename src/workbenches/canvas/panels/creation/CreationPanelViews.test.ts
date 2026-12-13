@@ -275,4 +275,79 @@ describe('CreationPanel 视图拆分', () => {
     expect(paramsCss).toMatch(/\.runCancel\s*\{[^}]*background:\s*transparent;[^}]*border:\s*none;/s)
     expect(paramsCss).toMatch(/\.runStopIcon rect\s*\{[^}]*fill:\s*currentColor;[^}]*stroke:\s*none;/s)
   })
+
+  it('#1307 创作面板音频缩略图渲染 AUD 图标卡（5 根声波竖条），视频渲染 <video> 首帧而不是 <img>', async () => {
+    const p = createMemoryPlatform()
+    await p.storage.put('assets', {
+      id: 'h-aud',
+      hash: 'h-aud',
+      mime: 'audio/mpeg',
+      bytes: new Uint8Array([73, 68, 51, 3, 0]),
+    })
+    await p.storage.put('assets', {
+      id: 'h-vid',
+      hash: 'h-vid',
+      mime: 'video/mp4',
+      bytes: new Uint8Array([0, 0, 0, 24, 102, 116, 121, 112]),
+    })
+    const { default: TestRenderer, act } = await import('react-test-renderer')
+    let tree!: ReturnType<typeof TestRenderer.create>
+    await act(async () => {
+      tree = TestRenderer.create(
+        createElement(
+          AssetPlatformProvider,
+          { platform: p },
+          createElement(CreationAssetsView, {
+            assetsEmpty: false,
+            emptyHint: model.emptyHint,
+            collections: [],
+            thumbs: [
+              {
+                owner: 'upstream',
+                id: 'aud-up',
+                assetHash: 'h-aud',
+                assetMime: 'audio/mpeg',
+                title: '背景配乐.mp3',
+                visible: true,
+                removable: true,
+              },
+              {
+                owner: 'upstream',
+                id: 'vid-up',
+                assetHash: 'h-vid',
+                assetMime: 'video/mp4',
+                title: '片头视频.mp4',
+                visible: true,
+                removable: true,
+              },
+            ],
+            dragIndex: null,
+            mode: 'image',
+            showCategoryToggle: true,
+            onDragStart: () => {},
+            onDrop: () => {},
+            onToggleCollection: () => {},
+            onToggleThumb: () => {},
+            onRemoveThumb: () => {},
+            onFocusThumb: () => {},
+            onBeginUpstreamPick: () => {},
+            onModeChange: () => {},
+          }),
+        ),
+      )
+    })
+    await act(async () => {
+      await new Promise<void>((r) => setTimeout(r, 30))
+    })
+    const audioBtn = tree.root.findByProps({ 'data-panel-audio-thumb': 'aud-up' })
+    expect(audioBtn).toBeTruthy()
+    expect(audioBtn.findAll((el) => el.children.includes('AUD')).length).toBeGreaterThanOrEqual(1)
+    const vidBox = tree.root.findByProps({ 'data-panel-video-thumb': 'vid-up' })
+    expect(vidBox.findByType('video')).toBeTruthy()
+    expect(vidBox.findAllByType('img')).toHaveLength(0)
+
+    await act(async () => {
+      tree.unmount()
+    })
+  })
 })
