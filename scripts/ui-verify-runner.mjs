@@ -494,12 +494,15 @@ export async function runUiVerify(options) {
   const outDir = path.resolve(ROOT, rawOutDir ?? path.join('.playwright-verify', name))
   await mkdir(outDir, { recursive: true })
 
-  const mockStore = await createMockSharedStore({ createDb, dataDir: outDir })
-  const vite = await ensureViteServer({ baseUrl })
-  const browser = await launchPlaywrightBrowser()
+  let mockStore = null
+  let vite = null
+  let browser = null
   const combos = []
 
   try {
+    mockStore = await createMockSharedStore({ createDb, dataDir: outDir })
+    vite = await ensureViteServer({ baseUrl })
+    browser = await launchPlaywrightBrowser()
     for (const viewport of viewports) {
       for (const theme of themes) {
         mockStore.resetDb()
@@ -591,9 +594,9 @@ export async function runUiVerify(options) {
       }
     }
   } finally {
-    await browser.close()
-    await mockStore.close()
-    await vite.close()
+    if (browser) await browser.close()
+    if (mockStore) await mockStore.close()
+    if (vite) await vite.close()
   }
 
   const summary = summarizeUiVerifyReport(combos, {
@@ -604,7 +607,7 @@ export async function runUiVerify(options) {
   const report = {
     name,
     generatedAt: new Date().toISOString(),
-    baseUrl: vite.baseUrl,
+    baseUrl: vite?.baseUrl ?? baseUrl ?? '',
     ...summary,
     combos,
   }
