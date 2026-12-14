@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react'
 import { useSyncExternalStore } from 'react'
 import { useCanvasStore, useGraph } from '../storeContext'
-import { useCanvasExecution } from '../execution/CanvasExecutionProvider'
+import { useCanvasExecution, useCanvasWorkflowExecution } from '../execution/CanvasExecutionProvider'
 import {
   CREATABLE_TYPES,
   nodeMenuItems,
@@ -27,6 +27,7 @@ import {
   IconCopyText,
   IconCrop,
   IconDelete,
+  IconDownstream,
   IconDuplicate,
   IconExpand,
   IconImport,
@@ -53,6 +54,7 @@ const MENU_ICON: Record<string, ReactNode> = {
   ),
   /** 运行类 / 编辑类：与节点功能栏取同一份矢量图标（用户 2026-10-16：#550） */
   run: <IconPlay size={MENU_ICON_SIZE} />,
+  runDownstream: <IconDownstream size={MENU_ICON_SIZE} />,
   duplicate: <IconDuplicate size={MENU_ICON_SIZE} />,
   fullscreenEdit: <IconExpand size={MENU_ICON_SIZE} />,
   rename: <IconRename size={MENU_ICON_SIZE} />,
@@ -83,6 +85,7 @@ export function ContextMenu() {
   const store = useCanvasStore()
   const graph = useGraph()
   const exec = useCanvasExecution()
+  const wfExec = useCanvasWorkflowExecution()
   const platform = usePlatform()
   /** 新建节点要带默认配方（用户 2026-09-23：三个入口必须同源） */
   const channels = useChannels()
@@ -136,8 +139,9 @@ export function ContextMenu() {
       : nodeData?.assetMime?.startsWith('video/') || nodeData?.mode === 'video'
         ? 'video'
         : 'image'
+  const hasDownstream = !!nodeId && graph.edges.some((e) => e.source === nodeId)
   const items: ContextMenuItem[] = nodeId
-    ? nodeMenuItems(node?.type ?? 'prompt', { hasAsset, disabled: node?.disabled === true, assetKind })
+    ? nodeMenuItems(node?.type ?? 'prompt', { hasAsset, disabled: node?.disabled === true, assetKind, hasDownstream })
     // 剪贴板是模块级单例、不触发重渲染；菜单每次打开都会重算这里，故读到的即当前值
     : canvasMenuItems({
         canPaste: hasClipboard(),
@@ -167,6 +171,9 @@ export function ContextMenu() {
           : undefined
       if (a.kind === 'run') {
         void exec.runNode(nodeId)
+      } else if (a.kind === 'runDownstream') {
+        if (wfExec?.workflowProgress?.entryId === nodeId) wfExec.cancelWorkflow()
+        else void wfExec?.runDownstream(nodeId)
       } else if (a.kind === 'duplicate') {
         /** 副本落位：先让开画布上别的节点（用户 2026-10-05 第 3 批）——见 `duplicatePlacement` */
         const src = graph.nodes.find((n) => n.id === nodeId)

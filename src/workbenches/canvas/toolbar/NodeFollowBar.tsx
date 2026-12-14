@@ -235,6 +235,7 @@ function NodeActions({
   const exec = useCanvasExecution()
   const graph = useGraph()
   const platform = usePlatform()
+  const wfExec = useCanvasWorkflowExecution()
   const hasDownstream = graph.edges.some((e) => e.source === node.id)
   /**
    * 宫格切分的两级菜单（用户 2026-10-05 第 9 条）：
@@ -332,7 +333,6 @@ function NodeActions({
     store.openRotateEditor(node.id, { sourceRect })
   }
 
-  const wfExec = useCanvasWorkflowExecution()
   const wf = wfExec?.workflowProgress
   const wfRunningHere = Boolean(wf && wf.entryId === node.id)
 

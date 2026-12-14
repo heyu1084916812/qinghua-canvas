@@ -14,7 +14,7 @@
  */
 import type { ReactNode, SVGProps } from 'react'
 import type { NodeType } from '../../../domain/canvas/model/node'
-import { ArrowLeftRight, ArrowUp, AtSign, Bold, BookOpen, Box, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Columns2, Columns3, Combine, Copy, CornerDownRight, CornerUpRight, Crop, Download, Ellipsis, FlipHorizontal2, FlipVertical2, Globe, Grid3x3, Hand, Heading1, Heading2, Heading3, History, Icon, Image, Images, Italic, Layers, Lightbulb, Link, List, ListOrdered, LoaderCircle, Maximize2, MessageCircle, Minimize2, Minus, Music, Palette, Pause, PenLine, Pencil, Pilcrow, Play, Plus, Power, Redo2, RefreshCw, Repeat2, RotateCcw, RotateCw, Rows3, Scan, Settings, SlidersHorizontal, Smile, Square, SquareDashed, Star, Trash2, Type, Undo2, Ungroup, Upload, WandSparkles, Workflow, X, ZoomIn } from '../../../ui/icon'
+import { ArrowLeftRight, ArrowUp, AtSign, Bold, BookOpen, Box, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Columns2, Columns3, Combine, Copy, CornerUpRight, Crop, Download, Ellipsis, FlipHorizontal2, FlipVertical2, Globe, Grid3x3, Hand, Heading1, Heading2, Heading3, History, Icon, Image, Images, Italic, Layers, Lightbulb, Link, List, ListOrdered, LoaderCircle, Maximize2, MessageCircle, Minimize2, Minus, Music, Palette, Pause, PenLine, Pencil, Pilcrow, Play, Plus, Power, Redo2, RefreshCw, Repeat2, RotateCcw, RotateCw, Rows3, Scan, Settings, SlidersHorizontal, Smile, Square, SquareDashed, Star, Trash2, Type, Undo2, Ungroup, Upload, WandSparkles, Waypoints, Workflow, X, ZoomIn } from '../../../ui/icon'
 
 import {
   PRESET_GLYPH_STROKE_WIDTH,
@@ -513,9 +513,9 @@ export function IconHistory({ size = 16, ...props }: IconProps) {
   return <Icon icon={History} px={size} {...props} />
 }
 
-/** 向下运行下游链路（#1311） */
+/** 向下运行下游链路（#1311 / #1313） */
 export function IconDownstream({ size = 16, ...props }: IconProps) {
-  return <Icon icon={CornerDownRight} px={size} {...props} />
+  return <Icon icon={Waypoints} px={size} {...props} />
 }
 
 /** 新建节点类型到矢量图标的唯一映射，供工具栏、右键菜单与拖线菜单共用。 */

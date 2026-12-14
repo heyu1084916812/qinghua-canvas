@@ -23,6 +23,7 @@ import { fingerprintOf } from '../../../domain/canvas/graph/fingerprint'
 import { isGeneratableType } from '../../../domain/canvas/model/node'
 import { directDownstream } from '../../../domain/canvas/graph/upstreamOf'
 import { indexNodes } from '../../../domain/canvas/model/graph'
+import { toWorldRect } from '../../../domain/canvas/geometry/coords'
 import { expandInputs, expansionCount } from '../../../domain/canvas/execution/collectionExpand'
 import { createId } from '../../../shared/id'
 import { generatedNodeTitle } from '../../../domain/canvas/naming/autoTitle'
@@ -215,6 +216,7 @@ export function buildRunPlan(
   const originNodeId = 'originNodeId' in origin ? origin.originNodeId : null
   const working: GraphSnapshot = 'subgraph' in origin ? origin.subgraph : graph
   const subContainer: ContainerKind = 'subgraph' in origin ? origin.containerKind ?? null : null
+  const fullIndex = indexNodes(graph.nodes)
   const index = indexNodes(working.nodes)
 
   // 1. 选出候选节点
@@ -344,7 +346,8 @@ export function buildRunPlan(
          * 覆盖掉等于「重跑把历史抹了」。与节点生成同一条规则：
          * **新的一次生成 = 一个新的承载节点**，挂在自己的右侧。
          */
-        const inContainer = (containerKindOf(node, index) ?? subContainer) !== null
+        const containerKind = containerKindOf(node, index) ?? subContainer
+        const inContainer = containerKind !== null
         const hasUpstreamEdge = working.edges.some((edge) => edge.target === node.id)
         const singleShotForNode =
           callsPerRunOf(node) === 1 &&
@@ -364,14 +367,20 @@ export function buildRunPlan(
               ? { kind: 'new', title: `${node.title}的输出`, connectFrom: node.id }
               : { kind: 'reuse', nodeId: node.id }
         /**
-         * 容器运行 → 承载节点挂进**源节点所在的那个容器**（与源节点做兄弟）。
-         *
-         * 容器运行时 plan 的 `working` 是切出来的子图、**不含容器自己**，
-         * 所以要从 `origin.containerKind` 这一侧
-         * 知道「这是容器运行」；而容器 id 仍取源节点的 `parentId`
-         * （子节点一定带 parentId，这是子图切法的保证）。
+         * 分组内衍生载体统一落在分组外右侧（`parentId: null`，#1313），防止被分组边框截断或贴在一起；
+         * 批量容器内仍归属原批量容器。完整 `graph.nodes` 取父分组世界坐标以避开分组右缘。
          */
-        const hostId = inContainer && node.parentId ? node.parentId : null
+        const hostId = containerKind === 'group' ? null : (inContainer && node.parentId ? node.parentId : null)
+        const parentGroup = hostId === null && node.parentId ? fullIndex.get(node.parentId) ?? null : null
+        const worldRect = parentGroup?.type === 'group' ? toWorldRect(node, parentGroup) : null
+        const sourceRect = worldRect
+          ? {
+              x: worldRect.x,
+              y: worldRect.y,
+              w: Math.max(worldRect.w, parentGroup!.x + parentGroup!.w - worldRect.x),
+              h: worldRect.h,
+            }
+          : { x: node.x, y: node.y, w: node.w, h: node.h }
 
         /**
          * 图生图：把源节点的图作为**图像输入**带进这次请求。
@@ -508,7 +517,7 @@ export function buildRunPlan(
           params: effectiveNode.data,
           sourceType: node.type,
           callCount: expansions.length,
-          containerKind: containerKindOf(node, index) ?? subContainer,
+          containerKind,
           containerId: hostId,
           sourceTitle: node.title,
           targetTitle:
@@ -523,8 +532,8 @@ export function buildRunPlan(
           autoTitle: '',
           outputIndex: 0,
           outputTotal: 1,
-          // 落位要用「源节点在画布上的位置」把新建节点摆在它右侧（用户 2026-09-16）
-          sourceRect: { x: node.x, y: node.y, w: node.w, h: node.h },
+          // 落位要用「源节点在画布上的位置」把新建节点摆在它右侧（用户 2026-09-16；分组内归组外右侧）
+          sourceRect,
           sourceData: node.data,
           // 集合项来源（用于结果溯源）；非批量场景为 null
           collectionItemId: expansion.itemNodeId,

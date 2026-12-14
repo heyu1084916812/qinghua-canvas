@@ -1,7 +1,7 @@
 import { createId } from '../../shared/id'
 import type { CanvasStore } from '../../state/workbenches/canvas/store'
 import { isContainerType } from '../../domain/canvas/model/node'
-import { CONTAINER_PADDING } from '../../domain/canvas/layout/constants'
+import { CONTAINER_PADDING, GROUP_PADDING_TOP } from '../../domain/canvas/layout/constants'
 import { containerMinSize } from '../../domain/canvas/layout/packContainer'
 
 /**
@@ -13,7 +13,7 @@ import { containerMinSize } from '../../domain/canvas/layout/packContainer'
  * 与其先给一个 40/68 的大框再缩回，不如一开始就按贴合值建。
  */
 const PAD = CONTAINER_PADDING
-const PAD_TOP = CONTAINER_PADDING
+const GROUP_PAD_TOP = GROUP_PADDING_TOP
 
 export type WrapOutcome = { ok: true; containerId: string } | { ok: false; reason: string }
 
@@ -56,7 +56,7 @@ export function wrapSelection(
   }
 
   const minX = Math.min(...tops.map((n) => n.x)) - PAD
-  const minY = Math.min(...tops.map((n) => n.y)) - PAD_TOP
+  const minY = Math.min(...tops.map((n) => n.y)) - (type === 'group' ? GROUP_PAD_TOP : PAD)
   const maxX = Math.max(...tops.map((n) => n.x + n.w)) + PAD
   const maxY = Math.max(...tops.map((n) => n.y + n.h)) + PAD
 

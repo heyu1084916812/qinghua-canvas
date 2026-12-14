@@ -1595,4 +1595,79 @@ describe('buildRunPlan · C3 正文 @ 引用按最终多模态顺序与 inputOrd
     expect((createdCarrier.data as { assetHash?: string }).assetHash).toBeTruthy()
     expect(store.getSnapshot().edges.some((e) => e.source === 'aud-src' && e.target === createdCarrier.id)).toBe(true)
   })
+
+  it('#1313 组内生图按真实比例回写后父分组自动 hug，且 count=4 二次运行生成载体全部落在组右侧外部', async () => {
+    const platform = createMemoryPlatform()
+    const store = createCanvasStore({ platform, projectId: 'p1', debounceMs: 0 })
+    store.dispatch({
+      kind: 'node.create',
+      projectId: 'p1',
+      type: 'group',
+      id: 'grp-auto',
+      at: { x: 80, y: 56 },
+      size: { w: 400, h: 334 },
+      data: { childIds: ['leaf-in'] },
+    })
+    store.dispatch({
+      kind: 'node.create',
+      projectId: 'p1',
+      type: 'generation',
+      id: 'leaf-in',
+      parentId: 'grp-auto',
+      at: { x: 20, y: 44 },
+      size: { w: 360, h: 270 },
+      data: {
+        ...generationSpec.createDefaultData(),
+        prompt: 'portrait cat',
+        channelId: 'ch-mock',
+        model: 'mock-image-1',
+        ratio: '9:16',
+        count: 1,
+      },
+    })
+
+    const portraitBytes = solidPng(90, 160, [30, 140, 220])
+    let seq = 0
+    const portraitAdapter: ChannelAdapter = {
+      ...createMockChannel(),
+      generateImage: async () => [
+        {
+          hash: `h-portrait-${++seq}`,
+          mime: 'image/png',
+          bytes: portraitBytes,
+          width: 90,
+          height: 160,
+        },
+      ],
+    }
+
+    // 1. 空节点原地回写竖图尺寸 -> 父分组自动向下 hug（底边 >= 子节点底边 + 20）
+    const plan1 = buildRunPlan('node', { originNodeId: 'leaf-in' }, store.getSnapshot(), 'single')
+    expect(plan1.tasks).toHaveLength(1)
+    await runEngine(plan1, deps(store, portraitAdapter))
+
+    const snap1 = store.getSnapshot()
+    const grpAfterHug = snap1.nodes.find((n) => n.id === 'grp-auto')!
+    const leafAfterHug = snap1.nodes.find((n) => n.id === 'leaf-in')!
+    expect(leafAfterHug.h).toBeGreaterThan(270)
+    expect(leafAfterHug.y).toBe(44)
+    expect(grpAfterHug.y + grpAfterHug.h).toBeGreaterThanOrEqual(
+      grpAfterHug.y + leafAfterHug.y + leafAfterHug.h + 20,
+    )
+
+    // 2. 改 count=4 再跑 -> 4 个新载体全部落到 grp-auto 右侧外部（parentId=null, x >= grp.x + grp.w + 72）
+    store.dispatch({ kind: 'node.updateData', id: 'leaf-in', patch: { count: 4 } })
+    const plan2 = buildRunPlan('node', { originNodeId: 'leaf-in' }, store.getSnapshot(), 'single')
+    expect(plan2.tasks).toHaveLength(4)
+    await runEngine(plan2, deps(store, portraitAdapter))
+
+    const snap2 = store.getSnapshot()
+    const carriers = snap2.nodes.filter((n) => n.id !== 'grp-auto' && n.id !== 'leaf-in')
+    expect(carriers).toHaveLength(4)
+    for (const carrier of carriers) {
+      expect(carrier.parentId).toBeNull()
+      expect(carrier.x).toBeGreaterThanOrEqual(grpAfterHug.x + grpAfterHug.w + 72)
+      expect(snap2.edges.some((e) => e.source === 'leaf-in' && e.target === carrier.id)).toBe(true)
+    }
+  })
 })

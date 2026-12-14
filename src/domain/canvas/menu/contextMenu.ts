@@ -13,6 +13,7 @@ import type { NodeType } from '../model/node'
 
 export type ContextMenuAction =
   | { kind: 'run' }
+  | { kind: 'runDownstream' }
   | { kind: 'duplicate' }
   | { kind: 'rename' }
   | { kind: 'toggleDisabled' }
@@ -83,13 +84,21 @@ const RUNNABLE: ReadonlySet<NodeType> = new Set<NodeType>(['generation', 'batch'
  */
 export function nodeMenuItems(
   type: NodeType,
-  opts: { hasAsset?: boolean; disabled?: boolean; assetKind?: 'image' | 'video' | 'audio' } = {},
+  opts: { hasAsset?: boolean; disabled?: boolean; assetKind?: 'image' | 'video' | 'audio'; hasDownstream?: boolean } = {},
 ): ContextMenuItem[] {
   const items: ContextMenuItem[] = []
   const isAudioNode = type === 'audio' || opts.assetKind === 'audio'
   const isVideoAsset = opts.assetKind === 'video'
+  const runItems: ContextMenuItem[] = []
   if (RUNNABLE.has(type) && !opts.disabled) {
-    items.push({ id: 'run', label: '生成', action: { kind: 'run' }, separatorAfter: true })
+    runItems.push({ id: 'run', label: '生成', action: { kind: 'run' } })
+  }
+  if (opts.hasDownstream && !opts.disabled && type !== 'group' && type !== 'batch') {
+    runItems.push({ id: 'runDownstream', label: '向下运行', action: { kind: 'runDownstream' } })
+  }
+  if (runItems.length > 0) {
+    runItems[runItems.length - 1]!.separatorAfter = true
+    items.push(...runItems)
   }
   if (type === 'generation' && opts.hasAsset && !isAudioNode) {
     items.push({

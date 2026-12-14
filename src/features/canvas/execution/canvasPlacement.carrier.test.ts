@@ -228,4 +228,93 @@ describe('canvas placement carrier provenance', () => {
     expect(secondRun.tasks[0]?.slot.kind).toBe('new')
     expect((store.getSnapshot().nodes.find((n) => n.id === 'up-img')!.data as { assetHistory?: unknown[] }).assetHistory).toBeUndefined()
   })
+
+  it('#1313 组内叶子 count=4 与动态多输出载体落到组右侧外部（parentId=null, x>=group.x+group.w+72）并连线', () => {
+    const platform = createMemoryPlatform()
+    const store = createCanvasStore({ platform, projectId: 'p1', debounceMs: 0 })
+    store.dispatch({
+      kind: 'node.create',
+      projectId: 'p1',
+      type: 'group',
+      id: 'grp-1',
+      at: { x: 100, y: 100 },
+      size: { w: 500, h: 420 },
+      data: { childIds: ['leaf-1', 'leaf-empty'] },
+    })
+    store.dispatch({
+      kind: 'node.create',
+      projectId: 'p1',
+      type: 'generation',
+      id: 'leaf-1',
+      parentId: 'grp-1',
+      at: { x: 20, y: 44 },
+      size: { w: 360, h: 270 },
+      data: {
+        ...generationSpec.createDefaultData(),
+        prompt: 'four variants',
+        channelId: 'ch-1',
+        model: 'img-1',
+        assetHash: 'h-src',
+        count: 4,
+      },
+    })
+    store.dispatch({
+      kind: 'node.create',
+      projectId: 'p1',
+      type: 'generation',
+      id: 'leaf-empty',
+      parentId: 'grp-1',
+      at: { x: 20, y: 330 },
+      size: { w: 360, h: 270 },
+      data: {
+        ...generationSpec.createDefaultData(),
+        prompt: 'dynamic multi',
+        channelId: 'ch-1',
+        model: 'img-1',
+        count: 1,
+      },
+    })
+
+    const graphBefore = store.getSnapshot()
+    const groupRight = graphBefore.nodes.find((n) => n.id === 'grp-1')!
+    const plan = buildRunPlan('node', { originNodeId: 'leaf-1' }, graphBefore, 'single')
+    expect(plan.tasks).toHaveLength(4)
+
+    const placement = createCanvasPlacement(
+      () => 'p1',
+      (id) => store.getSnapshot().nodes.find((n) => n.id === id),
+    )
+    for (let i = 0; i < plan.tasks.length; i++) {
+      const task = plan.tasks[i]!
+      expect(task.containerId).toBeNull()
+      expect(task.slot.kind).toBe('new')
+      const began = placement.begin(task, { isRepeat: false, slotIndex: i, slotCount: 4 })
+      const createCmd = began.commands.find((c) => c.kind === 'node.create')
+      const edgeCmd = began.commands.find((c) => c.kind === 'edge.connect')
+      expect(createCmd).toBeDefined()
+      if (createCmd?.kind !== 'node.create') throw new Error('expected node.create')
+      expect(createCmd.parentId ?? null).toBeNull()
+      expect(createCmd.at.x).toBeGreaterThanOrEqual(groupRight.x + groupRight.w + 72)
+      expect(edgeCmd).toMatchObject({ kind: 'edge.connect', source: 'leaf-1', target: began.targetId })
+    }
+
+    // 动态多输出（如生图返回 3 张）除第 1 张写回 leaf-empty 外，其余新建载体也应落到组外右侧
+    const dynPlan = buildRunPlan('node', { originNodeId: 'leaf-empty' }, store.getSnapshot(), 'single')
+    expect(dynPlan.tasks).toHaveLength(1)
+    expect(dynPlan.tasks[0]!.containerId).toBeNull()
+    const dynTask = { ...dynPlan.tasks[0]!, dynamicMultiOutput: true }
+    const dynCommands = placement.commit(dynTask, 'leaf-empty', [
+      { hash: 'd0', mime: 'image/png', bytes: new Uint8Array([1]), width: 64, height: 64 },
+      { hash: 'd1', mime: 'image/png', bytes: new Uint8Array([2]), width: 64, height: 64 },
+      { hash: 'd2', mime: 'image/png', bytes: new Uint8Array([3]), width: 64, height: 64 },
+    ])
+    const extraCreates = dynCommands.filter((c): c is Extract<typeof c, { kind: 'node.create' }> => c.kind === 'node.create')
+    const extraEdges = dynCommands.filter((c): c is Extract<typeof c, { kind: 'edge.connect' }> => c.kind === 'edge.connect')
+    expect(extraCreates).toHaveLength(2)
+    for (const c of extraCreates) {
+      expect(c.parentId ?? null).toBeNull()
+      expect(c.at.x).toBeGreaterThanOrEqual(groupRight.x + groupRight.w + 72)
+    }
+    expect(extraEdges.every((e) => e.source === 'leaf-empty')).toBe(true)
+  })
 })

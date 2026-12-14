@@ -6,11 +6,13 @@ import {
   containerMinSize,
   containerScale,
   visualWorldRectInGraph,
+  groupFitSize,
 } from './packContainer'
 import {
   PACKED_CELL,
   NODE_MINIMUMS,
   CONTAINER_PADDING,
+  GROUP_PADDING_TOP,
   CONTAINER_GAP,
   CONTAINER_HEADER,
 } from './constants'
@@ -162,5 +164,14 @@ describe('packedCellAt / packedMinSize（§6.11 尺寸）', () => {
       })
       expect(visualWorldRectInGraph(c2, graph).h).toBe(PACKED_CELL.h)
     })
+  })
+})
+
+describe('#1313 groupFitSize（顶部 44px 含标题带，底/左右 20px）', () => {
+  it('贴合包含顶部标题带留白（GROUP_PADDING_TOP = 44，底/左右 = 20）', () => {
+    const size = groupFitSize([{ x: 100, y: 120, w: 360, h: 270 }], 'group')
+    expect(size.w).toBe(Math.max(NODE_MINIMUMS.group.w, 360 + CONTAINER_PADDING * 2))
+    expect(size.h).toBe(Math.max(NODE_MINIMUMS.group.h, 270 + GROUP_PADDING_TOP + CONTAINER_PADDING))
+    expect(GROUP_PADDING_TOP).toBe(44)
   })
 })

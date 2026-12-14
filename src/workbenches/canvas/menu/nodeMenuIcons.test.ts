@@ -15,7 +15,7 @@ import {
 } from '../execution/CanvasExecutionProvider'
 import { CanvasStoreProvider } from '../storeContext'
 import { CanvasToolbar } from '../toolbar/CanvasToolbar'
-import { IconAudio, nodeTypeIcon } from '../toolbar/icons'
+import { IconAudio, IconDownstream, nodeTypeIcon } from '../toolbar/icons'
 import { ContextMenu } from './ContextMenu'
 import { LinkMenu } from './LinkMenu'
 
@@ -184,5 +184,58 @@ describe('#1308 音频节点菜单图标与顺序统一（右键 / 工具栏 / �
     expect(labels[1]).toContain('音频节点')
     expect(labels[2]).toContain('生成节点')
     expect(items[1]!.findAllByType('svg').length).toBeGreaterThan(0)
+  })
+
+  it('#1313 IconDownstream 使用 Waypoints 且有下游连线的节点右键菜单显示「向下运行」', () => {
+    const iconHtml = renderToStaticMarkup(createElement(IconDownstream, { size: 16 }))
+    expect(iconHtml).toContain('<svg')
+    expect(iconHtml).toContain('lucide-waypoints')
+
+    const { platform, channels, store, exec } = makeProviders()
+    store.dispatch({
+      kind: 'node.create',
+      projectId: 'p-menu-icons',
+      type: 'prompt',
+      id: 'p1',
+      at: { x: 0, y: 0 },
+    })
+    store.dispatch({
+      kind: 'node.create',
+      projectId: 'p-menu-icons',
+      type: 'generation',
+      id: 'g1',
+      at: { x: 400, y: 0 },
+    })
+    store.dispatch({ kind: 'edge.connect', source: 'p1', target: 'g1' })
+    store.setMenu(120, 120, { kind: 'node', nodeId: 'p1' })
+
+    let tree!: TestRenderer.ReactTestRenderer
+    act(() => {
+      tree = TestRenderer.create(
+        createElement(
+          PlatformProvider,
+          { create: () => platform },
+          createElement(
+            ChannelStoreContext.Provider,
+            { value: channels },
+            createElement(CanvasStoreProvider, {
+              store,
+              children: createElement(CanvasExecutionValueProvider, {
+                value: exec,
+                children: createElement(ContextMenu),
+              }),
+            }),
+          ),
+        ),
+      )
+    })
+    const textOf = (inst: TestRenderer.ReactTestInstance): string =>
+      inst.children
+        .map((c) => (typeof c === 'string' || typeof c === 'number' ? String(c) : textOf(c)))
+        .join('')
+    const items = tree.root.findAll((node) => node.type === 'button' && node.props.role === 'menuitem')
+    const downstreamBtn = items.find((btn) => textOf(btn).includes('向下运行'))
+    expect(downstreamBtn).toBeDefined()
+    expect(downstreamBtn!.findAllByType('svg').length).toBeGreaterThan(0)
   })
 })

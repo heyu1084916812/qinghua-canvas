@@ -5,6 +5,12 @@ import type { NodeType } from '../model/node'
 export const GAP = 16
 export const CONTAINER_PADDING = 20
 export const CONTAINER_GAP = 16
+/** 节点外置名称+像素栏高度与间距（与 FlowNodeHeaderLayer 同源，#1313） */
+export const NODE_HEADER_HEIGHT = 22
+export const NODE_HEADER_GAP = 2
+export const NODE_HEADER_BAND = NODE_HEADER_HEIGHT + NODE_HEADER_GAP
+/** 分组上内边距 = 顶部留白 20px + 最顶行节点外置标题/像素栏 24px */
+export const GROUP_PADDING_TOP = CONTAINER_PADDING + NODE_HEADER_BAND
 /** 批量子节点每一行保留的标题带高度（节点框外）。 */
 export const CONTAINER_HEADER = 22
 export const RESULT_GROUP_OFFSET = 32

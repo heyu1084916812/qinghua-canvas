@@ -117,7 +117,7 @@ describe('arrangeGroupMembers · 把组框贴回内容', () => {
     /** 框挪了、孩子的 local 坐标被同步修正 ⇒ 孩子在世界里没动过 */
     expect({ x: group.x + na.x, y: group.y + na.y }).toEqual(worldBefore)
     expect(na.x).toBe(20)
-    expect(na.y).toBe(20)
+    expect(na.y).toBe(44) // GROUP_PADDING_TOP = CONTAINER_PADDING(20) + NODE_HEADER_BAND(24)
   })
 
   it('本来就贴住内容 ⇒ changed=false（按钮不会像没反应，界面拿它出提示）', () => {

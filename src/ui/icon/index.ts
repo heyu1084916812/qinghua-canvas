@@ -153,6 +153,7 @@ export {
   Volume2,
   VolumeX,
   WandSparkles,
+  Waypoints,
   Workflow,
   X,
   ZoomIn,

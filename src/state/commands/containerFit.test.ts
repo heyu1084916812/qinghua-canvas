@@ -93,10 +93,10 @@ describe('分组：自由布局的贴合（第 14 批第 1 条）', () => {
     const se = resize({ ...g, nodes }, 0, 0, 240, 192)
     expect(sizeOf(se, containerId)).toEqual({ x: 0, y: 0, w: 370, h: 300 })
     const nw = resize(se, 180, 150, 190, 150)
-    expect(sizeOf(nw, containerId)).toEqual({ x: 90, y: 50, w: 280, h: 250 })
+    expect(sizeOf(nw, containerId)).toEqual({ x: 90, y: 26, w: 280, h: 274 })
     for (const original of nodes.filter((n) => n.parentId)) {
       const moved = sizeOf(nw, original.id)
-      expect([90 + moved.x, 50 + moved.y]).toEqual([original.x, original.y])
+      expect([90 + moved.x, 26 + moved.y]).toEqual([original.x, original.y])
     }
   })
 
@@ -292,9 +292,9 @@ describe('分组：自由布局的贴合（第 14 批第 1 条）', () => {
     const worldRects = kids.map((k) => ({ x: box.x + k.x, y: box.y + k.y, w: k.w, h: k.h }))
     const tightBox = {
       x: Math.min(...worldRects.map((r) => r.x)) - 20,
-      y: Math.min(...worldRects.map((r) => r.y)) - 20,
+      y: Math.min(...worldRects.map((r) => r.y)) - 44,
       w: Math.max(...worldRects.map((r) => r.x + r.w)) - Math.min(...worldRects.map((r) => r.x)) + 40,
-      h: Math.max(...worldRects.map((r) => r.y + r.h)) - Math.min(...worldRects.map((r) => r.y)) + 40,
+      h: Math.max(...worldRects.map((r) => r.y + r.h)) - Math.min(...worldRects.map((r) => r.y)) + 64,
     }
     const worldBefore = worldRects.map((r) => ({ x: r.x, y: r.y }))
 
@@ -352,5 +352,45 @@ describe('分组：自由布局的贴合（第 14 批第 1 条）', () => {
     const r = reduce({ kind: 'node.refitContainer', id: gid, mode: 'hug' }, g)
     expect(r.result.patches).toHaveLength(0)
     expect(r.result.transaction.mode).toBe('silent')
+  })
+
+  it('#1313 组内孩子 node.updateData 带 size 变高时父分组自动 hug，保持顶 44 / 底至少 20', () => {
+    let g = emptyGraph()
+    g = reduce({ kind: 'node.create', projectId: 'p1', type: 'group', at: { x: 0, y: 0 } }, g).next
+    g = reduce(
+      {
+        kind: 'node.create',
+        projectId: 'p1',
+        type: 'generation',
+        at: { x: 100, y: 100 },
+        size: { w: 360, h: 270 },
+      },
+      g,
+    ).next
+    const gid = g.nodes.find((n) => n.type === 'group')!.id
+    const kid = g.nodes.find((n) => n.type === 'generation')!.id
+    g = reduce({ kind: 'node.reparent', id: kid, toParent: gid }, g).next
+    g = reduce({ kind: 'node.refitContainer', id: gid, mode: 'tight' }, g).next
+    const beforeGroup = sizeOf(g, gid)
+    expect(beforeGroup).toEqual({ x: 80, y: 56, w: 400, h: 334 })
+
+    // 生图完成按真实竖图比例回写 size（h: 270 -> 480）
+    g = reduce(
+      {
+        kind: 'node.updateData',
+        id: kid,
+        size: { w: 360, h: 480 },
+        patch: { assetHash: 'portrait-hash' },
+      },
+      g,
+    ).next
+    const afterGroup = sizeOf(g, gid)
+    const afterKid = sizeOf(g, kid)
+    expect(afterKid.w).toBe(360)
+    expect(afterKid.h).toBe(480)
+    expect(afterKid.y).toBe(44)
+    expect(afterGroup.y).toBe(beforeGroup.y)
+    expect(afterGroup.h).toBe(480 + 44 + 20)
+    expect(afterGroup.y + afterGroup.h).toBeGreaterThanOrEqual(afterGroup.y + afterKid.y + afterKid.h + 20)
   })
 })

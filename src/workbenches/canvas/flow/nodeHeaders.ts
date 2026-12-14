@@ -6,8 +6,12 @@ import {
   packContainerChildren,
 } from '../../../domain/canvas/layout/packContainer'
 
-export const NODE_HEADER_HEIGHT = 22
-export const NODE_HEADER_GAP = 2
+import {
+  NODE_HEADER_GAP,
+  NODE_HEADER_HEIGHT,
+} from '../../../domain/canvas/layout/constants'
+
+export { NODE_HEADER_GAP, NODE_HEADER_HEIGHT }
 export const NODE_HEADER_SIDE_INSET = 8
 
 export interface NodeHeaderLabel {

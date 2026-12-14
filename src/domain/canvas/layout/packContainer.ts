@@ -4,6 +4,7 @@ import {
   CONTAINER_GAP,
   CONTAINER_HEADER,
   CONTAINER_PADDING,
+  GROUP_PADDING_TOP,
   PACKED_CELL,
   PACKED_MAX_COLUMNS,
   NODE_MINIMUMS,
@@ -46,7 +47,7 @@ export function groupFitSize(
   }
   return {
     w: Math.max(NODE_MINIMUMS[type].w, Math.ceil(maxX - minX + CONTAINER_PADDING * 2)),
-    h: Math.max(NODE_MINIMUMS[type].h, Math.ceil(maxY - minY + CONTAINER_PADDING * 2)),
+    h: Math.max(NODE_MINIMUMS[type].h, Math.ceil(maxY - minY + GROUP_PADDING_TOP + CONTAINER_PADDING)),
   }
 }
 

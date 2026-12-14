@@ -133,4 +133,19 @@ describe('batchNodes · 收进批量节点', () => {
     expect(r.ok).toBe(false)
     if (!r.ok) expect(r.reason).toContain('容器')
   })
+
+  it('#1313 成组顶部保留 44px（CONTAINER_PADDING + 标题带），底部保持 20px', () => {
+    const s = store()
+    const a = add(s, 100, 120, 320, 200)
+    const gid = groupNodes(s, [a])!
+    const g = s.getSnapshot()
+    const group = g.nodes.find((n) => n.id === gid)!
+    const child = g.nodes.find((n) => n.id === a)!
+    expect(group.x).toBe(80)
+    expect(group.y).toBe(76) // 120 - 44
+    expect(group.w).toBe(360)
+    expect(group.h).toBe(264) // 200 + 44 + 20
+    expect(child.x).toBe(20)
+    expect(child.y).toBe(44)
+  })
 })

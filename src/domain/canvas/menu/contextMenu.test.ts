@@ -224,4 +224,23 @@ describe('canvasMenuItems / 画布空白右键菜单（§4.1 / §6.5）', () => 
     expect(videoIds).not.toContain('extractSelection')
     expect(videoIds).not.toContain('crop')
   })
+
+  it('#1313 向下运行仅在有下游连线的非容器非禁用节点出现，且分隔线跟在运行区末尾', () => {
+    const genWithDown = nodeMenuItems('generation', { hasDownstream: true })
+    expect(ids(genWithDown)).toContain('runDownstream')
+    expect(genWithDown.find((i) => i.id === 'runDownstream')?.label).toBe('向下运行')
+    expect(genWithDown.find((i) => i.id === 'runDownstream')?.separatorAfter).toBe(true)
+    expect(genWithDown.find((i) => i.id === 'run')?.separatorAfter).toBeFalsy()
+
+    // 无运行按钮的提示词节点，若存在下游连线也允许「向下运行」
+    const promptWithDown = nodeMenuItems('prompt', { hasDownstream: true })
+    expect(ids(promptWithDown)).toContain('runDownstream')
+    expect(promptWithDown.find((i) => i.id === 'runDownstream')?.separatorAfter).toBe(true)
+
+    // 没有下游、禁用或容器节点（group/batch）不显示「向下运行」
+    expect(ids(nodeMenuItems('generation', { hasDownstream: false }))).not.toContain('runDownstream')
+    expect(ids(nodeMenuItems('generation', { hasDownstream: true, disabled: true }))).not.toContain('runDownstream')
+    expect(ids(nodeMenuItems('group', { hasDownstream: true }))).not.toContain('runDownstream')
+    expect(ids(nodeMenuItems('batch', { hasDownstream: true }))).not.toContain('runDownstream')
+  })
 })
