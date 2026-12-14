@@ -22,6 +22,7 @@ import { saveAssetToLibrary } from '../../../features/canvas/saveAssetToLibrary'
 import { lightboxSourceRectForNode } from '../../../features/canvas/lightboxSourceRect'
 import { Download, Icon } from '../../../ui/icon'
 import styles from './ContextMenu.module.css'
+import { ContextMenuFlowSubmenu } from './ContextMenuFlowSubmenu'
 import { useOverlayExit } from '../overlay/useOverlayExit'
 import {
   IconCopyText,
@@ -55,6 +56,7 @@ const MENU_ICON: Record<string, ReactNode> = {
   /** 运行类 / 编辑类：与节点功能栏取同一份矢量图标（用户 2026-10-16：#550） */
   run: <IconPlay size={MENU_ICON_SIZE} />,
   runDownstream: <IconDownstream size={MENU_ICON_SIZE} />,
+  insertFlowTemplate: <IconDownstream size={MENU_ICON_SIZE} />,
   duplicate: <IconDuplicate size={MENU_ICON_SIZE} />,
   fullscreenEdit: <IconExpand size={MENU_ICON_SIZE} />,
   rename: <IconRename size={MENU_ICON_SIZE} />,
@@ -93,6 +95,7 @@ export function ContextMenu() {
   const folderActions = useAssetFolderActions()
   const ref = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState({ w: 180, h: 0 })
+  const [subOpen, setSubOpen] = useState(false)
 
   const activeMenu = useSyncExternalStore(store.subscribe, store.getMenu, store.getMenu)
   const menuExit = useOverlayExit(activeMenu, true, 120)
@@ -121,6 +124,7 @@ export function ContextMenu() {
 
   // 渲染后量一下自身高度，做边界翻转
   useEffect(() => {
+    setSubOpen(false)
     if (menu && ref.current) {
       setSize({ w: ref.current.offsetWidth, h: ref.current.offsetHeight })
     }
@@ -158,6 +162,7 @@ export function ContextMenu() {
   let top = menu.y + 4
   if (left + size.w > vw - MARGIN) left = Math.max(MARGIN, menu.x - size.w - 4)
   if (top + size.h > vh - MARGIN) top = Math.max(MARGIN, vh - MARGIN - size.h)
+  const flipSubLeft = left + size.w + 272 > vw - MARGIN
 
   const runAction = (item: ContextMenuItem) => {
     const target = menu.target
@@ -296,26 +301,39 @@ export function ContextMenu() {
     >
       {items.map((item, i) => (
         <div key={item.id}>
-          <button
-            type="button"
-            className={styles.item}
-            role="menuitem"
-            data-context-menu-item={item.id}
-            onClick={() => runAction(item)}
-            onMouseDown={(e) => e.preventDefault()}
-          >
-            {/*
-              图标 + 文案两列（与左侧功能栏的面板同形）。没配图标的项
-              （复制 / 重命名 / 删除…）不占位——占位会留出一列空白，
-              让那些项看起来「缺了点什么」。
-            */}
-            {MENU_ICON[item.id] && (
-              <span className={styles.itemIcon} aria-hidden="true">
-                {MENU_ICON[item.id]}
-              </span>
-            )}
-            {item.label}
-          </button>
+          {item.id === 'insertFlowTemplate' ? (
+            <ContextMenuFlowSubmenu
+              icon={MENU_ICON[item.id]}
+              label={item.label}
+              open={subOpen}
+              flipLeft={flipSubLeft}
+              menuX={menu.x}
+              menuY={menu.y}
+              onOpenChange={setSubOpen}
+              onDone={() => store.closeMenu()}
+            />
+          ) : (
+            <button
+              type="button"
+              className={styles.item}
+              role="menuitem"
+              data-context-menu-item={item.id}
+              onClick={() => runAction(item)}
+              onMouseDown={(e) => e.preventDefault()}
+            >
+              {/*
+                图标 + 文案两列（与左侧功能栏的面板同形）。没配图标的项
+                （复制 / 重命名 / 删除…）不占位——占位会留出一列空白，
+                让那些项看起来「缺了点什么」。
+              */}
+              {MENU_ICON[item.id] && (
+                <span className={styles.itemIcon} aria-hidden="true">
+                  {MENU_ICON[item.id]}
+                </span>
+              )}
+              {item.label}
+            </button>
+          )}
           {item.separatorAfter && i < items.length - 1 && <span className={styles.sep} />}
         </div>
       ))}

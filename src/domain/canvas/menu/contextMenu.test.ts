@@ -243,4 +243,21 @@ describe('canvasMenuItems / 画布空白右键菜单（§4.1 / §6.5）', () => 
     expect(ids(nodeMenuItems('group', { hasDownstream: true }))).not.toContain('runDownstream')
     expect(ids(nodeMenuItems('batch', { hasDownstream: true }))).not.toContain('runDownstream')
   })
+
+  it('#1314 空白画布右键菜单在 7 个新建节点后提供「调用工作流」分隔组', () => {
+    const items = canvasMenuItems({ canPaste: true })
+    const itemIds = ids(items)
+    const fusionIdx = itemIds.indexOf('create:fusion')
+    const wfIdx = itemIds.indexOf('insertFlowTemplate')
+    const pasteIdx = itemIds.indexOf('paste')
+    expect(fusionIdx).toBeGreaterThan(-1)
+    expect(wfIdx).toBe(fusionIdx + 1)
+    expect(pasteIdx).toBe(wfIdx + 1)
+    expect(items[wfIdx]).toMatchObject({
+      id: 'insertFlowTemplate',
+      label: '调用工作流',
+      action: { kind: 'openFlowTemplates' },
+      separatorAfter: true,
+    })
+  })
 })

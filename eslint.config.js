@@ -24,6 +24,8 @@ const ICON_KEEP = [
   'src/features/settings/WorkflowGraphEdges.tsx',
   // 首页 Studio Bento 最近画布缩略视口的拓扑连线层，与 Minimap / WorkflowGraphEdges 同属数据可视化而非图标
   'src/pages/HomePage/CanvasMiniPreview.tsx',
+  // 工作流模板卡片的微型拓扑节点与贝塞尔连线预览，同属数据可视化而非图标（#1314）
+  'src/pages/CanvasPage/FlowTemplatesDrawer.tsx',
   'src/workbenches/canvas/icons/presetGlyph.tsx',
   // 生成节点的「素材交换」徽标是用户指定形状（两根圆角轴 + 实心头，上下镜像），换库会破坏既有几何测试
   'src/workbenches/canvas/nodes/generation/GenerationNodeView.tsx',

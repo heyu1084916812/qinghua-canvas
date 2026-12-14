@@ -44,6 +44,12 @@ import {
   createMyAssetsDockStore,
   type MyAssetsDockStore,
 } from './myAssetsDockStore'
+import {
+  createFlowTemplatesDockStore,
+  FlowTemplatesDockButton,
+  type FlowTemplatesDockStore,
+} from './FlowTemplatesDock'
+import { CanvasFlowTemplatesHost } from './CanvasFlowTemplatesHost'
 import { CanvasSkillLibraryHost } from './CanvasSkillLibraryHost'
 import styles from './CanvasPage.module.css'
 
@@ -149,6 +155,9 @@ function CanvasProject({ projectId }: { projectId: string }) {
   const myAssetsDockRef = useRef<MyAssetsDockStore | null>(null)
   myAssetsDockRef.current ??= createMyAssetsDockStore()
   const myAssetsDock = myAssetsDockRef.current
+  const flowTemplatesDockRef = useRef<FlowTemplatesDockStore | null>(null)
+  flowTemplatesDockRef.current ??= createFlowTemplatesDockStore()
+  const flowTemplatesDock = flowTemplatesDockRef.current
   const browserState = useSyncExternalStore(subscribeProjectBrowser, getProjectBrowserState, getProjectBrowserState)
   /**
    * 水合完成的计数（只用来**触发重跑**，值本身没意义）。
@@ -494,6 +503,12 @@ function CanvasProject({ projectId }: { projectId: string }) {
             onOpenKitEditor={openContextKitsDialog}
             onOpenBrowser={(targetUrl) => openProjectBrowser({ tabId: 'pinterest', url: targetUrl, title: 'Pinterest' })}
           />
+          <CanvasFlowTemplatesHost
+            dock={flowTemplatesDock}
+            myAssetsDock={myAssetsDock}
+            projectId={projectId}
+            store={store}
+          />
           <div className={styles.canvasStage} data-canvas-stage>
           {/*
             ⛔ 顶部悬浮栏已整体去除（产品文档 §6.2 / 2026-09-27 应用壳改版）。
@@ -518,7 +533,16 @@ function CanvasProject({ projectId }: { projectId: string }) {
             不再占固定顶栏位置，也不会再挤压日志。
           */}
           <div className={styles.topLeftActions}>
-            <MyAssetsDockButton dock={myAssetsDock} className={styles.topBtn} />
+            <MyAssetsDockButton
+              dock={myAssetsDock}
+              className={styles.topBtn}
+              onBeforeOpen={() => flowTemplatesDock.setOpen(false)}
+            />
+            <FlowTemplatesDockButton
+              dock={flowTemplatesDock}
+              className={styles.topBtn}
+              onBeforeOpen={() => myAssetsDock.setOpen(false)}
+            />
             <button
               type="button"
               className={styles.topBtn}

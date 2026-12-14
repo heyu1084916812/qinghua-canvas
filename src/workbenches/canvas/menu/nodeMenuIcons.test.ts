@@ -238,4 +238,47 @@ describe('#1308 音频节点菜单图标与顺序统一（右键 / 工具栏 / �
     expect(downstreamBtn).toBeDefined()
     expect(downstreamBtn!.findAllByType('svg').length).toBeGreaterThan(0)
   })
+
+  it('#1314 空白右键「调用工作流」带 Waypoints 图标、二级子菜单展开置顶工作流且点击直接落画布', () => {
+    const { platform, channels, store, exec } = makeProviders()
+    store.setMenu(140, 140, { kind: 'canvas' })
+    let tree!: TestRenderer.ReactTestRenderer
+    act(() => {
+      tree = TestRenderer.create(
+        createElement(
+          PlatformProvider,
+          { create: () => platform },
+          createElement(
+            ChannelStoreContext.Provider,
+            { value: channels },
+            createElement(CanvasStoreProvider, {
+              store,
+              children: createElement(CanvasExecutionValueProvider, {
+                value: exec,
+                children: createElement(ContextMenu),
+              }),
+            }),
+          ),
+        ),
+      )
+    })
+
+    const wfBtn = tree.root.find(
+      (n) => n.type === 'button' && n.props['data-context-menu-item'] === 'insertFlowTemplate',
+    )
+    expect(wfBtn.findAllByType('svg').length).toBeGreaterThan(0)
+
+    act(() => {
+      wfBtn.props.onClick()
+    })
+
+    const submenu = tree.root.find((n) => n.props['data-context-menu-wf-submenu'] !== undefined)
+    const subItems = submenu.findAll((n) => n.type === 'button' && n.props['data-ctx-wf'] !== undefined)
+    expect(subItems.length).toBeGreaterThan(0)
+
+    act(() => {
+      subItems[0]!.props.onClick()
+    })
+    expect(store.getSnapshot().nodes.length).toBeGreaterThanOrEqual(2)
+  })
 })

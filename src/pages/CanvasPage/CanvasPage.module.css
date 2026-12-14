@@ -70,11 +70,20 @@
   font-family: var(--font-sans);
   font-size: var(--fs-label);
   font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   cursor: pointer;
 }
 
 .topBtn:hover {
   background: var(--bg-hover);
+}
+
+.topBtn[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--accent-text);
+  border-color: var(--accent);
 }
 
 /* 多标签写入提示（产品文档 §2.4） */

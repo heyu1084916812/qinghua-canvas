@@ -11,6 +11,7 @@ import {
 import { createPortal } from 'react-dom'
 import type { CanvasStore } from '../../state/workbenches/canvas/store'
 import type { MyAssetsDockStore } from './myAssetsDockStore'
+import { syncLeftShellSlot } from './leftShellSlot'
 import styles from './MyAssetsDock.module.css'
 
 const MY_ASSETS_EXIT_MS = 200
@@ -25,9 +26,11 @@ const MyAssetsDrawerContent = memo(MyAssetsDrawer)
 export function MyAssetsDockButton({
   dock,
   className,
+  onBeforeOpen,
 }: {
   dock: MyAssetsDockStore
   className: string
+  onBeforeOpen?: () => void
 }) {
   const open = useSyncExternalStore(dock.subscribe, dock.getSnapshot, dock.getSnapshot)
   return (
@@ -43,6 +46,7 @@ export function MyAssetsDockButton({
       onFocus={() => void loadMyAssetsDrawer()}
       onClick={() => {
         void loadMyAssetsDrawer()
+        if (!open) onBeforeOpen?.()
         dock.toggle()
       }}
     >
@@ -101,14 +105,11 @@ export function MyAssetsDock({
 
   useLayoutEffect(() => {
     if (!portalTarget) return
-    if (animatedOpen) portalTarget.setAttribute('data-my-assets-shell-active', 'true')
-    else portalTarget.removeAttribute('data-my-assets-shell-active')
+    syncLeftShellSlot(portalTarget)
     return () => {
-      if (portalTarget.getAttribute('data-my-assets-shell-owner') === projectId) {
-        portalTarget.removeAttribute('data-my-assets-shell-active')
-      }
+      syncLeftShellSlot(portalTarget)
     }
-  }, [animatedOpen, portalTarget, projectId])
+  }, [animatedOpen, portalTarget])
 
   useLayoutEffect(() => {
     if (!open) return

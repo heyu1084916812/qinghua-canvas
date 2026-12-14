@@ -17333,6 +17333,311 @@
         "src/workbenches/canvas/execution/provider/workflowRun.test.ts"
       ],
       "budget": 400
+    },
+    {
+      "module": "src/domain/canvas/flowTemplates/types.ts",
+      "owner": "canvas-flow-templates",
+      "responsibility": "画布节点工作流模板领域类型、分类常量与只读参数/提示词摘要辅助函数。",
+      "owns": [
+        "CanvasFlowTemplate/FlowTemplateNode 类型与参数摘要"
+      ],
+      "doesNotOwn": [
+        "外部云工作流 RunningHub 条目类型"
+      ],
+      "publicApi": [
+        "FlowTemplateScope",
+        "FLOW_TEMPLATES_ROW_ID",
+        "FLOW_TEMPLATE_CATEGORIES",
+        "FlowTemplateNode",
+        "FlowTemplateEdge",
+        "CanvasFlowTemplate",
+        "summarizeFlowTemplateNodeParams",
+        "summarizeFlowTemplateNodePrompt",
+        "matchesFlowTemplateQuery"
+      ],
+      "test": [
+        "src/domain/canvas/flowTemplates/extractFlowTemplate.test.ts"
+      ],
+      "budget": 160
+    },
+    {
+      "module": "src/domain/canvas/flowTemplates/extractFlowTemplate.ts",
+      "owner": "canvas-flow-templates",
+      "responsibility": "从画布多选与容器选区提取纯参数工作流模板并彻底剥离全部素材二进制引用。",
+      "owns": [
+        "stripNodeDataAssets 与 extractFlowTemplateFromSelection 纯函数"
+      ],
+      "doesNotOwn": [
+        "模板持久化存储与命令派发"
+      ],
+      "publicApi": [
+        "StripNodeAssetsResult",
+        "ExtractedFlowTemplateResult",
+        "stripNodeDataAssets",
+        "extractFlowTemplateFromSelection"
+      ],
+      "test": [
+        "src/domain/canvas/flowTemplates/extractFlowTemplate.test.ts"
+      ],
+      "budget": 240
+    },
+    {
+      "module": "src/domain/canvas/flowTemplates/instantiateFlowTemplate.ts",
+      "owner": "canvas-flow-templates",
+      "responsibility": "将画布工作流模板按目标锚点编译为无碰撞新 ID 的建节点与连线命令列表。",
+      "owns": [
+        "buildInstantiateFlowTemplateCommands 父先子后拓扑命令生成"
+      ],
+      "doesNotOwn": [
+        "画布 Store 事务提交与视口坐标查询"
+      ],
+      "publicApi": [
+        "FlowTemplateCommand",
+        "InstantiateFlowTemplateResult",
+        "buildInstantiateFlowTemplateCommands"
+      ],
+      "test": [
+        "src/domain/canvas/flowTemplates/instantiateFlowTemplate.test.ts"
+      ],
+      "budget": 160
+    },
+    {
+      "module": "src/domain/canvas/flowTemplates/builtins.ts",
+      "owner": "canvas-flow-templates",
+      "responsibility": "预置 4 套纯提示词/参数的画布开箱即用内置工作流模板。",
+      "owns": [
+        "BUILTIN_FLOW_TEMPLATES 预置数据"
+      ],
+      "doesNotOwn": [
+        "用户自定义模板的读写存储"
+      ],
+      "publicApi": [
+        "BUILTIN_FLOW_TEMPLATES"
+      ],
+      "test": [
+        "src/domain/canvas/flowTemplates/instantiateFlowTemplate.test.ts"
+      ],
+      "budget": 350
+    },
+    {
+      "module": "src/state/canvas/flowTemplateStore.ts",
+      "owner": "canvas-flow-templates",
+      "responsibility": "画布工作流模板与内置置顶状态在 presets 表中的串行持久化与外部订阅。",
+      "owns": [
+        "createFlowTemplateStore 与 flowTemplateStoreFor 状态仓库"
+      ],
+      "doesNotOwn": [
+        "模板提取与画布节点命令派发"
+      ],
+      "publicApi": [
+        "CreateFlowTemplateInput",
+        "FlowTemplateLibrarySnapshot",
+        "FlowTemplateStore",
+        "createFlowTemplateStore",
+        "flowTemplateStoreFor"
+      ],
+      "test": [
+        "src/state/canvas/flowTemplateStore.test.ts"
+      ],
+      "budget": 260
+    },
+    {
+      "module": "src/features/canvas/flowTemplates.ts",
+      "owner": "canvas-flow-templates",
+      "responsibility": "工作流模板单步事务放入画布、useFlowTemplates 钩子与跨层面板唤起桥接。",
+      "owns": [
+        "insertFlowTemplateIntoCanvas、useFlowTemplates 与 UI 请求总线"
+      ],
+      "doesNotOwn": [
+        "抽屉与弹窗组件自身渲染"
+      ],
+      "publicApi": [
+        "FlowTemplateUiRequest",
+        "subscribeFlowTemplateUiRequest",
+        "requestOpenFlowTemplatesDrawer",
+        "requestOpenSaveFlowTemplateModal",
+        "insertFlowTemplateIntoCanvas",
+        "useFlowTemplates"
+      ],
+      "test": [
+        "src/features/canvas/flowTemplates.test.ts"
+      ],
+      "budget": 180
+    },
+    {
+      "module": "src/pages/CanvasPage/leftShellSlot.ts",
+      "owner": "canvas-flow-templates-ui",
+      "responsibility": "协调「我的素材」与「工作流」抽屉在应用壳左侧共用插槽的展开激活状态。",
+      "owns": [
+        "syncLeftShellSlot DOM 激活态同步"
+      ],
+      "doesNotOwn": [
+        "抽屉内部业务数据与动画计时"
+      ],
+      "publicApi": [
+        "syncLeftShellSlot"
+      ],
+      "test": [
+        "src/pages/CanvasPage/flowTemplatesUi.test.ts"
+      ],
+      "budget": 40
+    },
+    {
+      "module": "src/pages/CanvasPage/CanvasFlowTemplatesHost.tsx",
+      "owner": "canvas-flow-templates-ui",
+      "responsibility": "画布页挂载工作流抽屉与保存弹窗并协调左侧插槽互斥开关。",
+      "owns": [
+        "CanvasFlowTemplatesHost 组件与跨入口唤起订阅"
+      ],
+      "doesNotOwn": [
+        "模板列表存储与画布命令构造"
+      ],
+      "publicApi": [
+        "CanvasFlowTemplatesHost"
+      ],
+      "test": [
+        "src/pages/CanvasPage/flowTemplatesUi.test.ts"
+      ],
+      "budget": 100
+    },
+    {
+      "module": "src/pages/CanvasPage/FlowTemplatesDock.tsx",
+      "owner": "canvas-flow-templates-ui",
+      "responsibility": "管理画布左上角「工作流」按钮状态、抽屉 Portal 挂载与进出场动画生命周期。",
+      "owns": [
+        "createFlowTemplatesDockStore、FlowTemplatesDockButton 与 FlowTemplatesDock"
+      ],
+      "doesNotOwn": [
+        "工作流列表检索与卡片渲染"
+      ],
+      "publicApi": [
+        "FlowTemplatesDockState",
+        "FlowTemplatesDockStore",
+        "createFlowTemplatesDockStore",
+        "FlowTemplatesDockButton",
+        "FlowTemplatesDock"
+      ],
+      "test": [
+        "src/pages/CanvasPage/flowTemplatesUi.test.ts"
+      ],
+      "budget": 200
+    },
+    {
+      "module": "src/pages/CanvasPage/FlowTemplatesDock.module.css",
+      "owner": "canvas-flow-templates-style",
+      "responsibility": "工作流左侧挤占抽屉外框与加载态占位样式（仅使用全局令牌）。",
+      "owns": [
+        "CSS_MODULE:FlowTemplatesDock 外框过渡样式域"
+      ],
+      "doesNotOwn": [
+        "抽屉内部卡片与搜索控件样式"
+      ],
+      "publicApi": [
+        "CSS_MODULE:FlowTemplatesDock 外框过渡样式域",
+        "CSS_CLASS:panelFrame",
+        "CSS_CLASS:loading"
+      ],
+      "test": [
+        "src/pages/CanvasPage/flowTemplatesUi.test.ts"
+      ],
+      "budget": 80
+    },
+    {
+      "module": "src/pages/CanvasPage/FlowTemplatesDrawer.tsx",
+      "owner": "canvas-flow-templates-ui",
+      "responsibility": "工作流左侧抽屉面板：内置/我的 Tab、搜索、分类筛选、拓扑 SVG 预览与放入画布。",
+      "owns": [
+        "FlowTemplatesDrawer 模板卡片交互与微型拓扑 SVG 预览"
+      ],
+      "doesNotOwn": [
+        "全局持久化队列实现"
+      ],
+      "publicApi": [
+        "FlowTemplatesDrawer"
+      ],
+      "test": [
+        "src/pages/CanvasPage/flowTemplatesUi.test.ts"
+      ],
+      "budget": 410
+    },
+    {
+      "module": "src/pages/CanvasPage/FlowTemplatesDrawer.module.css",
+      "owner": "canvas-flow-templates-style",
+      "responsibility": "工作流抽屉头部、Tab、搜索分类栏、拓扑预览区与卡片视觉样式。",
+      "owns": [
+        "CSS_MODULE:FlowTemplatesDrawer 抽屉局部样式域"
+      ],
+      "doesNotOwn": [
+        "应用壳左侧插槽宽度规则"
+      ],
+      "publicApi": [
+        "CSS_MODULE:FlowTemplatesDrawer 抽屉局部样式域",
+        "CSS_CLASS:drawer",
+        "CSS_CLASS:topo",
+        "CSS_CLASS:card",
+        "CSS_CLASS:useBtn"
+      ],
+      "test": [
+        "src/pages/CanvasPage/flowTemplatesUi.test.ts"
+      ],
+      "budget": 520
+    },
+    {
+      "module": "src/pages/CanvasPage/SaveFlowTemplateModal.tsx",
+      "owner": "canvas-flow-templates-ui",
+      "responsibility": "多选存为工作流模板弹窗：展示保留拓扑与剥离素材统计、填写名称分类与保存。",
+      "owns": [
+        "SaveFlowTemplateModal 表单提交与统计预览"
+      ],
+      "doesNotOwn": [
+        "多选跟随栏自身渲染"
+      ],
+      "publicApi": [
+        "SaveFlowTemplateModal"
+      ],
+      "test": [
+        "src/pages/CanvasPage/flowTemplatesUi.test.ts"
+      ],
+      "budget": 200
+    },
+    {
+      "module": "src/pages/CanvasPage/SaveFlowTemplateModal.module.css",
+      "owner": "canvas-flow-templates-style",
+      "responsibility": "存为工作流模态框遮罩、剥离提示卡与表单按钮纯令牌样式。",
+      "owns": [
+        "CSS_MODULE:SaveFlowTemplateModal 弹窗局部样式域"
+      ],
+      "doesNotOwn": [
+        "工作流抽屉卡片样式"
+      ],
+      "publicApi": [
+        "CSS_MODULE:SaveFlowTemplateModal 弹窗局部样式域",
+        "CSS_CLASS:scrim",
+        "CSS_CLASS:modal",
+        "CSS_CLASS:stripBox"
+      ],
+      "test": [
+        "src/pages/CanvasPage/flowTemplatesUi.test.ts"
+      ],
+      "budget": 220
+    },
+    {
+      "module": "src/workbenches/canvas/menu/ContextMenuFlowSubmenu.tsx",
+      "owner": "canvas-context-menu",
+      "responsibility": "画布空白右键菜单中的「调用工作流」二级子菜单，支持右键坐标落点实例化与面板跳转。",
+      "owns": [
+        "ContextMenuFlowSubmenu 悬停子菜单渲染与落位调用"
+      ],
+      "doesNotOwn": [
+        "节点右键菜单与一级菜单定位"
+      ],
+      "publicApi": [
+        "ContextMenuFlowSubmenu"
+      ],
+      "test": [
+        "src/workbenches/canvas/menu/nodeMenuIcons.test.ts"
+      ],
+      "budget": 140
     }
   ]
 }

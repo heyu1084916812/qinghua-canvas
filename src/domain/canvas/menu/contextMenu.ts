@@ -23,6 +23,7 @@ export type ContextMenuAction =
   | { kind: 'saveLibrary' }
   | { kind: 'delete' }
   | { kind: 'create'; type: NodeType }
+  | { kind: 'openFlowTemplates' }
   | { kind: 'paste' }
   | { kind: 'loadFromFolder' }
   | { kind: 'resetView' }
@@ -169,6 +170,12 @@ export function canvasMenuItems(
     action: { kind: 'create', type: t.type } as ContextMenuAction,
   }))
   items[items.length - 1].separatorAfter = true
+  items.push({
+    id: 'insertFlowTemplate',
+    label: '调用工作流',
+    action: { kind: 'openFlowTemplates' },
+    separatorAfter: true,
+  })
   if (opts.canPaste) {
     items.push({ id: 'paste', label: '粘贴', action: { kind: 'paste' } })
   }

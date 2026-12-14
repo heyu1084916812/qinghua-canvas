@@ -99,3 +99,91 @@
   }
 }
 
+
+.itemSubWrap {
+  position: relative;
+}
+
+.itemSubTrigger {
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.itemLeft {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.itemCaret {
+  display: inline-flex;
+  align-items: center;
+  color: var(--text-3);
+}
+
+.submenu {
+  position: absolute;
+  top: -4px;
+  left: calc(100% + 6px);
+  width: 264px;
+  padding: 5px;
+  border-radius: var(--radius-control);
+  background: var(--bg-surface);
+  border: var(--border);
+  box-shadow: var(--shadow-float);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  z-index: 42;
+}
+
+.submenuFlipLeft {
+  left: auto;
+  right: calc(100% + 6px);
+}
+
+.subHead {
+  padding: 5px 8px 4px;
+  font-size: 11px;
+  font-weight: var(--fw-title);
+  color: var(--text-3);
+  display: flex;
+  justify-content: space-between;
+}
+
+.subItem {
+  padding: 7px 8px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  text-align: left;
+  font: inherit;
+  color: var(--text-1);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  cursor: pointer;
+}
+
+.subItem:hover,
+.subItem:focus-visible {
+  background: var(--bg-hover);
+  outline: none;
+}
+
+.subName {
+  font-size: 12.5px;
+  font-weight: var(--fw-title);
+  color: var(--text-1);
+}
+
+.subMeta {
+  font-size: 11px;
+  color: var(--text-3);
+}
+
+.subManage {
+  font-size: 12.5px;
+  font-weight: var(--fw-title);
+  color: var(--text-2);
+}

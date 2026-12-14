@@ -8,6 +8,7 @@ import { batchNodes } from '../../../features/canvas/groupNodes'
 import { saveAssetToLibrary } from '../../../features/canvas/saveAssetToLibrary'
 import { noOverlapDelta } from '../../../features/canvas/duplicatePlacement'
 import { sendSelectionToAgent } from '../../../features/canvas/agentHandoff'
+import { requestOpenSaveFlowTemplateModal } from '../../../features/canvas/flowTemplates'
 import { lightboxSourceRectForNode } from '../../../features/canvas/lightboxSourceRect'
 import { createId } from '../../../shared/id'
 import { useCanvasStore, useGraph, useSelection, useSelectionMode, useViewportStateWhen } from '../storeContext'
@@ -21,6 +22,7 @@ import {
   IconBatch,
   IconGallery,
   IconMention,
+  IconPackage,
   IconStar,
 } from './icons'
 import styles from './MultiSelectBar.module.css'
@@ -119,6 +121,11 @@ export function MultiSelectBar({
     else store.notify(r.reason, 'error')
   }, [selection, store])
 
+  const saveWorkflow = useCallback(() => {
+    if (nodes.length === 0) return
+    requestOpenSaveFlowTemplateModal()
+  }, [nodes.length])
+
   const openGallery = useCallback(() => {
     const mediaIds = nodes.flatMap((node) => {
       const hash = (node.data as { assetHash?: unknown }).assetHash
@@ -194,6 +201,12 @@ export function MultiSelectBar({
         />
         <BarButton action="group" label="打组" icon={<IconGroup size={16} />} onClick={group} />
         <BarButton action="batch" label="批量" icon={<IconBatch size={16} />} onClick={batch} />
+        <BarButton
+          action="save-workflow"
+          label="存为工作流"
+          icon={<IconPackage size={16} />}
+          onClick={saveWorkflow}
+        />
         <BarButton
           action="gallery"
           label="灯箱"
