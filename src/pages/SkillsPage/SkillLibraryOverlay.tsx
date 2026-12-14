@@ -46,8 +46,7 @@ export function SkillLibraryOverlay({
       }
       if (target.kind === 'home') {
         target.onSelect(skill.id)
-        onClose()
-        return `已为当前创作任务选用技能「${skill.name}」。`
+        return `已把「${skill.name}」加入输入框，可继续添加。`
       }
       sendSkillToAgent(projectId, skill.id)
       return `已把「${skill.name}」加入 Agent 输入框，可继续添加。`
@@ -75,7 +74,11 @@ export function SkillLibraryOverlay({
   }, [detailId])
 
   useEffect(() => {
-    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    if (typeof document === 'undefined' || typeof window === 'undefined') return
+    const previous =
+      typeof HTMLElement !== 'undefined' && document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null
     const dialog = dialogRef.current
     const search = dialog?.querySelector<HTMLElement>('[data-skills-search]')
     ;(search ?? dialog)?.focus()

@@ -305,7 +305,10 @@ export const MentionEditor = forwardRef<
 
   useEffect(() => {
     const el = ref.current
-    if (!el) return
+    if (!el) {
+      currentRef.current = value
+      return
+    }
     if (currentRef.current === value) return
     el.replaceChildren(buildFragment(value, document))
     currentRef.current = value

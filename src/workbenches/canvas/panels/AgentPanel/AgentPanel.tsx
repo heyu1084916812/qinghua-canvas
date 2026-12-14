@@ -44,6 +44,7 @@ export function AgentPanel({
     active,
     projectId,
     currentId: session.current?.id,
+    webChannelsReady: session.webChannelsReady,
     store,
     attachFiles: session.attachFiles,
     setSkill: session.setSkill,

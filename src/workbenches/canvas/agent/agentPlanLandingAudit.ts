@@ -18,6 +18,7 @@ export function generationLandingProblems(input: {
     node: AgentPlan['nodes'][number],
   ) => { model: string } | undefined
   categoryOfModel?: (model: string) => 'image' | 'video' | 'chat' | undefined
+  channelIdForModel?: (model: string) => string | undefined
 }): string[] {
   const attachedLocalIds = new Set(
     (input.plan.attach ?? []).map((item) => item.localId),
@@ -30,10 +31,14 @@ export function generationLandingProblems(input: {
     )
     const actualData = resolved
       ? input.graphNodes.find((item) => item.id === resolved.nodeId)?.data as
-          | { model?: unknown }
+          | { model?: unknown; channelId?: unknown; source?: unknown }
           | undefined
       : undefined
     const actualModel = actualData?.model
+    const actualChannelId =
+      typeof actualData?.channelId === 'string' ? actualData.channelId.trim() : ''
+    const actualSource =
+      typeof actualData?.source === 'string' ? actualData.source.trim() : ''
     const problems: string[] = []
     if (
       typeof actualModel === 'string' &&
@@ -41,6 +46,19 @@ export function generationLandingProblems(input: {
     ) {
       problems.push(
         `节点「${node.title ?? node.localId}」是生成节点，却写入了对话模型 ${actualModel}。`,
+      )
+    }
+    const trimmedModel = typeof actualModel === 'string' ? actualModel.trim() : ''
+    const isWebModel = actualSource === 'web' || trimmedModel.startsWith('web:')
+    if (
+      trimmedModel &&
+      !isWebModel &&
+      !actualChannelId &&
+      input.channelIdForModel !== undefined &&
+      !input.channelIdForModel(trimmedModel)
+    ) {
+      problems.push(
+        `节点「${node.title ?? node.localId}」写了模型 ${trimmedModel}，但 channelId 为空且没有可用渠道/映射，请改用 readCapabilities 中可用的模型或补全渠道。`,
       )
     }
     if (

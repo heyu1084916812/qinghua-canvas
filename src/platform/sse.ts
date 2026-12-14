@@ -53,6 +53,10 @@ export function parseSSELine(line: string): StreamChunk | null {
     const first = choices[0] && typeof choices[0] === 'object'
       ? (choices[0] as Record<string, unknown>)
       : undefined
+    const finishReason =
+      typeof first?.finish_reason === 'string' && first.finish_reason.trim()
+        ? first.finish_reason.trim()
+        : undefined
     const delta = first?.delta && typeof first.delta === 'object'
       ? (first.delta as Record<string, unknown>)
       : undefined
@@ -79,15 +83,16 @@ export function parseSSELine(line: string): StreamChunk | null {
         const args = typeof fn.arguments === 'string' ? fn.arguments : undefined
         return [{ index, ...(id ? { id } : {}), ...(name ? { name } : {}), ...(args ? { arguments: args } : {}) }]
       })
-      if (reasoning || text || toolCalls.length > 0) {
+      if (reasoning || text || toolCalls.length > 0 || finishReason) {
         return {
           type: toolCalls.length > 0 && !text && !reasoning ? 'tool_call' : 'delta',
           ...(text ? { text } : {}),
           ...(reasoning ? { reasoning } : {}),
           ...(toolCalls.length > 0 ? { toolCallDeltas: toolCalls } : {}),
+          ...(finishReason ? { finishReason } : {}),
         }
       }
-      // Role-only and finish-only chunks are protocol metadata, not visible text.
+      // Role-only chunks without finish_reason are protocol metadata, not visible text.
       return null
     }
     const message = first?.message && typeof first.message === 'object'
@@ -122,7 +127,11 @@ export function parseSSELine(line: string): StreamChunk | null {
         ...(text ? { text } : {}),
         ...(reasoning ? { reasoning } : {}),
         ...(toolCalls.length > 0 ? { toolCallDeltas: toolCalls } : {}),
+        ...(finishReason ? { finishReason } : {}),
       }
+    }
+    if (finishReason) {
+      return { type: 'delta', finishReason }
     }
     /**
      * OpenAI 兼容流的协议元数据（例如 `stream_options` / 网关自带的末尾 usage 块：

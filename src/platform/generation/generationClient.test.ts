@@ -485,4 +485,34 @@ describe('公共 GenerationClient', () => {
     })
     expect(calls).toBe(1)
   })
+
+  it('#1310 streamText 把仅思考链输出的 finishReason=length 透传到 TextResult', async () => {
+    const client = createGenerationClient({
+      platform: createMemoryPlatform(),
+      catalog: () => BUILTIN_CATALOG,
+      loadToken: async () => 'token',
+      createAdapter: () =>
+        stubAdapter({
+          onStream: async function* () {
+            yield { type: 'delta', reasoning: '正在构思分镜结构……' }
+            yield { type: 'delta', finishReason: 'length' }
+            yield { type: 'done' }
+          },
+        }),
+    })
+    const result = await client.streamText(
+      {
+        channel: channel(),
+        model: 'chat-model',
+        request: { kind: 'text', prompt: '', inputs: [], params: {} },
+      },
+      new AbortController().signal,
+      () => undefined,
+    )
+    expect(result).toMatchObject({
+      text: '',
+      reasoning: '正在构思分镜结构……',
+      finishReason: 'length',
+    })
+  })
 })

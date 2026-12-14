@@ -594,6 +594,7 @@ export async function executeConfirmedTool(
           ? { explicitFor: ctx.explicitRecipeForGenerated }
           : {}),
         ...(ctx.categoryOfModel ? { categoryOfModel: ctx.categoryOfModel } : {}),
+        ...(ctx.channelIdForModel ? { channelIdForModel: ctx.channelIdForModel } : {}),
       })
       /**
        * 落地成功不等于已经安全：外层工具账本马上会把结果记成 finished。

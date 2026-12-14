@@ -17023,6 +17023,26 @@
       "budget": 120
     },
     {
+      "module": "src/pages/HomePage/homeComposerHelpers.ts",
+      "owner": "home-studio-launchpad",
+      "responsibility": "首页 Agent 创作面板的模型列表解析、@ 网格方向导航与画布 Handoff 组装辅助模块。",
+      "owns": [
+        "useHomeComposerModels、buildHomeAgentSubmission 与 nextHomeMentionGridIndex"
+      ],
+      "doesNotOwn": [
+        "HomeAgentComposer 组件状态与 DOM 渲染"
+      ],
+      "publicApi": [
+        "nextHomeMentionGridIndex",
+        "buildHomeAgentSubmission",
+        "useHomeComposerModels"
+      ],
+      "test": [
+        "src/pages/HomePage/HomePage.test.ts"
+      ],
+      "budget": 180
+    },
+    {
       "module": "src/domain/shared/modelParams/audioParams.ts",
       "owner": "domain-model-params",
       "responsibility": "官方音频模型（Seed Audio/TTS、MiniMax Speech、ElevenLabs V3、OpenAI TTS、Suno）能力规格与支持类别目录。",

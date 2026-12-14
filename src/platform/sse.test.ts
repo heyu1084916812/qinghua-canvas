@@ -39,13 +39,16 @@ describe('OpenAI-compatible SSE parser', () => {
     expect(parseSSELine('data: [DONE]')).toEqual({ type: 'done' })
   })
 
-  it('ignores role-only and finish-only metadata chunks', () => {
+  it('ignores role-only metadata chunks while preserving finish_reason chunks', () => {
     expect(parseSSELine(
       'data: {"choices":[{"delta":{"role":"assistant"}}]}',
     )).toBeNull()
     expect(parseSSELine(
       'data: {"choices":[{"delta":{},"finish_reason":"stop"}]}',
-    )).toBeNull()
+    )).toEqual({ type: 'delta', finishReason: 'stop' })
+    expect(parseSSELine(
+      'data: {"choices":[{"delta":{},"finish_reason":"length"}]}',
+    )).toEqual({ type: 'delta', finishReason: 'length' })
   })
 
   it('accepts a full chat-completion JSON response from a gateway that ignored stream=true', () => {

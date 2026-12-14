@@ -2322,4 +2322,53 @@ describe('电商 Agent 硬门禁', () => {
       durationSec: 15,
     })
   })
+
+  it('#1310 summarizeGraph 向 AI 暴露生成节点的非空参数（mode/source/channelId/model/ratio/resolution）', () => {
+    const graph = {
+      nodes: [
+        {
+          id: 'g-web',
+          type: 'generation',
+          title: '生图节点',
+          x: 0,
+          y: 0,
+          w: 240,
+          h: 180,
+          data: {
+            mode: 'image',
+            source: 'web',
+            channelId: 'web:doubao',
+            model: 'web:doubao:seedream-5.5',
+            ratio: '3:4',
+            resolution: '2K',
+            prompt: '画一只橘猫',
+          },
+        },
+        {
+          id: 'p-1',
+          type: 'prompt',
+          title: '提示词',
+          x: 300,
+          y: 0,
+          w: 200,
+          h: 120,
+          data: { text: '简单提示', model: '' },
+        },
+      ],
+      edges: [],
+    } as unknown as Parameters<typeof summarizeGraph>[0]
+    const summary = summarizeGraph(graph)
+    const webNode = summary.nodes.find((n) => n.id === 'g-web')
+    expect(webNode).toMatchObject({
+      mode: 'image',
+      source: 'web',
+      channelId: 'web:doubao',
+      model: 'web:doubao:seedream-5.5',
+      ratio: '3:4',
+      resolution: '2K',
+    })
+    const promptNode = summary.nodes.find((n) => n.id === 'p-1')
+    expect(promptNode).not.toHaveProperty('model')
+    expect(promptNode).not.toHaveProperty('ratio')
+  })
 })

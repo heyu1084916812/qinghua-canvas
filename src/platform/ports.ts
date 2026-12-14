@@ -222,6 +222,8 @@ export interface StreamChunk {
   text?: string
   /** Provider-returned public reasoning summary. Never synthesized locally. */
   reasoning?: string
+  /** Provider finish reason (e.g. 'stop' | 'length' | 'tool_calls'). */
+  finishReason?: string
   toolCall?: { name: string; args: unknown }
   /**
    * OpenAI-compatible streams split one logical tool call across many events.

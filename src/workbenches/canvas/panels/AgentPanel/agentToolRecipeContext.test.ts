@@ -517,4 +517,30 @@ describe('Agent 只用 API 来源（#1133 逻辑 6）', () => {
     })
     expect(unlogged.ctx.channelIdForModel('web:doubao:seedream-5.5')).toBeUndefined()
   })
+
+  it('#1310 高优先级候选无可用渠道时按优先级向下一层回退，不直接返回 undefined', () => {
+    const sites = defaultWebChannels().map((site) =>
+      site.id === 'doubao' ? { ...site, enabled: true } : site,
+    )
+    const { ctx } = harness({
+      session: {
+        id: 'session-fallback',
+        channelId: 'ch-a',
+        // 会话上次选过未登录网页渠道模型
+        imageModel: 'web:doubao:seedream-5.5',
+      },
+      webChannels: {
+        desktop: true,
+        sites,
+        unavailable: new Set(['doubao']),
+      },
+      sticky: { image: 'sticky-img' },
+      enabledChannels: [catalogChannel({ id: 'ch-a' })],
+    })
+
+    expect(ctx.recipeForGenerated('generation', genNode({ mode: 'image' }))).toEqual({
+      channelId: 'ch-a',
+      model: 'sticky-img',
+    })
+  })
 })

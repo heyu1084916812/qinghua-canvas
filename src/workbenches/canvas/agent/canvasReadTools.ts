@@ -152,6 +152,14 @@ export function summarizeGraph(
       const downstream = graph.edges
         .filter((edge) => edge.source === n.id)
         .map((edge) => edge.target)
+      const mode = typeof data.mode === 'string' && data.mode.trim() ? data.mode.trim() : undefined
+      const source = typeof data.source === 'string' && data.source.trim() ? data.source.trim() : undefined
+      const channelId =
+        typeof data.channelId === 'string' && data.channelId.trim() ? data.channelId.trim() : undefined
+      const model = typeof data.model === 'string' && data.model.trim() ? data.model.trim() : undefined
+      const ratio = typeof data.ratio === 'string' && data.ratio.trim() ? data.ratio.trim() : undefined
+      const resolution =
+        typeof data.resolution === 'string' && data.resolution.trim() ? data.resolution.trim() : undefined
       return {
         id: n.id,
         type: n.type,
@@ -176,6 +184,12 @@ export function summarizeGraph(
           }),
         ...(carrierIds.length > 0 ? { carrierNodeIds: carrierIds } : {}),
         ...(prompt ? { prompt } : {}),
+        ...(mode ? { mode } : {}),
+        ...(source ? { source } : {}),
+        ...(channelId ? { channelId } : {}),
+        ...(model ? { model } : {}),
+        ...(ratio ? { ratio } : {}),
+        ...(resolution ? { resolution } : {}),
       }
     })
   const ids = new Set(nodes.map((n) => n.id))

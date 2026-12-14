@@ -32,10 +32,11 @@ export interface HomeAgentToolsRowProps {
   setGenMediaTab: (next: 'image' | 'video') => void
   selectedImageModel: string
   selectedVideoModel: string
-  genDisplayLabel: string
+  mentionedModels: ReadonlySet<string>
+  mentionedSkillIds: ReadonlySet<string>
   webChannels: WebChannelPanelSources | null
   globalModelOf?: (name: string) => { vendor: Channel['protocol'] extends never ? never : Parameters<typeof vendorIconFor>[0]; label?: string } | undefined
-  onPickGenModel: (value: string, label: string) => void
+  onPickGenModel: (value: string, label: string, siteLabel?: string) => void
   onOpenSettings: (action: SourceSettingsAction) => void
   selectedSkill: SkillEntity | null
   skillModalOpen: boolean
@@ -75,11 +76,16 @@ export function HomeAgentToolsRow(props: HomeAgentToolsRowProps) {
         : channelIconFor(item.protocol)
 
   const selectedGenModels = useMemo(() => {
+    if (props.mentionedModels.size > 0) return props.mentionedModels
     const out = new Set<string>()
     if (props.selectedImageModel) out.add(props.selectedImageModel)
     if (props.selectedVideoModel) out.add(props.selectedVideoModel)
     return out
-  }, [props.selectedImageModel, props.selectedVideoModel])
+  }, [props.mentionedModels, props.selectedImageModel, props.selectedVideoModel])
+
+  const modelCount = props.mentionedModels.size
+  const skillCount = props.mentionedSkillIds.size
+  const hasActiveSkill = skillCount > 0 || Boolean(props.selectedSkill)
 
   return (
     <>
@@ -91,24 +97,32 @@ export function HomeAgentToolsRow(props: HomeAgentToolsRowProps) {
             preferredPlacement="below"
             tabs={genTabs}
             mediaMode={{ value: props.genMediaTab, onChange: props.setGenMediaTab }}
-            ariaLabel="指定生图或生视频模型"
+            ariaLabel={modelCount > 0 ? `指定生图或生视频模型（已添加 ${modelCount} 枚）` : '指定生图或生视频模型'}
             source="api"
             selected={{}}
             selectedValues={selectedGenModels}
-            label={props.genDisplayLabel || '生成模型'}
+            label={modelCount > 0 ? `生成模型 · ${modelCount}` : '生成模型'}
             icon={<IconModelCube size={16} />}
             iconFor={iconForSource}
             open={props.openMenu === 'genModel'}
             onToggle={() => props.setOpenMenu((m) => (m === 'genModel' ? null : 'genModel'))}
             onClose={() => props.setOpenMenu(null)}
-            onPick={(row) => props.onPickGenModel(row.pick.model || row.label, row.label || row.pick.model || '')}
+            onPick={(row) => {
+              const modelValue = row.pick.model || row.label
+              const siteLabel =
+                row.pick.source === 'web'
+                  ? (genTabs.find((tab) => tab.id === row.pick.channelId)?.label ?? '')
+                  : ''
+              props.onPickGenModel(modelValue, row.label || modelValue, siteLabel)
+            }}
             onSettings={props.onOpenSettings}
           />
 
           <button
             type="button"
-            className={props.selectedSkill ? `${styles.paramBtn} ${styles.paramBtnActive}` : styles.paramBtn}
+            className={hasActiveSkill ? `${styles.paramBtn} ${styles.paramBtnActive}` : styles.paramBtn}
             data-home-skill-picker
+            aria-label={skillCount > 0 ? `选择技能（已添加 ${skillCount} 枚）` : '选择技能'}
             aria-haspopup="dialog"
             onClick={() => {
               props.setOpenMenu(null)
@@ -116,7 +130,7 @@ export function HomeAgentToolsRow(props: HomeAgentToolsRowProps) {
             }}
           >
             <Icon icon={BookOpen} size="md" />
-            <span>{props.selectedSkill ? props.selectedSkill.name : '技能'}</span>
+            <span>{skillCount > 0 ? `技能 · ${skillCount}` : '技能'}</span>
           </button>
 
           <ParamPicker

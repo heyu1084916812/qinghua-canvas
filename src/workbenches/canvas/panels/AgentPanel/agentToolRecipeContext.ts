@@ -10,7 +10,6 @@ import {
   seriesNodePurpose,
 } from '../../../../domain/agent/seriesAnchors'
 import { imageContextAssets } from './agentToolContextAssets'
-import { preferredGeneratedModel } from './mediaMentions'
 import { AGENT_DISALLOWED_MODEL } from '../../../../domain/canvas/model/generationSource'
 import { resolveWebGenerationModel } from '../../agent/agentAvailableModels'
 import type { WebChannelPreflightSources } from '../../agent/runPreflight'
@@ -88,33 +87,36 @@ export function createAgentToolRecipeContext(
           ? input.session?.videoModel
           : input.session?.imageModel
       const stored = input.getStickyModels()[kind]
-      const model = preferredGeneratedModel({
-        explicit: allowedAgentModel(explicit),
-        sessionPicked: allowedAgentModel(sessionPicked),
-        planned: allowedAgentModel(planned),
-        sticky: allowedAgentModel(stored),
-        selected: allowedAgentModel(input.selectedModelOf(kind)),
-      })
-      if (!model) return undefined
-      const web = resolveWebGenerationModel(model, input.webChannels)
-      const resolvedModel = web ? web.canonicalId : model
-      const channelId = web
-        ? web.available && web.category === kind
-          ? web.channelId
-          : undefined
-        : channelIdForLogical(
-            input.enabledChannels,
-            model,
-            input.session?.channelId,
-          )
-      if (!channelId) return undefined
-      if (resolvedModel !== stored) {
-        input.rememberStickyModel(input.sessionId, kind, resolvedModel)
-        if (input.session) {
-          input.persistStickyModel(input.sessionId, kind, resolvedModel)
+      const candidates = [
+        allowedAgentModel(explicit),
+        allowedAgentModel(sessionPicked),
+        allowedAgentModel(planned),
+        allowedAgentModel(stored),
+        allowedAgentModel(input.selectedModelOf(kind)),
+      ]
+      for (const candidate of candidates) {
+        if (!candidate) continue
+        const web = resolveWebGenerationModel(candidate, input.webChannels)
+        const resolvedModel = web ? web.canonicalId : candidate
+        const channelId = web
+          ? web.available && web.category === kind
+            ? web.channelId
+            : undefined
+          : channelIdForLogical(
+              input.enabledChannels,
+              candidate,
+              input.session?.channelId,
+            )
+        if (!channelId) continue
+        if (resolvedModel !== stored) {
+          input.rememberStickyModel(input.sessionId, kind, resolvedModel)
+          if (input.session) {
+            input.persistStickyModel(input.sessionId, kind, resolvedModel)
+          }
         }
+        return { channelId, model: resolvedModel }
       }
-      return { channelId, model: resolvedModel }
+      return undefined
     },
     explicitRecipeForGenerated: (type, node) => {
       if (type !== 'generation') return undefined

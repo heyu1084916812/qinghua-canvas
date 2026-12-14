@@ -1,11 +1,6 @@
 import type { ChatMessage, NodeInput, ToolDeclaration } from '../../../domain/shared/execution/types'
 import type { AgentToolRequest } from '../../../domain/agent/toolRequest'
-import {
-  AGENT_CONFIRM_TOOL_NAMES,
-  AGENT_READ_TOOL_NAMES,
-  AGENT_WRITE_TOOL_NAMES,
-  agentToolDefinitionOf,
-} from '../../../domain/agent/toolRegistry'
+import { AGENT_CONFIRM_TOOL_NAMES, AGENT_READ_TOOL_NAMES, AGENT_WRITE_TOOL_NAMES, agentToolDefinitionOf } from '../../../domain/agent/toolRegistry'
 import type { ChannelAdapter } from '../../../platform/channels/types'
 import { asAppError, errorTextOf } from '../../../shared/result'
 import { createId } from '../../../shared/id'
@@ -17,11 +12,8 @@ import {
   hasSuccessfulCanvasMutation,
   toolResultFailed as failedToolValue,
 } from './agentCanvasClaimGuard'
-import { confirmRunNodeFromFinalAnswer, recoverRunNodeConfirmation } from './agentRunConfirmationGuard'
-import {
-  parseEscapedAgentAction,
-  parseJsonAgentAction,
-} from './jsonToolFallback'
+import { confirmRunNodeFromFinalAnswer, finishOrRecoverNoToolsTurn, recoverRunNodeConfirmation } from './agentRunConfirmationGuard'
+import { parseEscapedAgentAction, parseJsonAgentAction } from './jsonToolFallback'
 import { lastBatchWasImageResearch, projectToolMessageForModel } from './agentResearchProjection'
 import { parseAgentToolArguments } from './agentToolArgs'
 import { reviewBeforeVisualDenial } from './agentVisualClaimGuard'
@@ -241,6 +233,7 @@ export async function runAgentTurn(
   const allowedToolNames = new Set(activeTools.map((tool) => tool.name))
   const seenCalls = new Map<string, number>()
   let visualReviewRan = false
+  let emptyCutoffRetries = 0
   const emitProgress = () => deps.onProgress?.([...messages])
   const pullSteering = async (): Promise<number> => {
     if (!deps.takeSteering) return 0
@@ -378,14 +371,18 @@ export async function runAgentTurn(
     }
     if (calls.length === 0) {
       if ((await pullSteering()) > 0) continue
-      const pendingRun = confirmRunNodeFromFinalAnswer({
+      const noTool = finishOrRecoverNoToolsTurn({
         messages,
         allowedToolNames,
         precheck: deps.precheck,
         text: showAssistantText ? result.text : '',
         reasoning: result.reasoning ?? '',
+        retries: emptyCutoffRetries,
+        finishReason: result.finishReason,
       })
-      if (pendingRun) return (emitProgress(), pendingRun)
+      if (noTool?.kind === 'outcome') return (emitProgress(), noTool.outcome)
+      if (noTool?.kind === 'error') return (deps.onProcessReset?.(), { kind: 'error', message: noTool.message, messages })
+      if (noTool?.kind === 'retry') { emptyCutoffRetries = noTool.retries; deps.onProcessReset?.(); emitProgress(); continue }
       const visualGuard = await checkVisualDenial(result.text, step)
       if (visualGuard === 'unreliable') return unreliableVisualDescription()
       if (visualGuard === 'retry' || await discoverBeforeCapabilityDenial(result.text, step)) {

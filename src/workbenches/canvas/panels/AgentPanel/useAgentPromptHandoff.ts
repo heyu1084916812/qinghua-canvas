@@ -17,6 +17,7 @@ export interface AgentPromptHandoffInput {
   active: boolean
   projectId: string
   currentId: string | undefined
+  webChannelsReady?: boolean
   store: CanvasStore
   attachFiles: (
     files: FileList | readonly File[] | null,
@@ -41,6 +42,7 @@ export function useAgentPromptHandoff({
   active,
   projectId,
   currentId,
+  webChannelsReady = true,
   store,
   attachFiles,
   setSkill,
@@ -56,7 +58,7 @@ export function useAgentPromptHandoff({
   const runningRef = useRef(false)
 
   const consume = useCallback(async () => {
-    if (!active || !currentId || runningRef.current) return
+    if (!active || !currentId || !webChannelsReady || runningRef.current) return
     const handoff = takePromptAgentHandoff(projectId)
     if (!handoff) return
     runningRef.current = true
@@ -113,10 +115,11 @@ export function useAgentPromptHandoff({
   }, [
     active, attachFiles, currentId, loadLatestSession, patchContextWindow,
     pickModel, projectId, sendText, setAutoRun, setDraft, setModelKind, setSkill, store,
+    webChannelsReady,
   ])
 
   useEffect(() => {
-    if (!active || !currentId) return
+    if (!active || !currentId || !webChannelsReady) return
     runPromiseDetached(consume(), '接收首页创作请求失败')
     return subscribePromptAgentHandoff(projectId, () => {
       runPromiseDetached(consume(), '接收首页创作请求失败')

@@ -57,7 +57,7 @@ import { useAgentPanelRunLifecycle } from './useAgentPanelRunLifecycle'
 import { useAgentPanelSessionPresentation } from './useAgentPanelSessionPresentation'
 import { useAgentResearchReferenceController } from './useAgentResearchReferenceController'
 import { useAgentWebResearchPersistence } from './useAgentWebResearchPersistence'
-import { useWebChannelPanelSources } from '../creation/useWebChannelPanelSources'
+import { useWebChannelPanelSourcesState } from '../creation/useWebChannelPanelSources'
 import type { AgentPanelRefs } from './useAgentPanelRefs'
 
 /**
@@ -356,7 +356,7 @@ export function useAgentPanelSessionModel({
    * `useCallback` 的依赖永不相等，回调每帧重建。
    */
   const enabled = useMemo(() => channels.enabledChannels(), [channels, allChannels])
-  const webChannels = useWebChannelPanelSources(true)
+  const { sources: webChannels, ready: webChannelsReady } = useWebChannelPanelSourcesState(true)
   const generationAvailability = useMemo(() => {
     const hasReadyWebKind = (kind: 'image' | 'video'): boolean =>
       Boolean(
@@ -695,6 +695,7 @@ export function useAgentPanelSessionModel({
     clearDraftForSession,
     enabled,
     webChannels,
+    webChannelsReady,
     generationAvailability,
     allChannels,
     globalImageModels,

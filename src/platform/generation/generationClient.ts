@@ -526,12 +526,25 @@ export function createGenerationClient(
 
       let text = ''
       let reasoning = ''
+      let finishReason: TextResult['finishReason']
       const calls = new Map<number, { id: string; name: string; args: string }>()
       for await (const chunk of target.adapter.streamChat(request, signal)) {
         if (chunk.type === 'error') {
           throw new ChannelError(
             chunk.error ?? { kind: 'network', detail: 'dns', sendPhase: 'unknown' },
           )
+        }
+        if (
+          chunk.finishReason === 'stop' ||
+          chunk.finishReason === 'length' ||
+          chunk.finishReason === 'tool_calls'
+        ) {
+          finishReason = chunk.finishReason
+        } else if (
+          chunk.finishReason === 'max_tokens' ||
+          chunk.finishReason === 'MAX_TOKENS'
+        ) {
+          finishReason = 'length'
         }
         if (chunk.text || chunk.reasoning || chunk.toolCallDeltas?.length || chunk.toolCall) {
           hadOutput = true
@@ -590,11 +603,13 @@ export function createGenerationClient(
         status: 'succeeded',
         outputCount: 1,
       })
+      const effectiveFinishReason =
+        toolCalls.length > 0 ? ('tool_calls' as const) : finishReason
       return {
         text,
         ...(reasoning.trim() ? { reasoning: reasoning.trim() } : {}),
         ...(toolCalls.length > 0 ? { toolCalls } : {}),
-        ...(toolCalls.length > 0 ? { finishReason: 'tool_calls' as const } : {}),
+        ...(effectiveFinishReason ? { finishReason: effectiveFinishReason } : {}),
       }
     } catch (error) {
       const finishedAt = now()

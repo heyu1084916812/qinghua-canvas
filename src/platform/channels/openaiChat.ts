@@ -700,7 +700,9 @@ export function createOpenAiChatAdapter(config: OpenAiChatConfig, deps: ChannelD
                 })),
               }
             }
-            yield { type: 'done' }
+            yield result.finishReason
+              ? { type: 'done', finishReason: result.finishReason }
+              : { type: 'done' }
             return
           }
           if (

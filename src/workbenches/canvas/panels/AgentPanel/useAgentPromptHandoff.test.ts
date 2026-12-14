@@ -403,4 +403,68 @@ describe('useAgentPromptHandoff & prompt agentHandoff', () => {
       '@[雨夜](node:r1) @[开场视频](video:r2) @[配乐](audio:r3) 把这些素材融合做个短片',
     )
   })
+
+  it('#1310 webChannelsReady=false 时不抢跑消费 handoff，就绪后立即带上 model/skill 芯片自动发送', async () => {
+    const store = {
+      getSnapshot: () => ({ nodes: [], edges: [] }),
+    } as unknown as CanvasStore
+    const attachFiles = vi.fn(async () => undefined)
+    const setSkill = vi.fn(async () => undefined)
+    const pickModel = vi.fn(async () => undefined)
+    const setModelKind = vi.fn(async () => undefined)
+    const setDraft = vi.fn()
+    const sendText = vi.fn(async () => undefined)
+    const loadLatestSession = vi.fn(async () => ({ id: 's-live', projectId: 'p-1310', channelId: 'ch-1', model: 'm' } as never))
+
+    sendPromptToAgent('p-1310', {
+      text: '@[豆包 · Seedream 5.5](model:web:doubao:seedream-5.5) @[分镜拆解](skill:sk-1) @[角色一致](skill:sk-2) 生成分镜图',
+      skillId: 'sk-1',
+      imageModel: 'web:doubao:seedream-5.5',
+      autoSend: true,
+    })
+
+    function Harness({ webChannelsReady }: { webChannelsReady: boolean }) {
+      useAgentPromptHandoff({
+        active: true,
+        projectId: 'p-1310',
+        currentId: 's-live',
+        webChannelsReady,
+        store,
+        attachFiles,
+        setSkill,
+        pickModel,
+        setModelKind,
+        setDraft,
+        loadLatestSession,
+        sendText,
+        runPromiseDetached: (task) => {
+          void task
+        },
+      })
+      return null
+    }
+
+    let tree!: TestRenderer.ReactTestRenderer
+    await act(async () => {
+      tree = TestRenderer.create(createElement(Harness, { webChannelsReady: false }))
+    })
+    await flush()
+    expect(sendText).not.toHaveBeenCalled()
+
+    await act(async () => {
+      tree.update(createElement(Harness, { webChannelsReady: true }))
+    })
+    await flush()
+
+    expect(setSkill).toHaveBeenCalledWith('sk-1')
+    expect(setModelKind).toHaveBeenCalledWith('imageModel', 'web:doubao:seedream-5.5')
+    expect(sendText).toHaveBeenCalledTimes(1)
+    expect((sendText.mock.calls as unknown[][])[0]![0]).toBe(
+      '@[豆包 · Seedream 5.5](model:web:doubao:seedream-5.5) @[分镜拆解](skill:sk-1) @[角色一致](skill:sk-2) 生成分镜图',
+    )
+
+    await act(async () => {
+      tree.unmount()
+    })
+  })
 })

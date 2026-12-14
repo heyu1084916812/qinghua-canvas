@@ -1,15 +1,14 @@
 import {
-  useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore,
+  useCallback, useEffect, useMemo, useRef, useState,
   type ClipboardEvent, type DragEvent, type KeyboardEvent, type RefObject,
 } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { usePlatform } from '../../app/providers/PlatformProvider'
-import { ChannelStoreContext } from '../../app/providers/ChannelStoreProvider'
 import { useSkillsOptional } from '../../app/providers/SkillStoreContext'
 import { AGENT_CONTEXT_WINDOW } from '../../domain/agent/modelMessageWindow'
-import { channelIdForLogical, toLogicalName } from '../../domain/project/modelCatalog'
+import { channelIdForLogical } from '../../domain/project/modelCatalog'
 import { sendPromptToAgent } from '../../features/canvas/agentHandoff'
-import { mentionToken, stripMentionMarkup } from '../../shared/mentionTokens'
+import { mentionToken, parseMentions } from '../../shared/mentionTokens'
 import { createPresetStore } from '../../state/project/presetStore'
 import { createProjectRepository } from '../../state/project/repository'
 import { getAgentWebResearch, setAgentWebResearch, subscribeAgentWebResearch } from '../../state/ui/agentWebResearch'
@@ -20,16 +19,22 @@ import { MentionEditor, type MentionEditorHandle } from '../../workbenches/canva
 import { HomeAgentAssetsStrip, HomeAgentMentionMenu, type HomeAttachedFileItem } from './HomeAgentAssetsStrip'
 import { HomeAgentToolsRow, type HomeOpenMenuKind } from './HomeAgentToolsRow'
 import { HomePixelCatPet } from './HomePixelCatPet'
-import { deriveProjectTitle, HOME_AUTO_EXAMPLES, HOME_PROMPT_SCENES, useHomeComposerExample } from './useHomeComposerExample'
+import {
+  HOME_AUTO_EXAMPLES,
+  HOME_PROMPT_SCENES,
+  useHomeComposerExample,
+} from './useHomeComposerExample'
+import {
+  buildHomeAgentSubmission,
+  nextHomeMentionGridIndex,
+  useHomeComposerModels,
+} from './homeComposerHelpers'
 import {
   extractHomeMediaFiles,
   mentionKindForHomeMedia,
   useHomeAgentAttachments,
 } from './useHomeAgentAttachments'
 import styles from './HomeAgentComposer.module.css'
-
-const noopSubscribe = () => () => {}
-const getNullSnapshot = () => null
 
 export interface HomeAgentComposerProps {
   scrollContainerRef?: RefObject<HTMLElement | null>
@@ -42,46 +47,27 @@ export function HomeAgentComposer({ scrollContainerRef }: HomeAgentComposerProps
   const platform = usePlatform()
   const navigate = useNavigate()
   const skillCtx = useSkillsOptional()
-  const channelCtx = useContext(ChannelStoreContext)
 
   const repoRef = useRef<ReturnType<typeof createProjectRepository> | null>(null)
   if (!repoRef.current) repoRef.current = createProjectRepository(platform.storage)
   const presetStoreRef = useRef<ReturnType<typeof createPresetStore> | null>(null)
   if (!presetStoreRef.current) presetStoreRef.current = createPresetStore(platform.storage)
 
-  const channelSnapshot = useSyncExternalStore(
-    channelCtx ? channelCtx.subscribe : noopSubscribe,
-    channelCtx ? channelCtx.getState : getNullSnapshot,
-    channelCtx ? channelCtx.getState : getNullSnapshot,
-  )
-
-  const enabledChannels = useMemo(
-    () => (channelSnapshot ? channelSnapshot.channels.filter((c) => c.enabled) : []),
-    [channelSnapshot],
-  )
-
-  const modelsOf = (cat: 'chat' | 'image' | 'video') => {
-    if (!channelCtx || !channelSnapshot) return []
-    void channelSnapshot.customModels
-    void channelSnapshot.uncommonModelIds
-    return channelCtx
-      .globalModelsOf(cat)
-      .filter((m) => channelIdForLogical(enabledChannels, m.id) !== undefined)
-      .map((m) => ({ id: String(m.id), label: m.label || String(m.id) }))
-  }
-
-  const availableChatModels = useMemo(() => modelsOf('chat'), [channelCtx, channelSnapshot, enabledChannels])
-  const availableImageModels = useMemo(() => modelsOf('image'), [channelCtx, channelSnapshot, enabledChannels])
-  const availableVideoModels = useMemo(() => modelsOf('video'), [channelCtx, channelSnapshot, enabledChannels])
-
   const [text, setText] = useState('')
   const [selectedSkillId, setSelectedSkillId] = useState('')
   const [savedDefaultModel, setSavedDefaultModel] = useState<string | null>(null)
   const [selectedModelId, setSelectedModelId] = useState<string | null>(null)
+  const {
+    channelCtx,
+    enabledChannels,
+    availableChatModels,
+    availableImageModels,
+    availableVideoModels,
+    activeModel,
+  } = useHomeComposerModels(selectedModelId, savedDefaultModel)
   const [selectedImageModel, setSelectedImageModel] = useState('')
   const [selectedVideoModel, setSelectedVideoModel] = useState('')
   const [genMediaTab, setGenMediaTab] = useState<'image' | 'video'>('image')
-  const [genDisplayLabel, setGenDisplayLabel] = useState('')
   const [contextWindow, setContextWindow] = useState<number>(AGENT_CONTEXT_WINDOW)
   const [autoRun, setAutoRun] = useState(false)
   const [openMenu, setOpenMenu] = useState<HomeOpenMenuKind>(null)
@@ -96,6 +82,18 @@ export function HomeAgentComposer({ scrollContainerRef }: HomeAgentComposerProps
   const editorRef = useRef<MentionEditorHandle>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const webLoadedValueRef = useRef<boolean | null>(null)
+  const latestTextRef = useRef(text)
+  latestTextRef.current = text
+
+  const parsedMentions = useMemo(() => parseMentions(text), [text])
+  const mentionedModels = useMemo(
+    () => new Set(parsedMentions.filter((m) => m.kind === 'model').map((m) => m.id)),
+    [parsedMentions],
+  )
+  const mentionedSkillIds = useMemo(
+    () => new Set(parsedMentions.filter((m) => m.kind === 'skill').map((m) => m.id)),
+    [parsedMentions],
+  )
 
   const stripMentionRef = useCallback((id: string) => {
     setText((cur) => removeFromTextRef.current(cur, id))
@@ -119,7 +117,7 @@ export function HomeAgentComposer({ scrollContainerRef }: HomeAgentComposerProps
   const exampleState = useHomeComposerExample(hasContent)
 
   const webChannels = useWebChannelPanelSources(
-    openMenu === 'genModel' || Boolean(selectedImageModel) || Boolean(selectedVideoModel),
+    openMenu === 'genModel' || Boolean(selectedImageModel) || Boolean(selectedVideoModel) || mentionedModels.size > 0,
   )
 
   useEffect(() => {
@@ -147,20 +145,6 @@ export function HomeAgentComposer({ scrollContainerRef }: HomeAgentComposerProps
       void presetStoreRef.current!.saveAgentWebResearch(next)
     })
   }, [])
-
-  const activeModel = useMemo(() => {
-    if (availableChatModels.length === 0) return null
-    if (selectedModelId) {
-      const manual = availableChatModels.find((m) => m.id === selectedModelId)
-      if (manual) return manual
-    }
-    if (savedDefaultModel) {
-      const logical = toLogicalName(enabledChannels, savedDefaultModel) || savedDefaultModel
-      const savedHit = availableChatModels.find((m) => m.id === logical)
-      if (savedHit) return savedHit
-    }
-    return availableChatModels[0]
-  }, [availableChatModels, enabledChannels, savedDefaultModel, selectedModelId])
 
   const skills = skillCtx?.skills ?? []
   const selectedSkill = useMemo(
@@ -195,6 +179,27 @@ export function HomeAgentComposer({ scrollContainerRef }: HomeAgentComposerProps
     setTypingPulseCount((n) => n + 1)
   }, [])
 
+  const insertComposerMention = useCallback(
+    (kind: 'model' | 'skill', id: string, label: string) => {
+      const cleanId = id.trim()
+      if (!cleanId) return
+      if (parseMentions(latestTextRef.current).some((m) => m.kind === kind && m.id === cleanId)) return
+      const token = mentionToken(kind, cleanId, label)
+      if (editorRef.current) {
+        editorRef.current.insertMention(token)
+      } else {
+        setText((cur) => {
+          if (parseMentions(cur).some((m) => m.kind === kind && m.id === cleanId)) return cur
+          const next = cur.trim() ? `${cur.trim()} ${token}` : token
+          latestTextRef.current = next
+          return next
+        })
+      }
+      setTypingPulseCount((n) => n + 1)
+    },
+    [],
+  )
+
   const handlePickModel = (modelId: string) => {
     setSelectedModelId(modelId)
     setSavedDefaultModel(modelId)
@@ -208,33 +213,21 @@ export function HomeAgentComposer({ scrollContainerRef }: HomeAgentComposerProps
     if (submitting) return
     setSubmitting(true)
     try {
-      const cleanTitleText = stripMentionMarkup(cleanText).trim()
-      const project = await repoRef.current!.create({
-        name: hasPayload ? deriveProjectTitle(cleanTitleText || cleanText) : undefined,
-        workbench: 'canvas',
+      const { projectName, handoff } = buildHomeAgentSubmission({
+        cleanText,
+        hasPayload,
+        parsedMentions,
+        selectedSkillId,
+        hasSkillsLoaded: skills.length > 0,
+        activeModelId: activeModel?.id,
+        selectedImageModel,
+        selectedVideoModel,
+        contextWindow,
+        autoRun,
+        attachments: visibleAttachments,
       })
-      const ctxDiff = contextWindow !== AGENT_CONTEXT_WINDOW ? contextWindow : undefined
-      const handoffAttachments = visibleAttachments.map((item) => ({
-        draftId: item.id,
-        file: item.file,
-        label: item.label,
-      }))
-      if (
-        hasPayload || selectedSkillId || activeModel?.id ||
-        selectedImageModel || selectedVideoModel || ctxDiff !== undefined || autoRun
-      ) {
-        sendPromptToAgent(project.id, {
-          text: cleanText,
-          skillId: selectedSkillId || undefined,
-          model: activeModel?.id,
-          imageModel: selectedImageModel || undefined,
-          videoModel: selectedVideoModel || undefined,
-          contextWindow: ctxDiff,
-          autoRun: autoRun ? true : undefined,
-          attachments: handoffAttachments.length > 0 ? handoffAttachments : undefined,
-          autoSend: hasPayload,
-        })
-      }
+      const project = await repoRef.current!.create({ name: projectName, workbench: 'canvas' })
+      if (handoff) sendPromptToAgent(project.id, handoff)
       navigate(`/canvas/${project.id}`)
     } finally {
       setSubmitting(false)
@@ -244,16 +237,10 @@ export function HomeAgentComposer({ scrollContainerRef }: HomeAgentComposerProps
   const handleEditorKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (mentionOpen && visibleAttachments.length > 0) {
       const len = visibleAttachments.length
-      if (event.key === 'ArrowRight') { event.preventDefault(); setMentionActiveIdx((i) => (i + 1) % len); return }
-      if (event.key === 'ArrowLeft') { event.preventDefault(); setMentionActiveIdx((i) => (i - 1 + len) % len); return }
-      if (event.key === 'ArrowDown') {
+      const nextIdx = nextHomeMentionGridIndex(event.key, mentionActiveIdx, len)
+      if (nextIdx !== null) {
         event.preventDefault()
-        setMentionActiveIdx((i) => (len > 4 ? (i + 4 < len ? i + 4 : i % 4) : (i + 1) % len))
-        return
-      }
-      if (event.key === 'ArrowUp') {
-        event.preventDefault()
-        setMentionActiveIdx((i) => (len > 4 ? (i - 4 >= 0 ? i - 4 : i) : (i - 1 + len) % len))
+        setMentionActiveIdx(nextIdx)
         return
       }
       if (event.key === 'Enter' && !event.nativeEvent?.isComposing) {
@@ -380,19 +367,29 @@ export function HomeAgentComposer({ scrollContainerRef }: HomeAgentComposerProps
           setGenMediaTab={setGenMediaTab}
           selectedImageModel={selectedImageModel}
           selectedVideoModel={selectedVideoModel}
-          genDisplayLabel={genDisplayLabel}
+          mentionedModels={mentionedModels}
+          mentionedSkillIds={mentionedSkillIds}
           webChannels={webChannels ?? null}
           globalModelOf={channelCtx?.globalModelOf}
-          onPickGenModel={(value, label) => {
+          onPickGenModel={(value, label, siteLabel) => {
             if (genMediaTab === 'video') setSelectedVideoModel(value)
             else setSelectedImageModel(value)
-            setGenDisplayLabel(label)
+            if (value) {
+              const mentionLabel = siteLabel ? `${siteLabel} · ${label}` : label
+              insertComposerMention('model', value, mentionLabel)
+            }
           }}
           onOpenSettings={openMenuSettings}
           selectedSkill={selectedSkill}
           skillModalOpen={skillModalOpen}
           setSkillModalOpen={(next) => { setMentionOpen(false); setSkillModalOpen(next) }}
-          onSelectSkill={setSelectedSkillId}
+          onSelectSkill={(skillId) => {
+            setSelectedSkillId(skillId)
+            const picked = skills.find((s) => s.id === skillId)
+            if (picked) {
+              insertComposerMention('skill', picked.id, picked.name)
+            }
+          }}
           onOpenSkillsPage={() => { setSkillModalOpen(false); navigate('/skills') }}
           contextWindow={contextWindow}
           onChangeContextWindow={setContextWindow}

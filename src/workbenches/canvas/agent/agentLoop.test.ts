@@ -63,6 +63,7 @@ describe('errText · 报错给人话', () => {
 interface Reply {
   text?: string
   reasoning?: string
+  finishReason?: 'stop' | 'length' | 'tool_calls'
   toolCalls?: { id: string; name: string; args: string }[]
 }
 
@@ -78,6 +79,7 @@ function depsWith(
       return {
         text: r.text ?? '',
         ...(r.reasoning ? { reasoning: r.reasoning } : {}),
+        ...(r.finishReason ? { finishReason: r.finishReason } : {}),
         ...(r.toolCalls ? { toolCalls: r.toolCalls } : {}),
       }
     }),
@@ -1719,5 +1721,38 @@ describe('runAgentTurn · 问题卡（askQuestions）', () => {
     expect(r.message).toContain('Deepseek 4.1 Flash')
     expect(r.message).toContain('上游授权异常')
     expect(r.message).toContain('输入框上方切换其他对话模型')
+  })
+
+  it('#1310 仅思考链输出且 finishReason=length 时自动推一把重试并恢复', async () => {
+    const { deps, adapter, executeRead } = depsWith([
+      { text: '', reasoning: '很长的思维链……', finishReason: 'length' },
+      { toolCalls: [{ id: 'c1', name: 'readGraph', args: '{}' }] },
+      { text: '已完成画布检查。' },
+    ])
+    const r = await runAgentTurn(user('帮我检查画布'), deps)
+    expect(r.kind).toBe('message')
+    if (r.kind !== 'message') return
+    expect(r.text).toBe('已完成画布检查。')
+    expect(adapter.completeText).toHaveBeenCalledTimes(3)
+    expect(executeRead).toHaveBeenCalledTimes(1)
+    const secondCallReq = (adapter.completeText.mock.calls as unknown[][])[1]?.[0] as
+      | { messages?: { content?: unknown }[] }
+      | undefined
+    expect(
+      secondCallReq?.messages?.some((m) => String(m.content).includes('思考内容过长导致输出被截断')),
+    ).toBe(true)
+  })
+
+  it('#1310 连续超过 2 次仅思考链空输出时返回明确 error 而非空回复', async () => {
+    const { deps, adapter } = depsWith([
+      { text: '', reasoning: '只思考不输出 1', finishReason: 'length' },
+      { text: '', reasoning: '只思考不输出 2', finishReason: 'length' },
+      { text: '', reasoning: '只思考不输出 3', finishReason: 'length' },
+    ])
+    const r = await runAgentTurn(user('做一张海报'), deps)
+    expect(r.kind).toBe('error')
+    if (r.kind !== 'error') return
+    expect(adapter.completeText).toHaveBeenCalledTimes(3)
+    expect(r.message).toContain('模型思考输出达到长度上限')
   })
 })

@@ -4,6 +4,7 @@ import TestRenderer, { act } from 'react-test-renderer'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { ChannelStoreContext } from '../../app/providers/ChannelStoreProvider'
 import { PlatformProvider } from '../../app/providers/PlatformProvider'
+import { SkillStoreContext, type SkillStoreApi } from '../../app/providers/SkillStoreContext'
 import { createChannel } from '../../domain/project/channel'
 import {
   clearAgentHandoff,
@@ -459,7 +460,7 @@ describe('HomePage Studio Launchpad', () => {
     const createdId = String(locNode.props['data-test-location']).replace('/canvas/', '')
     const handoff = takePromptAgentHandoff(createdId)
     expect(handoff).toMatchObject({
-      text: HOME_AUTO_EXAMPLES[0],
+      text: `${HOME_AUTO_EXAMPLES[0]} @[Nano Banana 2](model:Nano Banana 2) @[即梦 2.5](model:即梦 2.5)`,
       model: 'Deepseek 4.1 Flash',
       imageModel: 'Nano Banana 2',
       videoModel: '即梦 2.5',
@@ -795,6 +796,175 @@ describe('HomePage Studio Launchpad', () => {
 
     await act(async () => {
       audTree.unmount()
+    })
+  })
+
+  it('#1310 首页支持多生成模型（含网页渠道站点前缀）与多技能芯片插入、去重并完整交接到画布', async () => {
+    const platform = createMemoryPlatform()
+    platform.browserView = {} as never
+    const channelStore = createChannelStore(platform, { seedBuiltins: false })
+    const ch = createChannel({
+      name: '全能渠道',
+      protocol: 'openai',
+      baseUrl: 'https://relay.example.com',
+    })
+    ch.enabled = true
+    ch.models = [
+      { id: 'img-flux', category: 'image', inputTypes: ['text'] },
+      { id: 'chat-ds', category: 'chat', inputTypes: ['text'] },
+    ]
+    ch.modelMap = {
+      'Nano Banana 2': 'img-flux',
+      'Deepseek 4.1 Flash': 'chat-ds',
+    }
+    await platform.storage.put('channels', { ...ch })
+    await channelStore.load()
+
+    const { createWebChannelStore } = await import('../../state/project/webChannelStore')
+    const { createWebChannelAccountStore } = await import('../../state/project/webChannelAccountStore')
+    await createWebChannelStore(platform.storage).toggleSite('doubao', true)
+    const accStore = createWebChannelAccountStore(platform.storage)
+    const { account } = await accStore.createAccount('doubao')
+    await accStore.markStatus(account.id, 'logged-in')
+
+    const skillOne = {
+      id: 'sk-board',
+      name: '分镜拆解',
+      description: '拆镜',
+      summary: '拆镜',
+      content: '按镜头拆解脚本',
+      body: '按镜头拆解脚本',
+      kind: 'builtin',
+      category: 'storyboard',
+      inputMode: 'prompt',
+      favorite: false,
+      triggers: [],
+      tags: [],
+      updatedAt: 1,
+      source: 'builtin',
+    } as unknown as SkillStoreApi['skills'][number]
+    const skillTwo = {
+      id: 'sk-style',
+      name: '胶片影调',
+      description: '质感',
+      summary: '质感',
+      content: '保持胶片颗粒',
+      body: '保持胶片颗粒',
+      kind: 'builtin',
+      category: 'style',
+      inputMode: 'prompt',
+      favorite: false,
+      triggers: [],
+      tags: [],
+      updatedAt: 1,
+      source: 'builtin',
+    } as unknown as SkillStoreApi['skills'][number]
+    const skillApi: SkillStoreApi = {
+      skills: [skillOne, skillTwo],
+      builtinSkills: [skillOne as never, skillTwo as never],
+      userSkills: [],
+      loading: false,
+      reload: async () => {},
+      create: async () => { throw new Error('unused') },
+      save: async () => {},
+      remove: async () => {},
+      copyBuiltin: async () => { throw new Error('unused') },
+      restoreBuiltin: async () => { throw new Error('unused') },
+    }
+
+    let tree!: TestRenderer.ReactTestRenderer
+    await act(async () => {
+      tree = TestRenderer.create(
+        createElement(
+          PlatformProvider,
+          { create: () => platform },
+          createElement(
+            ChannelStoreContext.Provider,
+            { value: channelStore },
+            createElement(
+              SkillStoreContext.Provider,
+              { value: skillApi },
+              createElement(
+                MemoryRouter,
+                { initialEntries: ['/'] },
+                createElement(HomePage),
+                createElement(LocationProbe),
+              ),
+            ),
+          ),
+        ),
+      )
+    })
+    await flush()
+
+    const root = tree.root
+    // 1) 选一枚 API 生图模型 + 一枚已启用网页渠道模型（携带站点前缀）
+    await act(async () => {
+      root.findByProps({ 'data-param-chip': 'home-gen-model' }).props.onClick()
+    })
+    await flush()
+    await act(async () => {
+      root.findByProps({ 'data-source-option': 'api::Nano Banana 2' }).props.onClick()
+    })
+    await act(async () => {
+      root.findByProps({ 'data-param-chip': 'home-gen-model' }).props.onClick()
+    })
+    await act(async () => {
+      root.findByProps({ 'data-source-tab': 'web:doubao' }).props.onClick()
+    })
+    await act(async () => {
+      root.findByProps({ 'data-source-option': 'web::doubao:seedream-5.5' }).props.onClick()
+    })
+    expect(collectText(root.findByProps({ 'data-param-chip': 'home-gen-model' }))).toBe('生成模型 · 2')
+
+    // 2) 打开技能库连续选中 2 枚技能（不自动关闭、重复点击同一技能自动去重）
+    await act(async () => {
+      root.findByProps({ 'data-home-skill-picker': true }).props.onClick()
+    })
+    await flush()
+    await act(async () => {
+      root.findByProps({ 'data-skills-source-tab': 'mine' }).props.onClick()
+    })
+    await flush()
+    const useButtons = root.findAll((n) => n.props['data-skill-card-use'] !== undefined)
+    expect(useButtons.length).toBeGreaterThanOrEqual(2)
+    await act(async () => {
+      await useButtons[0]!.props.onClick({ stopPropagation: () => {} })
+      await useButtons[0]!.props.onClick({ stopPropagation: () => {} })
+      await useButtons[1]!.props.onClick({ stopPropagation: () => {} })
+    })
+    await flush()
+    // 浮层保持打开且左下按钮仅展示紧凑计数
+    expect(root.findAll((n) => n.props['data-skill-library-close'] !== undefined)).toHaveLength(1)
+    expect(collectText(root.findByProps({ 'data-home-skill-picker': true }))).toBe('技能 · 2')
+
+    const editorVal = String(
+      root.findByProps({ 'data-home-agent-input': 'true' }).props['data-home-agent-value'],
+    )
+    expect(editorVal).toContain('@[Nano Banana 2](model:Nano Banana 2)')
+    expect(editorVal).toContain('@[豆包 · Seedream 5.5](model:web:doubao:seedream-5.5)')
+    expect(editorVal).toContain('@[分镜拆解](skill:sk-board)')
+    expect(editorVal).toContain('@[胶片影调](skill:sk-style)')
+    expect(editorVal.match(/skill:sk-board/g)).toHaveLength(1)
+
+    await act(async () => {
+      await root.findByProps({ 'data-home-agent-submit': true }).props.onClick()
+    })
+    await flush()
+
+    const locNode = root.find((node) => typeof node.props['data-test-location'] === 'string')
+    const createdId = String(locNode.props['data-test-location']).replace('/canvas/', '')
+    const handoff = takePromptAgentHandoff(createdId)
+    expect(handoff).toMatchObject({
+      text: editorVal,
+      skillId: 'sk-board',
+      imageModel: 'web:doubao:seedream-5.5',
+      autoSend: true,
+    })
+    clearAgentHandoff(createdId)
+
+    await act(async () => {
+      tree.unmount()
     })
   })
 })
