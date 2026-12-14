@@ -3,6 +3,8 @@ import {
   useCallback,
   useContext,
   useMemo,
+  useRef,
+  useState,
   useSyncExternalStore,
   type ReactNode,
 } from 'react'
@@ -51,7 +53,7 @@ import { usePlatform } from '../../../app/providers/PlatformProvider'
 import { useSkillsOptional } from '../../../app/providers/SkillStoreProvider'
 import { usePresetTextOptional } from '../../../app/providers/PresetTextProvider'
 import type { PromptData } from '../../../domain/canvas/model/node'
-import { buildGroupRunPlan } from '../../../features/canvas/execution/groupRunPlan'
+import { trackWorkflowRun, validateWorkflowNodeConfig, type WorkflowRunProgress } from './provider/workflowRun'
 import {
   canvasRunIsRunning,
   canvasRunStatesOf,
@@ -103,8 +105,8 @@ export interface CanvasExecutionApi {
       contextAssets?: readonly GenerationContextAsset[]
     },
   ): Promise<CanvasRunLaunchResult | undefined>
-  /** 把一个分组的成员作为一个子图规划并运行；不会逐节点绕过上游依赖。 */
-  runGroup(memberIds: readonly string[]): Promise<void>
+  /** 把一个分组的成员作为一个多阶段波次子图规划并运行。 */
+  runGroup(memberIds: readonly string[], groupId?: string): Promise<void>
   /** Cancel only the active plan(s) attached to this node. */
   cancel(nodeId: string): void
   nodeStateOf(nodeId: string): RunTaskState | undefined
@@ -157,6 +159,12 @@ function linkRunSignal(
   }
 }
 
+export interface CanvasWorkflowExecutionApi {
+  runDownstream(startNodeId: string): Promise<void>
+  cancelWorkflow(): void
+  workflowProgress: WorkflowRunProgress | null
+}
+const WorkflowCtx = createContext<CanvasWorkflowExecutionApi | null>(null)
 const Ctx = createContext<CanvasExecutionApi | null>(null)
 
 /**
@@ -165,28 +173,16 @@ const Ctx = createContext<CanvasExecutionApi | null>(null)
  * 方法闭包捕获自仍然存活的 provider 实例；运行态读取则每次访问项目级 live store，
  * 所以 CanvasExecutionProvider 随路由卸载后，nodeStates / isRunning 仍会更新。
  */
-export function createCanvasExecutionHostAdapter(
-  projectId: string,
-  api: CanvasExecutionApi,
-): CanvasExecutionApi {
+export function createCanvasExecutionHostAdapter(projectId: string, api: CanvasExecutionApi): CanvasExecutionApi {
   return {
     runNode: api.runNode,
     runGroup: api.runGroup,
     cancel: api.cancel,
     appendRecord: api.appendRecord,
     completeText: api.completeText,
-    get nodeStates() {
-      return canvasRunStatesOf(projectId)
-    },
-    nodeStateOf(nodeId) {
-      return canvasRunStatesOf(projectId).get(nodeId)
-    },
-    get isRunning() {
-      return (
-        peekCanvasExecutionRuntime(projectId)?.engine.isRunning() ||
-        canvasRunIsRunning(projectId)
-      )
-    },
+    get nodeStates() { return canvasRunStatesOf(projectId) },
+    nodeStateOf(nodeId) { return canvasRunStatesOf(projectId).get(nodeId) },
+    get isRunning() { return peekCanvasExecutionRuntime(projectId)?.engine.isRunning() || canvasRunIsRunning(projectId) },
   }
 }
 
@@ -337,7 +333,10 @@ export function CanvasExecutionProvider({
         platformNotify: platform.notify,
         recordScopeOverride,
         resolveCanvasRecordScope,
-        createPlacement: createCanvasPlacement,
+        createPlacement: (getProjectId) =>
+          createCanvasPlacement(getProjectId, (id) =>
+            store.getSnapshot().nodes.find((candidate) => candidate.id === id),
+          ),
         adapterKey,
         updateRunStates: updateCanvasRunStates,
         getNotifyPrefs,
@@ -884,80 +883,77 @@ export function CanvasExecutionProvider({
         return result
       }).finally(linked.dispose)
     },
-    [
-      store,
-      launch,
-      explainEmptyPlan,
-      runLoop,
-      applySkillIfSelected,
-      applyComposeIfNeeded,
-      appendFusionRecord,
-      platform,
-      activeRunNodeIds,
-      runtime,
-    ],
+    [store, launch, explainEmptyPlan, runLoop, applySkillIfSelected, applyComposeIfNeeded, appendFusionRecord, platform, activeRunNodeIds, runtime],
   )
 
-  const runGroup = useCallback(
-    (memberIds: readonly string[]) => {
+  const [workflowProgress, setWorkflowProgress] = useState<WorkflowRunProgress | null>(null)
+  const workflowAbortRef = useRef<AbortController | null>(null)
+  const cancelWorkflow = useCallback(() => { workflowAbortRef.current?.abort() }, [])
+
+  const runWorkflow = useCallback(
+    async (
+      entry: { kind: 'group'; memberIds: readonly string[] } | { kind: 'downstream'; startNodeId: string },
+      entryId: string,
+    ) => {
       const linked = linkRunSignal(runtime.engine)
-      return runtime.operations.track(async () => {
-        const graph = store.getSnapshot()
-        const known = new Set(graph.nodes.map((node) => node.id))
-        const ids = memberIds.filter((id) => known.has(id))
-        if (ids.length === 0) {
-          store.notify('分组里没有可运行的节点', 'error')
-          return
-        }
-        const plan = buildGroupRunPlan(graph, ids)
-        if (plan.tasks.length === 0) {
-          store.notify('组内没有配好提示词或可用上游的生成节点', 'error')
-          return
-        }
-        const result = await launch(plan, plan.tasks[0]?.nodeId, linked.signal)
-        if (!result.ok && !result.canceled) {
-          throw new CanvasRunPreflightError(result.failures)
-        }
+      return trackWorkflowRun({
+        entry, entryId, engineSignal: linked.signal,
+        cancelEngine: () => { for (const planId of runtime.taskToNodeMaps.keys()) cancelRun(planId) },
+        abortRef: workflowAbortRef, track: runtime.operations.track,
+        ports: {
+          getSnapshot: () => store.getSnapshot(), notify: store.notify, flush: () => store.flush(),
+          activeRunNodeIds, updateRunStates: (u) => updateCanvasRunStates(projectId, u),
+          validateNodeConfig: (node, role, graph) => validateWorkflowNodeConfig(node, role, graph, channels.getState().channels),
+          runPromptNode: (pNode, sig) => pNode.data.skillId ? applySkillIfSelected(pNode, sig) : applyComposeFromDraft(pNode, sig, promptPreparation, { overwriteExistingText: true }),
+          runLoopNode: (lNode, lGraph, sig) => runLoop(lNode, lGraph, undefined, sig),
+          runFusionNode: async (fid) => (await fuseNode({ platform, store }, fid)).ok,
+          launchPlan: (plan, originId, sig) => launch(plan, originId, sig),
+          onProgress: setWorkflowProgress,
+        },
       }).finally(linked.dispose)
     },
-    [launch, runtime, store],
+    [activeRunNodeIds, applySkillIfSelected, channels, launch, platform, projectId, promptPreparation, runLoop, runtime, store],
   )
 
-  const cancel = useCallback(
-    (nodeId: string) => {
-      runtime.nodeScopedRunCancellation.cancelForNode(nodeId, cancelRun)
-    },
-    [cancelRun, runtime],
-  )
+  const runGroup = useCallback(async (memberIds: readonly string[], groupId?: string) => {
+    const outcome = await runWorkflow({ kind: 'group', memberIds }, groupId || memberIds[0] || 'group')
+    if (!outcome.ok && !outcome.canceled) {
+      const failById = new Map(outcome.failures.map((f) => [f.nodeId, f.reason]))
+      const targets = store.getSnapshot().nodes.filter((n) => memberIds.includes(n.id) && !n.disabled && n.type !== 'group' && n.type !== 'batch')
+      const items = (targets.length > 0 ? targets : outcome.failures.map((f) => ({ id: f.nodeId }))).map((n) => {
+        const msg = failById.get(n.id) ?? '同批任务预检失败，整批未启动'
+        return { taskId: n.id, nodeId: n.id, error: { kind: 'validation' as const, field: 'runPlan', reason: msg }, message: msg }
+      })
+      throw new CanvasRunPreflightError(items)
+    }
+  }, [runWorkflow, store])
 
-  const api: CanvasExecutionApi = useMemo(
-    () => ({
-      runNode,
-      runGroup,
-      cancel,
-      nodeStateOf: (nodeId: string) => nodeStates.get(nodeId),
-      nodeStates,
-      isRunning,
-      appendRecord,
-      completeText,
-    }),
-    [
-      appendRecord,
-      runNode,
-      runGroup,
-      cancel,
-      nodeStates,
-      isRunning,
-      store,
-      completeText,
-    ],
+  const runDownstream = useCallback(async (startNodeId: string) => {
+    await runWorkflow({ kind: 'downstream', startNodeId }, startNodeId)
+  }, [runWorkflow])
+
+  const cancel = useCallback((nodeId: string) => {
+    runtime.nodeScopedRunCancellation.cancelForNode(nodeId, cancelRun)
+  }, [cancelRun, runtime])
+
+  const api: CanvasExecutionApi = useMemo(() => ({
+    runNode, runGroup, cancel,
+    nodeStateOf: (nodeId: string) => nodeStates.get(nodeId),
+    nodeStates, isRunning, appendRecord, completeText,
+  }), [appendRecord, runNode, runGroup, cancel, nodeStates, isRunning, completeText])
+
+  const wfApi: CanvasWorkflowExecutionApi = useMemo(
+    () => ({ runDownstream, cancelWorkflow, workflowProgress }),
+    [runDownstream, cancelWorkflow, workflowProgress],
   )
 
   return (
     <CanvasExecutionValueProvider value={api}>
-      {children}
-      {/* 执行模式快捷键（R / Alt+R / P / Shift+R / Ctrl+Enter，§6.20） */}
-      <RunHotkeys />
+      <WorkflowCtx.Provider value={wfApi}>
+        {children}
+        {/* 执行模式快捷键（R / Alt+R / P / Shift+R / Ctrl+Enter，§6.20） */}
+        <RunHotkeys />
+      </WorkflowCtx.Provider>
     </CanvasExecutionValueProvider>
   )
 }
@@ -966,4 +962,8 @@ export function useCanvasExecution(): CanvasExecutionApi {
   const v = useContext(Ctx)
   if (!v) throw new Error('CanvasExecutionProvider 未挂载')
   return v
+}
+
+export function useCanvasWorkflowExecution(): CanvasWorkflowExecutionApi | null {
+  return useContext(WorkflowCtx)
 }

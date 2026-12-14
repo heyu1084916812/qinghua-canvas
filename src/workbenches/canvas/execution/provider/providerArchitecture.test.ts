@@ -76,6 +76,7 @@ describe('canvas execution provider architecture', () => {
       './promptPreparation.ts',
       './runCallbacks.ts',
       './textExecution.ts',
+      './workflowRun.ts',
     ])
     for (const [, source] of production) {
       expect(countLines(source)).toBeLessThanOrEqual(450)

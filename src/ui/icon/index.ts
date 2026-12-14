@@ -47,6 +47,7 @@ export {
   Columns3,
   Combine,
   Copy,
+  CornerDownRight,
   CornerUpRight,
   Crop,
   Database,

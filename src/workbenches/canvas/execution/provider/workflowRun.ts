@@ -1,0 +1,322 @@
+/**
+ * 多阶段拓扑波次工作流执行编排（「整组执行」&「向下运行」，#1311）。
+ * 无 React / JSX 依赖，通过端口接入 CanvasExecutionProvider 与 RunPlan。
+ */
+import {
+  planWorkflowWaves,
+  type WorkflowEntry,
+  type WorkflowNodeRole,
+  type WorkflowPreflightFailure,
+} from '../../../../domain/canvas/execution/workflowWaves'
+import type { Channel } from '../../../../domain/project/channel'
+import type { GraphSnapshot } from '../../../../domain/canvas/model/graph'
+import type {
+  GenerationData,
+  LoopData,
+  NodeSnapshot,
+  PromptData,
+} from '../../../../domain/canvas/model/node'
+import { buildRunPlan, type RunPlan } from '../../../../features/canvas/execution/buildRunPlan'
+import { presetPromptSuffix } from '../../../../domain/canvas/layout/presets'
+import { channelIdForLogical } from '../../../../domain/project/modelCatalog'
+import { parseWebModelId } from '../../../../domain/shared/webChannels'
+import { hasRunnableDownstream } from '../../../../features/canvas/execution/loopRun'
+import type { RunTaskState } from '../../../../features/shared/execution/runEngine'
+import type { CanvasRunLaunchResult } from '../canvasRunPreflight'
+
+export interface WorkflowRunProgress {
+  entryId: string
+  done: number
+  total: number
+  currentWave: number
+  totalWaves: number
+}
+
+export type WorkflowRunOutcome =
+  | { ok: true; executedCount: number; failedCount: number }
+  | { ok: false; canceled?: boolean; failures: readonly WorkflowPreflightFailure[] }
+
+export interface CanvasWorkflowRunPorts {
+  getSnapshot: () => GraphSnapshot
+  notify: (text: string, tone?: 'info' | 'error') => void
+  flush: () => Promise<void>
+  activeRunNodeIds: () => ReadonlySet<string>
+  updateRunStates: (
+    updater: (prev: Map<string, RunTaskState>) => Map<string, RunTaskState>,
+  ) => void
+  validateNodeConfig?: (
+    node: NodeSnapshot,
+    role: Exclude<WorkflowNodeRole, 'skip'>,
+    graph: GraphSnapshot,
+  ) => string | null
+  runPromptNode: (
+    node: NodeSnapshot<PromptData>,
+    signal: AbortSignal,
+  ) => Promise<'applied' | 'none' | 'failed'>
+  runLoopNode: (
+    node: NodeSnapshot<LoopData>,
+    graph: GraphSnapshot,
+    signal: AbortSignal,
+  ) => Promise<CanvasRunLaunchResult>
+  runFusionNode: (nodeId: string) => Promise<boolean>
+  launchPlan: (
+    plan: RunPlan,
+    originNodeId: string,
+    signal: AbortSignal,
+  ) => Promise<CanvasRunLaunchResult>
+  onProgress?: (progress: WorkflowRunProgress | null) => void
+}
+
+function generationCountOf(node: NodeSnapshot): number {
+  if (node.type !== 'generation') return 1
+  const raw = Math.floor((node.data as Partial<GenerationData>).count ?? 1)
+  return Number.isFinite(raw) && raw > 1 ? raw : 1
+}
+
+export function validateWorkflowNodeConfig(
+  node: NodeSnapshot,
+  role: Exclude<WorkflowNodeRole, 'skip'>,
+  graph: GraphSnapshot,
+  channelsList: readonly Channel[],
+): string | null {
+  if (role === 'prompt') {
+    const data = node.data as PromptData
+    if (!data.model || (!data.channelId && !data.model.startsWith('web:') && !data.model.startsWith('cli:'))) {
+      return `提示词节点「${node.title}」未配置文本模型与渠道`
+    }
+    if (
+      data.channelId &&
+      !data.channelId.startsWith('web:') &&
+      !data.channelId.startsWith('cli:') &&
+      !channelsList.some((c) => c.enabled && c.id === data.channelId)
+    ) {
+      return `提示词节点「${node.title}」所选文本渠道未启用或不存在`
+    }
+    return null
+  }
+  if (role === 'loop') {
+    const loopData = node.data as LoopData
+    if ((loopData.count ?? 0) < 1) return `循环节点「${node.title}」循环次数无效`
+    if (!hasRunnableDownstream(node, graph)) return `循环节点「${node.title}」下游没有可执行的生成节点`
+    return null
+  }
+  if (role === 'fusion') return null
+  const data = node.data as Partial<GenerationData> & { prompt?: string }
+  const isWeb = Boolean(parseWebModelId(data.model) || data.channelId?.startsWith('web:'))
+  if (!data.model) return `节点「${node.title}」还没有选择模型`
+  if (!isWeb) {
+    const enabled = channelsList.filter((c) => c.enabled)
+    if (enabled.length === 0) return `节点「${node.title}」还没有启用可用渠道`
+    if (!channelIdForLogical(enabled, data.model)) return `节点「${node.title}」所选模型没有已启用的渠道`
+  }
+  const hasOwnPrompt = Boolean((data.prompt ?? '').trim() || presetPromptSuffix(data).trim())
+  const hasUpstreamPrompt = graph.edges.some((e) => {
+    if (e.target !== node.id) return false
+    const u = graph.nodes.find((n) => n.id === e.source)
+    return Boolean(u && !u.disabled && (u.type === 'prompt' || u.type === 'loop'))
+  })
+  if (!hasOwnPrompt && !hasUpstreamPrompt) {
+    return `节点「${node.title}」还没有写提示词`
+  }
+  return null
+}
+
+export async function runCanvasWorkflow(
+  entry: WorkflowEntry,
+  entryId: string,
+  signal: AbortSignal,
+  ports: CanvasWorkflowRunPorts,
+): Promise<WorkflowRunOutcome> {
+  const initialGraph = ports.getSnapshot()
+  const wavePlan = planWorkflowWaves(initialGraph, entry, {
+    validateNodeConfig: ports.validateNodeConfig,
+  })
+  if (!wavePlan.ok) {
+    if (entry.kind === 'group') {
+      const failById = new Map(wavePlan.failures.map((f) => [f.nodeId, f.reason]))
+      const groupTargets = initialGraph.nodes.filter(
+        (n) => entry.memberIds.includes(n.id) && !n.disabled && n.type !== 'group' && n.type !== 'batch',
+      )
+      ports.updateRunStates((prev) => {
+        const next = new Map(prev)
+        for (const n of groupTargets) {
+          const msg = failById.get(n.id) ?? '同批任务预检失败，整批未启动'
+          next.set(n.id, { kind: 'failed', error: { kind: 'parse', raw: msg }, attempts: 1 })
+        }
+        return next
+      })
+    }
+    ports.notify(wavePlan.failures.map((f) => f.reason).join('；'), 'error')
+    return { ok: false, failures: wavePlan.failures }
+  }
+
+  const allNodeIds = wavePlan.waves.flatMap((wave) => wave.map((item) => item.nodeId))
+  const total = wavePlan.totalNodes
+  const totalWaves = wavePlan.waves.length
+  let done = 0
+  let executedCount = 0
+  const failedIds = new Set<string>()
+  const promptRunningIds = new Set<string>()
+
+  ports.updateRunStates((prev) => {
+    const next = new Map(prev)
+    for (const id of allNodeIds) next.set(id, { kind: 'queued' })
+    return next
+  })
+  ports.onProgress?.({ entryId, done: 0, total, currentWave: 1, totalWaves })
+
+  try {
+    for (let waveIndex = 0; waveIndex < wavePlan.waves.length; waveIndex += 1) {
+      if (signal.aborted) break
+      const wave = wavePlan.waves[waveIndex]!
+      ports.onProgress?.({
+        entryId,
+        done,
+        total,
+        currentWave: waveIndex + 1,
+        totalWaves,
+      })
+
+      await Promise.all(
+        wave.map(async (item) => {
+          if (signal.aborted) return
+          const upstreamFailed = item.dependsOnIds.some((depId) => failedIds.has(depId))
+          if (upstreamFailed) {
+            failedIds.add(item.nodeId)
+            ports.updateRunStates((prev) =>
+              new Map(prev).set(item.nodeId, {
+                kind: 'failed',
+                error: { kind: 'parse', raw: '上游节点执行失败，已跳过此分支' },
+                attempts: 1,
+              }),
+            )
+            done += 1
+            ports.onProgress?.({ entryId, done, total, currentWave: waveIndex + 1, totalWaves })
+            return
+          }
+
+          const freshGraph = ports.getSnapshot()
+          const freshNode = freshGraph.nodes.find((candidate) => candidate.id === item.nodeId)
+          if (!freshNode) {
+            done += 1
+            return
+          }
+
+          if (item.role === 'prompt') {
+            promptRunningIds.add(item.nodeId)
+            ports.updateRunStates((prev) =>
+              new Map(prev).set(item.nodeId, { kind: 'running', startedAt: Date.now() }),
+            )
+            try {
+              const res = await ports.runPromptNode(freshNode as NodeSnapshot<PromptData>, signal)
+              if (res === 'failed') {
+                failedIds.add(item.nodeId)
+                ports.updateRunStates((prev) =>
+                  new Map(prev).set(item.nodeId, {
+                    kind: 'failed',
+                    error: { kind: 'parse', raw: '提示词生成失败' },
+                    attempts: 1,
+                  }),
+                )
+              } else {
+                executedCount += 1
+                ports.updateRunStates((prev) => {
+                  const next = new Map(prev)
+                  next.delete(item.nodeId)
+                  return next
+                })
+              }
+            } finally {
+              promptRunningIds.delete(item.nodeId)
+            }
+          } else if (item.role === 'loop') {
+            const res = await ports.runLoopNode(
+              freshNode as NodeSnapshot<LoopData>,
+              freshGraph,
+              signal,
+            )
+            if (!res.ok) failedIds.add(item.nodeId)
+            else executedCount += 1
+          } else if (item.role === 'fusion') {
+            const ok = await ports.runFusionNode(item.nodeId)
+            if (!ok) failedIds.add(item.nodeId)
+            else executedCount += 1
+          } else {
+            const count = generationCountOf(freshNode)
+            const plan = buildRunPlan(
+              'node',
+              { originNodeId: item.nodeId },
+              freshGraph,
+              'single',
+              {
+                reuseOriginNode: count === 1,
+                reservedNodeIds: ports.activeRunNodeIds(),
+              },
+            )
+            if (plan.tasks.length === 0) {
+              failedIds.add(item.nodeId)
+              ports.updateRunStates((prev) =>
+                new Map(prev).set(item.nodeId, {
+                  kind: 'failed',
+                  error: { kind: 'parse', raw: '缺少可用渠道、模型或提示词' },
+                  attempts: 1,
+                }),
+              )
+            } else {
+              const res = await ports.launchPlan(plan, item.nodeId, signal)
+              if (!res.ok) failedIds.add(item.nodeId)
+              else executedCount += 1
+            }
+          }
+
+          done += 1
+          ports.onProgress?.({ entryId, done, total, currentWave: waveIndex + 1, totalWaves })
+        }),
+      )
+
+      await ports.flush()
+    }
+
+    if (signal.aborted) {
+      return { ok: false, canceled: true, failures: [] }
+    }
+    return { ok: true, executedCount, failedCount: failedIds.size }
+  } finally {
+    ports.updateRunStates((prev) => {
+      const next = new Map(prev)
+      for (const id of allNodeIds) {
+        const st = next.get(id)
+        if (st?.kind === 'queued' || (promptRunningIds.has(id) && st?.kind === 'running')) {
+          next.delete(id)
+        }
+      }
+      return next
+    })
+    ports.onProgress?.(null)
+  }
+}
+
+export async function trackWorkflowRun(input: {
+  entry: WorkflowEntry
+  entryId: string
+  engineSignal: AbortSignal
+  cancelEngine: () => void
+  abortRef: { current: AbortController | null }
+  track: <T>(fn: () => Promise<T>) => Promise<T>
+  ports: CanvasWorkflowRunPorts
+}): Promise<WorkflowRunOutcome> {
+  input.abortRef.current?.abort()
+  const ac = new AbortController()
+  input.abortRef.current = ac
+  const onEngineAbort = () => ac.abort()
+  const onUserAbort = () => input.cancelEngine()
+  input.engineSignal.addEventListener('abort', onEngineAbort, { once: true })
+  ac.signal.addEventListener('abort', onUserAbort, { once: true })
+  try {
+    return await input.track(() => runCanvasWorkflow(input.entry, input.entryId, ac.signal, input.ports))
+  } finally {
+    input.engineSignal.removeEventListener('abort', onEngineAbort)
+    ac.signal.removeEventListener('abort', onUserAbort)
+    if (input.abortRef.current === ac) input.abortRef.current = null
+  }
+}

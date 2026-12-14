@@ -15,7 +15,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type { MouseEvent as ReactMouseEvent, ReactNode } from 'react'
 import { useCanvasStore, useGraph, useSelection, useSelectionMode, useViewportStateWhen } from '../storeContext'
 import { visualWorldRectInGraph } from '../../../domain/canvas/layout/packContainer'
-import { useCanvasExecution } from '../execution/CanvasExecutionProvider'
+import { useCanvasExecution, useCanvasWorkflowExecution } from '../execution/CanvasExecutionProvider'
 import { GROUP_BG_TONES } from '../../../domain/canvas/model/node'
 import type { GroupBgTone, GroupData, NodeSnapshot, NodeType } from '../../../domain/canvas/model/node'
 import { childIdsOf, childIdsOfNode, groupBgOf } from '../../../domain/canvas/nodeSpecs/group'
@@ -33,6 +33,7 @@ import { applyInlineFormat, applyLineFormat, insertDivider, linePrefixOf } from 
 import { toPlainText } from '../../../domain/canvas/text/markdownRender'
 import {
   IconChevronDown,
+  IconDownstream,
   IconGridArrange,
   IconRotate,
   IconExpand,
@@ -232,7 +233,9 @@ function NodeActions({
 }) {
   const store = useCanvasStore()
   const exec = useCanvasExecution()
+  const graph = useGraph()
   const platform = usePlatform()
+  const hasDownstream = graph.edges.some((e) => e.source === node.id)
   /**
    * 宫格切分的两级菜单（用户 2026-10-05 第 9 条）：
    * `presets` = 4 / 9 / 16 / 25 宫格 + 「自定义 ›」；`custom` = 点选行列的网格
@@ -254,7 +257,14 @@ function NodeActions({
    * 所以两处的按钮顺序、选中态、禁用逻辑永远一致。
    */
   if (node.type === 'prompt') {
-    return <PromptFormatActions node={node} onClose={onClose} onOpenSettings={hasChannelSettingsEntry(node.type) ? onOpenSettings : undefined} />
+    return (
+      <PromptFormatActions
+        node={node}
+        hasDownstream={hasDownstream}
+        onClose={onClose}
+        onOpenSettings={hasChannelSettingsEntry(node.type) ? onOpenSettings : undefined}
+      />
+    )
   }
 
   /**
@@ -322,8 +332,20 @@ function NodeActions({
     store.openRotateEditor(node.id, { sourceRect })
   }
 
+  const wfExec = useCanvasWorkflowExecution()
+  const wf = wfExec?.workflowProgress
+  const wfRunningHere = Boolean(wf && wf.entryId === node.id)
+
   return (
     <div className={styles.actions} data-follow-media-kind={mediaKind}>
+      {hasDownstream && (!node.disabled || wfRunningHere) && (
+        <FollowButton
+          action="run-downstream"
+          icon={wfRunningHere ? <IconStop /> : <IconDownstream />}
+          label={wfRunningHere && wf ? `停止 (${wf.done}/${wf.total})` : '向下运行'}
+          onClick={wfRunningHere ? () => wfExec?.cancelWorkflow() : () => void wfExec?.runDownstream(node.id)}
+        />
+      )}
       {canRun && (!node.disabled || busy) && (!isAudio || node.type === 'audio' || busy) && (!assetMode || busy) && (
         <FollowButton
           action="run"
@@ -673,7 +695,7 @@ function GroupActions({
 
   const runAll = () => {
     void exec
-      .runGroup(members.map((member) => member.id))
+      .runGroup(members.map((member) => member.id), node.id)
       .catch((error: unknown) =>
         store.notify(
           `整组执行失败：${error instanceof Error ? error.message : String(error)}`,
@@ -681,6 +703,9 @@ function GroupActions({
         ),
       )
   }
+  const wfExec = useCanvasWorkflowExecution()
+  const wf = wfExec?.workflowProgress
+  const wfRunningHere = Boolean(wf && wf.entryId === node.id)
 
   const ungroup = () => {
     const n = ungroupNodes(store, node.id)
@@ -756,7 +781,12 @@ function GroupActions({
           </div>
         )}
       </span>
-      <FollowButton action="group-run" icon={<IconPlay />} label="整组执行" onClick={runAll} />
+      <FollowButton
+        action="group-run"
+        icon={wfRunningHere ? <IconStop /> : <IconPlay />}
+        label={wfRunningHere && wf ? `停止 (${wf.done}/${wf.total})` : '整组执行'}
+        onClick={wfRunningHere ? () => wfExec?.cancelWorkflow() : runAll}
+      />
       <FollowButton action="group-ungroup" icon={<IconUngroup />} label="解组" onClick={ungroup} />
       <FollowButton action="group-download" icon={<IconDownload />} label="下载" onClick={download} />
       <span className={styles.divider} />
@@ -767,15 +797,20 @@ function GroupActions({
 
 function PromptFormatActions({
   node,
+  hasDownstream,
   onClose,
   onOpenSettings,
 }: {
   node: NodeSnapshot
+  hasDownstream: boolean
   onClose: () => void
   onOpenSettings?: () => void
 }) {
   const store = useCanvasStore()
+  const wfExec = useCanvasWorkflowExecution()
   const text = (node.data as { text?: string }).text ?? ''
+  const wf = wfExec?.workflowProgress
+  const wfRunningHere = Boolean(wf && wf.entryId === node.id)
 
   const apply = (next: { text: string; start: number; end: number }) => {
     store.dispatch({
@@ -794,7 +829,7 @@ function PromptFormatActions({
     else if (action.kind === 'copy') void navigator.clipboard?.writeText(toPlainText(text))
   }
 
-  return (
+  const toolbar = (
     <FormatToolbar
       activeLine={linePrefixOf(text, 0)}
       activeInline={{
@@ -809,6 +844,21 @@ function PromptFormatActions({
       }}
       keepFocus
     />
+  )
+
+  if (!hasDownstream || (node.disabled && !wfRunningHere)) return toolbar
+
+  return (
+    <div className={styles.actions} data-follow-media-kind="prompt">
+      <FollowButton
+        action="run-downstream"
+        icon={wfRunningHere ? <IconStop /> : <IconDownstream />}
+        label={wfRunningHere && wf ? `停止 (${wf.done}/${wf.total})` : '向下运行'}
+        onClick={wfRunningHere ? () => wfExec?.cancelWorkflow() : () => void wfExec?.runDownstream(node.id)}
+      />
+      <span className={styles.divider} />
+      {toolbar}
+    </div>
   )
 }
 

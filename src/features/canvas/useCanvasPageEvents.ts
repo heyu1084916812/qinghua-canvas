@@ -2,6 +2,9 @@ import { useCallback } from 'react'
 import { usePlatform } from '../../app/providers/PlatformProvider'
 import type { CanvasStore } from '../../state/workbenches/canvas/store'
 import type { NodeViewEvent } from '../../workbenches/canvas/nodes/registry'
+import { restoreAssetHistory } from '../../domain/canvas/model/assetHistory'
+import type { GenerationData } from '../../domain/canvas/model/node'
+import { assetNodeSize } from '../../domain/canvas/layout/assetNodeSize'
 import { uploadAssetToNode } from './importAsset'
 import { openNodeLightbox } from './lightboxOpen'
 
@@ -56,6 +59,20 @@ export function useCanvasPageEvents(store: CanvasStore, onOpenSettings?: () => v
             transient: false,
           })
           break
+        case 'restoreAssetHistory': {
+          const target = store.getSnapshot().nodes.find((n) => n.id === nodeId)
+          if (!target || target.type !== 'generation') break
+          const restored = restoreAssetHistory(target.data as GenerationData, event.versionId)
+          if (!restored) break
+          store.dispatch({
+            kind: 'node.updateData',
+            id: nodeId,
+            patch: restored.patch,
+            ...(restored.naturalSize ? { size: assetNodeSize(restored.naturalSize) } : {}),
+            transient: false,
+          })
+          break
+        }
         // 素材灯箱（§6.17）：只记「要看哪个素材」，不派发命令 —— 纯展示态，
         // 本体由灯箱自己按 hash 从 assets 表读回（架构 §4.7：视图不认识存储）
         case 'openLightbox':

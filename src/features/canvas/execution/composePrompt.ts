@@ -1,6 +1,7 @@
 import type { GraphSnapshot } from '../../../domain/canvas/model/graph'
 import type { NodeSnapshot, PromptData } from '../../../domain/canvas/model/node'
 import type { NodeInput } from '../../../domain/shared/execution/types'
+import { directUpstream } from '../../../domain/canvas/graph/upstreamOf'
 import { promptSpec } from '../../../domain/canvas/nodeSpecs/prompt'
 import {
   PROMPT_COMPOSE_TEXT,
@@ -45,15 +46,17 @@ export interface ComposePromptOptions {
   completeText: (request: ComposePromptRequest) => Promise<string>
   presetOverrides?: Partial<Record<PromptToolAction, string>>
   signal?: AbortSignal
+  /** 工作流波次重跑允许带着 `draft` 重新生成 `text`（同时保留 `draft` 不清空）。 */
+  overwriteExistingText?: boolean
 }
 
 export async function composePromptFromDraft(
   options: ComposePromptOptions,
 ): Promise<ComposePromptResult> {
-  const { node, graph, completeText, presetOverrides, signal } = options
+  const { node, graph, completeText, presetOverrides, signal, overwriteExistingText } = options
   const data = node.data
 
-  if ((data.text ?? '').trim()) return { kind: 'skip', reason: 'has-text' }
+  if (!overwriteExistingText && (data.text ?? '').trim()) return { kind: 'skip', reason: 'has-text' }
   const draft = (data.draft ?? '').trim()
   if (!draft) return { kind: 'skip', reason: 'no-draft' }
 
@@ -88,6 +91,15 @@ export async function composePromptFromDraft(
     ? effectivePresetText('describe', presetOverrides)
     : PROMPT_COMPOSE_TEXT
 
+  const upstreamPrompts = directUpstream(node.id, graph.edges)
+    .map((id) => graph.nodes.find((n) => n.id === id))
+    .filter((n): n is NodeSnapshot<PromptData> => Boolean(n && n.type === 'prompt' && !n.disabled))
+    .map((n) => (n.data.text ?? '').trim())
+    .filter(Boolean)
+  const composedInput = upstreamPrompts.length > 0
+    ? `${draft}\n\n【上游参考正文】\n${upstreamPrompts.join('\n\n')}`
+    : draft
+
   const ac = new AbortController()
   const onAbort = () => ac.abort()
   signal?.addEventListener('abort', onAbort, { once: true })
@@ -96,7 +108,7 @@ export async function composePromptFromDraft(
       channelId,
       model,
       system,
-      text: draft,
+      text: composedInput,
       inputs: imageInputs,
       signal: ac.signal,
     })

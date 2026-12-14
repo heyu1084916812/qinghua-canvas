@@ -68,6 +68,29 @@ function setup() {
   return { platform, store, promptId, genId }
 }
 
+function setupStandalone() {
+  const platform = createMemoryPlatform()
+  const store = createCanvasStore({ platform, projectId: 'p1', debounceMs: 0 })
+  const genId = 'n-gen'
+  store.dispatch({
+    kind: 'node.create',
+    projectId: 'p1',
+    type: 'generation',
+    at: { x: 400, y: 0 },
+    id: genId,
+    data: {
+      mode: 'image',
+      prompt: PROMPT_TEXT,
+      linkedPromptNodeIds: [],
+      channelId: 'ch-mock',
+      model: 'mock-image-1',
+      thumbOrder: [],
+      upstreamHidden: [],
+    },
+  })
+  return { platform, store, genId }
+}
+
 /** 宿主侧的 writeBack：把 runEngine 的命令与事务边界原样转交给 store */
 function host(store: CanvasStore) {
   return (commands: Command[], tx?: TransactionBoundary): void => {
@@ -280,7 +303,7 @@ describe('buildRunPlan（单点生成）', () => {
    * 所以隐藏必须在**这一层**也生效 —— 否则面板上的眼睛闭上了，发出去的请求里那张图还在。
    */
   it('★★ 本节点素材被隐藏时不再自注入请求', () => {
-    const { store, genId } = setup()
+    const { store, genId } = setupStandalone()
     store.dispatch({ kind: 'node.updateData', id: genId, patch: { assetHash: 'h-self' } })
 
     const shown = buildRunPlan('node', { originNodeId: genId }, store.getSnapshot(), 'single')
@@ -295,7 +318,7 @@ describe('buildRunPlan（单点生成）', () => {
     const { store, genId } = setup()
     withMaterialUpstream(store, genId, 'a', 'cat')
     withMaterialUpstream(store, genId, 'b', 'dog')
-    const hashes = () => buildRunPlan('node', { originNodeId: genId }, store.getSnapshot(), 'single')
+    const hashes = () => buildRunPlan('node', { originNodeId: genId }, store.getSnapshot(), 'single-alt')
       .tasks[0]!.request.inputs.filter(i => i.kind === 'asset').map(i => i.assetHash)
     const geometry = () => JSON.stringify(store.getSnapshot().nodes.map(({ id, parentId, x, y }) => [id, parentId, x, y]))
     const edges = JSON.stringify(store.getSnapshot().edges)
@@ -319,7 +342,7 @@ describe('buildRunPlan（单点生成）', () => {
     const { store, genId } = setup()
     for (const id of ['cat', 'dog', 'chair', 'sofa']) withMaterialUpstream(store, genId, id, `img-${id}`)
     const patch = (data: Record<string, unknown>) => store.dispatch({ kind: 'node.updateData', id: genId, patch: data })
-    const images = () => buildRunPlan('node', { originNodeId: genId }, store.getSnapshot(), 'single')
+    const images = () => buildRunPlan('node', { originNodeId: genId }, store.getSnapshot(), 'single-alt')
       .tasks[0]!.request.inputs.filter(i => i.kind === 'asset').map(i => i.assetHash)
     expect(images()).toEqual(['img-cat', 'img-dog', 'img-chair', 'img-sofa'])
     patch({ inputOrder: ['sofa', 'chair', 'dog', 'cat'] })
@@ -447,7 +470,7 @@ describe('buildRunPlan（单点生成）', () => {
    * 生成节点自跑同样走空槽位判据——它已有内容就不再是空槽，应另起承载节点。
    */
   it('★ 生成节点自身已有素材时自跑 → 落位是新建，不覆盖自己', () => {
-    const { store, genId } = setup()
+    const { store, genId } = setupStandalone()
     store.dispatch({ kind: 'node.updateData', id: genId, patch: { assetHash: 'h-self' } })
 
     const plan = buildRunPlan('node', { originNodeId: genId }, store.getSnapshot(), 'single')
@@ -507,7 +530,7 @@ describe('buildRunPlan（单点生成）', () => {
    * 实测：不补 → 灰度（无图输入）；补上 → 品红（有图输入）。
    */
   it('★ 图生图：新建承载节点时，请求 inputs 里带上了源节点的图', () => {
-    const { store, genId } = setup()
+    const { store, genId } = setupStandalone()
     store.dispatch({
       kind: 'node.updateData',
       id: genId,
@@ -538,7 +561,7 @@ describe('buildRunPlan（单点生成）', () => {
    * 而提示只说"比例不一致"（#555 之前连数字都没有）。
    */
   it('★★★ 图生图注入的自身素材带 naturalSize，且「跟随素材」能解析出真实像素比', () => {
-    const { store, genId } = setup()
+    const { store, genId } = setupStandalone()
     store.dispatch({
       kind: 'node.updateData',
       id: genId,

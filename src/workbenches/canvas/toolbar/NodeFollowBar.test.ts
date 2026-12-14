@@ -189,6 +189,28 @@ describe('followBarAnchor / 跟随栏锚点', () => {
 
       const videoActions = await mountBar('n-vid-1')
       expect(videoActions).toEqual(['download', 'preview', 'agent', 'settings'])
+
+      // #1311 有下游节点显示「向下运行」，无下游终点隐藏
+      store.dispatch({
+        kind: 'node.create',
+        projectId: 'p1',
+        type: 'generation',
+        id: 'n-root',
+        at: { x: 0, y: 0 },
+        data: { mode: 'image', prompt: 'root', thumbOrder: [], upstreamHidden: [], channelId: '', model: '' },
+      })
+      store.dispatch({
+        kind: 'node.create',
+        projectId: 'p1',
+        type: 'generation',
+        id: 'n-leaf',
+        at: { x: 300, y: 0 },
+        data: { mode: 'image', prompt: 'leaf', thumbOrder: [], upstreamHidden: [], channelId: '', model: '' },
+      })
+      store.dispatch({ kind: 'edge.connect', source: 'n-root', target: 'n-leaf' })
+
+      expect(await mountBar('n-root')).toContain('run-downstream')
+      expect(await mountBar('n-leaf')).not.toContain('run-downstream')
     } finally {
       if (prevWin === undefined) delete g.window
       else g.window = prevWin

@@ -15,7 +15,8 @@ import type { RunRecord as CanvasRunRecord } from '../../../domain/canvas/model/
 import type { Command } from '../../../state/commands'
 import { assetNodeSize, ratioNodeSize } from '../../../domain/canvas/layout/assetNodeSize'
 import { AUDIO_NODE_DEFAULT_SIZE } from '../../../domain/canvas/layout/constants'
-import type { GenerationData } from '../../../domain/canvas/model/node'
+import { pushAssetHistory } from '../../../domain/canvas/model/assetHistory'
+import type { GenerationData, NodeSnapshot } from '../../../domain/canvas/model/node'
 import { generatedNodeTitle, isGenericGenerationTitle } from '../../../domain/canvas/naming/autoTitle'
 import { createId } from '../../../shared/id'
 import type { ExecutionPlacement } from '../../shared/execution/placement'
@@ -42,7 +43,10 @@ function shouldCollect(_task: CanvasRunTask, _assets: readonly unknown[]): boole
   return false
 }
 
-export function createCanvasPlacement(getProjectId: () => string): ExecutionPlacement<CanvasRunTask, Command> {
+export function createCanvasPlacement(
+  getProjectId: () => string,
+  getNode?: (id: string) => NodeSnapshot | undefined,
+): ExecutionPlacement<CanvasRunTask, Command> {
   return {
     begin(task, ctx) {
       const { isRepeat } = ctx
@@ -115,8 +119,8 @@ export function createCanvasPlacement(getProjectId: () => string): ExecutionPlac
             // 按请求比例定尺寸（音频节点保持紧凑胶囊默认尺寸）
             ...(nodeSize ? { size: nodeSize } : {}),
           },
-          // ② 连线：源节点 → 新节点
-          ...(connectFrom
+          // ② 连线：源节点 → 新节点（批量容器内不建内部连线）
+          ...(connectFrom && task.containerKind !== 'batch'
             ? [{ kind: 'edge.connect' as const, source: connectFrom, target: targetId }]
             : []),
         ],
@@ -153,11 +157,29 @@ export function createCanvasPlacement(getProjectId: () => string): ExecutionPlac
           ? { width: first.width, height: first.height }
           : undefined
       const promptText = actualPromptOf(task, task.request)
+      const isNewSlot = task.slot.kind === 'new'
+      const prevData = task.slot.kind === 'reuse'
+        ? ((getNode?.(targetId)?.data ??
+            (task.slot.nodeId === task.nodeId ? task.sourceData : undefined)) as
+            | Partial<GenerationData>
+            | undefined)
+        : undefined
+      const prevHash = typeof prevData?.assetHash === 'string' ? prevData.assetHash.trim() : ''
+      const nextHistory =
+        !isSpeech && prevHash && first?.hash && prevHash !== first.hash
+          ? pushAssetHistory(prevData?.assetHistory, {
+              hash: prevHash,
+              mime: prevData?.assetMime,
+              naturalSize: prevData?.naturalSize,
+              prompt: prevData?.lastRunPrompt || prevData?.prompt || undefined,
+              model: prevData?.model || undefined,
+            })
+          : undefined
       const patch: Record<string, unknown> = isSpeech
         ? {
             assetHash: first?.hash ?? null,
             assetMime: first?.mime ?? null,
-            prompt: promptText,
+            ...(isNewSlot ? { prompt: promptText } : {}),
             lastRunPrompt: promptText,
           }
         : {
@@ -165,8 +187,9 @@ export function createCanvasPlacement(getProjectId: () => string): ExecutionPlac
             assetMime: first?.mime ?? null,
             thumbOrder: splitMulti && first ? [first.hash] : assets.map((a) => a.hash),
             naturalSize: natural,
-            prompt: promptText,
+            ...(isNewSlot ? { prompt: promptText } : {}),
             lastRunPrompt: promptText,
+            ...(nextHistory ? { assetHistory: nextHistory } : {}),
           }
       /**
        * **一律按产物真实比例定尺寸**（用户 2026-09-17 报「白框」）。

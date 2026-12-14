@@ -10,6 +10,7 @@ import { createId } from '../../shared/id'
 import type { PlatformKit } from '../../platform/ports'
 import type { CanvasStore } from '../../state/workbenches/canvas/store'
 import type { Point } from '../../domain/canvas/geometry/rect'
+import { pushAssetHistory } from '../../domain/canvas/model/assetHistory'
 import type { AudioData, GenerationData } from '../../domain/canvas/model/node'
 import { rememberCanvasCover } from '../../state/project/cover'
 import { ensureFreshDisplayThumb, rememberFreshAsset } from '../../platform/freshAssets'
@@ -209,6 +210,20 @@ export async function uploadAssetToNode(
   const natural =
     !isAudioNode && asset.width && asset.height ? { width: asset.width, height: asset.height } : undefined
   const nextTitle = titleFromName(asset.name)
+  const prevGenData = !isAudioNode && targetNode?.type === 'generation'
+    ? (targetNode.data as Partial<GenerationData>)
+    : undefined
+  const prevHash = typeof prevGenData?.assetHash === 'string' ? prevGenData.assetHash.trim() : ''
+  const nextHistory =
+    prevHash && prevHash !== asset.hash
+      ? pushAssetHistory(prevGenData?.assetHistory, {
+          hash: prevHash,
+          mime: prevGenData?.assetMime,
+          naturalSize: prevGenData?.naturalSize,
+          prompt: prevGenData?.lastRunPrompt || prevGenData?.prompt || '手动上传素材',
+          model: prevGenData?.model || undefined,
+        })
+      : undefined
   const patch = {
     assetHash: asset.hash,
     assetMime: asset.mime,
@@ -216,6 +231,7 @@ export async function uploadAssetToNode(
       ? { mode: 'video' as const }
       : {}),
     ...(natural ? { naturalSize: natural } : {}),
+    ...(nextHistory ? { assetHistory: nextHistory } : {}),
   }
   if (nextTitle) deps.store.beginPlan(`upload:${nodeId}`, '上传素材')
   deps.store.dispatch({

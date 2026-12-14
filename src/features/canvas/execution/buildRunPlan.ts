@@ -345,7 +345,17 @@ export function buildRunPlan(
          * **新的一次生成 = 一个新的承载节点**，挂在自己的右侧。
          */
         const inContainer = (containerKindOf(node, index) ?? subContainer) !== null
-        const inPlaceSelf = opts.reuseOriginNode === true && node.id === originNodeId && plannedCalls === 1
+        const hasUpstreamEdge = working.edges.some((edge) => edge.target === node.id)
+        const singleShotForNode =
+          callsPerRunOf(node) === 1 &&
+          ((node.data as Partial<GenerationData>).count ?? 1) <= 1 &&
+          !dynamicMultiOutput &&
+          expansions.length === 1 &&
+          !newDownstream
+        const inPlaceSelf =
+          singleShotForNode &&
+          node.id === originNodeId &&
+          (opts.reuseOriginNode === true || (hasUpstreamEdge && singleRun))
         const slot: SlotPlan = inPlaceSelf
           ? { kind: 'reuse', nodeId: node.id }
           : slots.length > 0
@@ -393,8 +403,13 @@ export function buildRunPlan(
         const targetIsSelf = slot.kind === 'reuse' && slot.nodeId === node.id
         const withSourceImage = [...expansion.inputs]
         const hasAsset = withSourceImage.some(i => i.kind === 'asset')
-        // 混排只用于用户发起生成的素材节点，不把下游重跑节点的旧产物变成参考图。
-        if (!targetIsSelf && !selfHidden && sourceAsset && node.type === 'generation' && (!hasAsset || node.id === originNodeId)) {
+        const mentionsSelf =
+          node.id === originNodeId &&
+          opts.reuseOriginNode !== true &&
+          typeof sourceData.prompt === 'string' &&
+          sourceData.prompt.includes(`(node:${node.id})`)
+        // 混排只用于用户发起生成的素材节点，不把下游重跑节点的旧产物变成参考图（正文显式 @ 本节点除外）。
+        if ((!targetIsSelf || mentionsSelf) && !selfHidden && sourceAsset && node.type === 'generation' && (!hasAsset || node.id === originNodeId)) {
           const order = (sourceData as { inputOrder?: string[] }).inputOrder ?? []
           const rank = new Map(order.map((id, i) => [id, i]))
           const selfRank = rank.get(node.id) ?? Infinity

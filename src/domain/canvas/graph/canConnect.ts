@@ -63,20 +63,16 @@ export function canConnect(
   }
 
   /**
-   * 规则 4（2026-10-06 第 13 批第 5 条后放宽）：**同一个容器里的两个子节点之间**不建立边。
+   * 规则 4（#1311 进一步放开）：**仅同一个批量（`batch`）容器内的子节点之间**禁止连线。
    *
-   * 原口径是"子节点与外部、子节点之间都不连"，那是**分组=请求打包器**时代的产物
-   * （组把内部素材打包成一次请求，所以内部不需要连线、对外也只能走组自己的端点）。
-   * 用户把打组改成"就是一个包住内容的容器、不做生成"之后，
-   * 「组的右端点拉出来 = 组内成员各连一条到目标」成了明确需求 —— 子节点**对外**必须能连。
-   *
-   * 只放宽这一处：**同容器内**的两个子节点之间仍然不连（组内顺序由网格决定，
-   * 组内连线既画不出来也没语义）。
+   * 批量容器内子节点只是条形集合元素，靠容器序列决定输入、无需内部连线；
+   * 普通分组（`group`）是工作区容器，组内节点（策划提示词 → 拆分词 → 生图 → 下游融图）
+   * 需要自由建立拓扑连线以支持波次工作流执行（只要不形成环路且端口匹配）。
    */
   const containerIdOf = (n: NodeSnapshot): string | null => {
     if (!n.parentId) return null
     const parent = indexNodes(graph.nodes).get(n.parentId)
-    return parent && (parent.type === 'group' || parent.type === 'batch') ? parent.id : null
+    return parent && parent.type === 'batch' ? parent.id : null
   }
   const sourceContainer = containerIdOf(source)
   const targetContainer = containerIdOf(target)

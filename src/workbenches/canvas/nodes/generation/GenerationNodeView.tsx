@@ -1,11 +1,13 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { GenerationData } from '../../../../domain/canvas/model/node'
 import { assetBoxCorrection } from '../../../../domain/canvas/layout/assetBoxCorrection'
 import type { NodeViewProps } from '../registry'
 import { useAssetThumb } from '../../../../features/shared/assets/index'
 import { AudioCapsulePlayer } from '../../media/AudioCapsulePlayer'
 import { VideoNodePlayer } from '../../media/VideoNodePlayer'
+import { AssetHistoryMenu } from '../../panels/AssetHistoryMenu'
 import { AssetMenu } from '../../panels/AssetMenu'
+import { IconHistory } from '../../toolbar/icons'
 import styles from './GenerationNodeView.module.css'
 
 /** 生成数量：固定四项（产品文档 §6.8「1张 / 2张 / 4张 / 9张，固定四项」） */
@@ -53,6 +55,10 @@ export function GenerationNodeView(props: NodeViewProps) {
    * 本体才是「这张图属于谁」的直观对象，换图 / 清图在这里做最顺手。
    */
   const [menuOpen, setMenuOpen] = useState(false)
+  const [historyOpen, setHistoryOpen] = useState(false)
+  const historyBtnRef = useRef<HTMLButtonElement>(null)
+  const historyList = Array.isArray(data.assetHistory) ? data.assetHistory : []
+  const hasHistory = historyList.length >= 1
 
   /**
    * 媒体**真实像素到手之后**纠正节点框（对账 #266）。
@@ -284,6 +290,30 @@ export function GenerationNodeView(props: NodeViewProps) {
       */}
       {data.assetHash && url && (
         <div className={styles.assetActions} data-node-asset-actions>
+          {hasHistory && (
+            <button
+              ref={historyBtnRef}
+              type="button"
+              className={styles.historyTrigger}
+              data-node-asset-history
+              data-history-count={historyList.length + 1}
+              title={`历史版本（共 ${historyList.length + 1} 版）`}
+              aria-label={`历史版本（共 ${historyList.length + 1} 版）`}
+              aria-haspopup="dialog"
+              aria-expanded={historyOpen}
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={(e) => {
+                e.stopPropagation()
+                setMenuOpen(false)
+                setHistoryOpen((v) => !v)
+              }}
+            >
+              <IconHistory size={14} />
+              <span className={styles.historyBadge} aria-hidden="true">
+                {historyList.length + 1}
+              </span>
+            </button>
+          )}
           <button
             type="button"
             className={styles.assetMenuTrigger}
@@ -295,6 +325,7 @@ export function GenerationNodeView(props: NodeViewProps) {
             onPointerDown={(e) => e.stopPropagation()}
             onClick={(e) => {
               e.stopPropagation()
+              setHistoryOpen(false)
               setMenuOpen((v) => !v)
             }}
           >
@@ -322,6 +353,20 @@ export function GenerationNodeView(props: NodeViewProps) {
                   onSelect: () => props.emit({ type: 'requestUpload' }),
                 },
               ]}
+            />
+          )}
+          {historyOpen && hasHistory && (
+            <AssetHistoryMenu
+              anchorEl={historyBtnRef.current}
+              current={{
+                hash: data.assetHash,
+                mime: data.assetMime ?? mime ?? undefined,
+                prompt: data.lastRunPrompt || data.prompt || undefined,
+                model: data.model || undefined,
+              }}
+              history={historyList}
+              onRestore={(versionId) => props.emit({ type: 'restoreAssetHistory', versionId })}
+              onClose={() => setHistoryOpen(false)}
             />
           )}
         </div>

@@ -33,10 +33,7 @@ export interface CanvasPromptPreparationPorts {
   completeText: CanvasCompleteText
 }
 
-function notifyError(
-  ports: CanvasPromptPreparationPorts,
-  text: string,
-): void {
+function notifyError(ports: CanvasPromptPreparationPorts, text: string): void {
   ports.notify(text, 'error')
 }
 
@@ -50,12 +47,7 @@ export async function applySelectedSkill(
   if (!skillId) return 'none'
   const skill = ports.skills().find((item) => item.id === skillId)
   if (!skill) {
-    ports.dispatch({
-      kind: 'node.updateData',
-      id: node.id,
-      patch: { skillId: undefined },
-      transient: false,
-    })
+    ports.dispatch({ kind: 'node.updateData', id: node.id, patch: { skillId: undefined }, transient: false })
     notifyError(ports, '选中的技能已被删除，已取消选择，请重新选择后再生成')
     return 'failed'
   }
@@ -84,6 +76,17 @@ export async function applySelectedSkill(
     return 'failed'
   }
 
+  const g = ports.graph()
+  const upstreamPrompts = g.edges
+    .filter((edge) => edge.target === node.id)
+    .map((edge) => g.nodes.find((c) => c.id === edge.source))
+    .filter((c): c is NodeSnapshot<PromptData> => Boolean(c && c.type === 'prompt' && !c.disabled))
+    .map((c) => (c.data.text ?? '').trim())
+    .filter(Boolean)
+  const userText = upstreamPrompts.length > 0
+    ? [text, `【上游参考正文】\n${upstreamPrompts.join('\n\n')}`].filter(Boolean).join('\n\n')
+    : text
+
   try {
     const result = await ports.completeText({
       channelId,
@@ -92,26 +95,16 @@ export async function applySelectedSkill(
       purpose: 'skill',
       params: webChatParamsOf(node.data),
       system: skill.content,
-      text,
+      text: userText,
       inputs,
       signal,
     })
-    ports.dispatch({
-      kind: 'node.updateData',
-      id: node.id,
-      patch: { text: trimToolResult(result) },
-      transient: false,
-    })
+    ports.dispatch({ kind: 'node.updateData', id: node.id, patch: { text: trimToolResult(result) }, transient: false })
     return 'applied'
   } catch (error) {
     if (signal.aborted) return 'failed'
     const appError = asAppError(error)
-    notifyError(
-      ports,
-      appError
-        ? `技能执行失败：${describeError(appError)}`
-        : `技能执行失败：${String(error)}`,
-    )
+    notifyError(ports, appError ? `技能执行失败：${describeError(appError)}` : `技能执行失败：${String(error)}`)
     return 'failed'
   }
 }
@@ -120,6 +113,7 @@ export async function applyComposeFromDraft(
   node: NodeSnapshot<PromptData>,
   signal: AbortSignal,
   ports: CanvasPromptPreparationPorts,
+  opts?: { overwriteExistingText?: boolean },
 ): Promise<PromptPreparationResult> {
   if (signal.aborted) return 'failed'
   const result = await composePromptFromDraft({
@@ -127,6 +121,7 @@ export async function applyComposeFromDraft(
     graph: ports.graph(),
     presetOverrides: ports.presetOverrides,
     signal,
+    overwriteExistingText: opts?.overwriteExistingText,
     completeText: ({ channelId, model, system, text, inputs, signal: callSignal }) =>
       ports.completeText({
         channelId,
@@ -145,11 +140,6 @@ export async function applyComposeFromDraft(
     if (!signal.aborted) notifyError(ports, result.message)
     return 'failed'
   }
-  ports.dispatch({
-    kind: 'node.updateData',
-    id: node.id,
-    patch: { text: result.text },
-    transient: false,
-  })
+  ports.dispatch({ kind: 'node.updateData', id: node.id, patch: { text: result.text }, transient: false })
   return 'applied'
 }

@@ -17220,6 +17220,119 @@
         "src/workbenches/canvas/panels/creation/CreationPanelViews.test.ts"
       ],
       "budget": 100
+    },
+    {
+      "module": "src/domain/canvas/model/assetHistory.ts",
+      "owner": "canvas-model",
+      "responsibility": "画布生成节点历史版本（压栈、上限 20 条、hash 去重与不覆写提示词的切回）纯函数。",
+      "owns": [
+        "MAX_ASSET_HISTORY、pushAssetHistory 与 restoreAssetHistory"
+      ],
+      "doesNotOwn": [
+        "素材二进制存储与浮层渲染"
+      ],
+      "publicApi": [
+        "MAX_ASSET_HISTORY",
+        "PushAssetHistoryInput",
+        "RestoreAssetHistoryResult",
+        "pushAssetHistory",
+        "restoreAssetHistory"
+      ],
+      "test": [
+        "src/domain/canvas/model/assetHistory.test.ts"
+      ],
+      "budget": 120
+    },
+    {
+      "module": "src/domain/canvas/execution/workflowWaves.ts",
+      "owner": "canvas-execution",
+      "responsibility": "整组执行与向下运行的多阶段拓扑波次规划、节点角色自动判定与开跑前双预检。",
+      "owns": [
+        "collectWorkflowDownstreamIds、classifyWorkflowNodeRole 与 planWorkflowWaves"
+      ],
+      "doesNotOwn": [
+        "网络请求与 RunPlan 命令提交"
+      ],
+      "publicApi": [
+        "WorkflowEntry",
+        "WorkflowNodeRole",
+        "WorkflowWaveItem",
+        "WorkflowPreflightFailure",
+        "WorkflowWavePlan",
+        "WorkflowWavePlanOptions",
+        "collectWorkflowDownstreamIds",
+        "classifyWorkflowNodeRole",
+        "planWorkflowWaves"
+      ],
+      "test": [
+        "src/domain/canvas/execution/workflowWaves.test.ts"
+      ],
+      "budget": 350
+    },
+    {
+      "module": "src/workbenches/canvas/panels/AssetHistoryMenu.tsx",
+      "owner": "canvas-node-ui",
+      "responsibility": "生成节点右上角历史版本的 Portal 浮层列表（缩略图预览、视口边缘翻转、Esc 拦截与无损切回）。",
+      "owns": [
+        "AssetHistoryMenuProps 与 AssetHistoryMenu"
+      ],
+      "doesNotOwn": [
+        "历史栈状态计算与画布命令派发"
+      ],
+      "publicApi": [
+        "AssetHistoryMenuProps",
+        "AssetHistoryMenu"
+      ],
+      "test": [
+        "src/workbenches/canvas/nodes/generation/GenerationNodeView.test.ts"
+      ],
+      "budget": 220
+    },
+    {
+      "module": "src/workbenches/canvas/panels/AssetHistoryMenu.module.css",
+      "owner": "canvas-node-ui-style",
+      "responsibility": "历史版本 Portal 浮层纯令牌样式表（零字面量颜色）。",
+      "owns": [
+        "历史版本浮层布局、缩略图框与当前高亮描边"
+      ],
+      "doesNotOwn": [
+        "节点主画布框架样式"
+      ],
+      "publicApi": [
+        "CSS_MODULE:AssetHistoryMenu 局部样式域",
+        "CSS_CLASS:popover",
+        "CSS_CLASS:header",
+        "CSS_CLASS:list",
+        "CSS_CLASS:item",
+        "CSS_CLASS:itemActive"
+      ],
+      "test": [
+        "src/workbenches/canvas/nodes/generation/GenerationNodeView.test.ts"
+      ],
+      "budget": 200
+    },
+    {
+      "module": "src/workbenches/canvas/execution/provider/workflowRun.ts",
+      "owner": "canvas-execution-provider",
+      "responsibility": "画布波次工作流运行时协调器（逐波并发、状态排队、支路容错与取消收口，零 React 依赖）。",
+      "owns": [
+        "runCanvasWorkflow、trackWorkflowRun 与 validateWorkflowNodeConfig"
+      ],
+      "doesNotOwn": [
+        "React 状态钩子与节点视觉渲染"
+      ],
+      "publicApi": [
+        "WorkflowRunProgress",
+        "WorkflowRunOutcome",
+        "CanvasWorkflowRunPorts",
+        "validateWorkflowNodeConfig",
+        "runCanvasWorkflow",
+        "trackWorkflowRun"
+      ],
+      "test": [
+        "src/workbenches/canvas/execution/provider/workflowRun.test.ts"
+      ],
+      "budget": 400
     }
   ]
 }

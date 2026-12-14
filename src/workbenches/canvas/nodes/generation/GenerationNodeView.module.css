@@ -425,3 +425,54 @@
 }
 
 
+
+.assetActions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.assetActions:has([data-node-asset-history]) {
+  opacity: 1;
+}
+
+.historyTrigger {
+  position: relative;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--stroke);
+  border-radius: var(--radius-pill);
+  background: var(--bg-surface);
+  color: var(--text-1);
+  cursor: pointer;
+  transition:
+    background var(--dur-hover) var(--ease-out),
+    border-color var(--dur-hover) var(--ease-out);
+}
+
+.historyTrigger:hover,
+.historyTrigger:focus-visible {
+  background: var(--bg-hover);
+  border-color: var(--stroke-strong);
+}
+
+.historyBadge {
+  position: absolute;
+  right: -4px;
+  top: -4px;
+  min-width: 14px;
+  height: 14px;
+  padding: 0 3px;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  color: var(--accent-text);
+  font-size: 9px;
+  font-weight: var(--fw-title);
+  line-height: 14px;
+  text-align: center;
+  pointer-events: none;
+}

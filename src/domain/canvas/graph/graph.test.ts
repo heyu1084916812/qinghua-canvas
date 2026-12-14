@@ -61,8 +61,13 @@ describe('连线合法性', () => {
     expect(canConnect(g.nodes[0]!, g.nodes[2]!, g).ok).toBe(true)
   })
 
-  it('同一个容器内的两个子节点之间仍然不连线', () => {
-    const g = graph([node('a', 'generation', 'g1'), node('g1', 'group'), node('b', 'generation', 'g1')])
+  it('#1311 允许同一分组（group）内的两个子节点之间建立连线', () => {
+    const g = graph([node('a', 'prompt', 'g1'), node('g1', 'group'), node('b', 'generation', 'g1')])
+    expect(canConnect(g.nodes[0]!, g.nodes[2]!, g)).toEqual({ ok: true })
+  })
+
+  it('同一个批量（batch）容器内的两个子节点之间仍然不连线', () => {
+    const g = graph([node('a', 'generation', 'b1'), node('b1', 'batch'), node('b', 'generation', 'b1')])
     expect(canConnect(g.nodes[0]!, g.nodes[2]!, g)).toEqual({
       ok: false,
       reason: '同一个容器内的节点之间不需要连线',

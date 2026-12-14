@@ -161,4 +161,71 @@ describe('canvas placement carrier provenance', () => {
     })
     expect((projection as { patch: Record<string, unknown> }).patch).not.toHaveProperty('assetHash')
   })
+
+  it('#1311 有上游连线的有图节点单张原地刷新：写 lastRunPrompt 不覆写 prompt、旧图进 assetHistory；第2次独立有图节点仍新建', async () => {
+    const platform = createMemoryPlatform()
+    const store = createCanvasStore({ platform, projectId: 'p1', debounceMs: 0 })
+    store.dispatch({
+      kind: 'node.create',
+      projectId: 'p1',
+      type: 'generation',
+      id: 'up-img',
+      at: { x: 0, y: 0 },
+      data: { ...generationSpec.createDefaultData(), assetHash: 'h-src' },
+    })
+    store.dispatch({
+      kind: 'node.create',
+      projectId: 'p1',
+      type: 'generation',
+      id: 'down-gen',
+      at: { x: 300, y: 0 },
+      data: {
+        ...generationSpec.createDefaultData(),
+        prompt: '把红车变黄车',
+        lastRunPrompt: '把红车变紫车',
+        assetHash: 'h-purple',
+        assetMime: 'image/png',
+        channelId: 'ch-1',
+        model: 'img-1',
+        count: 1,
+      },
+    })
+    store.dispatch({ kind: 'edge.connect', source: 'up-img', target: 'down-gen' })
+
+    const planInPlace = buildRunPlan('node', { originNodeId: 'down-gen' }, store.getSnapshot(), 'single')
+    expect(planInPlace.tasks).toHaveLength(1)
+    expect(planInPlace.tasks[0]?.slot).toEqual({ kind: 'reuse', nodeId: 'down-gen' })
+
+    const placement = createCanvasPlacement(
+      () => 'p1',
+      (id) => store.getSnapshot().nodes.find((n) => n.id === id),
+    )
+    const commits = placement.commit(planInPlace.tasks[0]!, 'down-gen', [
+      { hash: 'h-yellow', mime: 'image/png', bytes: new Uint8Array([2]), width: 128, height: 128 },
+    ])
+    for (const cmd of commits) store.dispatch(cmd)
+
+    const refreshed = store.getSnapshot().nodes.find((n) => n.id === 'down-gen')!
+    expect(refreshed.data).toMatchObject({
+      assetHash: 'h-yellow',
+      prompt: '把红车变黄车',
+    })
+    expect((refreshed.data as { assetHistory?: { hash: string }[] }).assetHistory?.map((h) => h.hash)).toEqual([
+      'h-purple',
+    ])
+
+    // 独立有图节点（无上游连线）第 1 / 第 2 次单点运行仍右侧新建，原图与历史都不动
+    const planSecond = buildRunPlan('node', { originNodeId: 'up-img' }, store.getSnapshot(), 'single')
+    // 给 up-img 配上模型和词后应右侧新建
+    store.dispatch({
+      kind: 'node.updateData',
+      id: 'up-img',
+      patch: { prompt: '自由变体', channelId: 'ch-1', model: 'img-1' },
+    })
+    expect(planSecond.tasks).toHaveLength(0)
+    const secondRun = buildRunPlan('node', { originNodeId: 'up-img' }, store.getSnapshot(), 'single')
+    expect(secondRun.tasks).toHaveLength(1)
+    expect(secondRun.tasks[0]?.slot.kind).toBe('new')
+    expect((store.getSnapshot().nodes.find((n) => n.id === 'up-img')!.data as { assetHistory?: unknown[] }).assetHistory).toBeUndefined()
+  })
 })

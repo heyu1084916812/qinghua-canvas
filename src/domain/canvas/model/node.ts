@@ -101,6 +101,16 @@ export type GenerationContextAssetUsage =
   | 'textGuide'
   | 'avoid'
 
+export interface GenerationAssetVersion {
+  id: string
+  hash: string
+  mime?: string
+  naturalSize?: { width: number; height: number }
+  prompt?: string
+  model?: string
+  createdAt: number
+}
+
 export interface GenerationData extends WebChatParams {
   mode: 'image' | 'video'
   /** 项目品牌 / 产品套件素材；按 Logo 优先、再 Reference 的顺序进入图片输入。 */
@@ -138,6 +148,8 @@ export interface GenerationData extends WebChatParams {
    * 日志、结果卡展示与排查都读它，避免每层各自重拼。
    */
   lastRunPrompt?: string
+  /** 节点的历史产出/替换版本列表（按新到旧，最多保留 20 条，只存引用不重复落字节，#1311）。 */
+  assetHistory?: GenerationAssetVersion[]
   /**
    * 批量运行时投影给内部生成子项的最近一张结果缩略图。
    * 只用于展示，不覆盖子项自己的 assetHash（它仍可能是下一次生成的输入图）。
