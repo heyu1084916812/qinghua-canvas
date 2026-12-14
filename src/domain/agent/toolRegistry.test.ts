@@ -15,7 +15,7 @@ describe('Agent tool registry', () => {
   it('registers every tool exactly once', () => {
     const names = AGENT_TOOL_DEFINITIONS.map((tool) => tool.name)
     expect(new Set(names).size).toBe(names.length)
-    expect(names).toHaveLength(28)
+    expect(names).toHaveLength(43)
     expect([...AGENT_READ_TOOL_NAMES, ...AGENT_WRITE_TOOL_NAMES, ...AGENT_CONFIRM_TOOL_NAMES].sort()).toEqual(
       [...names].sort(),
     )
@@ -77,6 +77,8 @@ describe('Agent tool registry', () => {
   it('allows only paid generation confirmations to auto-complete', () => {
     expect(toolRunsGenerationInAutoMode('runNode')).toBe(true)
     expect(toolRunsGenerationInAutoMode('runFrom')).toBe(true)
+    expect(toolRunsGenerationInAutoMode('runGroup')).toBe(true)
+    expect(toolRunsGenerationInAutoMode('runPromptAction')).toBe(true)
     for (const name of ['updateNode', 'deleteNodes', 'deleteEdges', 'rememberMemory']) {
       expect(toolRunsGenerationInAutoMode(name)).toBe(false)
     }

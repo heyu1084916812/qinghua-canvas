@@ -17662,6 +17662,116 @@
         "src/workbenches/canvas/agent/agentLoop.test.ts"
       ],
       "budget": 200
+    },
+    {
+      "module": "src/workbenches/canvas/agent/toolCatalogExtended.ts",
+      "owner": "canvas-agent",
+      "responsibility": "提供 #1316 新增画布工具声明（Schema）、能力发现词组与精简提示词规则，守住 toolCatalog.ts 与 agentSystemPrompt.ts 千行预算。",
+      "owns": [
+        "EXTENDED_AGENT_TOOLS",
+        "EXTENDED_QUERY_GROUPS",
+        "EXTENDED_CANVAS_OPERATION_TOOLS",
+        "EXTENDED_SYSTEM_PROMPT_RULES"
+      ],
+      "doesNotOwn": [
+        "工具执行与画布变更"
+      ],
+      "publicApi": [
+        "EXTENDED_AGENT_TOOLS",
+        "EXTENDED_QUERY_GROUPS",
+        "EXTENDED_CANVAS_OPERATION_TOOLS",
+        "EXTENDED_SYSTEM_PROMPT_RULES",
+        "EXTENDED_TOOL_STATUS_LABELS"
+      ],
+      "test": [
+        "src/workbenches/canvas/agent/tools.test.ts"
+      ],
+      "budget": 260
+    },
+    {
+      "module": "src/workbenches/canvas/agent/agentCanvasExtendedTools.ts",
+      "owner": "canvas-agent",
+      "responsibility": "执行扩展画布操作（connectNodes、manageContainers、duplicateNodes、setNodesDisabled、restoreNodeVersion、focusCanvas 与 tidy 拓扑排列）。",
+      "owns": [
+        "connectNodesInStore",
+        "manageContainersInStore",
+        "duplicateNodesInStore",
+        "setNodesDisabledInStore",
+        "restoreNodeVersionInStore",
+        "focusCanvasInStore",
+        "arrangeNodesTidyInStore"
+      ],
+      "doesNotOwn": [
+        "工作流模板与素材库持久化",
+        "付费生成路由"
+      ],
+      "publicApi": [
+        "connectNodesInStore",
+        "manageContainersInStore",
+        "duplicateNodesInStore",
+        "setNodesDisabledInStore",
+        "restoreNodeVersionInStore",
+        "focusCanvasInStore",
+        "arrangeNodesTidyInStore"
+      ],
+      "test": [
+        "src/workbenches/canvas/agent/agentCanvasExtendedTools.test.ts"
+      ],
+      "budget": 260
+    },
+    {
+      "module": "src/workbenches/canvas/agent/agentFlowTemplateTools.ts",
+      "owner": "canvas-agent",
+      "responsibility": "为 Agent 对接 #1314 画布工作流模板：检索模板清单、按参数覆写并实例化模板、从选区抽离纯参数工作流模板保存。",
+      "owns": [
+        "listFlowTemplatesInCtx",
+        "applyFlowTemplateInCtx",
+        "saveFlowTemplateInCtx"
+      ],
+      "doesNotOwn": [
+        "工作流抽屉与保存弹窗 UI"
+      ],
+      "publicApi": [
+        "FlowTemplateToolDeps",
+        "listFlowTemplatesInCtx",
+        "applyFlowTemplateInCtx",
+        "saveFlowTemplateInCtx"
+      ],
+      "test": [
+        "src/workbenches/canvas/agent/agentFlowTemplateTools.test.ts"
+      ],
+      "budget": 250
+    },
+    {
+      "module": "src/workbenches/canvas/agent/agentLibraryAndRunTools.ts",
+      "owner": "canvas-agent",
+      "responsibility": "实现素材库联动（检索/导入/收藏）、波次整组运行、下游工作流运行校验、运行取消与提示词智能动作分派。",
+      "owns": [
+        "runGroupInCtx",
+        "cancelRunInCtx",
+        "runPromptActionInCtx",
+        "validateDownstreamStartIds",
+        "dispatchExtendedReadTool",
+        "dispatchExtendedConfirmedTool"
+      ],
+      "doesNotOwn": [
+        "渠道底层请求与执行引擎"
+      ],
+      "publicApi": [
+        "AgentSkillSummary",
+        "AgentToolExtendedPorts",
+        "ExtendedToolExecCtx",
+        "runGroupInCtx",
+        "cancelRunInCtx",
+        "runPromptActionInCtx",
+        "validateDownstreamStartIds",
+        "dispatchExtendedReadTool",
+        "dispatchExtendedConfirmedTool"
+      ],
+      "test": [
+        "src/workbenches/canvas/agent/agentLibraryAndRunTools.test.ts"
+      ],
+      "budget": 260
     }
   ]
 }

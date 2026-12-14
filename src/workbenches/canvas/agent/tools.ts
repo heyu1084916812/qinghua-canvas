@@ -55,6 +55,14 @@ import {
   type AgentTaskPlan,
 } from '../../../domain/agent/taskPlan'
 import {
+  dispatchExtendedConfirmedTool,
+  dispatchExtendedReadTool,
+  validateDownstreamStartIds,
+  type AgentSkillSummary,
+  type AgentToolExtendedPorts,
+} from './agentLibraryAndRunTools'
+export type { AgentSkillSummary, AgentToolExtendedPorts }
+import {
   asRecord,
   asStringArray,
   readAssetInfo,
@@ -111,84 +119,37 @@ export interface AgentToolContext {
   resolveNodeIds?: (nodeIds: readonly string[]) => string[]
   /** 当前选中的节点 —— `readGraph` 的 `selection` 范围要用；不给就按全图算 */
   selectedIds?: () => readonly string[]
-  /**
-   * 用户这次是不是「多张图各自一条流程」（见 `expectsPerImageFlows`）。
-   *
-   * 用户 2026-10-06 第七批 #183：「明明是单独的两个需求他给我替换成了一个需求」。
-   * 提示词里已经写了硬约束，这里再做一道**确定性检查** —— 不靠模型自觉。
-   */
+  /** 用户要求「多张图各自一条流程」时的确定性检查。 */
   perImage?: boolean
-  /** 用户本轮明确要求整组图片统一使用的比例。 */
   uniformImageRatio?: string
-  /** 本任务按电商视觉交付检查共同锚点与文字层级。 */
   ecommerceArtDirection?: boolean
-  /** 用户明确要求电商文字排版。 */
   ecommerceTypographyRequired?: boolean
-  /** 显式参考分析失败时禁止创建计划与运行生成。 */
   referenceAnalysisBlockedIds?: readonly string[]
-  /**
-   * 新建节点要补的默认数据（渠道 + 模型 + 生成参数）。
-   *
-   * 解析默认值要读渠道库（异步），而工具执行器在画布层、拿不到渠道 store，
-   * 所以由界面层把「解析」这件事注入进来 —— 解出来的东西**与用户手建节点同源**
-   * （两条路都走 `channels.defaultForNewNode`），不会出现「手建的能用、agent 建的
-   * 点了没反应」这种分叉。
-   *
-   * 不给也能跑，但那意味着建出来的生成节点没渠道没模型。
-   */
+  /** 新建节点默认数据解析端口（与手动新建同源）。 */
   defaultsForNewNode?: (
     types: readonly AgentNodeType[],
   ) => Promise<Partial<Record<AgentNodeType, Record<string, unknown>>>>
-  /**
-   * **生成节点该用哪个模型** —— 用户在对话窗上点选的图片 / 视频档
-   * （用户 2026-10-03：「我创作面板有什么模型就用什么模型…模型有三个选项」）。
-   *
-   * 按节点的 `data.mode` 选：视频节点给视频模型，其余给图片模型。
-   * 返回 undefined 就保持渠道默认配方不动。
-   *
-   * 与 `defaultsForNewNode` 一样由界面层注入：工具层认得节点，但不认得渠道 store。
-   */
+  /** 对话窗点选的默认模型配方（按 data.mode 取图片/视频模型）。 */
   recipeForGenerated?: (
     type: AgentNodeType,
     node: { data: Record<string, unknown> },
   ) => { channelId: string; model: string } | undefined
-  /**
-   * 仅在本轮用户明确 @ 了图片 / 视频模型时提供。它必须压过参考图继承的旧模型，
-   * 并参与 applyPlan 落前自检。
-   */
+  /** 本轮用户明确 @ 的模型；覆盖参考图继承并参与落前自检。 */
   explicitRecipeForGenerated?: (
     type: AgentNodeType,
     node: { data: Record<string, unknown> },
   ) => { channelId: string; model: string } | undefined
-  /** 当前项目套件里带角色的图片；只写入新建生成节点，供最终生图模型直接读取。 */
   contextAssetsForGenerated?: (
     type: AgentNodeType,
     node: { data: Record<string, unknown> },
   ) => readonly GenerationContextAsset[] | undefined
-  /**
-   * 逻辑模型 → 能提供它的渠道。`updateNode` 只接受用户点选的模型，
-   * 渠道必须和创建面板一样由系统反查，不能让模型自己填。
-   */
   channelIdForModel?: (model: string) => string | undefined
-
-  /**
-   * **当前画布上选中的节点用的是哪个模型**（按类别；没有选中 / 选中项没有模型时返回空串）。
-   *
-   * 用户 2026-10-16：「改成跟随选中」。agent 建生成节点时，模型要**优先跟随用户刚选中的
-   * 那个节点**，而不是 Agent 面板里那档默认值 —— 真机上用户要香蕉 2、却建成了
-   * 清单第一个（GPT Image 2.5），根因就是默认值只能取「列表第一个」。
-   */
+  /** 当前画布选中节点模型（跟随选中）。 */
   selectedModelOf?: (kind: 'image' | 'video') => string
-
-  /**
-   * 模型名 → 它是哪一类（`image` / `video` / `chat`）。由界面层注入（那边有渠道目录）。
-   *
-   * 只为一件事：**生成节点的 `mode` 以模型为准**。真模型（Agnes 2.5 Pro）会把视频节点
-   * 写成 `mode: "image"`（它把「生成节点」当默认档），只写对 `model: "Agnes Video 2.0"`；
-   * 而执行层是按 `mode` 走图片 / 视频两条链的 —— 不纠正的话，视频模型被塞进生图链路，
-   * 点了生成**一个请求都发不出去**（用户 2026-10-03 让我用 agent 做视频时实测到的）。
-   */
-  categoryOfModel?: (model: string) => 'image' | 'video' | 'chat' | undefined
+  /** 模型名 → 类别（image / video / chat / audio）。 */
+  categoryOfModel?: (model: string) => 'image' | 'video' | 'chat' | 'audio' | undefined
+  /** 扩展画布、素材库、工作流模板、整组/下游波次执行与提示词动作宿主端口（#1316）。 */
+  extended?: AgentToolExtendedPorts
   /** 像素级裁剪 / 提取选区；由画布宿主注入，工具层不碰 AssetPort 与 Canvas。 */
   sliceImage?: (
     nodeId: string,
@@ -298,10 +259,14 @@ export async function executeReadTool(
     case 'readCapabilities': {
       const query = typeof a.query === 'string' ? a.query : ''
       const base = discoverAgentTools(query).result
-      const wantsModels = !query.trim() || /渠道|模型|网页|豆包|flow|grok|元宝|gemini|chatgpt|deepseek|生图|视频|image|video|channel|model/i.test(query)
-      return ctx.describeAvailableModels && wantsModels
-        ? { ...base, availableModels: ctx.describeAvailableModels() }
-        : base
+      const wantsModels = !query.trim() || /渠道|模型|网页|豆包|flow|grok|元宝|gemini|chatgpt|deepseek|生图|视频|音频|配音|audio|image|video|channel|model/i.test(query)
+      const wantsSkills = !query.trim() || /技能|提示词|skill|prompt/i.test(query)
+      const skills = wantsSkills && ctx.extended?.describeSkills ? ctx.extended.describeSkills() : undefined
+      return {
+        ...base,
+        ...(ctx.describeAvailableModels && wantsModels ? { availableModels: ctx.describeAvailableModels() } : {}),
+        ...(skills ? { installedSkills: skills } : {}),
+      }
     }
     case 'readGraph':
       return readGraphSummary(ctx.store, a.scope, ctx.selectedIds?.() ?? [])
@@ -358,8 +323,10 @@ export async function executeReadTool(
           : {}),
       })
     }
-    default:
-      return { ok: false, error: `没有这个读类工具：${name}` }
+    default: {
+      const ext = await dispatchExtendedReadTool(name, a, ctx)
+      return ext.handled ? ext.result : { ok: false, error: `没有这个读类工具：${name}` }
+    }
   }
 }
 
@@ -415,7 +382,7 @@ export async function executeConfirmedTool(
   if (
     activeStep?.resultsReadyAt &&
     !activeStep.reviewApprovedAt &&
-    (name === 'applyPlan' || name === 'runNode' || name === 'runFrom')
+    (name === 'applyPlan' || name === 'runNode' || name === 'runFrom' || name === 'runGroup' || name === 'runPromptAction')
   ) {
     return {
       ok: false,
@@ -585,6 +552,7 @@ export async function executeConfirmedTool(
             }
           : {}),
         ...(ctx.viewportWorld ? { viewportWorld: ctx.viewportWorld } : {}),
+        ...(ctx.channelIdForModel ? { channelIdForModel: ctx.channelIdForModel } : {}),
       })
       const landingProblems = generationLandingProblems({
         plan: finalPlan,
@@ -733,6 +701,12 @@ export async function executeConfirmedTool(
       if (blocked.length > 0) return { ok: false, problems: blocked }
       const rawIds = asStringArray(a.nodeIds)
       const ids = ctx.resolveNodeIds ? ctx.resolveNodeIds(rawIds) : rawIds
+      if (ctx.extended?.runDownstream) {
+        const checked = validateDownstreamStartIds(ctx.store, ids)
+        if (!checked.ok) return checked
+        for (const id of checked.ids) await ctx.extended.runDownstream(id)
+        return { ok: true, started: true, startNodeIds: checked.ids }
+      }
       const resolved = runFromNodeIds(ctx.store, ids)
       if (!resolved.ok) return resolved
       return runTargetsInTools(ctx, resolved.ids, activePlan)
@@ -803,7 +777,9 @@ export async function executeConfirmedTool(
       }
       return result
     }
-    default:
-      return { ok: false, problems: [`没有这个工具：${name}`] }
+    default: {
+      const ext = await dispatchExtendedConfirmedTool(name, a, ctx)
+      return ext.handled ? ext.result : { ok: false, problems: [`没有这个工具：${name}`] }
+    }
   }
 }

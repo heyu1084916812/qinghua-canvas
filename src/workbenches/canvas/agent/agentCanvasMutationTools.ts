@@ -1,6 +1,8 @@
 import { getSpec } from '../../../domain/canvas/nodeSpecs/registry'
 import { createId } from '../../../shared/id'
 import type { CanvasStore } from '../../../state/workbenches/canvas/store'
+import { refitGroupBox } from '../../../features/canvas/ungroupNodes'
+import { arrangeNodesTidyInStore } from './agentCanvasExtendedTools'
 import {
   avoidRectOverlap,
   isTopLevelNode,
@@ -24,8 +26,9 @@ function selectedNodes(store: CanvasStore, ids: readonly string[]) {
 
 export function expectedModelCategoryOfNode(
   node: { type: string; data: unknown },
-): 'image' | 'video' | 'chat' | undefined {
+): 'image' | 'video' | 'chat' | 'audio' | undefined {
   if (node.type === 'prompt') return 'chat'
+  if (node.type === 'audio') return 'audio'
   if (node.type !== 'generation' && node.type !== 'batch') return undefined
   return asRecord(node.data).mode === 'video' ? 'video' : 'image'
 }
@@ -97,17 +100,22 @@ export async function arrangeNodesInStore(store: CanvasStore, args: Record<strin
   if (ids.length < 2) return { ok: false, problems: ['至少需要 2 个节点才能排列'] }
   const { unique, nodes, missing } = selectedNodes(store, ids)
   if (missing.length > 0) return { ok: false, problems: [`节点不存在：${missing.join('、')}`] }
-  if (nodes.some((node) => !isTopLevelNode(node))) {
-    return { ok: false, problems: ['组内节点由容器自动排版，不需要再排列'] }
-  }
   const parents = new Set(nodes.map((node) => node.parentId ?? null))
   if (parents.size > 1) {
     return { ok: false, problems: ['一次只能排列同一层级的节点，不能混排分组内外的节点'] }
   }
-  const layout = String(args.layout ?? '')
-  if (!['horizontal', 'vertical', 'grid'].includes(layout)) {
-    return { ok: false, problems: ['layout 只能是 horizontal / vertical / grid'] }
+  const parentId = [...parents][0] ?? null
+  if (parentId) {
+    const parent = store.getSnapshot().nodes.find((n) => n.id === parentId)
+    if (parent?.type === 'batch') {
+      return { ok: false, problems: ['批量容器内节点由容器自动排版，不需要再排列'] }
+    }
   }
+  const layout = String(args.layout ?? '')
+  if (!['horizontal', 'vertical', 'grid', 'tidy'].includes(layout)) {
+    return { ok: false, problems: ['layout 只能是 horizontal / vertical / grid / tidy'] }
+  }
+  if (layout === 'tidy') return arrangeNodesTidyInStore(store, nodes)
   const gapRaw = Number(args.gap)
   const gap = Number.isFinite(gapRaw) ? Math.min(240, Math.max(8, gapRaw)) : 32
   const ordered = [...nodes].sort((a, b) => a.y - b.y || a.x - b.x)
@@ -156,7 +164,9 @@ export async function arrangeNodesInStore(store: CanvasStore, args: Record<strin
   store.beginPlan(`agent-arrange:${createId('plan')}`, 'Agent 排列节点')
   const graph = store.getSnapshot()
   const settled: { x: number; y: number; w: number; h: number }[] = []
-  const fixed = snapshotRects(graph.nodes.filter((other) => !unique.includes(other.id)))
+  const fixed = snapshotRects(
+    graph.nodes.filter((other) => !unique.includes(other.id) && (other.parentId ?? null) === parentId),
+  )
   const remaining = ordered.map((node) => ({ ...node }))
   while (remaining.length > 0) {
     const node = remaining.shift()!
@@ -182,6 +192,7 @@ export async function arrangeNodesInStore(store: CanvasStore, args: Record<strin
     })
     settled.push({ x: final.x, y: final.y, w: node.w, h: node.h })
   }
+  if (parentId) refitGroupBox(store, parentId, undefined, 'tight')
   store.endPlan()
   await store.flush()
   return {

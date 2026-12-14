@@ -393,12 +393,21 @@ export function assembleAgentLoopDeps(
         ).map((id) => aliases?.get(id) ?? id)
         const graph = ports.store.getSnapshot()
         let targets = requested
+        let hasWorkflowDispatcher = false
         if (name === 'runFrom') {
           const resolved = runFromNodeIds(ports.store, requested)
-          if (!resolved.ok) {
-            return { ok: false as const, result: resolved }
+          if (resolved.ok) {
+            targets = resolved.ids
+          } else {
+            // 如果下游含 loop 或从 prompt 起步，交给 runDownstream 执行，但仍预检可达生成/音频节点
+            const starts = requested.filter((id) => graph.nodes.some((n) => n.id === id))
+            const startNode = starts.length > 0 ? graph.nodes.find((n) => n.id === starts[0]) : undefined
+            if (starts.length === 0 || startNode?.type === 'batch') {
+              return { ok: false as const, result: resolved }
+            }
+            hasWorkflowDispatcher = true
+            targets = []
           }
-          targets = resolved.ids
         }
         const problems = runPreflightProblems(
           targets,
@@ -411,7 +420,9 @@ export function assembleAgentLoopDeps(
           return { ok: false as const, result: { ok: false, problems } }
         }
         preparedArgs =
-          name === 'runFrom' ? { ...record, nodeIds: targets } : record
+          name === 'runFrom' && !hasWorkflowDispatcher
+            ? { ...record, nodeIds: targets }
+            : record
       }
       if (!MUTATION_PRECONDITION_TOOLS.has(name)) {
         return { ok: true as const }

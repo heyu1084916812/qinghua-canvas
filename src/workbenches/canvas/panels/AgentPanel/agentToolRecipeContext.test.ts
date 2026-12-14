@@ -413,10 +413,10 @@ describe('categoryOfModel / channelIdForModel', () => {
     expect(ctx.categoryOfModel('chat-1')).toBe('chat')
   })
 
-  it('音频 / 未知 / 查不到都返回 undefined', () => {
+  it('音频透传 audio，未知 / 查不到返回 undefined', () => {
     const { ctx } = harness({ allChannels })
 
-    expect(ctx.categoryOfModel('voice-1')).toBeUndefined()
+    expect(ctx.categoryOfModel('voice-1')).toBe('audio')
     expect(ctx.categoryOfModel('weird-1')).toBeUndefined()
     expect(ctx.categoryOfModel('nope')).toBeUndefined()
   })

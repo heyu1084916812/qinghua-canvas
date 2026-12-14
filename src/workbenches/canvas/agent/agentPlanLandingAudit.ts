@@ -17,14 +17,16 @@ export function generationLandingProblems(input: {
     type: AgentNodeType,
     node: AgentPlan['nodes'][number],
   ) => { model: string } | undefined
-  categoryOfModel?: (model: string) => 'image' | 'video' | 'chat' | undefined
+  categoryOfModel?: (model: string) => 'image' | 'video' | 'chat' | 'audio' | undefined
   channelIdForModel?: (model: string) => string | undefined
 }): string[] {
   const attachedLocalIds = new Set(
     (input.plan.attach ?? []).map((item) => item.localId),
   )
   return input.plan.nodes.flatMap((node) => {
-    if (node.type !== 'generation' || attachedLocalIds.has(node.localId)) return []
+    if ((node.type !== 'generation' && node.type !== 'audio') || attachedLocalIds.has(node.localId)) {
+      return []
+    }
     const expected = input.explicitFor?.(node.type, node)
     const resolved = input.resolvedNodes.find(
       (item) => item.localId === node.localId,
@@ -40,13 +42,18 @@ export function generationLandingProblems(input: {
     const actualSource =
       typeof actualData?.source === 'string' ? actualData.source.trim() : ''
     const problems: string[] = []
-    if (
-      typeof actualModel === 'string' &&
-      input.categoryOfModel?.(actualModel) === 'chat'
-    ) {
-      problems.push(
-        `节点「${node.title ?? node.localId}」是生成节点，却写入了对话模型 ${actualModel}。`,
-      )
+    if (typeof actualModel === 'string') {
+      const cat = input.categoryOfModel?.(actualModel)
+      if (node.type === 'generation' && (cat === 'chat' || cat === 'audio')) {
+        problems.push(
+          `节点「${node.title ?? node.localId}」是生成节点，却写入了${cat === 'audio' ? '音频' : '对话'}模型 ${actualModel}。`,
+        )
+      }
+      if (node.type === 'audio' && cat && cat !== 'audio') {
+        problems.push(
+          `节点「${node.title ?? node.localId}」是音频节点，不能写入 ${cat} 模型 ${actualModel}。`,
+        )
+      }
     }
     const trimmedModel = typeof actualModel === 'string' ? actualModel.trim() : ''
     const isWebModel = actualSource === 'web' || trimmedModel.startsWith('web:')

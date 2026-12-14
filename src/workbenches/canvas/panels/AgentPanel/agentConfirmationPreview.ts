@@ -132,6 +132,27 @@ export function previewOf(
       action: '批准运行',
     }
   }
+  if (name === 'runGroup') {
+    const ids = Array.isArray(a.groupIds) ? a.groupIds.filter((x): x is string => typeof x === 'string') : []
+    const names = ids.map((id) => store.getSnapshot().nodes.find((n) => n.id === id)?.title || id)
+    return {
+      tool: name,
+      title: names.length > 0 ? `是否整组运行「${names.join('、')}」？` : '是否整组运行分组工作流？',
+      lines: ['将按波次拓扑依次执行组内上游到下游节点', '可能产生生成扣费'],
+      action: '批准运行',
+    }
+  }
+  if (name === 'runPromptAction') {
+    const node = typeof a.nodeId === 'string'
+      ? store.getSnapshot().nodes.find((n) => n.id === a.nodeId)
+      : undefined
+    return {
+      tool: name,
+      title: `对「${node?.title || '提示词节点'}」执行提示词操作？`,
+      lines: [`动作：${String(a.action ?? '')}（调用文本模型并写回节点）`],
+      action: '批准执行',
+    }
+  }
   if (name === 'runFrom') {
     const resolved = runFromNodeIds(store, a.nodeIds)
     if (!resolved.ok) {

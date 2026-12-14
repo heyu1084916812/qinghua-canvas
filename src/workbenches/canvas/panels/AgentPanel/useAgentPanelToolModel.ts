@@ -21,7 +21,8 @@ import type { AgentToolRequest } from '../../agent/agentLoop'
 import { errText } from '../../agent/agentLoop'
 import { createAgentToolRecipeContext } from './agentToolRecipeContext'
 import { createAgentToolPlanPorts } from './agentToolPlanPorts'
-import { createAgentToolCanvasOps } from './agentToolCanvasOps'
+import { createAgentToolCanvasOps, createAgentToolExtendedPorts } from './agentToolCanvasOps'
+import { useCanvasWorkflowExecution } from '../../execution/CanvasExecutionProvider'
 import { composeAgentToolContext } from './agentToolContext'
 import { createAgentToolExecution } from './agentToolExecution'
 import { createAgentToolResearch } from './agentToolResearch'
@@ -60,6 +61,8 @@ export function useAgentPanelToolModel({
     viewport,
     execution,
     channels,
+    skills,
+    library,
     current,
     enabled,
     webChannels,
@@ -78,6 +81,7 @@ export function useAgentPanelToolModel({
     jobs,
     toolEffects,
   } = session
+  const workflowExecution = useCanvasWorkflowExecution()
   const {
     sessionRuntimeRef,
     abortRefs,
@@ -176,6 +180,17 @@ export function useAgentPanelToolModel({
           contextTraceRef.current.get(sessionId)?.assetRefs,
       })
       const safety = createAgentToolSafety({ sessionId, jobs })
+      const extended = createAgentToolExtendedPorts({
+        store,
+        platform,
+        viewport,
+        execution,
+        channels,
+        library,
+        skills: skills?.skills,
+        workflowExecution,
+        signal: () => abortRefs.current.get(sessionId)?.signal,
+      })
       return composeAgentToolContext({
         base: {
           store,
@@ -229,6 +244,7 @@ export function useAgentPanelToolModel({
         defaults: toolDefaults,
         canvasOps,
         safety,
+        extended,
       })
     },
     /**
@@ -241,6 +257,9 @@ export function useAgentPanelToolModel({
       selection,
       execution,
       channels,
+      skills,
+      library,
+      workflowExecution,
       current,
       enabled,
       webChannels,

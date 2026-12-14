@@ -66,7 +66,7 @@ export interface AgentToolRecipeContext {
   ) => readonly (GenerationContextAsset & { mime: string })[] | undefined
   categoryOfModel: (
     model: string,
-  ) => 'image' | 'video' | 'chat' | undefined
+  ) => 'image' | 'video' | 'chat' | 'audio' | undefined
   channelIdForModel: (model: string) => string | undefined
 }
 
@@ -152,7 +152,7 @@ export function createAgentToolRecipeContext(
         input.allChannels,
         model,
       )?.category
-      return category === 'audio' || category === 'unknown'
+      return category === 'unknown'
         ? undefined
         : category
     },

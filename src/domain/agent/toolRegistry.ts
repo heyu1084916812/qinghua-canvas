@@ -29,6 +29,21 @@ export type AgentToolName =
   | 'compareNodes'
   | 'sliceImage'
   | 'splitGrid'
+  | 'connectNodes'
+  | 'manageContainers'
+  | 'duplicateNodes'
+  | 'setNodesDisabled'
+  | 'restoreNodeVersion'
+  | 'focusCanvas'
+  | 'runGroup'
+  | 'cancelRun'
+  | 'runPromptAction'
+  | 'searchAssetLibrary'
+  | 'importLibraryAsset'
+  | 'saveNodesToLibrary'
+  | 'listFlowTemplates'
+  | 'applyFlowTemplate'
+  | 'saveFlowTemplate'
 
 export interface AgentToolDefinition {
   name: AgentToolName
@@ -45,7 +60,12 @@ export interface AgentToolDefinition {
  * 且不是删除 / 改已有节点这类破坏性画布操作，也不是记忆写入。
  * 靠“不是少数几个例外的都算”已经造成过误判；这里反向收口成白名单。
  */
-const AUTO_CONFIRM_ALLOWED = new Set<AgentToolName>(['runNode', 'runFrom'])
+const AUTO_CONFIRM_ALLOWED = new Set<AgentToolName>([
+  'runNode',
+  'runFrom',
+  'runGroup',
+  'runPromptAction',
+])
 
 export const AGENT_TOOL_GROUP_LABELS: Record<AgentToolCategory, string> = {
   'agent-internal': 'Agent 内部',
@@ -101,8 +121,23 @@ export const AGENT_TOOL_DEFINITIONS: readonly AgentToolDefinition[] = [
   { name: 'compareNodes', category: 'canvas', access: 'write', sideEffect: 'canvas' },
   { name: 'sliceImage', category: 'canvas', access: 'write', sideEffect: 'canvas' },
   { name: 'splitGrid', category: 'canvas', access: 'write', sideEffect: 'canvas' },
+  { name: 'connectNodes', category: 'canvas', access: 'write', sideEffect: 'canvas' },
+  { name: 'manageContainers', category: 'canvas', access: 'write', sideEffect: 'canvas' },
+  { name: 'duplicateNodes', category: 'canvas', access: 'write', sideEffect: 'canvas' },
+  { name: 'setNodesDisabled', category: 'canvas', access: 'write', sideEffect: 'canvas' },
+  { name: 'restoreNodeVersion', category: 'canvas', access: 'write', sideEffect: 'canvas' },
+  { name: 'focusCanvas', category: 'canvas', access: 'write', sideEffect: 'none' },
+  { name: 'cancelRun', category: 'canvas', access: 'write', sideEffect: 'canvas' },
+  { name: 'searchAssetLibrary', category: 'canvas', access: 'read', sideEffect: 'none' },
+  { name: 'importLibraryAsset', category: 'canvas', access: 'write', sideEffect: 'canvas' },
+  { name: 'saveNodesToLibrary', category: 'canvas', access: 'write', sideEffect: 'canvas' },
+  { name: 'listFlowTemplates', category: 'canvas', access: 'read', sideEffect: 'none' },
+  { name: 'applyFlowTemplate', category: 'canvas', access: 'write', sideEffect: 'canvas' },
+  { name: 'saveFlowTemplate', category: 'canvas', access: 'write', sideEffect: 'canvas' },
   { name: 'runNode', category: 'canvas', access: 'confirm', sideEffect: 'paid' },
   { name: 'runFrom', category: 'canvas', access: 'confirm', sideEffect: 'paid' },
+  { name: 'runGroup', category: 'canvas', access: 'confirm', sideEffect: 'paid' },
+  { name: 'runPromptAction', category: 'canvas', access: 'confirm', sideEffect: 'paid' },
   {
     name: 'proposeTaskPlan',
     category: 'agent-internal',

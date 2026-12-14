@@ -2,6 +2,7 @@ import { AGENT_NODE_TYPES } from '../../../domain/agent/plan'
 import type { ToolDeclaration } from '../../../domain/shared/execution/types'
 import { agentToolDefinitionOf, type AgentToolName } from '../../../domain/agent/toolRegistry'
 import { AGENT_TASK_STEP_STATUSES } from '../../../domain/agent/taskPlan'
+import { EXTENDED_AGENT_TOOLS, EXTENDED_CANVAS_OPERATION_TOOLS, EXTENDED_QUERY_GROUPS } from './toolCatalogExtended'
 
 /**
  * Agent 的工具集（设计文档 §5 / §5.1）。
@@ -192,10 +193,9 @@ export const AGENT_TOOLS: readonly ToolDeclaration[] = [
               data: {
                 type: 'object',
                 description:
-                  '节点正文与参数，**必须用画布的键名**：提示词节点写 data.text，' +
-                  '生成 / 批量 / 分组节点写 data.prompt；比例 data.ratio；' +
-                  '生图写清晰度 data.resolution、画质 data.quality、数量 data.count；' +
-                  '生视频写 data.mode:"video"、清晰度 data.size（如 360p/720p/1080p/4K）、时长 data.durationSec（数字秒数，如 15）、视频模式 data.videoMode（如 ingredients/frames）。写错不会报错，但会落成默认值。',
+                  '节点参数：提示词写 data.text/skillId；' +
+                  '生成/批量/分组写 data.prompt、ratio、resolution、quality、count（视频再加 mode:"video"、size、durationSec、videoMode）；' +
+                  '音频写 data.prompt、audioMode(tts/music/sfx/voice)、voice、lyrics、durationSec、model。',
               },
               order: { type: 'integer', description: '第几步，从 0 起（坐标不用给，系统自己排）' },
             },
@@ -262,7 +262,7 @@ export const AGENT_TOOLS: readonly ToolDeclaration[] = [
         data: {
           type: 'object',
           description:
-            '要修改的字段。比例写 ratio；生图清晰度写 resolution；生视频清晰度写 size（如 360p/720p）、时长写 durationSec（数字秒数，如 15）、模式写 videoMode；换模型写 model。',
+            '比例 ratio；生图 resolution/count；生视频 size/durationSec/videoMode；提示词 skillId；音频 audioMode/prompt/lyrics/voice/speed/durationSec；换模型 model。',
         },
       },
       required: ['data'],
@@ -442,9 +442,8 @@ export const AGENT_TOOLS: readonly ToolDeclaration[] = [
   {
     name: 'runFrom',
     description:
-      '从指定节点开始，按连线顺序跑完整条下游链（会花钱，先让用户确认）。' +
-      '用于「把这套流程继续跑下去」；只跑可真正发请求的生成 / 融合节点，' +
-      '提示词节点只作为中间输入；批量 / 循环这类分发器请直接对它们调用 runNode。',
+      '从指定起点（支持 prompt / loop / generation / audio 等节点）按连线波次拓扑运行完整条下游链（会花钱，先让用户确认）。' +
+      '整组执行请用 runGroup；批量容器请用 runNode。',
     parameters: {
       type: 'object',
       properties: {
@@ -583,13 +582,12 @@ export const AGENT_TOOLS: readonly ToolDeclaration[] = [
   {
     name: 'arrangeNodes',
     description:
-      '把一组同层节点排列成水平、垂直或网格；保持原选区左上角，按给定 gap 排布。' +
-      '确定要自动整理画布时使用。',
+      '把同层或同分组内节点排列成水平、垂直、网格或按连线拓扑分层（tidy）。',
     parameters: {
       type: 'object',
       properties: {
         nodeIds: { type: 'array', items: { type: 'string' } },
-        layout: { type: 'string', enum: ['horizontal', 'vertical', 'grid'] },
+        layout: { type: 'string', enum: ['horizontal', 'vertical', 'grid', 'tidy'] },
         gap: { type: 'number', description: '节点间距，默认 32。' },
         columns: { type: 'number', description: 'grid 模式的列数；不填按平方根估算。' },
       },
@@ -671,6 +669,7 @@ export const AGENT_TOOLS: readonly ToolDeclaration[] = [
       required: ['nodeId', 'rows', 'cols'],
     },
   },
+  ...EXTENDED_AGENT_TOOLS,
 ]
 
 /** 「联网」开关控制的工具：关闭时整组不暴露给模型。 */
@@ -781,6 +780,7 @@ const CAPABILITY_QUERY_GROUPS: readonly {
     terms: ['计划', '步骤', '确认'],
     names: ['proposeTaskPlan', 'updateTaskStep', 'requestTaskConfirmation'],
   },
+  ...EXTENDED_QUERY_GROUPS,
 ]
 
 /**
@@ -952,6 +952,7 @@ const CANVAS_OPERATION_TOOLS = new Set([
   'sliceImage',
   'splitGrid',
   'rememberMemory',
+  ...EXTENDED_CANVAS_OPERATION_TOOLS,
 ])
 
 export function agentToolsForRequestMode(

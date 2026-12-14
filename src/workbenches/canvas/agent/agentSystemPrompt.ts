@@ -6,6 +6,7 @@ import type { ToolDeclaration } from '../../../domain/shared/execution/types'
 import type { GenerationAvailability } from '../../../domain/project/generationRouting'
 import { uniformImageRatioPrompt } from '../../../domain/agent/outputConstraints'
 import { ecommerceArtDirectionPrompt } from '../../../domain/agent/ecommerceIntent'
+import { EXTENDED_SYSTEM_PROMPT_RULES } from './toolCatalogExtended'
 export {
   expectsPerImageFlows,
   looksLikeCombineRequest,
@@ -135,7 +136,8 @@ const IDENTITY_AND_RULES = [
   '- 改名 / 改标题用 `renameNode`，只改节点标题；`updateNode` 仍然只改参数（提示词 / 模型等）。',
   '  两者不能互相冒充，完成说明必须对应真实执行过的工具。',
   '- 移动节点用 `moveNodes`（精确坐标或统一位移）；整理节点用 `arrangeNodes`',
-  '  （horizontal / vertical / grid）。一次“整张画布”要让用户确认前，先用 readGraph 看完整图。',
+  '  （horizontal / vertical / grid / tidy）。一次“整张画布”要让用户确认前，先用 readGraph 看完整图。',
+  EXTENDED_SYSTEM_PROMPT_RULES,
   '- 尺寸用 `resizeNodes`：统一宽 / 高会保持各自原图比例，不会把图片拉变形。',
   '  用户只说“让几张一样高 / 一样宽”时可不给数值，按当前最小尺寸统一；',
   '  指定 `useMax:true` 取最大尺寸；`scale` 等比缩放。缩放后仍自动避让。',

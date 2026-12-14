@@ -131,7 +131,7 @@ export function planProblems(
     existingNodes.flatMap((node) =>
       typeof node === 'string'
         ? []
-        : [[node.id, (node.type === 'audio' ? 'generation' : node.type) as AgentNodeType] as const],
+        : [[node.id, node.type as AgentNodeType] as const],
     ),
   )
   const aligned = alignAttachedNodeTypes(args, existingTypes)
@@ -167,7 +167,7 @@ export function planProblems(
  * 自身也可能带着正文。判不出来的（attach 过来的既有节点）一律**当它能给**，
  * 宁可放过、也不要冤枉一份正常计划。
  */
-const TEXT_SOURCE_TYPES = new Set<AgentNodeType>(['prompt', 'loop', 'group', 'batch', 'generation'])
+const TEXT_SOURCE_TYPES = new Set<AgentNodeType>(['prompt', 'loop', 'group', 'batch', 'generation', 'audio'])
 
 /**
  * 找「**永远跑不起来**的生成节点」：自己没有正文，上游也没有一个能给文字的节点。
@@ -180,15 +180,9 @@ export function promptlessGenerationProblems(plan: AgentPlan): string[] {
   const attached = new Set((plan.attach ?? []).map((a) => a.localId))
   const out: string[] = []
   for (const [i, node] of plan.nodes.entries()) {
-    if (node.type !== 'generation') continue
-    /**
-     * **被 attach 的节点不用有提示词**：它本来就在画布上（是复用，不是新建），
-     * 这条检查管的是「这次**要建**的生成节点跑不跑得起来」。
-     * 以前没跳过：模型按规矩把既有图写成 attach 后，反而被这条判成「没有提示词」而整份退回
-     * （2026-10-06 第七批 #183 的排查里撞上）。
-     */
+    if (node.type !== 'generation' && node.type !== 'audio') continue
     if (attached.has(node.localId)) continue
-    const own = node.data.prompt
+    const own = node.data.prompt ?? (node.type === 'audio' ? node.data.lyrics : undefined)
     if (typeof own === 'string' && own.trim()) continue
     const upstream = plan.edges
       .filter((e) => e.target === node.localId)
@@ -198,9 +192,9 @@ export function promptlessGenerationProblems(plan: AgentPlan): string[] {
     )
     if (hasTextSource) continue
     out.push(
-      `第 ${i + 1} 个节点（generation「${node.title ?? node.localId}」）既没有自己的提示词，` +
-        '上游也没有能给它文字的节点 —— 这条链永远跑不出图。' +
-        '把用户要的画面写进它的 data.prompt，或建一个提示词节点（正文写在 data.text）连到它。',
+      `第 ${i + 1} 个节点（${node.type}「${node.title ?? node.localId}」）既没有自己的提示词，` +
+        '上游也没有能给它文字的节点 —— 这条链永远跑不起来。' +
+        '把内容写进它的 data.prompt，或建一个提示词节点（正文写在 data.text）连到它。',
     )
   }
   return out

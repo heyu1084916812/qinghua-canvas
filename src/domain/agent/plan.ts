@@ -10,10 +10,11 @@
 
 import { normalizeGenerationDataAliases } from './generationParams'
 
-/** agent 可以建的节点类型（与现有 7 种一致，不发明新类型） */
+/** agent 可以建的节点类型（含 audio，与画布节点规格对齐） */
 export const AGENT_NODE_TYPES = [
   'prompt',
   'generation',
+  'audio',
   'fusion',
   'compare',
   'batch',
@@ -262,6 +263,15 @@ export function normalizeAgentPlan(raw: unknown): { plan: unknown; notes: string
       const normalized = normalizeGenerationDataAliases(d)
       row.data = normalized.data
       movedFields += normalized.moved
+    } else if (row.type === 'audio') {
+      if ((typeof d.prompt !== 'string' || !d.prompt.trim()) && typeof d.text === 'string' && d.text.trim()) {
+        d.prompt = d.text
+        delete d.text
+        movedFields += 1
+      }
+      const normalized = normalizeGenerationDataAliases(d)
+      row.data = normalized.data
+      movedFields += normalized.moved
     }
   }
   if (movedFields > 0) {
@@ -486,7 +496,7 @@ export function summarizeTitle(text: string): string {
  */
 export function alignGenerationMode(
   plan: AgentPlan,
-  categoryOf: (model: string) => 'image' | 'video' | 'chat' | undefined,
+  categoryOf: (model: string) => 'image' | 'video' | 'chat' | 'audio' | undefined,
 ): { plan: AgentPlan; notes: string[] } {
   const notes: string[] = []
   const nodes = plan.nodes.map((n) => {

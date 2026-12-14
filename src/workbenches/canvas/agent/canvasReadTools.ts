@@ -322,6 +322,26 @@ export function readResults(
       const height = typeof size.height === 'number' ? size.height : undefined
       return { hash, mime: assetMimeOf(holder), ...(width && height ? { width, height } : {}) }
     }
+    const rawHistory = Array.isArray(asRecord(node.data).assetHistory)
+      ? (asRecord(node.data).assetHistory as Record<string, unknown>[])
+      : []
+    const assetHistory = rawHistory.flatMap((v) => {
+      if (!v || typeof v !== 'object') return []
+      const h = typeof v.hash === 'string' ? v.hash : (typeof v.assetHash === 'string' ? v.assetHash : '')
+      if (!h) return []
+      const ns = asRecord(v.naturalSize)
+      const mime = typeof v.mime === 'string' ? v.mime : (typeof v.assetMime === 'string' ? v.assetMime : undefined)
+      return [{
+        id: typeof v.id === 'string' ? v.id : h,
+        assetHash: h,
+        ...(mime ? { assetMime: mime } : {}),
+        ...(typeof v.prompt === 'string' && v.prompt ? { prompt: v.prompt } : {}),
+        ...(typeof ns.width === 'number' && typeof ns.height === 'number'
+          ? { width: ns.width, height: ns.height }
+          : {}),
+        ...(typeof v.createdAt === 'number' ? { createdAt: v.createdAt } : {}),
+      }]
+    })
     const state = nodeRunStateOf?.(id)
     const failedReason =
       state?.kind === 'failed'
@@ -339,6 +359,7 @@ export function readResults(
               note: '这些是之前成功留下的产物，不是最近一次失败运行的新结果。',
             }
           : {}),
+        ...(assetHistory.length > 0 ? { assetHistory } : {}),
       }
     }
     return hashes.length > 0
@@ -349,6 +370,7 @@ export function readResults(
           outputs: hashes.map(outputOf),
           /** 产物散在哪些节点上 —— 模型据此知道该去改哪一张，而不是再来问一遍 */
           ...(carrierIds.length > 0 ? { carrierNodeIds: carrierIds } : {}),
+          ...(assetHistory.length > 0 ? { assetHistory } : {}),
         }
       : {
           nodeId: id,
@@ -362,6 +384,7 @@ export function readResults(
           ...(carrierIds.length > 0
             ? { note: '该节点是分发器（批量/循环），产物在承载节点上', carrierNodeIds: carrierIds }
             : {}),
+          ...(assetHistory.length > 0 ? { assetHistory } : {}),
         }
   })
 }

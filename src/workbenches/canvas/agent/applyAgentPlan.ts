@@ -87,6 +87,7 @@ export function applyAgentPlan(
       type: AgentPlan['nodes'][number]['type'],
       node: AgentPlan['nodes'][number],
     ) => readonly GenerationContextAsset[] | undefined
+    channelIdForModel?: (model: string) => string | undefined
     viewportWorld?: Rect
   },
 ): ApplyAgentPlanResult {
@@ -102,6 +103,7 @@ export function applyAgentPlan(
     ...(opts?.dataFor ? { dataFor: opts.dataFor } : {}),
     ...(opts?.explicitFor ? { explicitFor: opts.explicitFor } : {}),
     ...(opts?.contextAssetsFor ? { contextAssetsFor: opts.contextAssetsFor } : {}),
+    ...(opts?.channelIdForModel ? { channelIdForModel: opts.channelIdForModel } : {}),
   })
   if (command.nodes.length === 0) {
     return {

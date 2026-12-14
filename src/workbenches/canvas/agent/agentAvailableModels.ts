@@ -79,6 +79,7 @@ export function formatAvailableGenerationModels(input: {
   const routable = input.channels.filter((channel) => channelIsRoutable(channel, catalog))
   const apiImage = logicalOptions(routable, 'image')
   const apiVideo = logicalOptions(routable, 'video')
+  const apiAudio = logicalOptions(routable, 'audio')
   const lines: string[] = []
 
   if (routable.length > 0) {
@@ -88,6 +89,7 @@ export function formatAvailableGenerationModels(input: {
   }
   lines.push(`- API 生图模型：${apiImage.length > 0 ? apiImage.join('、') : '无'}`)
   lines.push(`- API 视频模型：${apiVideo.length > 0 ? apiVideo.join('、') : '无'}`)
+  lines.push(`- API 音频模型：${apiAudio.length > 0 ? apiAudio.join('、') : '无'}`)
 
   const readySites = (input.webChannels?.sites ?? []).filter(
     (site) => site.ready && site.models.some((model) => model.category === 'image' || model.category === 'video'),
@@ -117,9 +119,17 @@ export function formatAvailableGenerationModels(input: {
  */
 export function normalizeAgentUpdateData(
   patch: Record<string, unknown>,
-  targetNodes: readonly { data?: unknown }[],
+  targetNodes: readonly { type?: string; data?: unknown }[],
   requestedModel?: string,
 ): Record<string, unknown> {
+  if (targetNodes.length > 0 && targetNodes.every((node) => node.type === 'audio')) {
+    const out = normalizeGenerationDataAliases(patch).data
+    if ((typeof out.prompt !== 'string' || !out.prompt.trim()) && typeof out.text === 'string' && out.text.trim()) {
+      out.prompt = out.text
+      delete out.text
+    }
+    return out
+  }
   const effectiveModel =
     requestedModel ||
     targetNodes
@@ -127,22 +137,13 @@ export function normalizeAgentUpdateData(
       .find((value): value is string => typeof value === 'string' && value.trim() !== '')
   const parsedWeb = effectiveModel ? parseWebModelId(effectiveModel) : null
   const webModel = parsedWeb
-    ? findWebChannelModel(
-        defaultWebChannels().find((item) => item.id === parsedWeb.siteId),
-        parsedWeb.modelId,
-      )
+    ? findWebChannelModel(defaultWebChannels().find((item) => item.id === parsedWeb.siteId), parsedWeb.modelId)
     : null
-  const targetIsVideo = targetNodes.some(
-    (node) => (node.data as { mode?: unknown } | undefined)?.mode === 'video',
-  )
-  const isVideo = Boolean(
-    webModel?.category === 'video' || targetIsVideo || looksLikeVideoData(patch),
-  )
+  const targetIsVideo = targetNodes.some((node) => (node.data as { mode?: unknown } | undefined)?.mode === 'video')
+  const isVideo = Boolean(webModel?.category === 'video' || targetIsVideo || looksLikeVideoData(patch))
   return normalizeGenerationDataAliases(patch, {
     isVideo,
-    ...(webModel?.videoSizes
-      ? { allowedVideoSizes: webModel.videoSizes.map((item) => item.value) }
-      : {}),
+    ...(webModel?.videoSizes ? { allowedVideoSizes: webModel.videoSizes.map((item) => item.value) } : {}),
   }).data
 }
 

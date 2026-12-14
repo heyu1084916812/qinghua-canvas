@@ -1,3 +1,4 @@
+import { EXTENDED_TOOL_STATUS_LABELS } from '../../agent/toolCatalogExtended'
 import { publicProcessText, visibleAssistantReply } from './agentVisibleText'
 import { agentPhaseForTool, agentPhaseStepLine, agentPhaseTitle, isAgentPhase, type AgentPhase } from '../../../../domain/agent/phase'
 import type { ChatMessage } from '../../../../domain/shared/execution/types'
@@ -205,11 +206,6 @@ const TOOL_PENDING_LABEL: Record<string, string> = {
   askQuestions: '准备问题卡',
 }
 
-/** 还没有工具结果时的状态，不能说成“已完成”。 */
-export function toolPendingLabel(tool: string): string {
-  return TOOL_PENDING_LABEL[tool] ?? toolRunningLabel(tool)
-}
-
 /**
  * 失败时的标题。
  *
@@ -244,18 +240,22 @@ const TOOL_LABEL_FAILED: Record<string, string> = {
   splitGrid: '宫格切分失败',
 }
 
+export function toolPendingLabel(tool: string): string {
+  return TOOL_PENDING_LABEL[tool] ?? EXTENDED_TOOL_STATUS_LABELS[tool]?.[3] ?? toolRunningLabel(tool)
+}
+
 export function toolLabel(tool: string): string {
-  return TOOL_LABEL[tool] ?? `已调用 ${tool}`
+  return TOOL_LABEL[tool] ?? EXTENDED_TOOL_STATUS_LABELS[tool]?.[0] ?? `已调用 ${tool}`
 }
 
 export function toolRunningLabel(tool: string | undefined): string {
   if (!tool) return '正在思考'
-  return TOOL_RUNNING_LABEL[tool] ?? `正在执行 ${tool}`
+  return TOOL_RUNNING_LABEL[tool] ?? EXTENDED_TOOL_STATUS_LABELS[tool]?.[1] ?? `正在执行 ${tool}`
 }
 
 export function toolLabelOf(tool: string, failed: boolean): string {
   if (!failed) return toolLabel(tool)
-  return TOOL_LABEL_FAILED[tool] ?? `${toolLabel(tool)}（没成功）`
+  return TOOL_LABEL_FAILED[tool] ?? EXTENDED_TOOL_STATUS_LABELS[tool]?.[2] ?? `${toolLabel(tool)}（没成功）`
 }
 
 const asRecord = (v: unknown): Record<string, unknown> =>

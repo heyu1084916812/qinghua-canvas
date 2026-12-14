@@ -61,6 +61,7 @@ export interface ComposeAgentToolContextInput {
   defaults: AgentToolDefaults
   canvasOps: AgentToolCanvasOps
   safety: AgentToolSafety
+  extended?: AgentToolContext['extended']
 }
 
 /**
@@ -117,5 +118,6 @@ export function composeAgentToolContext(
     rememberMemory: input.research.rememberMemory,
     researchDesign: input.research.researchDesign,
     readPage: input.research.readPage,
+    ...(input.extended ? { extended: input.extended } : {}),
   }
 }

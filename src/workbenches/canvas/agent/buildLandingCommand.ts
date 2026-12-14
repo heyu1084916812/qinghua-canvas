@@ -94,6 +94,7 @@ export interface BuildLandingInput {
     type: AgentNodeType,
     node: AgentPlan['nodes'][number],
   ) => readonly GenerationContextAsset[] | undefined
+  channelIdForModel?: (model: string) => string | undefined
 }
 
 export interface LandingPayload {
@@ -158,6 +159,7 @@ function recipeFromAttached(input: {
   graph: { nodes: NodeSnapshot[] }
   node: AgentPlan['nodes'][number]
 }): Record<string, unknown> {
+  if (input.node.type === 'audio') return {}
   const attach = input.plan.attach ?? []
   if (attach.length === 0) return {}
   const existingIdOf = new Map(attach.map((a) => [a.localId, a.existingNodeId]))
@@ -377,6 +379,14 @@ export function buildLandingCommand(input: BuildLandingInput): LandingPayload {
                 : {}),
           }).data
         : plannedData
+    const resolvedAudioChannel =
+      node.type === 'audio' &&
+      !parsedWeb &&
+      !explicitData.channelId &&
+      !normalizedPlannedData.channelId &&
+      typeof (explicitData.model ?? normalizedPlannedData.model) === 'string'
+        ? input.channelIdForModel?.(String(explicitData.model ?? normalizedPlannedData.model))
+        : undefined
     const webPatch = parsedWeb
       ? {
           source: 'web' as const,
@@ -386,7 +396,9 @@ export function buildLandingCommand(input: BuildLandingInput): LandingPayload {
         }
       : node.type === 'generation' || node.type === 'batch'
         ? { source: 'api' as const }
-        : {}
+        : resolvedAudioChannel
+          ? { channelId: resolvedAudioChannel }
+          : {}
     nodes.push({
       id: idOf[node.localId]!,
       projectId: graph.projectId,
