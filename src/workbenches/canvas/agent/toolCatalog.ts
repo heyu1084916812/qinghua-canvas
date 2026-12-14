@@ -233,6 +233,7 @@ export const AGENT_TOOLS: readonly ToolDeclaration[] = [
             required: ['localId', 'existingNodeId'],
           },
         },
+        runAfterCreate: { type: 'boolean', description: '落地成功后立刻发起运行（无阻塞问题时直接出确认卡或自动模式直跑，省去额外一轮对话）' },
       },
       required: ['summary', 'nodes', 'edges'],
     },

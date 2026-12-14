@@ -206,6 +206,12 @@ function confirmedBackgroundGeneration(
 export function formatBackgroundGenerationSummary(
   result: unknown,
 ): string | null {
+  if (result && typeof result === 'object' && !Array.isArray(result)) {
+    const rec = result as { ok?: unknown; started?: unknown; groupIds?: unknown }
+    if (rec.ok === true && rec.started === true && Array.isArray(rec.groupIds) && rec.groupIds.length > 0) {
+      return `已开始整组运行工作流（共 ${rec.groupIds.length} 个分组），画布正在后台按波次执行；你可以继续对话或并发操作其他内容。`
+    }
+  }
   const background = confirmedBackgroundGeneration(result)
   if (!background) return null
   const names = background.startedTitles.length
@@ -359,7 +365,8 @@ export async function runAgentConfirmation(
     }
     if (
       (input.request.name === 'runNode' ||
-        input.request.name === 'runFrom') &&
+        input.request.name === 'runFrom' ||
+        input.request.name === 'runGroup') &&
       input.localGenerationSummary === true
     ) {
       const bgSummary = formatBackgroundGenerationSummary(confirmedResult)

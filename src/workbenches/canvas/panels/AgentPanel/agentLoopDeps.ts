@@ -424,6 +424,26 @@ export function assembleAgentLoopDeps(
             ? { ...record, nodeIds: targets }
             : record
       }
+      if (name === 'runGroup') {
+        const aliases = ports.planAliasesFor(session.id)
+        const groupIds = (
+          Array.isArray(record.groupIds) ? record.groupIds.map(String) : []
+        ).map((id) => aliases?.get(id) ?? id)
+        const graph = ports.store.getSnapshot()
+        const problems: string[] = []
+        if (groupIds.length === 0) problems.push('runGroup 需要提供 groupIds')
+        for (const gid of groupIds) {
+          const group = graph.nodes.find((n) => n.id === gid)
+          if (!group || group.type !== 'group') {
+            problems.push(`找不到分组容器：${gid}`)
+            continue
+          }
+          const members = graph.nodes.filter((n) => n.parentId === gid)
+          if (members.length === 0) problems.push(`分组「${group.title || gid}」内没有子节点`)
+          else if (members.every((n) => n.disabled)) problems.push(`分组「${group.title || gid}」内的节点已全部禁用`)
+        }
+        if (problems.length > 0) return { ok: false as const, result: { ok: false, problems } }
+      }
       if (!MUTATION_PRECONDITION_TOOLS.has(name)) {
         return { ok: true as const }
       }
@@ -567,6 +587,14 @@ export function assembleAgentLoopDeps(
       }
     },
     signal: signalOf(),
+    hasBlockingTaskPlan: (() => {
+      const plan = session.taskPlan
+      if (!plan) return false
+      const step =
+        plan.steps.find((item) => item.id === plan.currentStepId) ??
+        plan.steps.find((item) => item.status === 'in_progress')
+      return Boolean(step?.resultsReadyAt && !step.reviewApprovedAt)
+    })(),
   }
 }
 import type { RunTaskState } from '../../../../features/shared/execution/runEngine'

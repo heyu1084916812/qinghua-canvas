@@ -571,11 +571,17 @@ export async function executeConfirmedTool(
       await ctx.store.flush()
       // 自检结果整份回填：模型要靠它决定补连线还是改图（§6.1）
       const notes = [...aligned.notes, ...guarded.notes]
+      const ok = applied.ok && landingProblems.length === 0
+      const autoRunNodeIds =
+        ok && a.runAfterCreate === true
+          ? [...new Set(applied.resolvedNodes.flatMap((n) => (n.created && (n.type === 'generation' || n.type === 'audio') ? [n.nodeId] : [])))]
+          : []
       return {
-        ok: applied.ok && landingProblems.length === 0,
+        ok,
         problems: [...applied.problems, ...landingProblems],
         createdNodeIds: applied.createdNodeIds,
         resolvedNodes: applied.resolvedNodes,
+        ...(autoRunNodeIds.length > 0 ? { autoRunTargets: { kind: 'runNode' as const, nodeIds: autoRunNodeIds } } : {}),
         ...(notes.length > 0 ? { notes } : {}),
       }
     }

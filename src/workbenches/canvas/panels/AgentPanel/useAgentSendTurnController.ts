@@ -82,6 +82,7 @@ export interface AgentSendTurnControllerInput {
   prepareTurn: (
     args: AgentPrepareArgs,
   ) => Promise<AgentTurnRequestPreparation>
+  tryLocalFastPath?: AgentSendTurnPorts['tryLocalFastPath']
 }
 
 export function useAgentSendTurnController(
@@ -111,6 +112,7 @@ export function useAgentSendTurnController(
           savePhaseEventMessages: input.savePhaseEventMessages,
           failTurn: input.failTurn,
           prepare: input.prepareTurn,
+          ...(input.tryLocalFastPath ? { tryLocalFastPath: input.tryLocalFastPath } : {}),
           ensureJob: input.ensureJob,
           transition: input.transitionSessionJob,
           loopDeps: input.loopDeps,
@@ -182,6 +184,7 @@ export function useAgentSendTurnController(
       input.toolModeRef,
       input.trackRun,
       input.transitionSessionJob,
+      input.tryLocalFastPath,
       input.turnToolsRef,
       input.updateSessionFields,
       input.writeDraftForSession,

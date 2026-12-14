@@ -16,6 +16,8 @@ import {
 } from '../../agent/agentLoop'
 import { getAgentWebResearch } from '../../../../state/ui/agentWebResearch'
 import { buildFallbackSessionSystemPrompt } from './agentTurnPersistence'
+import { createAgentLocalFastPathRunner } from '../../agent/agentLocalFastPath'
+import { originOf } from './agentPanelViewHelpers'
 import { outcomeTurnOriginFor } from './agentOutcomeOrigin'
 import { assembleAgentLoopDeps } from './agentLoopDeps'
 import { continueAgentAutoConfirmations } from './agentAutoConfirmations'
@@ -289,6 +291,7 @@ export function useAgentPanelTurnCore({
     prepare: prepareAgentTurnRequest,
   })
 
+  const tryLocalFastPath = useCallback(createAgentLocalFastPathRunner({ store, selection, storage: platform.storage, toolCtxOf: (target) => toolCtx(originOf(viewport), target as AgentSession) }), [platform.storage, selection, store, toolCtx, viewport])
   const runSendText = useAgentSendTurnController({
     currentTurnJobIdRef,
     currentTurnIdRef,
@@ -325,6 +328,7 @@ export function useAgentPanelTurnCore({
     bindTurnToSessionActivity,
     syncAutoRunFromSession,
     prepareTurn,
+    tryLocalFastPath,
   })
 
   const sendText = useAgentSendController({

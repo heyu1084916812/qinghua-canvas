@@ -251,4 +251,15 @@ describe('continueAgentAutoConfirmations', () => {
     expect(toolMsgs.map((m) => m.toolCallId)).toEqual(['call-1', 'call-2'])
     expect(JSON.parse(toolMsgs[1]!.content)).toMatchObject({ notStarted: true })
   })
+
+  it('#1317：runGroup 在自动模式且无 taskPlan 时直接返回后台摘要，不再调用 resumeAgentTurn', async () => {
+    const initial = confirmOutcome('runGroup', { groupIds: ['grp-1'] })
+    const args = input(initial, {
+      executeConfirmedTool: vi.fn(async () => ({ ok: true, started: true, groupIds: ['grp-1'] })),
+    })
+    const result = await continueAgentAutoConfirmations(args)
+    expect(result.kind).toBe('message')
+    if (result.kind === 'message') expect(result.text).toContain('整组运行工作流')
+    expect(args.resumeAgentTurn).not.toHaveBeenCalled()
+  })
 })

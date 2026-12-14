@@ -174,6 +174,7 @@ export const EXTENDED_AGENT_TOOLS: readonly ToolDeclaration[] = [
         anchor: { type: 'object', properties: { x: { type: 'number' }, y: { type: 'number' } }, required: ['x', 'y'] },
         autoGroup: { type: 'boolean', description: '为多节点模板结果自动创建一个分组容器' },
         overrides: { type: 'object', description: '可选覆写：{ global?: {...}, byNodeId?: Record<id, {...}> }' },
+        runAfterCreate: { type: 'boolean', description: '模板落地成功后立刻运行生成/音频节点或新建分组，省去下一轮对话' },
       },
       required: ['templateId'],
     },

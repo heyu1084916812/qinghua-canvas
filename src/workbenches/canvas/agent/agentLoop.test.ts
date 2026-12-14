@@ -1804,3 +1804,104 @@ describe('runAgentTurn · 问题卡（askQuestions）', () => {
     ])
   })
 })
+
+describe('runAgentTurn · 复合宏 runAfterCreate (#1317)', () => {
+  it('★★ applyPlan 返回 autoRunTargets 时直接合成 runNode 确认卡，省去第 2 轮 LLM 往返', async () => {
+    const { deps, adapter } = depsWith([
+      {
+        toolCalls: [
+          {
+            id: 'ap-1',
+            name: 'applyPlan',
+            args: JSON.stringify({ summary: '建图并跑', runAfterCreate: true, nodes: [], edges: [] }),
+          },
+        ],
+      },
+      { text: '不应再调用第 2 轮模型' },
+    ])
+    const outcome = await runAgentTurn(user('画一只小猫'), {
+      ...deps,
+      executeWrite: vi.fn(async () => ({
+        ok: true,
+        createdNodeIds: ['node-gen-1'],
+        resolvedNodes: [{ localId: 'g1', nodeId: 'node-gen-1', type: 'generation', created: true }],
+        autoRunTargets: { kind: 'runNode', nodeIds: ['node-gen-1'] },
+      })),
+    })
+    expect(adapter.completeText).toHaveBeenCalledTimes(1)
+    expect(outcome.kind).toBe('confirm')
+    if (outcome.kind === 'confirm') {
+      expect(outcome.request.name).toBe('runNode')
+      expect(outcome.request.args).toEqual({ nodeIds: ['node-gen-1'] })
+    }
+  })
+
+  it('★★ applyFlowTemplate 返回 runGroup autoRunTargets 时直接合成 runGroup 确认卡', async () => {
+    const { deps, adapter } = depsWith([
+      {
+        toolCalls: [
+          {
+            id: 'ft-1',
+            name: 'applyFlowTemplate',
+            args: JSON.stringify({ templateId: 'builtin-1', autoGroup: true, runAfterCreate: true }),
+          },
+        ],
+      },
+    ])
+    const outcome = await runAgentTurn(user('套用模板并运行'), {
+      ...deps,
+      tools: [
+        ...deps.tools,
+        { name: 'applyFlowTemplate', description: '', parameters: { type: 'object', properties: {} } },
+        { name: 'runGroup', description: '', parameters: { type: 'object', properties: {} } },
+      ],
+      executeWrite: vi.fn(async () => ({
+        ok: true,
+        createdNodeIds: ['n1', 'n2'],
+        groupId: 'grp-1',
+        autoRunTargets: { kind: 'runGroup', groupIds: ['grp-1'] },
+      })),
+    })
+    expect(adapter.completeText).toHaveBeenCalledTimes(1)
+    expect(outcome.kind).toBe('confirm')
+    if (outcome.kind === 'confirm') {
+      expect(outcome.request.name).toBe('runGroup')
+      expect(outcome.request.args).toEqual({ groupIds: ['grp-1'] })
+    }
+  })
+
+  it('precheck 失败或 taskPlan 阻断门禁开启时，不合成自动运行确认卡', async () => {
+    const { deps, adapter } = depsWith([
+      { toolCalls: [{ id: 'ap-blocked', name: 'applyPlan', args: '{"runAfterCreate":true}' }] },
+      { text: '已建好节点，等待你验收当前步骤后再继续。' },
+    ])
+    const outcome = await runAgentTurn(user('建图并跑'), {
+      ...deps,
+      hasBlockingTaskPlan: true,
+      executeWrite: vi.fn(async () => ({
+        ok: true,
+        createdNodeIds: ['node-gen-1'],
+        autoRunTargets: { kind: 'runNode', nodeIds: ['node-gen-1'] },
+      })),
+    })
+    expect(adapter.completeText).toHaveBeenCalledTimes(2)
+    expect(outcome.kind).toBe('message')
+
+    const { deps: deps2, adapter: adapter2 } = depsWith([
+      { toolCalls: [{ id: 'ap-precheck', name: 'applyPlan', args: '{"runAfterCreate":true}' }] },
+      { text: '缺少生图模型配置，请先配置渠道。' },
+    ])
+    const outcome2 = await runAgentTurn(user('建图并跑'), {
+      ...deps2,
+      precheck: (name: string) =>
+        name === 'runNode' ? { ok: false as const, result: { ok: false, problems: ['未配置渠道'] } } : { ok: true as const },
+      executeWrite: vi.fn(async () => ({
+        ok: true,
+        createdNodeIds: ['node-gen-1'],
+        autoRunTargets: { kind: 'runNode', nodeIds: ['node-gen-1'] },
+      })),
+    })
+    expect(adapter2.completeText).toHaveBeenCalledTimes(2)
+    expect(outcome2.kind).toBe('message')
+  })
+})

@@ -114,6 +114,7 @@ export interface PrepareAgentTurnRequestInput {
   > & Partial<Pick<AgentSessionStore, 'updateFields'>>
   prepareRoute: () => Promise<ChatRoutePreparation>
   onPersisted: (turn: PersistedAgentUserTurn) => void
+  tryLocalFastPath?: (turn: PersistedAgentUserTurn) => Promise<{ text: string } | null>
   onRouteReady: (operationId: string) => Promise<void>
   /** G-R4：参考分析开始 / 结束（只在本回合真的分析参考时调用）。 */
   onReferenceAnalysis?: (state: 'running' | 'done') => void
@@ -189,6 +190,7 @@ export interface PreparedAgentTurnRequest {
 
 export type AgentTurnRequestPreparation =
   | PreparedAgentTurnRequest
+  | { kind: 'local_fast_path'; persistedTurn: PersistedAgentUserTurn; text: string }
   | {
       kind: 'aborted_before_job'
       persistedTurn: PersistedAgentUserTurn
@@ -261,24 +263,17 @@ export async function prepareAgentTurnRequest(
   ]
 
   const persistedRoute = await persistAgentUserTurnBeforeRoute(
-    input.sessions,
-    input.session.id,
+    input.sessions, input.session.id,
     {
-      content: plainText,
-      display: input.text,
-      imageNodeIds: visualNodeIds,
-      ...(input.session.contextWindow
-        ? { contextWindow: input.session.contextWindow }
-        : {}),
+      content: plainText, display: input.text, imageNodeIds: visualNodeIds,
+      ...(input.session.contextWindow ? { contextWindow: input.session.contextWindow } : {}),
       internalControl: input.internalControl === true,
     },
-    input.prepareRoute,
-    input.onPersisted,
+    input.prepareRoute, input.onPersisted, input.tryLocalFastPath,
   )
   const persistedTurn = persistedRoute.turn
-  if (input.signal.aborted) {
-    return { kind: 'aborted_before_job', persistedTurn }
-  }
+  if (input.signal.aborted) return { kind: 'aborted_before_job', persistedTurn }
+  if (persistedRoute.shortCircuit) return { kind: 'local_fast_path', persistedTurn, text: persistedRoute.shortCircuit.text }
   if (!persistedRoute.route.ok) {
     return {
       kind: 'route_failed',

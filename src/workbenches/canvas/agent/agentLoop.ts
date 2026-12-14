@@ -12,7 +12,7 @@ import {
   hasSuccessfulCanvasMutation,
   toolResultFailed as failedToolValue,
 } from './agentCanvasClaimGuard'
-import { confirmRunNodeFromFinalAnswer, finishOrRecoverNoToolsTurn, recoverRunNodeConfirmation } from './agentRunConfirmationGuard'
+import { confirmAutoRunAfterWrite, confirmRunNodeFromFinalAnswer, finishOrRecoverNoToolsTurn, recoverRunNodeConfirmation } from './agentRunConfirmationGuard'
 import { parseEscapedAgentAction, parseJsonAgentAction } from './jsonToolFallback'
 import { lastBatchWasImageResearch, projectToolMessageForModel } from './agentResearchProjection'
 import { parseAgentToolArguments } from './agentToolArgs'
@@ -167,6 +167,8 @@ export interface AgentLoopDeps {
   onProgress?: (messages: readonly ChatMessage[]) => void
   signal: AbortSignal
   maxSteps?: number
+  /** 当前任务计划存在待验收等阻断门禁时，跳过 runAfterCreate 自动开跑。 */
+  hasBlockingTaskPlan?: boolean
 }
 
 /** G-R1：图片调研成功后结果卡就是回答，模型的收尾正文不进对话。 */
@@ -722,6 +724,13 @@ export async function runAgentTurn(
         })
         messages.push(toolResult(call.id, call.name, wrote))
         handledCallIds.add(call.id)
+        const autoRun = confirmAutoRunAfterWrite({
+          toolName: call.name, wrote, messages, allowedToolNames, precheck: deps.precheck,
+          hasLaterRunCall: calls.slice(callIndex + 1).some((c) => c.name === 'runNode' || c.name === 'runFrom' || c.name === 'runGroup'),
+          hasBlockingTaskPlan: deps.hasBlockingTaskPlan,
+          onBeforeAppend: () => { const s = finishWithUnexecutedResults({ kind: 'message', text: '', messages }, handledCallIds, call.id); messages.splice(0, messages.length, ...s.messages) },
+        })
+        if (autoRun) return (emitProgress(), autoRun)
         continue
       }
       if (!READ_TOOLS.has(call.name)) {

@@ -12,7 +12,7 @@ const AFFIRMATIVE_REPLY =
 type Precheck = (
   name: string,
   args: unknown,
-) => { ok: boolean; result?: unknown } | undefined
+) => { ok: true; args?: unknown } | { ok: false; result?: unknown } | undefined
 
 function asksToRunAfterPreview(text: string): boolean {
   const normalized = text.replace(/\s+/g, '')
@@ -220,4 +220,50 @@ export function finishOrRecoverNoToolsTurn(input: {
       ? '模型思考输出达到长度上限，连续重试仍未返回正文或工具调用。请重试、精简需求，或切换其他对话模型。'
       : '模型连续只输出思考过程而未返回正文或工具调用，请重试或切换其他对话模型。',
   }
+}
+
+export function extractAutoRunTargets(
+  value: unknown,
+): { name: 'runNode' | 'runGroup'; args: Record<string, unknown> } | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null
+  const rec = value as Record<string, unknown>
+  if (rec.ok === false) return null
+  const raw = rec.autoRunTargets
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null
+  const t = raw as Record<string, unknown>
+  if (t.kind === 'runGroup' && Array.isArray(t.groupIds)) {
+    const groupIds = [...new Set(t.groupIds.filter((id): id is string => typeof id === 'string' && id.trim() !== ''))]
+    return groupIds.length > 0 ? { name: 'runGroup', args: { groupIds } } : null
+  }
+  if (t.kind === 'runNode' && Array.isArray(t.nodeIds)) {
+    const nodeIds = [...new Set(t.nodeIds.filter((id): id is string => typeof id === 'string' && id.trim() !== ''))]
+    return nodeIds.length > 0 ? { name: 'runNode', args: { nodeIds } } : null
+  }
+  return null
+}
+
+/** #1317：applyPlan / applyFlowTemplate 带 runAfterCreate:true 落地后直接合成 runNode / runGroup 确认，省去第 2 轮 LLM。 */
+export function confirmAutoRunAfterWrite(input: {
+  toolName: string
+  wrote: unknown
+  messages: ChatMessage[]
+  allowedToolNames: ReadonlySet<string>
+  precheck?: Precheck
+  hasLaterRunCall?: boolean
+  hasBlockingTaskPlan?: boolean
+  onBeforeAppend?: () => void
+}): AgentLoopOutcome | null {
+  if (input.toolName !== 'applyPlan' && input.toolName !== 'applyFlowTemplate') return null
+  if (input.hasLaterRunCall || input.hasBlockingTaskPlan) return null
+  const card = latestQuestionCard(input.messages)
+  if (card && !card.answered) return null
+  const target = extractAutoRunTargets(input.wrote)
+  if (!target || !input.allowedToolNames.has(target.name)) return null
+  const pre = input.precheck?.(target.name, target.args)
+  if (pre && pre.ok === false) return null
+  const args = pre?.ok === true && pre.args !== undefined ? pre.args : target.args
+  input.onBeforeAppend?.()
+  const call = { id: createId('autorun'), name: target.name, args: JSON.stringify(args) }
+  input.messages.push({ role: 'assistant', content: '', createdAt: Date.now(), toolCalls: [call] })
+  return { kind: 'confirm', request: { callId: call.id, name: call.name, args }, messages: input.messages }
 }

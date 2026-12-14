@@ -97,4 +97,39 @@ describe('agentFlowTemplateTools (#1316)', () => {
     expect(mine.templates).toHaveLength(1)
     expect(mine.templates[0]?.name).toBe('我的一键流程')
   })
+
+  it('#1317：applyFlowTemplate 与 applyPlan 带 runAfterCreate:true 返回 autoRunTargets', async () => {
+    const { ctx } = setup()
+    const tpl = BUILTIN_FLOW_TEMPLATES.find((t) => !t.nodes.some((n) => n.type === 'loop')) ?? BUILTIN_FLOW_TEMPLATES[0]!
+
+    const withGroup = (await executeConfirmedTool(
+      'applyFlowTemplate',
+      { templateId: tpl.id, autoGroup: true, runAfterCreate: true },
+      ctx,
+    )) as { ok: boolean; groupId?: string; autoRunTargets?: { kind: string; groupIds?: string[] } }
+    expect(withGroup.ok).toBe(true)
+    expect(withGroup.autoRunTargets).toEqual({ kind: 'runGroup', groupIds: [withGroup.groupId] })
+
+    const withoutGroup = (await executeConfirmedTool(
+      'applyFlowTemplate',
+      { templateId: tpl.id, runAfterCreate: true },
+      ctx,
+    )) as { ok: boolean; autoRunTargets?: { kind: string; nodeIds?: string[] } }
+    expect(withoutGroup.ok).toBe(true)
+    expect(withoutGroup.autoRunTargets?.kind).toBe('runNode')
+    expect((withoutGroup.autoRunTargets?.nodeIds?.length ?? 0)).toBeGreaterThan(0)
+
+    const planRes = (await executeConfirmedTool(
+      'applyPlan',
+      {
+        summary: '一步生图并开跑',
+        runAfterCreate: true,
+        nodes: [{ localId: 'g1', type: 'generation', title: '小猫钓鱼', data: { mode: 'image', prompt: '一只小猫在湖边钓鱼' }, order: 0 }],
+        edges: [],
+      },
+      ctx,
+    )) as { ok: boolean; createdNodeIds?: string[]; autoRunTargets?: { kind: string; nodeIds?: string[] } }
+    expect(planRes.ok).toBe(true)
+    expect(planRes.autoRunTargets).toEqual({ kind: 'runNode', nodeIds: planRes.createdNodeIds })
+  })
 })

@@ -150,12 +150,33 @@ export async function applyFlowTemplateInCtx(deps: FlowTemplateToolDeps, args: R
   }
 
   await deps.store.flush()
+  let autoRunTargets: { kind: 'runGroup'; groupIds: string[] } | { kind: 'runNode'; nodeIds: string[] } | undefined
+  if (args.runAfterCreate === true) {
+    const snap = deps.store.getSnapshot()
+    if (groupId && snap.nodes.some((n) => n.parentId === groupId && !n.disabled)) {
+      autoRunTargets = { kind: 'runGroup', groupIds: [groupId] }
+    } else {
+      const createdSet = new Set(createdNodeIds)
+      const createdGroups = snap.nodes.filter(
+        (n) => createdSet.has(n.id) && n.type === 'group' && snap.nodes.some((m) => m.parentId === n.id && !m.disabled),
+      )
+      const runnableNodes = snap.nodes.filter(
+        (n) => createdSet.has(n.id) && !n.disabled && (n.type === 'generation' || n.type === 'audio'),
+      )
+      if (createdGroups.length > 0 && runnableNodes.every((n) => n.parentId && createdGroups.some((g) => g.id === n.parentId))) {
+        autoRunTargets = { kind: 'runGroup', groupIds: createdGroups.map((g) => g.id) }
+      } else if (runnableNodes.length > 0) {
+        autoRunTargets = { kind: 'runNode', nodeIds: runnableNodes.map((n) => n.id) }
+      }
+    }
+  }
   return {
     ok: true,
     templateId: tpl.id,
     templateName: tpl.name,
     createdNodeIds,
     ...(groupId ? { groupId } : {}),
+    ...(autoRunTargets ? { autoRunTargets } : {}),
   }
 }
 

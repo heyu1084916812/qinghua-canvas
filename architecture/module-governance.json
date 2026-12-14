@@ -2448,12 +2448,14 @@
         "runNodeConfirmation",
         "recoverRunNodeConfirmation",
         "confirmRunNodeFromFinalAnswer",
-        "turnEndRunTargets"
+        "turnEndRunTargets",
+        "extractAutoRunTargets",
+        "confirmAutoRunAfterWrite"
       ],
       "test": [
         "src/workbenches/canvas/agent/agentLoop.test.ts"
       ],
-      "budget": 230
+      "budget": 280
     },
     {
       "module": "src/state/channel/channelCredentials.ts",
@@ -17772,6 +17774,31 @@
         "src/workbenches/canvas/agent/agentLibraryAndRunTools.test.ts"
       ],
       "budget": 260
+    },
+    {
+      "module": "src/workbenches/canvas/agent/agentLocalFastPath.ts",
+      "owner": "canvas-agent",
+      "responsibility": "确定性画布指令的 0-LLM 毫秒级本地快车道（视口适配、拓扑整理、容器打组解组、禁启用、整组运行/取消、精确模板直调），严格防误杀。",
+      "owns": [
+        "确定性白名单解析与防误杀守卫",
+        "tryRunAgentLocalFastPath"
+      ],
+      "doesNotOwn": [
+        "LLM 路由与对话循环",
+        "模糊创作意图推理"
+      ],
+      "publicApi": [
+        "AgentLocalFastPathKind",
+        "AgentLocalFastPathContext",
+        "AgentLocalFastPathInput",
+        "AgentLocalFastPathResult",
+        "tryRunAgentLocalFastPath",
+        "createAgentLocalFastPathRunner"
+      ],
+      "test": [
+        "src/workbenches/canvas/agent/agentLocalFastPath.test.ts"
+      ],
+      "budget": 240
     }
   ]
 }
