@@ -573,22 +573,20 @@ export function buildAgentSystemPrompt(
   )
 }
 
+function lightRequestLine(mode?: AgentRequestMode): string {
+  return mode === 'reference_edit'
+    ? '本次按参考改图处理：只使用被引用节点及其必要上游。'
+    : mode === 'design_research'
+      ? '本次按联网调研处理：先收集公开来源的设计参考（免 Key 搜索 + 本地灵感库），不扫描无关画布内容。'
+      : '本次按简单生成处理：不加载无关画布内容。'
+}
+
 export function buildLightAgentSystemPrompt(
   summary: GraphSummary,
   inherited?: { ratio?: string; count?: number; model?: string },
   mode?: AgentRequestMode,
 ): string {
-  const requestLine =
-    mode === 'reference_edit'
-      ? '本次按参考改图处理：只使用被引用节点及其必要上游。'
-      : mode === 'design_research'
-        ? '本次按联网调研处理：先收集公开来源的设计参考（免 Key 搜索 + 本地灵感库），不扫描无关画布内容。'
-      : '本次按简单生成处理：不加载无关画布内容。'
-  return [
-    LIGHT_IDENTITY_AND_RULES,
-    requestLine,
-    buildLightCurrentState(summary, inherited),
-  ].join('\n\n')
+  return [LIGHT_IDENTITY_AND_RULES, lightRequestLine(mode), buildLightCurrentState(summary, inherited)].join('\n\n')
 }
 
 export interface AgentPromptExtras {
@@ -712,11 +710,11 @@ export function buildAgentSystemPromptWithContext(
   inherited?: { ratio?: string; count?: number; model?: string },
   extras: AgentPromptExtras = {},
 ): string {
-  const parts = [
+  /** L2：静态规则/词表/策略/模型清单置前，动态画布与轮次状态置后以保前缀 KV Cache。 */
+  const parts: string[] =
     extras.promptProfile === 'light'
-      ? buildLightAgentSystemPrompt(summary, inherited, extras.requestMode)
-      : buildAgentSystemPrompt(summary, inherited),
-  ]
+      ? [LIGHT_IDENTITY_AND_RULES, lightRequestLine(extras.requestMode)]
+      : [IDENTITY_AND_RULES, buildCanvasVocabulary()]
 
   if (extras.generationFlow) {
     const guidance: Record<AgentGenerationFlow, string> = {
@@ -739,19 +737,7 @@ export function buildAgentSystemPromptWithContext(
   }
 
   if (extras.ecommerceArtDirection === true) {
-    parts.push(ecommerceArtDirectionPrompt({
-      typographyRequired: extras.ecommerceTypographyRequired === true,
-    }))
-  }
-
-  if ((extras.referenceAnalysisBlocked?.length ?? 0) > 0) {
-    parts.push([
-      '## 参考分析失败，禁止继续创建或生成',
-      `本轮有 ${extras.referenceAnalysisBlocked?.length ?? 0} 条显式参考没有完成自动分析。`,
-      '现在不得调用 `applyPlan`、`runNode`、`runFrom` 或任何付费 / 写画布工具。',
-      '先向用户说明失败原因，并让用户选择：重新分析参考，或明确回复「跳过参考分析继续」。',
-      '用户没有明确选择跳过前，不能把未分析成功的参考当成已确认视觉锚点。',
-    ].join('\n'))
+    parts.push(ecommerceArtDirectionPrompt({ typographyRequired: extras.ecommerceTypographyRequired === true }))
   }
 
   if (extras.autoRun === true) {
@@ -797,6 +783,47 @@ export function buildAgentSystemPromptWithContext(
       ? '## 当前对话模型的图片输入\n当前路由的图片能力已由能力目录或本次真实图片输入确认；明确 @ 或添加的图片会随请求发送。描述 / 识别图片直接回答，只有明确质检才按工具开关调用 visualReview。不要凭模型自述否认这项执行能力。'
       : '## 当前对话模型的图片输入\n执行层能力目录没有确认当前聊天路由支持 image 输入。不要声称已直接看到图片；视觉验收工具若可用，仍应通过它的真实结果回答。',
   )
+
+  if (extras.availableModels?.trim()) {
+    parts.push(
+      [
+        '## 当前可用的生成渠道与模型（以这里为准，不要编造）',
+        extras.availableModels.trim(),
+        '当用户指定某个网页渠道（如豆包、Google Flow 等）时，先看上面状态是否为「可用」；若可用，直接在 `applyPlan` 或 `updateNode` 里把节点的 `model` 设为对应的 `web:<站点ID>:<模型ID>`（不要说"不支持网页渠道"）。',
+      ].join('\n'),
+    )
+  }
+
+  if (extras.jsonToolFallback) {
+    parts.push(
+      [
+        '## 当前模型不支持原生工具调用（JSON 模式）',
+        '你仍然可以完成用户的任务，但**不要依赖 tool_calls**。每次只输出一个 JSON 对象，不要输出任何其它文字。',
+        '格式：`{"tool":"工具名","args":{...}}`。',
+        '可用工具：',
+        ...(extras.tools ?? []).map((tool) => `- ${tool.name}：${JSON.stringify(tool.parameters)}`),
+        '系统执行后会把结果作为一条 tool 消息回填给你；你根据结果继续输出下一个 JSON。',
+        '任务完成时输出：`{"tool":"final","args":{"message":"给用户看的总结"}}`。',
+        '如果用户只是提问、不需要动画布，也直接输出 final。',
+      ].join('\n'),
+    )
+  }
+
+  parts.push(
+    extras.promptProfile === 'light'
+      ? buildLightCurrentState(summary, inherited)
+      : buildCurrentState(summary, inherited),
+  )
+
+  if ((extras.referenceAnalysisBlocked?.length ?? 0) > 0) {
+    parts.push([
+      '## 参考分析失败，禁止继续创建或生成',
+      `本轮有 ${extras.referenceAnalysisBlocked?.length ?? 0} 条显式参考没有完成自动分析。`,
+      '现在不得调用 `applyPlan`、`runNode`、`runFrom` 或任何付费 / 写画布工具。',
+      '先向用户说明失败原因，并让用户选择：重新分析参考，或明确回复「跳过参考分析继续」。',
+      '用户没有明确选择跳过前，不能把未分析成功的参考当成已确认视觉锚点。',
+    ].join('\n'))
+  }
 
   if (extras.contextBundle?.trim()) {
     parts.push(extras.contextBundle.trim())
@@ -958,31 +985,6 @@ export function buildAgentSystemPromptWithContext(
         ].join('\n'),
       )
     }
-  }
-
-  if (extras.availableModels?.trim()) {
-    parts.push(
-      [
-        '## 当前可用的生成渠道与模型（以这里为准，不要编造）',
-        extras.availableModels.trim(),
-        '当用户指定某个网页渠道（如豆包、Google Flow 等）时，先看上面状态是否为「可用」；若可用，直接在 `applyPlan` 或 `updateNode` 里把节点的 `model` 设为对应的 `web:<站点ID>:<模型ID>`（不要说"不支持网页渠道"）。',
-      ].join('\n'),
-    )
-  }
-
-  if (extras.jsonToolFallback) {
-    parts.push(
-      [
-        '## 当前模型不支持原生工具调用（JSON 模式）',
-        '你仍然可以完成用户的任务，但**不要依赖 tool_calls**。每次只输出一个 JSON 对象，不要输出任何其它文字。',
-        '格式：`{"tool":"工具名","args":{...}}`。',
-        '可用工具：',
-        ...(extras.tools ?? []).map((tool) => `- ${tool.name}：${JSON.stringify(tool.parameters)}`),
-        '系统执行后会把结果作为一条 tool 消息回填给你；你根据结果继续输出下一个 JSON。',
-        '任务完成时输出：`{"tool":"final","args":{"message":"给用户看的总结"}}`。',
-        '如果用户只是提问、不需要动画布，也直接输出 final。',
-      ].join('\n'),
-    )
   }
 
   return parts.join('\n\n')

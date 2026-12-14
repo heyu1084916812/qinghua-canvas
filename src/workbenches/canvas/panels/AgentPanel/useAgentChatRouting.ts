@@ -10,6 +10,7 @@ import {
   createRouteExecutionPort,
   type RouteExecutionPort,
 } from '../../../../features/shared/agent/RouteExecutionPort'
+import { clearToolSupportCache } from '../../../../features/shared/agent/toolSupport'
 import type { AgentSession } from '../../../../state/agent/sessionStore'
 import type { ChannelStore } from '../../../../state/channel/channelStore'
 import type {
@@ -57,6 +58,7 @@ export function useAgentChatRouting(
   const prepareIdsRef = useRef(new Map<string, number>())
   const cacheEpochRef = useRef(0)
   const channelsSourceRef = useRef(input.allChannels)
+  const initialChannelsRef = useRef(true)
   channelsSourceRef.current = input.allChannels
 
   const modelRoute = useMemo(
@@ -94,6 +96,11 @@ export function useAgentChatRouting(
 
   useLayoutEffect(() => {
     clearChatRoutes()
+    if (initialChannelsRef.current) {
+      initialChannelsRef.current = false
+      return
+    }
+    clearToolSupportCache()
   }, [input.allChannels, clearChatRoutes])
 
   const cachedChatRoute = useCallback(

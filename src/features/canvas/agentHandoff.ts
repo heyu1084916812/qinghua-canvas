@@ -285,6 +285,12 @@ export function hasPendingPromptAgentHandoff(projectId: string): boolean {
   return pendingPromptByProject.has(projectId)
 }
 
+export function peekPromptAgentHandoff(
+  projectId: string,
+): AgentPromptHandoff | null {
+  return pendingPromptByProject.get(projectId) ?? null
+}
+
 /** 对话窗调用：取走并清空，防止切换或重渲染重复发首轮消息。 */
 export function takePromptAgentHandoff(
   projectId: string,

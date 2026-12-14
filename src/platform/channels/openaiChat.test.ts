@@ -1,5 +1,5 @@
-import { describe, it, expect } from 'vitest'
-import { createOpenAiChatAdapter } from './openaiChat'
+import { describe, it, expect, vi } from 'vitest'
+import { clearPreparedImageCache, createOpenAiChatAdapter } from './openaiChat'
 import { createMemoryNetwork, createMemoryPlatform } from '../../platform/memory'
 import type { ResolvedChannelConfig } from './registry'
 import { ChannelError, type TextRunRequest } from './types'
@@ -897,5 +897,59 @@ describe('openaiChat adapter / 多轮消息', () => {
     const { bodies, adapter } = capture()
     await adapter.completeText(request([], '你好'), signal)
     expect(bodies[0]!.messages).toEqual([{ role: 'user', content: '你好' }])
+  })
+
+  it('#1315 B1: 带 imageNodeIds 的历史 user 消息不再重挂本轮参考图 parts', async () => {
+    clearPreparedImageCache()
+    const bodies: Record<string, unknown>[] = []
+    const net = createMemoryNetwork({
+      handler: async (req) => {
+        bodies.push(req.body as Record<string, unknown>)
+        return resp(200, { choices: [{ message: { content: 'ok' }, finish_reason: 'stop' }] })
+      },
+    })
+    const adapter = createOpenAiChatAdapter(cfg, {
+      network: net,
+      assets: platformWith([{ id: 'curr-img', bytes: PNG_BYTES, mime: 'image/png' }]).assets,
+    })
+    await adapter.completeText(
+      {
+        ...request([{ kind: 'asset', nodeId: 'n-curr', assetHash: 'curr-img', mime: 'image/png' }]),
+        messages: [
+          { role: 'user', content: '第一轮发过的图', imageNodeIds: ['n-old'] },
+          { role: 'assistant', content: '上一轮回复' },
+          { role: 'user', content: '这一轮的新问题', imageNodeIds: ['n-curr'] },
+        ],
+      },
+      signal,
+    )
+    const sent = (bodies[0] as { messages: { role: string; content: unknown }[] }).messages
+    expect(sent[0]).toEqual({ role: 'user', content: '第一轮发过的图' })
+    expect(Array.isArray(sent[2]!.content)).toBe(true)
+  })
+
+  it('#1315 L4-2: 相同 assetHash 的参考图命中模块级 LRU 缓存，不重复读取解码', async () => {
+    clearPreparedImageCache()
+    const bodies: Record<string, unknown>[] = []
+    const net = createMemoryNetwork({
+      handler: async (req) => {
+        bodies.push(req.body as Record<string, unknown>)
+        return resp(200, { choices: [{ message: { content: 'ok' }, finish_reason: 'stop' }] })
+      },
+    })
+    const baseAssets = platformWith([{ id: 'lru-img', bytes: PNG_BYTES, mime: 'image/png' }]).assets
+    const readSpy = vi.fn(baseAssets.read.bind(baseAssets))
+    const adapter = createOpenAiChatAdapter(cfg, {
+      network: net,
+      assets: { ...baseAssets, read: readSpy },
+    })
+    const req = {
+      ...request([{ kind: 'asset', nodeId: 'n1', assetHash: 'lru-img', mime: 'image/png' }]),
+      messages: [{ role: 'user' as const, content: '看图' }],
+    }
+    await adapter.completeText(req, signal)
+    await adapter.completeText(req, signal)
+    expect(readSpy).toHaveBeenCalledTimes(1)
+    expect(bodies).toHaveLength(2)
   })
 })

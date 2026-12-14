@@ -505,4 +505,20 @@ describe('coordinateAgentOutcome', () => {
     })
     expect(h.deleteAbortController).not.toHaveBeenCalled()
   })
+
+  it('#1315 L5: message 收口直接清空揭示态，不再启动逐字打字机揭示动画', async () => {
+    const outcome: AgentLoopOutcome = {
+      kind: 'message',
+      text: '这是一条很长的新消息正文，应该立即可见而不延迟揭示。',
+      messages: [{ role: 'assistant', content: '这是一条很长的新消息正文，应该立即可见而不延迟揭示。' }],
+    }
+    const h = harness({ outcome })
+    const result = await coordinateAgentOutcome({
+      ...h.input,
+      prefersReducedMotion: () => false,
+    })
+    expect(result).toBe('applied')
+    expect(h.setMessageReveal).toHaveBeenCalledTimes(1)
+    expect(h.setMessageReveal).toHaveBeenCalledWith(null)
+  })
 })

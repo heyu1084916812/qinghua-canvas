@@ -104,4 +104,19 @@ describe('modelMessageWindow', () => {
     expect(modelMessageWindow(longTask(4), -1)).toEqual([])
     expect(modelMessageWindow(longTask(4), Number.NaN)).toEqual([])
   })
+
+  it('#1315 B3: 不完整 assistant(tool_calls) 被剔除后，其残留 tool 回执也必须一并移除', () => {
+    const history = [
+      user('需求一'),
+      assistant('', ['c1', 'c2']),
+      tool('c1', '{"ok":true}'),
+      // 缺少 c2 的 tool 结果：该批次 assistant 不可发送给模型
+      user('需求二'),
+      assistant('收到'),
+    ]
+    const window = modelMessageWindow(history, 10)
+    expect(window.some((m) => m.toolCalls?.length)).toBe(false)
+    expect(window.some((m) => m.toolCallId === 'c1')).toBe(false)
+    expect(window.map((m) => m.content)).toEqual(['需求一', '需求二', '收到'])
+  })
 })

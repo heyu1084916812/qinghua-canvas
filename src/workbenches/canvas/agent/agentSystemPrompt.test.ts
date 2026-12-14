@@ -790,4 +790,28 @@ describe('#1295 独立新图与报错重试禁止误连无关旧图', () => {
     expect(prompt).toContain('- 音频 1：节点 n_aud（主题配乐｜audio/mpeg）')
     expect(prompt).toContain('未被本轮需求提及的素材仅留在画布上待命，不要擅自混入当前画面')
   })
+
+  it('#1315 L2: 静态规则/词表/可用模型前缀排在动态画布状态前，画布变动后前缀保持稳定', () => {
+    const sharedExtras = {
+      promptProfile: 'full' as const,
+      canvasReviewEnabled: false,
+      webResearchEnabled: true,
+      availableModels: '· OpenAI（可用）：GPT-Image-1',
+    }
+    const emptyPrompt = buildAgentSystemPromptWithContext(summarizeForPrompt([]), undefined, sharedExtras)
+    const filledPrompt = buildAgentSystemPromptWithContext(
+      {
+        nodes: [{ id: 'n1', type: 'generation', title: '新画布图', hasOutput: true }],
+        edges: [],
+      },
+      undefined,
+      sharedExtras,
+    )
+    const anchor = '## 现在这张画布上有什么'
+    const emptyAnchorIdx = emptyPrompt.indexOf(anchor)
+    const filledAnchorIdx = filledPrompt.indexOf(anchor)
+    expect(emptyAnchorIdx).toBeGreaterThan(0)
+    expect(emptyPrompt.indexOf('## 当前可用的生成渠道与模型')).toBeLessThan(emptyAnchorIdx)
+    expect(emptyPrompt.slice(0, emptyAnchorIdx)).toBe(filledPrompt.slice(0, filledAnchorIdx))
+  })
 })

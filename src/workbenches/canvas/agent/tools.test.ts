@@ -2371,4 +2371,35 @@ describe('电商 Agent 硬门禁', () => {
     expect(promptNode).not.toHaveProperty('model')
     expect(promptNode).not.toHaveProperty('ratio')
   })
+
+  it('#1315 B4: resizeNodes 单独传 useMax:true 时按最大节点宽度等比放大而非归零缩到最小尺寸', async () => {
+    const { store, ctx } = setup()
+    const big = addNode(store, 'generation', { mode: 'image' })
+    const small = addNode(store, 'generation', { mode: 'image' })
+    store.dispatch({
+      kind: 'node.resize',
+      id: big,
+      rect: { x: 0, y: 0, w: 600, h: 400 },
+      phase: 'end',
+    })
+    store.dispatch({
+      kind: 'node.resize',
+      id: small,
+      rect: { x: 700, y: 0, w: 300, h: 200 },
+      phase: 'end',
+    })
+
+    const out = await executeConfirmedTool('resizeNodes', { nodeIds: [big, small], useMax: true }, ctx)
+    expect(out).toMatchObject({ ok: true })
+    const nodes = store.getSnapshot().nodes
+    const updatedBig = nodes.find((n) => n.id === big)!
+    const updatedSmall = nodes.find((n) => n.id === small)!
+    expect(updatedBig.w).toBe(600)
+    expect(updatedBig.h).toBe(400)
+    expect(updatedSmall.w).toBe(600)
+    expect(updatedSmall.h).toBe(400)
+
+    const invalid = await executeConfirmedTool('resizeNodes', { nodeIds: [big], width: -10 }, ctx)
+    expect(invalid).toMatchObject({ ok: false })
+  })
 })

@@ -203,12 +203,22 @@ export async function resizeNodesInStore(store: CanvasStore, args: Record<string
   if (nodes.some((node) => !isTopLevelNode(node))) {
     return { ok: false, problems: ['组内节点的位置与尺寸由容器管理，请把节点移出组后再调整'] }
   }
+  const hasScale = args.scale !== undefined
+  const hasWidth = args.width !== undefined
+  const hasHeight = args.height !== undefined
   const scale = Number(args.scale)
   const width = Number(args.width)
   const height = Number(args.height)
-  const scaled = Number.isFinite(scale) && scale > 0
-  const uniformWidth = Number.isFinite(width) && width > 0
-  const uniformHeight = Number.isFinite(height) && height > 0
+  const scaled = hasScale && Number.isFinite(scale) && scale > 0
+  const uniformWidth = hasWidth && Number.isFinite(width) && width > 0
+  const uniformHeight = hasHeight && Number.isFinite(height) && height > 0
+  if (
+    (hasScale && !scaled) ||
+    (hasWidth && !uniformWidth) ||
+    (hasHeight && !uniformHeight)
+  ) {
+    return { ok: false, problems: ['width / height / scale 必须是大于 0 的数字'] }
+  }
   const specified = Number(scaled) + Number(uniformWidth) + Number(uniformHeight)
   if (specified > 1) {
     return { ok: false, problems: ['width / height / scale 只能指定其中一项'] }
@@ -217,20 +227,13 @@ export async function resizeNodesInStore(store: CanvasStore, args: Record<string
     return { ok: false, problems: ['请提供 width / height / scale，或 useMax:true'] }
   }
   const useMax = args.useMax === true
-  const uniformW = uniformWidth
-    ? Number.isFinite(width)
+  const targetByWidth = uniformWidth || (specified === 0 && useMax)
+  const uniformW = targetByWidth
+    ? uniformWidth
       ? width
-      : useMax
-        ? Math.max(...nodes.map((node) => node.w))
-        : Math.min(...nodes.map((node) => node.w))
+      : Math.max(...nodes.map((node) => node.w))
     : 0
-  const uniformH = uniformHeight
-    ? Number.isFinite(height)
-      ? height
-      : useMax
-        ? Math.max(...nodes.map((node) => node.h))
-        : Math.min(...nodes.map((node) => node.h))
-    : 0
+  const uniformH = uniformHeight ? height : 0
   const changes = nodes.map((node) => {
     const ratio = node.w / Math.max(1, node.h)
     let w = node.w
@@ -238,7 +241,7 @@ export async function resizeNodesInStore(store: CanvasStore, args: Record<string
     if (scaled) {
       w *= scale
       h *= scale
-    } else if (uniformWidth) {
+    } else if (targetByWidth) {
       w = uniformW
       h = uniformW / ratio
     } else {

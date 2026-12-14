@@ -467,4 +467,75 @@ describe('useAgentPromptHandoff & prompt agentHandoff', () => {
       tree.unmount()
     })
   })
+
+  it('#1315 L1-3: 未选用 web 模型时无需等待 webChannelsReady，且会话字段并发更新', async () => {
+    const store = {
+      getSnapshot: () => ({ nodes: [], edges: [] }),
+    } as unknown as CanvasStore
+    const attachFiles = vi.fn(async () => undefined)
+    let releaseSkill!: () => void
+    const setSkill = vi.fn(() => new Promise<void>((resolve) => { releaseSkill = resolve }))
+    const pickModel = vi.fn(async () => undefined)
+    const setModelKind = vi.fn(async () => undefined)
+    const patchContextWindow = vi.fn(async () => undefined)
+    const setAutoRun = vi.fn(async () => undefined)
+    const setDraft = vi.fn()
+    const sendText = vi.fn(async () => undefined)
+    const loadLatestSession = vi.fn(async () => ({ id: 's-fast', projectId: 'p-1315', channelId: 'ch-1', model: 'gpt-4o' } as never))
+
+    sendPromptToAgent('p-1315', {
+      text: '直接开画',
+      skillId: 'sk-1',
+      model: 'gpt-4o',
+      imageModel: 'flux-pro',
+      contextWindow: 32,
+      autoRun: true,
+      autoSend: true,
+    })
+
+    function Harness() {
+      useAgentPromptHandoff({
+        active: true,
+        projectId: 'p-1315',
+        currentId: 's-fast',
+        webChannelsReady: false,
+        store,
+        attachFiles,
+        setSkill,
+        pickModel,
+        setModelKind,
+        patchContextWindow,
+        setAutoRun,
+        setDraft,
+        loadLatestSession,
+        sendText,
+        runPromiseDetached: (task) => {
+          void task
+        },
+      })
+      return null
+    }
+
+    let tree!: TestRenderer.ReactTestRenderer
+    await act(async () => {
+      tree = TestRenderer.create(createElement(Harness))
+    })
+    await flush()
+
+    // 即使 setSkill 尚未 resolve，其余会话写库已并发发出（没有被串行阻塞）
+    expect(setSkill).toHaveBeenCalledWith('sk-1')
+    expect(pickModel).toHaveBeenCalledWith('gpt-4o')
+    expect(setModelKind).toHaveBeenCalledWith('imageModel', 'flux-pro')
+    expect(patchContextWindow).toHaveBeenCalledWith(32)
+    expect(setAutoRun).toHaveBeenCalledWith(true)
+    expect(sendText).not.toHaveBeenCalled()
+
+    releaseSkill()
+    await flush()
+    expect(sendText).toHaveBeenCalledTimes(1)
+
+    await act(async () => {
+      tree.unmount()
+    })
+  })
 })

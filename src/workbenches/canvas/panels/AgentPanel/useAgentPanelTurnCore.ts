@@ -14,6 +14,8 @@ import {
   type AgentLoopDeps,
   type AgentLoopOutcome,
 } from '../../agent/agentLoop'
+import { getAgentWebResearch } from '../../../../state/ui/agentWebResearch'
+import { buildFallbackSessionSystemPrompt } from './agentTurnPersistence'
 import { outcomeTurnOriginFor } from './agentOutcomeOrigin'
 import { assembleAgentLoopDeps } from './agentLoopDeps'
 import { continueAgentAutoConfirmations } from './agentAutoConfirmations'
@@ -108,6 +110,7 @@ export function useAgentPanelTurnCore({
     explicitMediaModelsRef,
     deliveredSteersRef,
     contextTraceRef,
+    systemPromptRef,
   } = refs
 
   const turnToolsForSession = useCallback(
@@ -121,6 +124,23 @@ export function useAgentPanelTurnCore({
     },
     [activeAgentTools],
   )
+  const systemPromptForSession = useCallback(
+    (targetSession: AgentSession, history: readonly ChatMessage[]): string => {
+      const cached = systemPromptRef.current.get(targetSession.id)
+      if (cached) return cached
+      contextTraceRef.current.delete(targetSession.id)
+      const rebuilt = buildFallbackSessionSystemPrompt({
+        session: targetSession, history, graph: store.getSnapshot(), selection, allChannels,
+        hasConfiguredChannels: channels.getState().channels.length > 0, canvasReviewEnabled,
+        webResearchEnabled: getAgentWebResearch(), generationAvailability, webChannels,
+        toolMode: toolModeRef.current.get(targetSession.id), turnTools: turnToolsForSession(targetSession),
+      })
+      systemPromptRef.current.set(targetSession.id, rebuilt)
+      return rebuilt
+    },
+    [allChannels, canvasReviewEnabled, channels, contextTraceRef, generationAvailability, selection, store, systemPromptRef, toolModeRef, turnToolsForSession, webChannels],
+  )
+
   const {
     setAutoRun,
     autoRunFor,
@@ -278,6 +298,7 @@ export function useAgentPanelTurnCore({
     toolModeRef,
     explicitMediaModelsRef,
     turnToolsRef,
+    systemPromptRef,
     currentIdRef,
     sessionRuntime: sessionRuntimeRef,
     setList,
@@ -327,6 +348,7 @@ export function useAgentPanelTurnCore({
 
   return {
     turnToolsForSession,
+    systemPromptForSession,
     setAutoRun,
     autoRunFor,
     syncAutoRunFromSession,

@@ -14,9 +14,14 @@ import {
 } from '../../../../domain/agent/confirmation'
 import {
   errText,
+  withConfirmedToolBatchResults,
   type AgentLoopDeps,
   type AgentLoopOutcome,
 } from '../../agent/agentLoop'
+import {
+  prepareBoundedModelHistory,
+  restoreFullOutcomeMessages,
+} from './agentTurnPersistence'
 import type {
   AgentOutcomeCoordinationResult,
 } from './agentOutcomeCoordinator'
@@ -70,6 +75,8 @@ export interface AgentConfirmationRunInput {
     deps: AgentLoopDeps,
     toolName?: string,
   ) => Promise<AgentLoopOutcome>
+  /** 提供当前回合最新的系统提示词，避免确认后模型丢失规则与上下文边界。 */
+  systemPrompt?: (messages: readonly ChatMessage[]) => string | undefined
   continueAutoConfirmations: (
     session: AgentSession,
     initial: AgentLoopOutcome,
@@ -267,36 +274,23 @@ export async function runAgentConfirmation(
   const messageOutcomeOf = (
     messages: readonly ChatMessage[],
     text: string,
-  ): AgentLoopOutcome => {
-    const hasToolResult = messages.some(
-      (message) =>
-        message.role === 'tool' &&
-        message.toolCallId === input.request.callId,
-    )
-    return {
-      kind: 'message',
-      text,
-      messages: [
-        ...messages,
-        ...(!hasToolResult
-          ? [
-              {
-                role: 'tool' as const,
-                toolCallId: input.request.callId,
-                toolName: input.request.name,
-                content: JSON.stringify(confirmedResult ?? {}),
-                createdAt: Date.now(),
-              },
-            ]
-          : []),
-        {
-          role: 'assistant',
-          content: text,
-          createdAt: Date.now(),
-        },
-      ],
-    }
-  }
+  ): AgentLoopOutcome => ({
+    kind: 'message',
+    text,
+    messages: [
+      ...withConfirmedToolBatchResults(
+        messages,
+        input.request.callId,
+        input.request.name,
+        confirmedResult,
+      ),
+      {
+        role: 'assistant',
+        content: text,
+        createdAt: Date.now(),
+      },
+    ],
+  })
   const settleMessage = async (
     messages: readonly ChatMessage[],
     text: string,
@@ -416,20 +410,37 @@ export async function runAgentConfirmation(
       turnTools: input.turnTools(),
       turnController: confirmationAbort,
     })
+    const resolvedHistory = withConfirmedToolBatchResults(
+      input.messages,
+      input.request.callId,
+      input.request.name,
+      confirmedResult,
+    )
+    const boundedHistory = prepareBoundedModelHistory(
+      resolvedHistory,
+      input.systemPrompt?.(resolvedHistory),
+      input.session.contextWindow,
+    )
+    const restoreOutcome = (value: AgentLoopOutcome): AgentLoopOutcome => ({
+      ...value,
+      messages: restoreFullOutcomeMessages(boundedHistory, value.messages),
+    })
     input.setStatus({ kind: 'thinking' })
     let resumed: AgentLoopOutcome
     try {
-      resumed = await withSummaryTimeout(
-        input.resumeAgentTurn(
-          input.messages,
-          input.request.callId,
-          confirmedResult,
-          currentLoopDeps,
-          input.request.name,
+      resumed = restoreOutcome(
+        await withSummaryTimeout(
+          input.resumeAgentTurn(
+            boundedHistory.modelMessages,
+            input.request.callId,
+            confirmedResult,
+            currentLoopDeps,
+            input.request.name,
+          ),
+          confirmationAbort,
+          input.summaryTimeoutMs ?? DEFAULT_SUMMARY_TIMEOUT_MS,
+          '总结对话',
         ),
-        confirmationAbort,
-        input.summaryTimeoutMs ?? DEFAULT_SUMMARY_TIMEOUT_MS,
-        '总结对话',
       )
     } catch (error) {
       if (
@@ -438,7 +449,7 @@ export async function runAgentConfirmation(
       ) {
         return 'aborted'
       }
-      return settlePartial(input.messages, errText(error))
+      return settlePartial(resolvedHistory, errText(error))
     }
     if (resumed.kind === 'error') {
       return settlePartial(resumed.messages, resumed.message)

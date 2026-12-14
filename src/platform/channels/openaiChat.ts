@@ -21,7 +21,7 @@ import {
   VERIFY_TIMEOUT_MS,
   upstreamAuthFailureOf,
 } from './openaiCommon'
-import { prepareModelImageInput } from './chatImageInput'
+import { MODEL_IMAGE_MAX_PX, prepareModelImageInput } from './chatImageInput'
 
 const S65535_CHAT_RETRY_DELAYS_MS = [250, 900] as const
 
@@ -384,6 +384,33 @@ function geminiNativeBody(
  * 素材读不到时**静默跳过**——图是增强项，少一张不该让整次提问失败；
  * 但一张都读不到而调用方明确要带图时，仍会照发纯文本（不编造、不假装有图）。
  */
+const MAX_PREPARED_IMAGE_CACHE = 64
+const preparedImagePartCache = new Map<string, ContentPart>()
+
+export function clearPreparedImageCache(): void {
+  preparedImagePartCache.clear()
+}
+
+function getCachedImagePart(cacheKey: string): ContentPart | undefined {
+  const hit = preparedImagePartCache.get(cacheKey)
+  if (!hit) return undefined
+  preparedImagePartCache.delete(cacheKey)
+  preparedImagePartCache.set(cacheKey, hit)
+  return hit
+}
+
+function setCachedImagePart(cacheKey: string, part: ContentPart): void {
+  if (preparedImagePartCache.has(cacheKey)) {
+    preparedImagePartCache.delete(cacheKey)
+  } else if (preparedImagePartCache.size >= MAX_PREPARED_IMAGE_CACHE) {
+    const oldestKey = preparedImagePartCache.keys().next().value
+    if (oldestKey !== undefined) {
+      preparedImagePartCache.delete(oldestKey)
+    }
+  }
+  preparedImagePartCache.set(cacheKey, part)
+}
+
 export function createOpenAiChatAdapter(config: OpenAiChatConfig, deps: ChannelDeps): ChannelAdapter {
   // 版本段由协议声明（`/v1` 或 Ark 的 `/api/v3`），基址已含版本段，端点直接续写
   const base = openAiBaseUrl(config)
@@ -495,24 +522,31 @@ export function createOpenAiChatAdapter(config: OpenAiChatConfig, deps: ChannelD
         )
   }
 
-  /** 读出素材并编码成 data URL；读不到的跳过（不因此让提问失败） */
+  /** 读出素材并编码成 data URL；按 assetHash + 分辨率上限做 64 项 LRU 缓存并并行准备。 */
   const imageParts = async (request: TextRunRequest): Promise<ContentPart[]> => {
-    const parts: ContentPart[] = []
-    for (const item of referenceImageInputsOf(request.inputs)) {
-      const payload = await readReferenceImage(deps.assets, item, parts.length + 1)
-      const prepared = await prepareModelImageInput({
-        bytes: payload.bytes,
-        mime: payload.mime,
-      })
-      parts.push({
-        type: 'image_url',
-        image_url: {
-          url: `data:${prepared.mime};base64,${toBase64(prepared.bytes)}`,
-          detail: 'auto',
-        },
-      })
-    }
-    return parts
+    const items = referenceImageInputsOf(request.inputs)
+    if (items.length === 0) return []
+    return Promise.all(
+      items.map(async (item, index) => {
+        const cacheKey = `${item.assetHash}:${MODEL_IMAGE_MAX_PX}`
+        const cached = getCachedImagePart(cacheKey)
+        if (cached) return cached
+        const payload = await readReferenceImage(deps.assets, item, index + 1)
+        const prepared = await prepareModelImageInput({
+          bytes: payload.bytes,
+          mime: payload.mime,
+        })
+        const part: ContentPart = {
+          type: 'image_url',
+          image_url: {
+            url: `data:${prepared.mime};base64,${toBase64(prepared.bytes)}`,
+            detail: 'auto',
+          },
+        }
+        setCachedImagePart(cacheKey, part)
+        return part
+      }),
+    )
   }
 
   const completeGeminiNative = async (
@@ -625,7 +659,7 @@ export function createOpenAiChatAdapter(config: OpenAiChatConfig, deps: ChannelD
           }
           if (
             message.role === 'user' &&
-            (index === lastUserIndex || (message.imageNodeIds?.length ?? 0) > 0) &&
+            index === lastUserIndex &&
             parts.length > 0
           ) {
             return {
@@ -795,7 +829,7 @@ export function createOpenAiChatAdapter(config: OpenAiChatConfig, deps: ChannelD
           })),
         }
       }
-      if (m.role === 'user' && (isLastUser || (m.imageNodeIds?.length ?? 0) > 0) && parts.length > 0) {
+      if (m.role === 'user' && isLastUser && parts.length > 0) {
         return { role: 'user', content: [{ type: 'text', text: m.content }, ...parts] }
       }
       return { role: m.role, content: m.content }

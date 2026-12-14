@@ -50,6 +50,7 @@ export interface AgentSendTurnControllerInput {
   turnToolsRef: MutableRefObject<
     Map<string, readonly ToolDeclaration[]>
   >
+  systemPromptRef?: MutableRefObject<Map<string, string>>
   currentIdRef: MutableRefObject<string | null>
   sessionRuntime: {
     readonly current: {
@@ -127,6 +128,7 @@ export function useAgentSendTurnController(
             toolMode: input.toolModeRef,
             explicitMediaModels: input.explicitMediaModelsRef,
             turnTools: input.turnToolsRef,
+            systemPrompt: input.systemPromptRef,
           },
           ui: {
             currentIdRef: input.currentIdRef,
@@ -176,6 +178,7 @@ export function useAgentSendTurnController(
       input.setMessages,
       input.setStatusFor,
       input.syncAutoRunFromSession,
+      input.systemPromptRef,
       input.toolModeRef,
       input.trackRun,
       input.transitionSessionJob,

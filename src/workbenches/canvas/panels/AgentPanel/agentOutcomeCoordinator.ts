@@ -172,19 +172,7 @@ export async function coordinateAgentOutcome(
   input.clearLiveProcess()
   input.clearRunTasks()
   if (input.currentSessionId() === session.id) {
-    if (
-      outcome.kind === 'message' &&
-      outcome.text.trim() &&
-      !input.prefersReducedMotion()
-    ) {
-      input.setMessageReveal({
-        sessionId: session.id,
-        fullText: outcome.text.trim(),
-        visibleLength: 0,
-      })
-    } else {
-      input.setMessageReveal(null)
-    }
+    input.setMessageReveal(null)
     input.setMessages(full)
   }
   await input.sessions.refreshSession()

@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { AgentLoopActivity } from '../../agent/agentLoop'
 import {
   IDLE_STATUS,
@@ -20,6 +20,33 @@ export function mergeAgentActivityHistory(
   return [...retained, activity].slice(-8)
 }
 
+function sameAgentPanelStatus(
+  left: AgentPanelStatus,
+  right: AgentPanelStatus,
+): boolean {
+  if (left === right) return true
+  if (left.kind !== right.kind) return false
+  switch (left.kind) {
+    case 'idle':
+    case 'toolRunning':
+      return true
+    case 'thinking':
+      return left.label === (right as typeof left).label
+    case 'executing':
+      return left.tool === (right as typeof left).tool
+    case 'paused':
+    case 'error':
+      return left.message === (right as typeof left).message
+    case 'awaitingConfirm': {
+      const other = (right as typeof left).request
+      return (
+        left.request === other ||
+        (left.request.callId === other.callId && left.request.name === other.name)
+      )
+    }
+  }
+}
+
 /**
  * Agent 的可视运行态，全部按 sessionId 分桶。
  *
@@ -39,13 +66,60 @@ export function useAgentRunPresentation() {
   const [liveProcessBySession, setLiveProcessBySession] = useState<
     Record<string, string>
   >({})
+  const statusRef = useRef<Record<string, AgentPanelStatus>>({})
+  const pendingProcessRef = useRef<Record<string, string>>({})
+  const processFrameRef = useRef<number | ReturnType<typeof setTimeout> | null>(null)
+  const processFrameKindRef = useRef<'raf' | 'timeout' | null>(null)
+
+  const cancelProcessFlush = useCallback(() => {
+    const handle = processFrameRef.current
+    if (handle === null) return
+    processFrameRef.current = null
+    const kind = processFrameKindRef.current
+    processFrameKindRef.current = null
+    if (kind === 'raf' && typeof cancelAnimationFrame === 'function') {
+      cancelAnimationFrame(handle as number)
+    } else {
+      clearTimeout(handle as ReturnType<typeof setTimeout>)
+    }
+  }, [])
+
+  const flushPendingProcess = useCallback(() => {
+    processFrameRef.current = null
+    processFrameKindRef.current = null
+    const pending = pendingProcessRef.current
+    const entries = Object.entries(pending)
+    if (entries.length === 0) return
+    pendingProcessRef.current = {}
+    setLiveProcessBySession((previous) => {
+      let next: Record<string, string> | null = null
+      for (const [sid, delta] of entries) {
+        if (!delta) continue
+        next ??= { ...previous }
+        next[sid] = `${next[sid] ?? ''}${delta}`
+      }
+      return next ?? previous
+    })
+  }, [])
+
+  useEffect(() => cancelProcessFlush, [cancelProcessFlush])
 
   const setStatusFor = useCallback(
     (sessionId: string, next: AgentPanelStatus) => {
-      setStatusBySession((previous) => ({
-        ...previous,
+      const current = statusRef.current[sessionId]
+      if (current && sameAgentPanelStatus(current, next)) return
+      statusRef.current = {
+        ...statusRef.current,
         [sessionId]: next,
-      }))
+      }
+      setStatusBySession((previous) => {
+        const existing = previous[sessionId]
+        if (existing && sameAgentPanelStatus(existing, next)) return previous
+        return {
+          ...previous,
+          [sessionId]: next,
+        }
+      })
     },
     [],
   )
@@ -106,22 +180,39 @@ export function useAgentRunPresentation() {
   const appendLiveProcessFor = useCallback(
     (sessionId: string, delta: string) => {
       if (!delta) return
-      setLiveProcessBySession((previous) => ({
-        ...previous,
-        [sessionId]: `${previous[sessionId] ?? ''}${delta}`,
-      }))
+      pendingProcessRef.current[sessionId] =
+        `${pendingProcessRef.current[sessionId] ?? ''}${delta}`
+      if (processFrameRef.current !== null) return
+      if (typeof requestAnimationFrame === 'function') {
+        processFrameKindRef.current = 'raf'
+        processFrameRef.current = requestAnimationFrame(() => {
+          flushPendingProcess()
+        })
+      } else {
+        processFrameKindRef.current = 'timeout'
+        processFrameRef.current = setTimeout(() => {
+          flushPendingProcess()
+        }, 16)
+      }
     },
-    [],
+    [flushPendingProcess],
   )
 
-  const clearLiveProcessFor = useCallback((sessionId: string) => {
-    setLiveProcessBySession((previous) => {
-      if (!(sessionId in previous)) return previous
-      const next = { ...previous }
-      delete next[sessionId]
-      return next
-    })
-  }, [])
+  const clearLiveProcessFor = useCallback(
+    (sessionId: string) => {
+      delete pendingProcessRef.current[sessionId]
+      if (Object.keys(pendingProcessRef.current).length === 0) {
+        cancelProcessFlush()
+      }
+      setLiveProcessBySession((previous) => {
+        if (!(sessionId in previous)) return previous
+        const next = { ...previous }
+        delete next[sessionId]
+        return next
+      })
+    },
+    [cancelProcessFlush],
+  )
 
   return {
     statusFor: (sessionId: string): AgentPanelStatus =>

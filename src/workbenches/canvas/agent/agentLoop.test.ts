@@ -1755,4 +1755,52 @@ describe('runAgentTurn · 问题卡（askQuestions）', () => {
     expect(adapter.completeText).toHaveBeenCalledTimes(3)
     expect(r.message).toContain('模型思考输出达到长度上限')
   })
+
+  it('#1315 L4-1: 同一批次连续只读工具并发执行且按原调用顺序回填结果', async () => {
+    const events: string[] = []
+    let releaseFirst!: () => void
+    let releaseSecond!: () => void
+    const { deps, adapter } = depsWith([
+      {
+        toolCalls: [
+          { id: 'r1', name: 'readGraph', args: '{}' },
+          { id: 'r2', name: 'readResult', args: '{"nodeIds":["n1"]}' },
+        ],
+      },
+      { text: '两个只读结果都已拿齐。' },
+    ])
+    ;(deps as { executeRead: (name: string) => Promise<unknown> }).executeRead = vi.fn((name: string) => {
+      events.push(`start:${name}`)
+      if (name === 'readGraph') {
+        return new Promise((resolve) => {
+          releaseFirst = () => {
+            events.push(`end:${name}`)
+            resolve({ ok: true, id: 'first' })
+          }
+        })
+      }
+      return new Promise((resolve) => {
+        releaseSecond = () => {
+          events.push(`end:${name}`)
+          resolve({ ok: true, id: 'second' })
+        }
+      })
+    })
+
+    const turnPromise = runAgentTurn(user('读取画布与节点结果'), deps)
+    await vi.waitFor(() => expect(events).toEqual(['start:readGraph', 'start:readResult']))
+    // 故意先完成第二个，再完成第一个，验证消息回填仍按 [r1, r2] 顺序
+    releaseSecond()
+    releaseFirst()
+    const r = await turnPromise
+    expect(r.kind).toBe('message')
+    expect(events).toEqual(['start:readGraph', 'start:readResult', 'end:readResult', 'end:readGraph'])
+    const secondReqMessages = ((adapter.completeText.mock.calls as unknown[][])[1]?.[0] as {
+      messages: { role: string; toolCallId?: string }[]
+    }).messages
+    expect(secondReqMessages.filter((m) => m.role === 'tool').map((m) => m.toolCallId)).toEqual([
+      'r1',
+      'r2',
+    ])
+  })
 })

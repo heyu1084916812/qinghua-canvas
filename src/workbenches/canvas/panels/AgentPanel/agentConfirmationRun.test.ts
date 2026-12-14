@@ -658,4 +658,76 @@ describe('runAgentConfirmation', () => {
     // ③ 失败语义不变
     expect(result).toBe('failed')
   })
+
+  it('#1315 B2 & B3: 确认续跑注入 systemPrompt、按窗口裁剪历史并给同批后续未执行 call 补 notStarted', async () => {
+    const batchMessages: ChatMessage[] = [
+      { role: 'user', content: '锚点首轮需求' },
+      { role: 'user', content: '中段被裁剪对话' },
+      { role: 'assistant', content: '中段被裁剪答复' },
+      { role: 'user', content: '最近一轮生成两张' },
+      {
+        role: 'assistant',
+        content: '',
+        toolCalls: [
+          { id: 'call-run', name: 'runNode', args: '{"nodeIds":["node-1"]}' },
+          { id: 'call-next', name: 'runNode', args: '{"nodeIds":["node-2"]}' },
+        ],
+      },
+    ]
+    let capturedResumeHistory: readonly ChatMessage[] = []
+    const h = harness({
+      session: { ...session, contextWindow: 5 },
+      messages: batchMessages,
+      systemPrompt: () => '完整系统规则与画布状态',
+      resumeAgentTurn: vi.fn(async (hist, _callId, _payload, _deps) => {
+        capturedResumeHistory = hist
+        return {
+          kind: 'message' as const,
+          text: '确认后续跑完成',
+          messages: [...hist, { role: 'assistant', content: '确认后续跑完成' }],
+        }
+      }),
+      continueAutoConfirmations: vi.fn(async (_s, initialOutcome) => initialOutcome),
+    })
+
+    const res = await runAgentConfirmation(h.input)
+    expect(res).toBe('applied')
+    expect(capturedResumeHistory[0]).toEqual({ role: 'system', content: '完整系统规则与画布状态' })
+    expect(capturedResumeHistory.some((m) => m.content === '中段被裁剪对话')).toBe(false)
+    const toolIds = capturedResumeHistory.filter((m) => m.role === 'tool').map((m) => m.toolCallId)
+    expect(toolIds).toEqual(['call-run', 'call-next'])
+    const finalOutcome = (h.input.handleOutcome as ReturnType<typeof vi.fn>).mock.calls[0]?.[1] as AgentLoopOutcome
+    expect(finalOutcome.messages.some((m) => m.role === 'system')).toBe(false)
+    expect(finalOutcome.messages.some((m) => m.content === '中段被裁剪对话')).toBe(true)
+    expect(finalOutcome.messages.at(-1)).toMatchObject({ role: 'assistant', content: '确认后续跑完成' })
+  })
+
+  it('#1315 B3: localGenerationSummary 后台提前收口也必须补齐同批后续 tool 的 notStarted 回执', async () => {
+    const batchMessages: ChatMessage[] = [
+      { role: 'user', content: '执行' },
+      {
+        role: 'assistant',
+        content: '',
+        toolCalls: [
+          { id: 'call-run', name: 'runNode', args: '{"nodeIds":["node-1"]}' },
+          { id: 'call-later', name: 'runNode', args: '{"nodeIds":["node-2"]}' },
+        ],
+      },
+    ]
+    const h = harness({
+      messages: batchMessages,
+      localGenerationSummary: true,
+      executeConfirmedTool: vi.fn(async () => ({
+        ok: true,
+        background: true,
+        outcomes: [{ nodeId: 'node-1', title: '图一', ok: true, background: true }],
+      })),
+    })
+
+    await runAgentConfirmation(h.input)
+    const outcome = (h.input.handleOutcome as ReturnType<typeof vi.fn>).mock.calls[0]?.[1] as AgentLoopOutcome
+    const tools = outcome.messages.filter((m) => m.role === 'tool')
+    expect(tools.map((m) => m.toolCallId)).toEqual(['call-run', 'call-later'])
+    expect(JSON.parse(tools[1]!.content)).toMatchObject({ notStarted: true })
+  })
 })

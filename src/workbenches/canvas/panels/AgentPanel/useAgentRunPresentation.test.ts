@@ -1,6 +1,11 @@
-import { describe, expect, it } from 'vitest'
+import { createElement } from 'react'
+import TestRenderer, { act } from 'react-test-renderer'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { AgentLoopActivity } from '../../agent/agentLoop'
-import { mergeAgentActivityHistory } from './useAgentRunPresentation'
+import {
+  mergeAgentActivityHistory,
+  useAgentRunPresentation,
+} from './useAgentRunPresentation'
 
 function activity(
   patch: Partial<AgentLoopActivity> & Pick<AgentLoopActivity, 'id' | 'phase'>,
@@ -50,5 +55,64 @@ describe('mergeAgentActivityHistory', () => {
     expect(merged).toHaveLength(8)
     expect(merged[0]?.id).toBe('tool-1')
     expect(merged[7]?.id).toBe('tool-8')
+  })
+})
+
+describe('#1315 L5 useAgentRunPresentation', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('相同 status 值不触发重渲染，多段 liveProcess 在单帧内合并刷新且 clear 可取消未刷缓冲', async () => {
+    vi.useFakeTimers()
+    let renders = 0
+    let api!: ReturnType<typeof useAgentRunPresentation>
+    function Harness() {
+      renders += 1
+      api = useAgentRunPresentation()
+      return null
+    }
+    let tree!: TestRenderer.ReactTestRenderer
+    await act(async () => {
+      tree = TestRenderer.create(createElement(Harness))
+    })
+    expect(renders).toBe(1)
+
+    await act(async () => {
+      api.setStatusFor('s1', { kind: 'thinking' })
+    })
+    expect(renders).toBe(2)
+
+    // 连续两次等价 status 更新应短路为无状态变更
+    await act(async () => {
+      api.setStatusFor('s1', { kind: 'thinking' })
+    })
+    expect(renders).toBe(2)
+
+    // 同一帧内 3 次增量 delta 仅触发 1 次渲染更新
+    await act(async () => {
+      api.appendLiveProcessFor('s1', '片段一 ')
+      api.appendLiveProcessFor('s1', '片段二 ')
+      api.appendLiveProcessFor('s1', '片段三')
+    })
+    expect(renders).toBe(2)
+
+    await act(async () => {
+      vi.advanceTimersByTime(32)
+    })
+    expect(renders).toBe(3)
+    expect(api.liveProcessFor('s1')).toBe('片段一 片段二 片段三')
+
+    // clearLiveProcessFor 会清掉尚未刷新的同会话缓冲
+    await act(async () => {
+      api.appendLiveProcessFor('s1', ' 待废弃')
+      api.clearLiveProcessFor('s1')
+      vi.advanceTimersByTime(32)
+    })
+    expect(api.liveProcessFor('s1')).toBe('')
+
+    await act(async () => {
+      tree.unmount()
+    })
   })
 })

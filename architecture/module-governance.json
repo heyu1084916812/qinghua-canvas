@@ -17638,6 +17638,30 @@
         "src/workbenches/canvas/menu/nodeMenuIcons.test.ts"
       ],
       "budget": 140
+    },
+    {
+      "module": "src/workbenches/canvas/agent/agentReadBatch.ts",
+      "owner": "agent-runtime",
+      "responsibility": "并发执行连续纯只读工具批次，并为确认续跑与提前收口补齐同批未执行 tool_calls 的 notStarted 回执。",
+      "owns": [
+        "executeConcurrentReadBatch",
+        "withConfirmedToolBatchResults"
+      ],
+      "doesNotOwn": [
+        "Agent 循环步数与刹车策略",
+        "确认卡界面协调"
+      ],
+      "publicApi": [
+        "ConcurrentReadBatchItem",
+        "ConcurrentReadBatchResult",
+        "collectConcurrentReadBatch",
+        "executeConcurrentReadBatch",
+        "withConfirmedToolBatchResults"
+      ],
+      "test": [
+        "src/workbenches/canvas/agent/agentLoop.test.ts"
+      ],
+      "budget": 200
     }
   ]
 }

@@ -18,6 +18,9 @@ import { lastBatchWasImageResearch, projectToolMessageForModel } from './agentRe
 import { parseAgentToolArguments } from './agentToolArgs'
 import { reviewBeforeVisualDenial } from './agentVisualClaimGuard'
 import { QUESTION_CARD_TOOL, questionCardTurn } from '../../../domain/agent/questionCard'
+import { collectConcurrentReadBatch, executeConcurrentReadBatch, withConfirmedToolBatchResults } from './agentReadBatch'
+
+export { withConfirmedToolBatchResults } from './agentReadBatch'
 
 /**
  * Agent 循环（设计文档 §4）。
@@ -505,7 +508,36 @@ export async function runAgentTurn(
     }
 
     const handledCallIds = new Set<string>()
-    for (const call of calls) {
+    const isParallelPureRead = (candidate: (typeof calls)[number]): boolean =>
+      allowedToolNames.has(candidate.name) && READ_TOOLS.has(candidate.name) &&
+      candidate.name !== QUESTION_CARD_TOOL && !(candidate.name === 'readCapabilities' && deps.discoverCapabilities) &&
+      !agentToolDefinitionOf(candidate.name)?.terminalAfter
+
+    for (let callIndex = 0; callIndex < calls.length; callIndex += 1) {
+      const call = calls[callIndex]!
+      if (isParallelPureRead(call)) {
+        const readBatch = collectConcurrentReadBatch(calls, callIndex, {
+          canParallelRead: isParallelPureRead, parseArgs, parseFailedSymbol: PARSE_FAILED, seenCalls, fingerprint: callFingerprint,
+        })
+        if (readBatch.length >= 2) {
+          const batchResult = await executeConcurrentReadBatch({ batch: readBatch, executeRead: deps.executeRead, emitActivity, handledCallIds })
+          messages.push(...(batchResult.kind === 'ok' ? batchResult.messages : batchResult.completedMessages))
+          if (batchResult.kind === 'blocked') {
+            const blockedErr = batchResult.blockedErr
+            return finishWithUnexecutedResults(
+              {
+                kind: 'error', message: blockedErr.message, messages,
+                ...(blockedErr.status === 'needs_attention'
+                  ? { needsAttention: { toolCallId: blockedErr.outcome.effect.toolCallId, reason: blockedErr.message } }
+                  : {}),
+              },
+              handledCallIds, batchResult.blockedCall.id, batchResult.blockedResult,
+            )
+          }
+          callIndex += readBatch.length - 1
+          continue
+        }
+      }
       if (!allowedToolNames.has(call.name)) {
         messages.push(
           toolResult(call.id, call.name, {
@@ -802,48 +834,10 @@ export async function resumeAgentTurn(
   deps: AgentLoopDeps,
   toolName?: string,
 ): Promise<AgentLoopOutcome> {
-  const messages = [...history]
-  const existingResultIds = new Set(
-    messages.flatMap((message) =>
-      message.role === 'tool' && message.toolCallId ? [message.toolCallId] : [],
-    ),
+  return runAgentTurn(
+    withConfirmedToolBatchResults(history, callId, toolName ?? '', payload),
+    deps,
   )
-  const requestMessage = [...messages]
-    .reverse()
-    .find(
-      (message) =>
-        message.role === 'assistant' &&
-        message.toolCalls?.some((call) => call.id === callId),
-    )
-  const requestIndex =
-    requestMessage?.toolCalls?.findIndex((call) => call.id === callId) ?? -1
-
-  if (!existingResultIds.has(callId)) {
-    messages.push(toolResult(callId, toolName ?? '', payload))
-    existingResultIds.add(callId)
-  }
-
-  /**
-   * 用户确认前，同一批 tool_calls 里排在前面的调用可以已经执行，后面的调用
-   * 则明确没有开始。确认后要先把当前真实结果补上，再按原顺序补后续 notStarted；
-   * 不能把结果提前塞在确认之前，否则模型会同时看到“未执行”和“真实结果”。
-   */
-  if (requestMessage?.toolCalls && requestIndex >= 0) {
-    for (const later of requestMessage.toolCalls.slice(requestIndex + 1)) {
-      if (existingResultIds.has(later.id)) continue
-      messages.push(
-        toolResult(later.id, later.name, {
-          ok: false,
-          canceled: false,
-          notStarted: true,
-          error: '前面的工具在等待用户确认，这次调用没有开始执行。',
-        }),
-      )
-      existingResultIds.add(later.id)
-    }
-  }
-
-  return runAgentTurn(messages, deps)
 }
 
 /** 保留既有公开名；异常转人话的真实实现仍唯一在 `shared/result`。 */

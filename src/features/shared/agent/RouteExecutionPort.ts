@@ -3,7 +3,7 @@ import type {
   NodeInput,
   ToolDeclaration,
 } from '../../../domain/shared/execution/types'
-import type { TextResult } from '../../../platform/channels/types'
+import type { TextResult, TextRunRequest } from '../../../platform/channels/types'
 import type { StreamChunk } from '../../../platform/ports'
 import type {
   DirectRunRouteCandidate,
@@ -15,6 +15,7 @@ export interface AgentRouteExecutionRequest {
   model: string
   modelIsUpstream?: boolean
   tools: readonly ToolDeclaration[]
+  toolChoice?: TextRunRequest['toolChoice']
   messages: readonly ChatMessage[]
   inputs?: readonly NodeInput[]
   signal: AbortSignal

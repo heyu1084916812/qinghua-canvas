@@ -55,6 +55,7 @@ export interface AgentSendTurnRefs {
   toolMode: MutableRefObject<Map<string, AgentToolMode>>
   explicitMediaModels: MutableRefObject<Map<string, ExplicitMediaModels>>
   turnTools: MutableRefObject<Map<string, readonly ToolDeclaration[]>>
+  systemPrompt?: MutableRefObject<Map<string, string>>
 }
 
 export interface AgentSendTurnUi {
@@ -337,6 +338,7 @@ export async function runAgentSendTurn(
   }
   ui.setPerImage(session.id, prepared.perImage)
   refs.turnTools.current.set(session.id, turnAgentTools)
+  refs.systemPrompt?.current.set(session.id, prepared.systemPrompt)
   // 任务判定已写库；回灌到面板快照，让确认 / 续跑入口读到同一个任务。
   const agentTask = prepared.agentTask
   if (agentTask) {

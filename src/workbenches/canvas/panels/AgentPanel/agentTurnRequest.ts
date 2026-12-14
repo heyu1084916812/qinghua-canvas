@@ -638,6 +638,14 @@ export async function prepareAgentTurnRequest(
     )
   }
 
+  const toolSupportKeyFor = (channelId: string) => {
+    const protocol = input.channels.find((channel) => channel.id === channelId)?.protocol
+    return {
+      channelId,
+      model: chatRoute.logicalModel,
+      ...(protocol ? { protocol } : {}),
+    }
+  }
   const support = await ensureToolSupport(
     {
       completeText: (request: TextRunRequest, signal: AbortSignal) =>
@@ -646,6 +654,7 @@ export async function prepareAgentTurnRequest(
           model: chatRoute.upstreamModel,
           modelIsUpstream: true,
           tools: request.tools ?? input.activeAgentTools,
+          ...(request.toolChoice ? { toolChoice: request.toolChoice } : {}),
           messages: request.messages ?? [],
           signal,
           routeCandidates: chatRoute.candidates,
@@ -680,22 +689,17 @@ export async function prepareAgentTurnRequest(
               ...chatRoute.candidates.filter(
                 (candidate) =>
                   candidate.channelId !== selected.channelId ||
-                  candidate.credentialGroupId !==
-                    selected.credentialGroupId ||
+                  candidate.credentialGroupId !== selected.credentialGroupId ||
                   candidate.model !== selected.model,
               ),
             ]
           },
-          ...(request.timeoutMs
-            ? { timeoutMs: request.timeoutMs }
-            : {}),
+          ...(request.timeoutMs ? { timeoutMs: request.timeoutMs } : {}),
         }),
     },
-    {
-      channelId: chatRoute.channelId,
-      model: chatRoute.logicalModel,
-    },
+    toolSupportKeyFor(chatRoute.channelId),
     input.signal,
+    () => toolSupportKeyFor(chatRoute.channelId),
   )
   if (input.signal.aborted) {
     return {
@@ -860,7 +864,7 @@ export async function prepareAgentTurnRequest(
     })
   const systemPrompt = buildAgentSystemPromptWithContext(
     summary,
-    { model: chatRoute.logicalModel },
+    {},
     {
       requestMode,
       generationFlow,

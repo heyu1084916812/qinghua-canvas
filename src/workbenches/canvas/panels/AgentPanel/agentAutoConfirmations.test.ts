@@ -220,4 +220,35 @@ describe('continueAgentAutoConfirmations', () => {
     expect(args.finishConfirmedTool).toHaveBeenCalledTimes(1)
     expect(args.resumeAgentTurn).not.toHaveBeenCalled()
   })
+
+  it('#1315 B3: 后台出图提前收口且同批还有后续未执行 tool_calls 时补齐 notStarted 回执', async () => {
+    const multiOutcome: AgentLoopOutcome = {
+      kind: 'confirm',
+      request: { callId: 'call-1', name: 'runNode', args: { nodeIds: ['node-1'] } },
+      messages: [
+        { role: 'user', content: '批量生成两张图' },
+        {
+          role: 'assistant',
+          content: '',
+          toolCalls: [
+            { id: 'call-1', name: 'runNode', args: '{"nodeIds":["node-1"]}' },
+            { id: 'call-2', name: 'runNode', args: '{"nodeIds":["node-2"]}' },
+          ],
+        },
+      ],
+    }
+    const args = input(multiOutcome, {
+      executeConfirmedTool: vi.fn(async () => ({
+        ok: true,
+        background: true,
+        started: true,
+        outcomes: [{ nodeId: 'node-1', title: '图一', ok: true, background: true }],
+      })),
+    })
+    const result = await continueAgentAutoConfirmations(args)
+    expect(result.kind).toBe('message')
+    const toolMsgs = result.messages.filter((m) => m.role === 'tool')
+    expect(toolMsgs.map((m) => m.toolCallId)).toEqual(['call-1', 'call-2'])
+    expect(JSON.parse(toolMsgs[1]!.content)).toMatchObject({ notStarted: true })
+  })
 })

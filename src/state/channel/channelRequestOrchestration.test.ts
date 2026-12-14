@@ -142,4 +142,38 @@ describe('channelRequestOrchestration', () => {
     expect(records).toHaveLength(1)
     expect(records[0]).toMatchObject({ status: 'succeeded', outputHashes: ['video-1'] })
   })
+
+  it('#1315 B5 & B2: 透传 toolChoice 且补全 contextPrompt 时并入已有 system 消息', async () => {
+    const { platform, requests, generation, contextRepo } = fixture()
+    const kit = await contextRepo.createKit({ kind: 'brand', name: 'BrandKit', guide: '只用青瓷绿' })
+    await contextRepo.bindProject({ projectId: 'proj_orchestration', kitId: kit.kit.id, kitVersion: 1 })
+    expect(platform).toBeDefined()
+
+    await requests.completeWithTools({
+      channelId: 'ch-1',
+      model: 'm',
+      tools: [{ name: 'agent_probe', description: 'probe', parameters: { type: 'object', properties: {} } }],
+      toolChoice: 'required',
+      messages: [
+        { role: 'system', content: '基础系统规则' },
+        { role: 'user', content: '开始测试' },
+      ],
+      signal: new AbortController().signal,
+      trace: trace('ch-1', 'm'),
+    })
+
+    const callArgs = (generation.completeText.mock.calls[0] as unknown as [
+      {
+        request: {
+          toolChoice?: string
+          messages: { role: string; content: string }[]
+        }
+      },
+    ])[0]
+    expect(callArgs.request.toolChoice).toBe('required')
+    expect(callArgs.request.messages[0]?.role).toBe('system')
+    expect(callArgs.request.messages[0]?.content).toContain('基础系统规则')
+    expect(callArgs.request.messages[0]?.content).toContain('只用青瓷绿')
+    expect(callArgs.request.messages.filter((m) => m.role === 'system')).toHaveLength(1)
+  })
 })

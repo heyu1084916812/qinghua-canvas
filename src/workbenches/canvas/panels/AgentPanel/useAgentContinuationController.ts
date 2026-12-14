@@ -54,6 +54,10 @@ export interface AgentContinuationControllerInput {
   turnToolsForSession: (
     session: AgentSession,
   ) => readonly ToolDeclaration[]
+  systemPromptForSession?: (
+    session: AgentSession,
+    messages: readonly ChatMessage[],
+  ) => string | undefined
   transitionSessionJob: AgentContinuationRunInput['transitionSessionJob']
   abortRefs: MutableRefObject<Map<string, AbortController>>
   setStatusFor: (
@@ -84,6 +88,12 @@ export function useAgentContinuationController(
         messages: input.messages,
         ...(input.sessions ? { sessions: input.sessions } : {}),
         ...(input.sessionBrief ? { sessionBrief: input.sessionBrief } : {}),
+        ...(input.systemPromptForSession
+          ? {
+              systemPrompt: (history: readonly ChatMessage[]) =>
+                input.systemPromptForSession!(target, history),
+            }
+          : {}),
         ...(input.localRevision === undefined
           ? {}
           : { localRevision: input.localRevision }),
@@ -154,6 +164,7 @@ export function useAgentContinuationController(
     input.settleSessionOutcome,
     input.setStatusFor,
     input.status,
+    input.systemPromptForSession,
     input.toolModeRef,
     input.trackRun,
     input.transitionSessionJob,

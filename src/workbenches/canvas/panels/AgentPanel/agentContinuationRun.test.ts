@@ -668,4 +668,42 @@ describe('runAgentContinuation', () => {
       message: expect.stringContaining('Job 转态失败'),
     })
   })
+
+  it('#1315 B2: 检查点续跑注入完整 systemPrompt 并通过窗口裁剪超长历史同时还原全量记录', async () => {
+    const longPersisted: ChatMessage[] = [
+      { role: 'user', content: '锚点首轮需求' },
+      { role: 'user', content: '中段被裁剪turn' },
+      { role: 'assistant', content: '中段被裁剪答复' },
+      { role: 'user', content: '最近一轮任务' },
+      { role: 'assistant', content: '已执行到第 8 步' },
+    ]
+    let capturedHistory: readonly ChatMessage[] = []
+    const h = harness({
+      session: { ...session, contextWindow: 3 },
+      messages: [],
+      sessions: { messagesFor: vi.fn(async () => longPersisted) },
+      systemPrompt: () => '完整系统规则与画布状态',
+      sessionBrief: () => '## 会话状态复原\n检查点事实',
+      runAgentTurn: vi.fn(async (hist) => {
+        capturedHistory = hist
+        return {
+          kind: 'message' as const,
+          text: '续跑完成',
+          messages: [...hist, { role: 'assistant', content: '续跑完成' }],
+        }
+      }),
+      continueAutoConfirmations: vi.fn(async (_s, start) => start),
+    })
+
+    const res = await runAgentContinuation(h.input)
+    expect(res).toBe('applied')
+    expect(capturedHistory[0]?.role).toBe('system')
+    expect(capturedHistory[0]?.content).toContain('完整系统规则与画布状态')
+    expect(capturedHistory[0]?.content).toContain('检查点事实')
+    expect(capturedHistory.some((m) => m.content === '中段被裁剪turn')).toBe(false)
+    const settled = (h.input.handleOutcome as ReturnType<typeof vi.fn>).mock.calls[0]?.[1] as AgentLoopOutcome
+    expect(settled.messages.some((m) => m.role === 'system')).toBe(false)
+    expect(settled.messages.some((m) => m.content === '中段被裁剪turn')).toBe(true)
+    expect(settled.messages.at(-1)).toMatchObject({ role: 'assistant', content: '续跑完成' })
+  })
 })

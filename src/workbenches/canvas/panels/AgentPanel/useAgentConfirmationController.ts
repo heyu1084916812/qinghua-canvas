@@ -55,6 +55,10 @@ export interface AgentConfirmationControllerInput {
   turnToolsForSession: (
     session: AgentSession,
   ) => readonly ToolDeclaration[]
+  systemPromptForSession?: (
+    session: AgentSession,
+    messages: readonly ChatMessage[],
+  ) => string | undefined
   resumeAgentTurn: AgentConfirmationRunInput['resumeAgentTurn']
   continueAutoConfirmations: AgentConfirmationRunInput['continueAutoConfirmations']
   handleOutcome: AgentConfirmationRunInput['handleOutcome']
@@ -123,6 +127,12 @@ export function useAgentConfirmationController(
           toolMode: () =>
             input.toolModeRef.current.get(target.id) ?? 'native',
           turnTools: () => input.turnToolsForSession(target),
+          ...(input.systemPromptForSession
+            ? {
+                systemPrompt: (history: readonly ChatMessage[]) =>
+                  input.systemPromptForSession!(target, history),
+              }
+            : {}),
           resumeAgentTurn: input.resumeAgentTurn,
           continueAutoConfirmations: input.continueAutoConfirmations,
           handleOutcome: input.handleOutcome,
@@ -172,6 +182,7 @@ export function useAgentConfirmationController(
     input.settleSessionOutcome,
     input.setStatusFor,
     input.status,
+    input.systemPromptForSession,
     input.toolModeRef,
     input.trackRun,
     input.transitionSessionJob,

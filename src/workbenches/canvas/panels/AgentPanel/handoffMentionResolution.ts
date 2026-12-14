@@ -173,3 +173,17 @@ export function buildHandoffAutoSendBody(
   const prefix = toPrepend.map((n) => mentionToken(n.kind, n.id, n.label)).join(' ')
   return `${prefix} ${trimmed}`
 }
+
+export function handoffNeedsWebChannels(handoff: {
+  model?: string
+  imageModel?: string
+  videoModel?: string
+  text: string
+}): boolean {
+  return (
+    Boolean(handoff.model?.startsWith('web:')) ||
+    Boolean(handoff.imageModel?.startsWith('web:')) ||
+    Boolean(handoff.videoModel?.startsWith('web:')) ||
+    handoff.text.includes('(model:web:')
+  )
+}

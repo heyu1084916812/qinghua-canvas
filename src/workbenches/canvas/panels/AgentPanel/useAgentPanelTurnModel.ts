@@ -114,18 +114,12 @@ export function useAgentPanelTurnModel({
     planAliasesRef,
     confirmRef,
     explicitMediaModelsRef,
-    deliveredSteersRef,
-    contextTraceRef,
+    deliveredSteersRef, contextTraceRef, systemPromptRef,
   } = refs
 
   const {
-    turnToolsForSession,
-    setAutoRun,
-    clearAutoRuns,
-    loopDeps,
-    handleOutcome,
-    continueAutoConfirmations,
-    sendText,
+    turnToolsForSession, systemPromptForSession, setAutoRun,
+    clearAutoRuns, loopDeps, handleOutcome, continueAutoConfirmations, sendText,
   } = useAgentPanelTurnCore({ session, tool, refs })
 
   const {
@@ -359,9 +353,7 @@ export function useAgentPanelTurnModel({
       (await sessions.get(sessionId))?.messageRevision,
     ensureRoute: prepareChatRoute,
     loopDeps,
-    toolModeRef,
-    turnToolsForSession,
-    resumeAgentTurn,
+    toolModeRef, turnToolsForSession, systemPromptForSession, resumeAgentTurn,
     continueAutoConfirmations,
     handleOutcome,
     settleSessionOutcome,
@@ -392,9 +384,7 @@ export function useAgentPanelTurnModel({
     applySessionSnapshot,
     ensureRoute: prepareChatRoute,
     loopDeps,
-    toolModeRef,
-    turnToolsForSession,
-    transitionSessionJob,
+    toolModeRef, turnToolsForSession, systemPromptForSession, transitionSessionJob,
     abortRefs,
     setStatusFor,
     runAgentTurn,
@@ -468,8 +458,7 @@ export function useAgentPanelTurnModel({
         planAliasesRef.current.clear()
         clearAutoRuns()
         explicitMediaModelsRef.current.clear()
-        clearChatRoutes()
-        contextTraceRef.current.clear()
+        clearChatRoutes(); contextTraceRef.current.clear(); systemPromptRef.current.clear()
         inFlightConfirmationRef.current.clear()
       }
       const shutdown = createAgentPanelShutdownControl({

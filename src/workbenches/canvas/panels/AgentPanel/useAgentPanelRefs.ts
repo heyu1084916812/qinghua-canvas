@@ -55,6 +55,8 @@ export function useAgentPanelRefs() {
   const deliveredSteersRef = useRef(new Map<string, Set<string>>())
   /** 本回合的工具上下文素材轨迹（跑节点 / 生成时现取） */
   const contextTraceRef = useRef(new Map<string, AgentTurnContextTrace>())
+  /** 每个会话最近一次准备好的系统提示词，供确认 / 续跑复用。 */
+  const systemPromptRef = useRef(new Map<string, string>())
 
   return {
     queuePumpingRef,
@@ -74,6 +76,7 @@ export function useAgentPanelRefs() {
     explicitMediaModelsRef,
     deliveredSteersRef,
     contextTraceRef,
+    systemPromptRef,
   }
 }
 

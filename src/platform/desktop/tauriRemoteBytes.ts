@@ -175,8 +175,7 @@ export function createTauriRemoteBytes(): RemoteBytesPort {
       try {
         while (true) {
           if (signal.aborted) {
-            yield { type: 'done' }
-            return
+            throw new DOMException('Aborted', 'AbortError')
           }
           const next = queue.shift()
           if (next) {

@@ -2,11 +2,13 @@ import { useCallback, useEffect, useRef } from 'react'
 import { mentionToken } from '../../../../shared/mentionTokens'
 import {
   buildHandoffAutoSendBody,
+  handoffNeedsWebChannels,
   resolveHandoffNodesAndText,
   type HandoffOrderedNode,
 } from './handoffMentionResolution'
 import { nodeLabelOf } from './agentConversationItems'
 import {
+  peekPromptAgentHandoff,
   subscribePromptAgentHandoff,
   takePromptAgentHandoff,
 } from '../../../../features/canvas/agentHandoff'
@@ -34,10 +36,7 @@ export interface AgentPromptHandoffInput {
   runPromiseDetached: (task: Promise<unknown>, label: string) => void
 }
 
-/**
- * 接收来自首页「工作室启动台 Agent 对话框」的一次性交接（#1304）。
- * 会话就绪且画布处于激活态时消费，先挂参考图节点、技能与对话/生成参数，再按需发起首轮发送。
- */
+/** 接收首页「工作室启动台 Agent 对话框」的一次性交接（#1304）。 */
 export function useAgentPromptHandoff({
   active,
   projectId,
@@ -58,7 +57,10 @@ export function useAgentPromptHandoff({
   const runningRef = useRef(false)
 
   const consume = useCallback(async () => {
-    if (!active || !currentId || !webChannelsReady || runningRef.current) return
+    if (!active || !currentId || runningRef.current) return
+    const pending = peekPromptAgentHandoff(projectId)
+    if (!pending) return
+    if (!webChannelsReady && handoffNeedsWebChannels(pending)) return
     const handoff = takePromptAgentHandoff(projectId)
     if (!handoff) return
     runningRef.current = true
@@ -83,14 +85,17 @@ export function useAgentPromptHandoff({
         orderedNodes = resolved.orderedNodes
         resolvedText = resolved.resolvedText
       }
-      if (handoff.skillId) await setSkill(handoff.skillId)
-      if (handoff.model) await pickModel(handoff.model)
-      if (handoff.imageModel && setModelKind) await setModelKind('imageModel', handoff.imageModel)
-      if (handoff.videoModel && setModelKind) await setModelKind('videoModel', handoff.videoModel)
-      if (typeof handoff.contextWindow === 'number' && patchContextWindow) {
-        await patchContextWindow(handoff.contextWindow)
-      }
-      if (typeof handoff.autoRun === 'boolean' && setAutoRun) await setAutoRun(handoff.autoRun)
+      const sessionUpdates: Promise<unknown>[] = [
+        handoff.skillId ? setSkill(handoff.skillId) : Promise.resolve(),
+        handoff.model ? pickModel(handoff.model) : Promise.resolve(),
+        handoff.imageModel && setModelKind ? setModelKind('imageModel', handoff.imageModel) : Promise.resolve(),
+        handoff.videoModel && setModelKind ? setModelKind('videoModel', handoff.videoModel) : Promise.resolve(),
+        typeof handoff.contextWindow === 'number' && patchContextWindow
+          ? patchContextWindow(handoff.contextWindow)
+          : Promise.resolve(),
+        typeof handoff.autoRun === 'boolean' && setAutoRun ? setAutoRun(handoff.autoRun) : Promise.resolve(),
+      ]
+      await Promise.all(sessionUpdates)
       const body =
         handoff.autoSend && orderedNodes.length > 0
           ? buildHandoffAutoSendBody(resolvedText, orderedNodes)
@@ -119,7 +124,7 @@ export function useAgentPromptHandoff({
   ])
 
   useEffect(() => {
-    if (!active || !currentId || !webChannelsReady) return
+    if (!active || !currentId) return
     runPromiseDetached(consume(), '接收首页创作请求失败')
     return subscribePromptAgentHandoff(projectId, () => {
       runPromiseDetached(consume(), '接收首页创作请求失败')

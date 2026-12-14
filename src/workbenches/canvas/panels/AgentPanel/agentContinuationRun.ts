@@ -19,6 +19,10 @@ import { AgentToolEffectBlockedError } from '../../../../features/shared/agent/A
 import type {
   AgentOutcomeCoordinationResult,
 } from './agentOutcomeCoordinator'
+import {
+  prepareBoundedModelHistory,
+  restoreFullOutcomeMessages,
+} from './agentTurnPersistence'
 import { resolveContinuationMessages } from './agentSessionBrief'
 
 type AgentContinuationStatus =
@@ -44,6 +48,8 @@ export interface AgentContinuationRunInput {
     messagesFor: (sessionId: string) => Promise<readonly ChatMessage[]>
   }
   sessionBrief?: (messages: readonly ChatMessage[]) => string | undefined
+  /** 提供当前回合最新的系统提示词，确保检查点续跑后模型仍拿到完整系统指令。 */
+  systemPrompt?: (messages: readonly ChatMessage[]) => string | undefined
   localRevision?: number
   sessionRevision?: number
   activeQueueTurnId: () => string | undefined
@@ -152,9 +158,17 @@ export async function runAgentContinuation(
       })
     : { messages: [...input.messages], source: 'local' as const }
   const brief = input.sessionBrief?.(continuationMessages.messages)
-  const continuationHistory = brief && continuationMessages.messages[0]?.role !== 'system'
-    ? [{ role: 'system' as const, content: brief }, ...continuationMessages.messages]
-    : continuationMessages.messages
+  const resolvedSystemPrompt = input.systemPrompt?.(continuationMessages.messages)
+  const combinedSystemPrompt =
+    resolvedSystemPrompt && brief && !resolvedSystemPrompt.includes('本次会话状态摘要')
+      ? `${resolvedSystemPrompt}\n\n${brief}`
+      : resolvedSystemPrompt || brief
+  const boundedContinuation = prepareBoundedModelHistory(
+    continuationMessages.messages,
+    combinedSystemPrompt,
+    input.session.contextWindow,
+  )
+  const continuationHistory = boundedContinuation.modelMessages
 
   if (!input.isActivityActive()) {
     if (
@@ -189,7 +203,7 @@ export async function runAgentContinuation(
     const outcome: AgentLoopOutcome = {
       kind: 'error',
       message,
-      messages: [...continuationHistory],
+      messages: [...boundedContinuation.fullHistory],
       phase: 'continuation_route',
     }
     let applied: AgentOutcomeCoordinationResult = 'ignored'
@@ -272,14 +286,20 @@ export async function runAgentContinuation(
       continuationHistory,
       currentLoopDeps,
     )
-    const outcome = await input.continueAutoConfirmations(
+    const rawOutcome = await input.continueAutoConfirmations(
       input.session,
       initial,
       currentLoopDeps,
       (next) => {
-        if (input.isCurrentSession()) input.setMessages(next)
+        if (input.isCurrentSession()) {
+          input.setMessages(restoreFullOutcomeMessages(boundedContinuation, next))
+        }
       },
     )
+    const outcome: AgentLoopOutcome = {
+      ...rawOutcome,
+      messages: restoreFullOutcomeMessages(boundedContinuation, rawOutcome.messages),
+    }
     const applied = await input.handleOutcome(
       input.session,
       outcome,

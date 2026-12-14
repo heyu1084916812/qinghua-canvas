@@ -39,22 +39,23 @@ function pairedWindow(messages: readonly ChatMessage[]): ChatMessage[] {
     clean.push(message)
   }
   if (clean.length === 0) return []
-  const retainedCallIds = new Set(
-    clean.flatMap((message) =>
-      message.role === 'assistant' ? (message.toolCalls ?? []).map((call) => call.id) : [],
-    ),
-  )
   const resultIds = new Set(
     clean.flatMap((message) =>
       message.role === 'tool' && message.toolCallId ? [message.toolCallId] : [],
     ),
   )
   // A retained assistant(tool_calls) must still have all its results in the window.
-  return clean.filter((message) =>
+  const withoutIncompleteAssistant = clean.filter((message) =>
     message.role !== 'assistant' ||
     !message.toolCalls?.length ||
     message.toolCalls.every((call) => resultIds.has(call.id)),
-  ).filter((message) =>
+  )
+  const retainedCallIds = new Set(
+    withoutIncompleteAssistant.flatMap((message) =>
+      message.role === 'assistant' ? (message.toolCalls ?? []).map((call) => call.id) : [],
+    ),
+  )
+  return withoutIncompleteAssistant.filter((message) =>
     message.role !== 'tool' ||
     (message.toolCallId !== undefined && retainedCallIds.has(message.toolCallId)),
   )

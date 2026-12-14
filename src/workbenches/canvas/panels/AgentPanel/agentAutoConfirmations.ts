@@ -8,10 +8,11 @@ import type {
   AgentController,
   AgentTurnOrigin,
 } from '../../../../features/shared/agent/AgentController'
-import type {
-  AgentLoopDeps,
-  AgentLoopOutcome,
-  AgentToolRequest,
+import {
+  withConfirmedToolBatchResults,
+  type AgentLoopDeps,
+  type AgentLoopOutcome,
+  type AgentToolRequest,
 } from '../../agent/agentLoop'
 import { formatBackgroundGenerationSummary } from './agentConfirmationRun'
 
@@ -99,14 +100,12 @@ export async function continueAgentAutoConfirmations(
       const bgSummary = formatBackgroundGenerationSummary(done)
       if (bgSummary) {
         const messagesWithTool: ChatMessage[] = [
-          ...outcome.messages,
-          {
-            role: 'tool',
-            toolCallId: outcome.request.callId,
-            toolName: outcome.request.name,
-            content: JSON.stringify(done ?? {}),
-            createdAt: Date.now(),
-          },
+          ...withConfirmedToolBatchResults(
+            outcome.messages,
+            outcome.request.callId,
+            outcome.request.name,
+            done,
+          ),
           {
             role: 'assistant',
             content: bgSummary,

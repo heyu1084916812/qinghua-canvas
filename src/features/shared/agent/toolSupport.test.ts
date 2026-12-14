@@ -5,6 +5,7 @@ import {
   decideToolMode,
   ensureToolSupport,
   probeToolCalling,
+  recordToolSupport,
 } from './toolSupport'
 
 /**
@@ -133,5 +134,56 @@ describe('decideToolMode：探测结果 → 走原生 / 降级 / 报错', () => 
     })
     expect(d.kind).toBe('error')
     if (d.kind === 'error') expect(d.message).toContain('401')
+  })
+})
+
+describe('#1315 B5 & L1-1：工具支持快路径与故障转移归属', () => {
+  it('L1-1: 已知原生工具协议+主流模型直接快路径放行，不阻塞探测请求', async () => {
+    clearToolSupportCache()
+    const spy = vi.fn(async () => ({ text: 'unexpected' }))
+    const r = await ensureToolSupport(
+      adapterWith(spy),
+      { channelId: 'ch-openai', model: 'gpt-4o', protocol: 'openai' },
+      signal,
+    )
+    expect(r).toEqual({ supported: true })
+    expect(spy).not.toHaveBeenCalled()
+  })
+
+  it('L1-1: 已显式记录 supported:false 时尊重缓存，不再快路径覆盖', async () => {
+    clearToolSupportCache()
+    recordToolSupport(
+      { channelId: 'ch-openai', model: 'gpt-4o', protocol: 'openai' },
+      { supported: false, reason: 'gateway disabled tools' },
+    )
+    const spy = vi.fn(async () => ({ text: 'unexpected' }))
+    const r = await ensureToolSupport(
+      adapterWith(spy),
+      { channelId: 'ch-openai', model: 'gpt-4o', protocol: 'openai' },
+      signal,
+    )
+    expect(r.supported).toBe(false)
+    expect(spy).not.toHaveBeenCalled()
+  })
+
+  it('B5: failover 探测成功时按实际胜出渠道写入缓存，不记在失效首候选下', async () => {
+    clearToolSupportCache()
+    let currentChannel = 'ch-dead'
+    const adapter = adapterWith(async () => {
+      currentChannel = 'ch-alive'
+      return {
+        text: '',
+        toolCalls: [{ id: 'c1', name: 'agent_probe', args: '{}' }],
+      }
+    })
+    const r = await ensureToolSupport(
+      adapter,
+      { channelId: 'ch-dead', model: 'custom-m' },
+      signal,
+      () => ({ channelId: currentChannel, model: 'custom-m' }),
+    )
+    expect(r).toEqual({ supported: true })
+    expect(cachedToolSupport({ channelId: 'ch-dead', model: 'custom-m' })).toBeUndefined()
+    expect(cachedToolSupport({ channelId: 'ch-alive', model: 'custom-m' })).toEqual({ supported: true })
   })
 })

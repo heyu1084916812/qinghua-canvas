@@ -22,6 +22,7 @@ import { errorTextOf } from '../../../shared/result'
 export interface ToolSupportKey {
   channelId: string
   model: string
+  protocol?: string
 }
 
 export interface ToolSupportResult {
@@ -64,18 +65,113 @@ const PROBE_PROMPT = '调用 agent_probe 工具，不要输出任何文字。'
  */
 const PROBE_TIMEOUT_MS = 30_000
 
+const TOOL_SUPPORT_STORAGE_KEY = 'qh:tool-support:v1'
+const MAX_PERSISTED_TOOL_SUPPORT = 128
+
+const KNOWN_NATIVE_FC_PROTOCOLS = new Set([
+  'openai',
+  'openai-compatible',
+  'openai-responses',
+  'anthropic',
+  'claude',
+  'gemini',
+  'google',
+  'deepseek',
+  'moonshot',
+  'kimi',
+  'qwen',
+  'dashscope',
+  'zhipu',
+  'glm',
+  'volcengine',
+  'ark',
+  'openrouter',
+  '65535',
+])
+
 const cache = new Map<string, ToolSupportResult>()
 
-const keyOf = (k: ToolSupportKey): string => `${k.channelId}::${k.model}`
+const keyOf = (k: Pick<ToolSupportKey, 'channelId' | 'model'>): string =>
+  `${k.channelId}::${k.model}`
+
+function readPersistedMap(): Record<string, ToolSupportResult> {
+  if (typeof localStorage === 'undefined') return {}
+  try {
+    const raw = localStorage.getItem(TOOL_SUPPORT_STORAGE_KEY)
+    if (!raw) return {}
+    const parsed = JSON.parse(raw) as unknown
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {}
+    return parsed as Record<string, ToolSupportResult>
+  } catch {
+    return {}
+  }
+}
+
+function writePersistedEntry(storageKey: string, value: ToolSupportResult): void {
+  if (value.probeFailed || typeof localStorage === 'undefined') return
+  try {
+    const current = readPersistedMap()
+    delete current[storageKey]
+    current[storageKey] = value
+    const keys = Object.keys(current)
+    while (keys.length > MAX_PERSISTED_TOOL_SUPPORT) {
+      const oldest = keys.shift()
+      if (oldest !== undefined) delete current[oldest]
+    }
+    localStorage.setItem(TOOL_SUPPORT_STORAGE_KEY, JSON.stringify(current))
+  } catch {
+    // 存储配额或沙箱受限时只保留内存缓存
+  }
+}
+
+function isKnownNativeToolModel(k: ToolSupportKey): boolean {
+  const protocol = k.protocol?.trim().toLowerCase()
+  if (!protocol || !KNOWN_NATIVE_FC_PROTOCOLS.has(protocol)) return false
+  const rawModel = k.model.trim().toLowerCase()
+  const baseModel = rawModel.includes('/') ? rawModel.split('/').pop() ?? rawModel : rawModel
+  if (
+    !baseModel ||
+    /^(?:o1-mini|o1-preview|deepseek-reasoner|deepseek-r1)\b/.test(baseModel) ||
+    /(?:image|video|audio|tts|whisper|embedding|rerank|flux|midjourney|seedream|kling|sora|veo|wan)/i.test(
+      baseModel,
+    )
+  ) {
+    return false
+  }
+  return /^(?:gpt-4|gpt-5|o3(?:-|$)|o4(?:-|$)|claude-|gemini-|deepseek-(?:chat|v3|v3\.2)|qwen|qwq|glm-|doubao-|kimi-|moonshot-)/.test(
+    baseModel,
+  )
+}
 
 /** 缓存命中就返回，未命中返回 undefined（**不**在这里发起探测） */
 export function cachedToolSupport(k: ToolSupportKey): ToolSupportResult | undefined {
-  return cache.get(keyOf(k))
+  const storageKey = keyOf(k)
+  const mem = cache.get(storageKey)
+  if (mem) return mem
+  const persisted = readPersistedMap()[storageKey]
+  if (persisted && typeof persisted.supported === 'boolean' && !persisted.probeFailed) {
+    cache.set(storageKey, persisted)
+    return persisted
+  }
+  return undefined
+}
+
+export function recordToolSupport(k: ToolSupportKey, result: ToolSupportResult): void {
+  if (result.probeFailed) return
+  const storageKey = keyOf(k)
+  cache.set(storageKey, result)
+  writePersistedEntry(storageKey, result)
 }
 
 /** 供测试与「换了配置」时清空 */
 export function clearToolSupportCache(): void {
   cache.clear()
+  if (typeof localStorage === 'undefined') return
+  try {
+    localStorage.removeItem(TOOL_SUPPORT_STORAGE_KEY)
+  } catch {
+    // 忽略测试环境存储只读错误
+  }
 }
 
 /** 探测一次并写入缓存。拿不到 adapter 由 caller 处理，这里只认已解析好的 adapter */
@@ -83,6 +179,7 @@ export async function probeToolCalling(
   adapter: Pick<ChannelAdapter, 'completeText'>,
   k: ToolSupportKey,
   signal: AbortSignal,
+  resolveCacheKey?: () => ToolSupportKey,
 ): Promise<ToolSupportResult> {
   try {
     const result = await adapter.completeText(
@@ -114,7 +211,7 @@ export async function probeToolCalling(
     const out: ToolSupportResult = supported
       ? { supported: true }
       : { supported: false, reason: '该模型收下了工具声明，但没有返回 tool_calls' }
-    cache.set(keyOf(k), out)
+    recordToolSupport(resolveCacheKey?.() ?? k, out)
     return out
   } catch (e) {
     /**
@@ -137,14 +234,22 @@ export async function probeToolCalling(
 }
 
 /**
- * 先查缓存、没有再探。agent 每轮对话都用这个入口。
+ * 先查缓存，再按协议/主流模型快路径判定原生支持，未命中再发轻量探测。
  */
 export async function ensureToolSupport(
   adapter: Pick<ChannelAdapter, 'completeText'>,
   k: ToolSupportKey,
   signal: AbortSignal,
+  resolveCacheKey?: () => ToolSupportKey,
 ): Promise<ToolSupportResult> {
-  return cachedToolSupport(k) ?? (await probeToolCalling(adapter, k, signal))
+  const cached = cachedToolSupport(k)
+  if (cached) return cached
+  if (isKnownNativeToolModel(k)) {
+    const fastPath: ToolSupportResult = { supported: true }
+    recordToolSupport(k, fastPath)
+    return fastPath
+  }
+  return await probeToolCalling(adapter, k, signal, resolveCacheKey)
 }
 
 export type AgentToolMode = 'native' | 'json'

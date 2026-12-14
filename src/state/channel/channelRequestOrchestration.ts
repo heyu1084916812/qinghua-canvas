@@ -22,6 +22,7 @@ export interface ChannelRequestOrchestration {
     model: string
     modelIsUpstream?: boolean
     tools: readonly ToolDeclaration[]
+    toolChoice?: 'auto' | 'required'
     messages: readonly ChatMessage[]
     inputs?: readonly NodeInput[]
     signal: AbortSignal
@@ -68,6 +69,7 @@ export function createChannelRequestOrchestration(deps: {
       model: requestedModel,
       modelIsUpstream = false,
       tools,
+      toolChoice,
       messages,
       inputs = [],
       signal,
@@ -112,10 +114,16 @@ export function createChannelRequestOrchestration(deps: {
           }
           const contextPrompt = formatContextBundleForPrompt(bundle)
           if (contextPrompt) {
-            outboundMessages = [
-              { role: 'system', content: contextPrompt },
-              ...messages,
-            ]
+            outboundMessages =
+              messages[0]?.role === 'system'
+                ? [
+                    {
+                      ...messages[0],
+                      content: `${messages[0].content}\n\n${contextPrompt}`,
+                    },
+                    ...messages.slice(1),
+                  ]
+                : [{ role: 'system', content: contextPrompt }, ...messages]
           }
           contextMeta = {
             contextDigest: bundle.digest,
@@ -186,6 +194,7 @@ export function createChannelRequestOrchestration(deps: {
             inputs: outboundInputs,
             params: {},
             tools,
+            ...(toolChoice ? { toolChoice } : {}),
             messages: outboundMessages,
             timeoutMs: timeoutMs ?? AGENT_CHAT_TIMEOUT_MS,
           },

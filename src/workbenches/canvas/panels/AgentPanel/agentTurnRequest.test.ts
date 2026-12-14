@@ -1573,4 +1573,19 @@ describe('prepareAgentTurnRequest · @ 套件', () => {
     expect(res.systemPrompt).toContain('- 音频 1：节点 aud-1（配乐｜audio/mpeg）')
     expect(res.systemPrompt).toContain('未被本轮需求提及的素材仅留在画布上待命')
   })
+
+  it('#1315 B6: 聊天路由 logicalModel 不写入系统提示词「用户之前用过的参数 model」', async () => {
+    clearToolSupportCache()
+    const { sessions, session } = await createSession()
+    const res = await prepareAgentTurnRequest(
+      inputFor({
+        sessions,
+        session,
+        text: '画一张城市夜景',
+      }),
+    )
+    expect(res.kind).toBe('ready')
+    if (res.kind !== 'ready') return
+    expect(res.systemPrompt).not.toContain(`- model: ${CHAT_ROUTE.logicalModel}`)
+  })
 })
