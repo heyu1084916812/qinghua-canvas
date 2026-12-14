@@ -27,6 +27,7 @@ description: 轻画双平级窗口（总控规划验收 + 长驻执行施工）�
 
 ## 4. 执行窗口：开发期增量验证，收工全仓一次过 + 5 行极简回传
 - **测试分层**：编码与试错期只跑受影响文件的定向 `vitest` + `npx tsc --noEmit`；所有改动收齐、准备本地 `git commit` 前，再统一跑 1 次完整 `npm run check` + 全仓 `vitest`。
+- **UI 取证脚手架**：新增/重构 UI 取证脚本优先复用 `scripts/ui-verify-runner.mjs`（Mock Store / Vite 生命周期 / 四组合 / `report.json` / 几何错图断言），避免重复编写样板代码。
 - **强制闭环**：本地 commit 后结束回合前，**必须**：
   1. 将 `update_steps` 全部标为 `done`（不留卡在半途的清单）；
   2. 调用 `send_message` 发回总控窗口（不可只打印可见文本）。
