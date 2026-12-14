@@ -310,7 +310,7 @@ describe('CanvasExecutionProvider characterization', () => {
     })
 
     expect((failure as Error).name).toBe('CanvasRunPreflightError')
-    expect(canvasRunStatesOf('p1').get(okId)).toMatchObject({ kind: 'failed' })
+    expect(canvasRunStatesOf('p1').get(okId)).toBeUndefined()
     expect(canvasRunStatesOf('p1').get(badId)).toMatchObject({ kind: 'failed' })
     expect(generationMocks.resolve).not.toHaveBeenCalled()
     expect(abort.signal.aborted).toBe(false)

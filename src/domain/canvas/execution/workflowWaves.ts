@@ -101,7 +101,7 @@ export function collectWorkflowDownstreamIds(
 export function classifyWorkflowNodeRole(
   node: NodeSnapshot,
   graph: GraphSnapshot,
-  activeTriggerIds: ReadonlySet<string>,
+  _activeTriggerIds?: ReadonlySet<string>,
 ): WorkflowNodeRole {
   if (node.disabled || node.type === 'group' || node.type === 'compare') return 'skip'
   if (node.type === 'prompt') {
@@ -118,11 +118,9 @@ export function classifyWorkflowNodeRole(
     const hasAsset = Boolean(typeof data.assetHash === 'string' && data.assetHash.trim())
     const ownPrompt = (data.prompt ?? '').trim()
     const lastRunPrompt = (data.lastRunPrompt ?? '').trim()
-    const hasTriggerUpstream = graph.edges.some(
-      (edge) => edge.target === node.id && activeTriggerIds.has(edge.source),
-    )
-    // 纯素材图或未改词的历史成品图（且无触发域/组内上游驱动）：跳过只供数
-    if (hasAsset && !hasTriggerUpstream && ownPrompt === lastRunPrompt) {
+    const hasAnyUpstream = graph.edges.some((edge) => edge.target === node.id)
+    // 仅全图无任何上游入边的独立原图才按未变更历史成品图跳过；有上游入边的节点第 2 遍照常重跑
+    if (hasAsset && !hasAnyUpstream && ownPrompt === lastRunPrompt) {
       return 'skip'
     }
     return node.type === 'audio' ? 'audio' : 'generation'
@@ -264,6 +262,16 @@ export function planWorkflowWaves(
       }
       if ((loopData.count ?? 0) < 1) {
         pushFailure(node.id, node.title, `循环节点「${node.title}」循环次数无效`)
+      }
+    }
+
+    if (role === 'generation') {
+      const count = Math.floor(((node.data as Partial<GenerationData>).count ?? 1))
+      const hasWorkflowDownstream = graph.edges.some(
+        (edge) => edge.source === node.id && (activeMap.has(edge.target) || loopOwnedIds.has(edge.target)),
+      )
+      if (hasWorkflowDownstream && count > 1) {
+        pushFailure(node.id, node.title, `中间节点「${node.title}」后方还有下游依赖，张数须为 1（当前 ${count} 张），请先改为 1 张`)
       }
     }
   }

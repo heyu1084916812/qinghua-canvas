@@ -134,4 +134,35 @@ describe('workflowWaves (#1311)', () => {
     expect(plan.scopeIds).not.toContain('start-ok')
     expect(plan.waves.map((w) => w.map((x) => x.nodeId))).toEqual([['mid-ok'], ['leaf-ok']])
   })
+
+  it('#1312 中间节点 count>1 拦截（首遍与第2遍一致）、终点 count>1 放行、组外有上游的第2遍不跳过', () => {
+    const gMidMulti = makeGraph(
+      [
+        makeNode('ext-src', 'generation', { assetHash: 'h-ext' }),
+        makeNode('mid', 'generation', { prompt: '变紫', lastRunPrompt: '变紫', assetHash: 'h-old', channelId: 'c1', model: 'img', count: 2 }, { parentId: 'g1' }),
+        makeNode('leaf', 'generation', { prompt: '融图', channelId: 'c1', model: 'img', count: 2 }, { parentId: 'g1' }),
+      ],
+      [['ext-src', 'mid'], ['mid', 'leaf']],
+    )
+    const blocked = planWorkflowWaves(gMidMulti, { kind: 'group', memberIds: ['mid', 'leaf'] })
+    expect(blocked.ok).toBe(false)
+    if (!blocked.ok) {
+      expect(blocked.failures.map((f) => f.nodeId)).toEqual(['mid'])
+      expect(blocked.failures[0]!.reason).toContain('1 张')
+    }
+
+    const gLeafMulti = makeGraph(
+      [
+        makeNode('ext-src', 'generation', { assetHash: 'h-ext2' }),
+        makeNode('mid', 'generation', { prompt: '变紫', lastRunPrompt: '变紫', assetHash: 'h-old', channelId: 'c1', model: 'img', count: 1 }, { parentId: 'g1' }),
+        makeNode('leaf', 'generation', { prompt: '融图', lastRunPrompt: '融图', assetHash: 'h-leaf', channelId: 'c1', model: 'img', count: 2 }, { parentId: 'g1' }),
+      ],
+      [['ext-src', 'mid'], ['mid', 'leaf']],
+    )
+    const allowed = planWorkflowWaves(gLeafMulti, { kind: 'group', memberIds: ['mid', 'leaf'] })
+    expect(allowed.ok).toBe(true)
+    if (allowed.ok) {
+      expect(allowed.waves.map((w) => w.map((x) => x.nodeId))).toEqual([['mid'], ['leaf']])
+    }
+  })
 })

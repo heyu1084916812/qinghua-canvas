@@ -28,16 +28,18 @@ export function derivedPropsFor(derived: NodeDerivedMaps, id: string, upstreamPi
 
 export function flowRunPresentationOf(state: RunTaskState | undefined): {
   running: boolean
+  queued: boolean
   error: string | null
   runMode: RunMode
 } {
-  const running = state?.kind === 'queued' || state?.kind === 'running'
+  const running = state?.kind === 'running'
+  const queued = state?.kind === 'queued'
   const error = state?.kind === 'failed' ? describeError(state.error) : null
   const runMode: RunMode =
     state && (state.kind === 'queued' || state.kind === 'running' || state.kind === 'canceled')
       ? 'single'
       : 'idle'
-  return { running, error, runMode }
+  return { running, queued, error, runMode }
 }
 
 export interface FlowNodeProjectionInput {
@@ -81,7 +83,9 @@ export function flowNodesFor(
   return topLevelNodes(input.graph).map((node) => {
     const type = 'qh'
     const selected = input.selection.includes(node.id)
-    const run = flowRunPresentationOf(input.nodeStateOf(node.id))
+    const rawState = input.nodeStateOf(node.id)
+    const run = flowRunPresentationOf(rawState)
+    const errorKey = rawState?.kind === 'failed' ? rawState.attempts : 0
     const children = input.childIndex.get(node.id) ?? []
     const derived = derivedPropsFor(
       input.derived,
@@ -108,7 +112,9 @@ export function flowNodesFor(
       old.data.node.disabled === node.disabled &&
       old.data.node.data === node.data &&
       old.data.running === run.running &&
+      old.data.queued === run.queued &&
       old.data.error === run.error &&
+      old.data.errorKey === errorKey &&
       old.data.runMode === run.runMode &&
       old.data.emit === emit &&
       sameDerivedProjection(old.data, derived)
@@ -123,7 +129,9 @@ export function flowNodesFor(
       old.selected === selected &&
       old.data.node === node &&
       old.data.running === run.running &&
+      old.data.queued === run.queued &&
       old.data.error === run.error &&
+      old.data.errorKey === errorKey &&
       old.data.runMode === run.runMode &&
       old.data.emit === emit &&
       sameDerivedProjection(old.data, derived)
@@ -153,6 +161,7 @@ export function flowNodesFor(
       data: {
         node,
         ...run,
+        errorKey,
         emit,
         resize: (rect, phase) => input.resize(node.id, rect, phase),
         ...derived,

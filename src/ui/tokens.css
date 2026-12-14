@@ -321,6 +321,12 @@
   --control-inverse-bg-hover: #454545;
   --control-inverse-text: #f5f4ef;
   --control-inverse-text-hover: #ffffff;
+  /* 节点角标磨砂玻璃（#1312 UI 方案 3）：亮/暗画布均可读 */
+  --node-glass-bg: rgba(20, 22, 26, 0.76);
+  --node-glass-bg-hover: rgba(24, 26, 32, 0.94);
+  --node-glass-border: rgba(255, 255, 255, 0.22);
+  --node-glass-border-hover: rgba(255, 255, 255, 0.34);
+  --node-glass-text: #ffffff;
   /* 遮罩（日志 / 确认框 / 灯箱背后的整屏压暗层） */
   --scrim: rgba(0, 0, 0, 0.18);
   /* 居中浮层（技能库等）的轻遮罩：明暗同值，避免文字/面板背后的画面过度变暗。 */
@@ -629,6 +635,11 @@
   --control-inverse-bg-hover: #454545;
   --control-inverse-text: #f5f4ef;
   --control-inverse-text-hover: #ffffff;
+  --node-glass-bg: rgba(16, 18, 22, 0.74);
+  --node-glass-bg-hover: rgba(24, 26, 32, 0.94);
+  --node-glass-border: rgba(255, 255, 255, 0.16);
+  --node-glass-border-hover: rgba(255, 255, 255, 0.34);
+  --node-glass-text: #f4f5f7;
   /* 暗色下整屏遮罩要压得更狠才分得出层次（亮色 0.18 在这里几乎看不出） */
   --scrim: rgba(0, 0, 0, 0.52);
   --video-bar-scrim: rgba(18, 18, 22, 0.78);

@@ -41,7 +41,9 @@ export interface FlowNodeDerivedProps {
 export interface FlowNodeData extends FlowNodeDerivedProps, Record<string, unknown> {
   node: NodeSnapshot
   running: boolean
+  queued?: boolean
   error: string | null
+  errorKey?: number
   runMode: RunMode
   emit: (event: NodeViewEvent) => void
   /**
@@ -60,7 +62,7 @@ function handlePosition(side: 'left' | 'right') {
 }
 
 function FlowNodeInner({ data, selected }: NodeProps) {
-  const { node, running, error, runMode, emit, resize, childNodes, renderChild, ...derived } =
+  const { node, running, queued, error, errorKey, runMode, emit, resize, childNodes, renderChild, ...derived } =
     data as unknown as FlowNodeData
   const def = getNodeDefinition(node.type)
   /**
@@ -143,6 +145,9 @@ function FlowNodeInner({ data, selected }: NodeProps) {
       minSize={minSize}
       excluded={derived.excluded}
       dimmed={derived.upstreamPickDimmed}
+      queued={Boolean(queued)}
+      error={error}
+      errorKey={errorKey}
       resizeLock={resizeLockOf(node)}
       /**
        * **批量的框永远等于网格 × 一个等比系数**（用户第 17 批 #3）：
@@ -164,6 +169,7 @@ function FlowNodeInner({ data, selected }: NodeProps) {
         scale={1}
         selected={!!selected}
         running={running}
+        queued={Boolean(queued)}
         globalRunning={false}
         runMode={runMode}
         error={error}
@@ -190,7 +196,9 @@ export function FlowChildFrame({
   child,
   selected,
   running,
+  queued,
   error,
+  errorKey,
   runMode,
   emit,
   resize,
@@ -200,7 +208,9 @@ export function FlowChildFrame({
   child: NodeSnapshot
   selected: boolean
   running: boolean
+  queued?: boolean
   error: string | null
+  errorKey?: number
   runMode: RunMode
   emit: (event: NodeViewEvent) => void
   resize: (rect: Rect, phase: 'begin' | 'move' | 'end') => void
@@ -221,6 +231,9 @@ export function FlowChildFrame({
       selected={selected}
       minSize={def.sizing.min}
       excluded={derived?.excluded}
+      queued={Boolean(queued)}
+      error={error}
+      errorKey={errorKey}
       resizeLock={resizeLockOf(child)}
       heightFromContent={heightFromContentOf(child)}
       onFramePointerDown={onFramePointerDown}
@@ -232,6 +245,7 @@ export function FlowChildFrame({
         scale={1}
         selected={selected}
         running={running}
+        queued={Boolean(queued)}
         globalRunning={false}
         runMode={runMode}
         error={error}

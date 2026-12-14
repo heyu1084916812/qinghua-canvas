@@ -575,14 +575,17 @@ function FlowSurfaceInner({
 
   const renderFlowChild = useCallback(
     (child: NodeSnapshot) => {
-      const run = flowRunPresentationOf(exec.nodeStateOf(child.id))
+      const rawState = exec.nodeStateOf(child.id)
+      const run = flowRunPresentationOf(rawState)
       return (
         <FlowChildFrame
           key={child.id}
           child={child}
           selected={selection.includes(child.id)}
           running={run.running}
+          queued={run.queued}
           error={run.error}
+          errorKey={rawState?.kind === 'failed' ? rawState.attempts : 0}
           runMode={run.runMode}
           emit={emitForNode(child.id)}
           resize={(rect, phase) => store.dispatch({ kind: 'node.resize', id: child.id, rect, phase })}

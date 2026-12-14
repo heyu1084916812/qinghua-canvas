@@ -286,3 +286,19 @@ export function moveInOrder<T>(list: readonly T[], from: number, to: number): T[
   next.splice(to, 0, item!)
   return next
 }
+
+/**
+ * 有上游连线的生成/音频节点其自身 `assetHash` 是上次生成产物而非输入素材，
+ * 不应放进创作面板左上角输入缩略图条（无上游的独立原图节点照旧保留自身缩略图，#1312）。
+ */
+export function shouldShowSelfAssetThumb(
+  node: Pick<NodeSnapshot, 'id' | 'type' | 'data'>,
+  edges: readonly { target: string }[],
+): boolean {
+  const hash = (node.data as { assetHash?: unknown }).assetHash
+  if (typeof hash !== 'string' || !hash) return false
+  if ((node.type === 'generation' || node.type === 'audio') && edges.some((e) => e.target === node.id)) {
+    return false
+  }
+  return true
+}

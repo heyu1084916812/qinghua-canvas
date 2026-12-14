@@ -918,15 +918,16 @@ export function CanvasExecutionProvider({
   const runGroup = useCallback(async (memberIds: readonly string[], groupId?: string) => {
     const outcome = await runWorkflow({ kind: 'group', memberIds }, groupId || memberIds[0] || 'group')
     if (!outcome.ok && !outcome.canceled) {
-      const failById = new Map(outcome.failures.map((f) => [f.nodeId, f.reason]))
-      const targets = store.getSnapshot().nodes.filter((n) => memberIds.includes(n.id) && !n.disabled && n.type !== 'group' && n.type !== 'batch')
-      const items = (targets.length > 0 ? targets : outcome.failures.map((f) => ({ id: f.nodeId }))).map((n) => {
-        const msg = failById.get(n.id) ?? '同批任务预检失败，整批未启动'
-        return { taskId: n.id, nodeId: n.id, error: { kind: 'validation' as const, field: 'runPlan', reason: msg }, message: msg }
-      })
-      throw new CanvasRunPreflightError(items)
+      throw new CanvasRunPreflightError(
+        outcome.failures.map((f) => ({
+          taskId: f.nodeId,
+          nodeId: f.nodeId,
+          error: { kind: 'validation' as const, field: 'runPlan', reason: f.reason },
+          message: f.reason,
+        })),
+      )
     }
-  }, [runWorkflow, store])
+  }, [runWorkflow])
 
   const runDownstream = useCallback(async (startNodeId: string) => {
     await runWorkflow({ kind: 'downstream', startNodeId }, startNodeId)

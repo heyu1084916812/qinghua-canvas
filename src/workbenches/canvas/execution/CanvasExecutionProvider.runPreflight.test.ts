@@ -492,8 +492,8 @@ describe('CanvasExecutionProvider run preflight behavior', () => {
       }
     })
     expect(failure).toBeInstanceOf(CanvasRunPreflightError)
-    expect((failure as CanvasRunPreflightError).failures).toHaveLength(2)
-    expect(getApi().nodeStateOf(okId)?.kind).toBe('failed')
+    expect((failure as CanvasRunPreflightError).failures).toHaveLength(1)
+    expect(getApi().nodeStateOf(okId)).toBeUndefined()
     expect(getApi().nodeStateOf(badId)?.kind).toBe('failed')
     expect(generationMocks.resolve).not.toHaveBeenCalled()
   })

@@ -299,4 +299,87 @@ describe('GenerationNodeView · #1306 音频节点卡片', () => {
       tree.unmount()
     })
   })
+
+  it('#1312 queued 渲染「等待上游完成」而非转圈，且 UI 方案 3 渲染左下角 1/N 历史药丸', async () => {
+    const { default: TestRenderer, act } = await import('react-test-renderer')
+    const { AssetPlatformProvider } = await import('../../../../features/shared/assets/AssetPlatformContext')
+    const platform = createMemoryPlatform()
+    const imgHash = 'hash-img-1'
+    await platform.storage.put('assets', {
+      id: imgHash,
+      hash: imgHash,
+      mime: 'image/png',
+      bytes: new Uint8Array([137, 80, 78, 71]),
+      createdAt: 1,
+    })
+    const canvasStore = createCanvasStore({ platform, projectId: 'p1', debounceMs: 0 })
+
+    let qTree!: ReturnType<typeof TestRenderer.create>
+    await act(async () => {
+      qTree = TestRenderer.create(
+        createElement(
+          PlatformProvider,
+          { create: () => platform },
+          createElement(
+            AssetPlatformProvider,
+            { platform },
+            createElement(CanvasStoreProvider, {
+              store: canvasStore,
+              children: createElement(
+                GenerationNodeView,
+                baseProps({ queued: true, node: genNode() }),
+              ),
+            }),
+          ),
+        ),
+      )
+    })
+    const qIndicator = qTree.root.findByProps({ 'data-node-queued-indicator': true })
+    expect(qIndicator).toBeTruthy()
+    expect(JSON.stringify(qTree.toJSON())).toContain('等待上游完成')
+    expect(qTree.root.findAllByProps({ 'data-node-running': true })).toHaveLength(0)
+
+    let hTree!: ReturnType<typeof TestRenderer.create>
+    await act(async () => {
+      hTree = TestRenderer.create(
+        createElement(
+          PlatformProvider,
+          { create: () => platform },
+          createElement(
+            AssetPlatformProvider,
+            { platform },
+            createElement(CanvasStoreProvider, {
+              store: canvasStore,
+              children: createElement(
+                GenerationNodeView,
+                baseProps({
+                  node: genNode({
+                    data: {
+                      ...generationSpec.createDefaultData(),
+                      assetHash: imgHash,
+                      assetMime: 'image/png',
+                      assetHistory: [
+                        { id: 'v1', hash: 'h-old', mime: 'image/png', createdAt: 1 },
+                      ],
+                    },
+                  }),
+                }),
+              ),
+            }),
+          ),
+        ),
+      )
+    })
+    await act(async () => {
+      await new Promise<void>((r) => setTimeout(r, 30))
+    })
+    const histBtn = hTree.root.findByProps({ 'data-node-asset-history': true })
+    expect(histBtn).toBeTruthy()
+    expect(histBtn.findByType('span').children.join('')).toBe('1/2')
+    expect(hTree.root.findByProps({ 'data-node-asset-menu': true })).toBeTruthy()
+    await act(async () => {
+      qTree.unmount()
+      hTree.unmount()
+    })
+  })
 })

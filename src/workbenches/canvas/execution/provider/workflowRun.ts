@@ -67,6 +67,8 @@ export interface CanvasWorkflowRunPorts {
   onProgress?: (progress: WorkflowRunProgress | null) => void
 }
 
+let preflightSeq = 0
+
 function generationCountOf(node: NodeSnapshot): number {
   if (node.type !== 'generation') return 1
   const raw = Math.floor((node.data as Partial<GenerationData>).count ?? 1)
@@ -132,20 +134,14 @@ export async function runCanvasWorkflow(
     validateNodeConfig: ports.validateNodeConfig,
   })
   if (!wavePlan.ok) {
-    if (entry.kind === 'group') {
-      const failById = new Map(wavePlan.failures.map((f) => [f.nodeId, f.reason]))
-      const groupTargets = initialGraph.nodes.filter(
-        (n) => entry.memberIds.includes(n.id) && !n.disabled && n.type !== 'group' && n.type !== 'batch',
-      )
-      ports.updateRunStates((prev) => {
-        const next = new Map(prev)
-        for (const n of groupTargets) {
-          const msg = failById.get(n.id) ?? '同批任务预检失败，整批未启动'
-          next.set(n.id, { kind: 'failed', error: { kind: 'parse', raw: msg }, attempts: 1 })
-        }
-        return next
-      })
-    }
+    const attempt = ++preflightSeq
+    ports.updateRunStates((prev) => {
+      const next = new Map(prev)
+      for (const f of wavePlan.failures) {
+        next.set(f.nodeId, { kind: 'failed', error: { kind: 'validation', field: '工作流', reason: f.reason }, attempts: attempt })
+      }
+      return next
+    })
     ports.notify(wavePlan.failures.map((f) => f.reason).join('；'), 'error')
     return { ok: false, failures: wavePlan.failures }
   }
@@ -186,7 +182,7 @@ export async function runCanvasWorkflow(
             ports.updateRunStates((prev) =>
               new Map(prev).set(item.nodeId, {
                 kind: 'failed',
-                error: { kind: 'parse', raw: '上游节点执行失败，已跳过此分支' },
+                error: { kind: 'validation', field: '工作流', reason: '上游节点执行失败，已跳过此分支' },
                 attempts: 1,
               }),
             )

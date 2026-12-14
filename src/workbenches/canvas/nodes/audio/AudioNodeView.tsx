@@ -34,7 +34,13 @@ export function AudioNodeView(props: NodeViewProps) {
     }, 500)
     return () => clearInterval(timer)
   }, [running])
-  const overlay = props.error ? 'error' : running ? 'running' : null
+  const overlay = props.error
+    ? 'error'
+    : running
+      ? 'running'
+      : props.queued
+        ? 'queued'
+        : null
 
   return (
     <div
@@ -140,6 +146,11 @@ export function AudioNodeView(props: NodeViewProps) {
             <span className={styles.errorText} data-node-error title={props.error ?? undefined}>
               {props.error}
             </span>
+          ) : overlay === 'queued' ? (
+            <div className={styles.running} data-node-queued-indicator>
+              <span className={styles.queuedDot} aria-hidden="true" />
+              <span className={styles.queuedText}>等待上游完成</span>
+            </div>
           ) : (
             <div className={styles.running} data-node-running>
               <span className={styles.orbit} aria-hidden="true" />

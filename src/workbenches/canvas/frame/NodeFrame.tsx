@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import type { ReactNode, PointerEvent as ReactPointerEvent } from 'react'
 import type { NodeSnapshot } from '../../../domain/canvas/model/node'
 import type { Rect } from '../../../domain/canvas/geometry/rect'
@@ -71,6 +71,12 @@ export interface NodeFrameProps {
   excluded?: boolean
   /** 选上游时的候选过滤态：仅复用禁用透明度，不显示「未参与」语义徽标。 */
   dimmed?: boolean
+  /** 后续波次排队等待态（公共柔虚线边框） */
+  queued?: boolean
+  /** 失败 / 预检拦截错误（公共标红边框 + 轻微水平抖动） */
+  error?: string | null
+  /** 递增键，确保同一节点重复拦截时重新触发抖动动画 */
+  errorKey?: number
   /** 在节点任意位置按下：选中 + 发起拖动（由父层接线） */
   onFramePointerDown: (e: ReactPointerEvent) => void
   /**
@@ -133,6 +139,33 @@ export function NodeFrame(props: NodeFrameProps) {
    */
   const nodeRef = useRef(props.node)
   nodeRef.current = props.node
+  const frameRef = useRef<HTMLDivElement>(null)
+  const prevErrRef = useRef<{ error: string | null | undefined; key: number | undefined }>({
+    error: props.error,
+    key: props.errorKey,
+  })
+  useEffect(() => {
+    const prev = prevErrRef.current
+    prevErrRef.current = { error: props.error, key: props.errorKey }
+    if (!props.error || (props.error === prev.error && props.errorKey === prev.key)) return
+    const el = frameRef.current
+    if (!el || typeof el.animate !== 'function') return
+    const reduced =
+      document.documentElement.dataset.motion === 'reduced' ||
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true
+    if (reduced) return
+    el.animate(
+      [
+        { transform: 'translateX(0)' },
+        { transform: 'translateX(-5px)' },
+        { transform: 'translateX(5px)' },
+        { transform: 'translateX(-3px)' },
+        { transform: 'translateX(3px)' },
+        { transform: 'translateX(0)' },
+      ],
+      { duration: 320, easing: 'ease-out' },
+    )
+  }, [props.error, props.errorKey])
   /** 缩放锁的**解析值**（与手柄的 `move` 里保持一致：组件内只解析一次） */
   const resizeLock = props.resizeLock ?? 'free'
   /**
@@ -215,6 +248,7 @@ export function NodeFrame(props: NodeFrameProps) {
 
   return (
     <div
+      ref={frameRef}
       /**
        * ⚠️ **容器子节点要带 `nodrag`**：它是容器的 DOM 后代，而 React Flow 的拖动绑在
        * **原生 pointerdown** 上、从事件目标一路往上找（`hasSelector` 走到本节点的根为止）
@@ -225,7 +259,7 @@ export function NodeFrame(props: NodeFrameProps) {
        */
       className={`${styles.frame} ${selected ? styles.selected : ''} ${
         node.disabled || props.excluded || props.dimmed ? styles.disabled : ''
-      } ${inContainer ? 'nodrag' : ''}`}
+      } ${props.queued ? styles.queued : ''} ${props.error ? styles.errored : ''} ${inContainer ? 'nodrag' : ''}`}
       style={{
         left: props.selfPositioned === false ? 0 : node.x,
         top: props.selfPositioned === false ? 0 : node.y,
@@ -234,6 +268,8 @@ export function NodeFrame(props: NodeFrameProps) {
       }}
       data-node-id={node.id}
       data-node-type={node.type}
+      data-node-queued={props.queued ? 'true' : undefined}
+      data-node-error={props.error ? 'true' : undefined}
       data-node-disabled={node.disabled ? 'true' : undefined}
       /* 未参与（被下游 / 容器关掉眼睛）：与禁用同款视觉，靠这个锚点分开断言 */
       data-node-excluded={!node.disabled && props.excluded ? 'true' : undefined}

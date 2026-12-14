@@ -16,7 +16,7 @@ import { clampDuration } from '../../../domain/shared/capability'
 import { CreationPanel } from './CreationPanel'
 import { useWorkflowPanelSources } from './creation/useWorkflowPanelSources'
 import { EmotionPanel } from './EmotionPanel'
-import { promptReferenceThumb, type PanelEvent, type PanelModel, type PanelThumb, type RecipeSnapshot } from './panelModel'
+import { promptReferenceThumb, shouldShowSelfAssetThumb, type PanelEvent, type PanelModel, type PanelThumb, type RecipeSnapshot } from './panelModel'
 import type { MentionCandidate } from '../text/mentionValue'
 import { useGraph, useViewportStateWhen, useCanvasStore, useSelection, useSelectionMode } from '../storeContext'
 import { useCanvasExecution } from '../execution/CanvasExecutionProvider'
@@ -420,7 +420,7 @@ function buildPanelModel(node: NodeSnapshot, graph: ReturnType<typeof useGraph>)
       })
     }
   }
-  if (data.assetHash) {
+  if (data.assetHash && shouldShowSelfAssetThumb(node, graph.edges)) {
     /* 节点自身内容：删除 = 清空本节点素材（提示词节点不给删除入口，正文才是内容）；
        隐藏走 `hiddenIds`（用户 2026-11-19），`buildRunPlan` 据此跳过自注入 */
     const selfHidden = new Set((data as { hiddenIds?: string[] }).hiddenIds ?? [])

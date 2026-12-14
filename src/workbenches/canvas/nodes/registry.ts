@@ -22,6 +22,8 @@ export interface NodeViewProps<TData extends NodeData = NodeData> {
   scale: number
   selected: boolean
   running: boolean
+  /** 后续波次排队中（等待上游完成后再启动，不转圈、不计时） */
+  queued?: boolean
   /**
    * 全局工作流运行中（本节点自身未在运行）。
    *

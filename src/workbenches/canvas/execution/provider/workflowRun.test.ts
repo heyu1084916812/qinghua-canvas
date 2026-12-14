@@ -169,4 +169,44 @@ describe('workflowRun 多阶段波次工作流集成 (#1311)', () => {
     expect(outcome).toEqual({ ok: true, executedCount: 2, failedCount: 2 })
     expect(launchedIds).toEqual(['g-ok-down'])
   })
+
+  it('#1312 预检失败只给实际出错节点写 failed 与递增 attempts，不误伤同组/下游节点', async () => {
+    const platform = createMemoryPlatform()
+    const store = createCanvasStore({ platform, projectId: 'p1', debounceMs: 0 })
+    store.dispatch({ kind: 'node.create', projectId: 'p1', type: 'generation', id: 'src', at: { x: 0, y: 0 }, data: { ...generationSpec.createDefaultData(), assetHash: 'h-src' } })
+    store.dispatch({ kind: 'node.create', projectId: 'p1', type: 'generation', id: 'mid', parentId: 'g1', at: { x: 240, y: 0 }, data: { ...generationSpec.createDefaultData(), prompt: '中游', channelId: 'c1', model: 'm1', count: 2 } })
+    store.dispatch({ kind: 'node.create', projectId: 'p1', type: 'generation', id: 'leaf', parentId: 'g1', at: { x: 480, y: 0 }, data: { ...generationSpec.createDefaultData(), prompt: '终点', channelId: 'c1', model: 'm1', count: 2 } })
+    store.dispatch({ kind: 'edge.connect', source: 'src', target: 'mid' })
+    store.dispatch({ kind: 'edge.connect', source: 'mid', target: 'leaf' })
+
+    const states = new Map<string, { kind: string; attempts?: number }>()
+    const ports = {
+      getSnapshot: () => store.getSnapshot(),
+      notify: vi.fn(),
+      flush: async () => {},
+      activeRunNodeIds: () => new Set<string>(),
+      updateRunStates: (u: (p: Map<string, never>) => Map<string, never>) => {
+        const next = u(states as never)
+        states.clear()
+        for (const [k, v] of next as unknown as Map<string, { kind: string; attempts?: number }>) states.set(k, v)
+      },
+      runPromptNode: async () => 'none' as const,
+      runLoopNode: async () => ({ ok: true as const, planId: 'l', executedNodeIds: [] }),
+      runFusionNode: async () => true,
+      launchPlan: async () => ({ ok: true as const, planId: 'p', executedNodeIds: [] }),
+    }
+
+    const r1 = await runCanvasWorkflow({ kind: 'group', memberIds: ['mid', 'leaf'] }, 'g1', new AbortController().signal, ports as never)
+    expect(r1.ok).toBe(false)
+    expect(states.get('mid')?.kind).toBe('failed')
+    expect(states.get('leaf')).toBeUndefined()
+    const firstAttempt = states.get('mid')?.attempts ?? 0
+
+    const r2 = await runCanvasWorkflow({ kind: 'downstream', startNodeId: 'src' }, 'src', new AbortController().signal, ports as never)
+    expect(r2.ok).toBe(false)
+    expect(states.get('mid')?.kind).toBe('failed')
+    expect((states.get('mid')?.attempts ?? 0) > firstAttempt).toBe(true)
+    expect(states.get('src')).toBeUndefined()
+    expect(states.get('leaf')).toBeUndefined()
+  })
 })

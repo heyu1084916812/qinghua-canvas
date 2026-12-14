@@ -351,15 +351,16 @@
  */
 .assetActions {
   position: absolute;
-  top: 4px;
-  right: 4px;
-  z-index: 2;
+  top: 8px;
+  right: 8px;
+  z-index: 5;
   opacity: 0;
   transition: opacity var(--dur-hover) var(--ease-out);
 }
 
 /* 选中态由 NodeFrame 落在 `data-node-selected` 上（class 是哈希，本模块选不到） */
 [data-node-selected] .assetActions,
+.media:hover .assetActions,
 .assetActions:focus-within {
   opacity: 1;
 }
@@ -380,18 +381,21 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border: none;
-  border-radius: var(--radius-pill);
-  /* 实色按钮走项目自己的强调色（与顶栏「＋ 提示词」、生成按钮同一套） */
-  background: var(--accent);
-  color: var(--accent-text);
+  border: 1px solid var(--node-glass-border);
+  border-radius: 8px;
+  background: var(--node-glass-bg);
+  backdrop-filter: blur(10px);
+  color: var(--node-glass-text);
   cursor: pointer;
-  transition: background var(--dur-hover) var(--ease-out);
+  transition:
+    background var(--dur-hover) var(--ease-out),
+    border-color var(--dur-hover) var(--ease-out);
 }
 
 .assetMenuTrigger:hover,
 .assetMenuTrigger:focus-visible {
-  opacity: 0.9;
+  background: var(--node-glass-bg-hover);
+  border-color: var(--node-glass-border-hover);
 }
 
 /*
@@ -426,53 +430,76 @@
 
 
 
-.assetActions {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.assetActions:has([data-node-asset-history]) {
-  opacity: 1;
-}
-
-.historyTrigger {
-  position: relative;
-  width: 26px;
-  height: 26px;
-  padding: 0;
+.historyPill {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  z-index: 5;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--node-glass-border);
+  background: var(--node-glass-bg);
+  backdrop-filter: blur(10px);
+  color: var(--node-glass-text);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: var(--fw-chip);
+  font-variant-numeric: tabular-nums;
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  border: 1px solid var(--stroke);
-  border-radius: var(--radius-pill);
-  background: var(--bg-surface);
-  color: var(--text-1);
+  gap: 4px;
   cursor: pointer;
   transition:
     background var(--dur-hover) var(--ease-out),
     border-color var(--dur-hover) var(--ease-out);
 }
 
-.historyTrigger:hover,
-.historyTrigger:focus-visible {
-  background: var(--bg-hover);
-  border-color: var(--stroke-strong);
+.historyPill:hover,
+.historyPill:focus-visible {
+  background: var(--node-glass-bg-hover);
+  border-color: var(--node-glass-border-hover);
 }
 
-.historyBadge {
-  position: absolute;
-  right: -4px;
-  top: -4px;
-  min-width: 14px;
-  height: 14px;
-  padding: 0 3px;
+.queued {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.queuedPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
   border-radius: var(--radius-pill);
-  background: var(--accent);
-  color: var(--accent-text);
-  font-size: 9px;
-  font-weight: var(--fw-title);
-  line-height: 14px;
-  text-align: center;
-  pointer-events: none;
+  background: color-mix(in srgb, var(--warn) 16%, transparent);
+  border: 1px solid color-mix(in srgb, var(--warn) 46%, transparent);
+  color: var(--warn);
+  font-size: var(--fs-label);
+  font-weight: var(--fw-chip);
+}
+
+.queuedDot {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--warn);
+  animation: queuedPulse 1.6s ease-in-out infinite;
+}
+
+@keyframes queuedPulse {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .queuedDot {
+    animation: none;
+  }
 }

@@ -23,12 +23,16 @@ function renderFrame({
   parentId = null,
   corners,
   selected = false,
+  queued = false,
+  error = null,
   type = 'prompt',
   data = {},
 }: {
   parentId?: string | null
   corners?: readonly ('se' | 'sw' | 'ne' | 'nw')[]
   selected?: boolean
+  queued?: boolean
+  error?: string | null
   type?: NodeSnapshot['type']
   data?: Record<string, unknown>
 } = {}): string {
@@ -53,6 +57,8 @@ function renderFrame({
       createElement(NodeFrame, {
         node,
         selected,
+        queued,
+        error,
         minSize: { w: 200, h: 160 },
         ...(corners ? { resizeCorners: corners } : {}),
         onFramePointerDown: () => {},
@@ -127,5 +133,15 @@ describe('NodeFrame external headers', () => {
     expect(html).not.toContain('data-node-title')
     expect(html).not.toContain('data-node-pixels')
     expect(html).not.toContain('data-node-header-inside')
+  })
+
+  it('exposes data-node-queued and data-node-error on outer frame (#1312)', () => {
+    const q = renderFrame({ queued: true })
+    expect(q).toContain('data-node-queued="true"')
+    expect(q).not.toContain('data-node-error="true"')
+
+    const e = renderFrame({ error: '中间步骤张数须为 1' })
+    expect(e).toContain('data-node-error="true"')
+    expect(e).not.toContain('data-node-queued="true"')
   })
 })

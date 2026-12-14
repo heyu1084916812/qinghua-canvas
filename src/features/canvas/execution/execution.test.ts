@@ -1519,6 +1519,31 @@ describe('buildRunPlan · C3 正文 @ 引用按最终多模态顺序与 inputOrd
     expect(reordered.tasks[0]!.request.prompt).toBe('把 图1 与 图2 及 图一 融合')
   })
 
+  it('#1312 第 2 遍工作流重跑有上游入边的已出图节点：绝不把自身旧产物混入 request.inputs', () => {
+    const platform = createMemoryPlatform()
+    const store = createCanvasStore({ platform, projectId: 'p1', debounceMs: 0 })
+    store.dispatch({ kind: 'node.create', projectId: 'p1', type: 'generation', at: { x: 0, y: 0 }, id: 'up-green', data: genDefaults({ assetHash: 'h-green' }) })
+    store.dispatch({
+      kind: 'node.create',
+      projectId: 'p1',
+      type: 'generation',
+      at: { x: 300, y: 0 },
+      id: 'mid-purple',
+      data: genDefaults({
+        channelId: 'ch-mock',
+        model: 'mock-image-1',
+        assetHash: 'h-old-purple',
+        prompt: '把车漆变成深紫色',
+      }),
+    })
+    store.dispatch({ kind: 'edge.connect', source: 'up-green', target: 'mid-purple' })
+
+    const plan = buildRunPlan('node', { originNodeId: 'mid-purple' }, store.getSnapshot(), 'single', { reuseOriginNode: true })
+    expect(plan.tasks).toHaveLength(1)
+    expect(plan.tasks[0]!.slot).toEqual({ kind: 'reuse', nodeId: 'mid-purple' })
+    expect(plan.tasks[0]!.request.inputs.filter((i) => i.kind === 'asset').map((i) => i.assetHash)).toEqual(['h-green'])
+  })
+
   it('#1309 audio 节点经 buildRunPlan → runEngine → canvasPlacement 生成与落位：空槽复用自身，有素材则右建 324×82 audio 节点', async () => {
     const platform = createMemoryPlatform()
     const store = createCanvasStore({ platform, projectId: 'p1' })
