@@ -215,6 +215,11 @@ export function CanvasMcpPanel({ onClose }: CanvasMcpPanelProps) {
     : gatewayHealthy
       ? `本机就绪 ${portSuffix}${modeSuffix ? ` (${modeSuffix})` : ''} · ${toolCount}/${TOTAL_TOOLS} 工具`
       : '网关未就绪'
+  const configStatusHeading = selectedClient.manual
+    ? '通用 MCP stdio 客户端'
+    : detectedEntry?.configured
+      ? `已检测到 ${selectedClient.name} 配置`
+      : '客户端配置尚未确认'
 
   return (
     <div className={styles.panel} data-canvas-mcp-panel>
@@ -239,7 +244,7 @@ export function CanvasMcpPanel({ onClose }: CanvasMcpPanelProps) {
                   onClick={() => setSelectedId(item.id)}
                 >
                   <span className={styles.iconBox}>
-                    <CanvasMcpBrandIcon clientId={item.id} size={18} />
+                    <CanvasMcpBrandIcon clientId={item.id} size={22} />
                   </span>
                   <span className={styles.clientName}>{item.name}</span>
                   {isConfigured ? <span className={styles.rowState}>已配</span> : null}
@@ -273,8 +278,11 @@ export function CanvasMcpPanel({ onClose }: CanvasMcpPanelProps) {
             ) : null}
 
             <div className={styles.stagePair}>
-              <div className={`${styles.stageLogoBox} ${styles.catStageBox}`} aria-hidden="true">
-                <CatLogo size={42} />
+              <div className={styles.stageLogoCol} aria-hidden="true">
+                <div className={`${styles.stageLogoBox} ${styles.catStageBox}`}>
+                  <CatLogo size={56} />
+                </div>
+                <span className={styles.stageLogoCaption}>轻画</span>
               </div>
               <div className={styles.stageBridge} aria-hidden="true">
                 <span className={gatewayHealthy ? `${styles.stageLine} ${styles.stageLineOk}` : styles.stageLine} />
@@ -283,8 +291,11 @@ export function CanvasMcpPanel({ onClose }: CanvasMcpPanelProps) {
                 </span>
                 <span className={gatewayHealthy ? `${styles.stageLine} ${styles.stageLineOk}` : styles.stageLine} />
               </div>
-              <div className={styles.stageLogoBox} aria-hidden="true">
-                <CanvasMcpBrandIcon clientId={selectedClient.id} size={38} />
+              <div className={styles.stageLogoCol} aria-hidden="true">
+                <div className={styles.stageLogoBox}>
+                  <CanvasMcpBrandIcon clientId={selectedClient.id} size={56} />
+                </div>
+                <span className={styles.stageLogoCaption}>{selectedClient.name}</span>
               </div>
             </div>
 
@@ -303,27 +314,12 @@ export function CanvasMcpPanel({ onClose }: CanvasMcpPanelProps) {
                   <span className={gatewayHealthy ? `${styles.dot} ${styles.dotOk}` : styles.dot} />
                   <span>{badgeText}</span>
                 </span>
-                <button
-                  type="button"
-                  className={`${styles.btn} ${styles.btnSm}`}
-                  data-canvas-mcp-verify
-                  disabled={busy || !adminAvailable}
-                  onClick={() => void handleVerify()}
-                >
+                <button type="button" className={`${styles.ghostBtn} ${styles.btnSm}`} data-canvas-mcp-verify disabled={busy || !adminAvailable} onClick={() => void handleVerify()}>
                   验证连接
                 </button>
               </div>
-
               <label className={styles.toggleWrap}>
-                <button
-                  type="button"
-                  role="switch"
-                  aria-label="允许生成与编辑"
-                  aria-checked={allowEdit}
-                  className={allowEdit ? `${styles.toggle} ${styles.toggleOn}` : styles.toggle}
-                  data-canvas-mcp-allow-edit
-                  onClick={handleToggleEdit}
-                >
+                <button type="button" role="switch" aria-label="允许生成与编辑" aria-checked={allowEdit} className={allowEdit ? `${styles.toggle} ${styles.toggleOn}` : styles.toggle} data-canvas-mcp-allow-edit onClick={handleToggleEdit}>
                   <span className={styles.knob} />
                 </button>
                 <span className={styles.toggleLabel}>允许生成与编辑</span>
@@ -331,14 +327,18 @@ export function CanvasMcpPanel({ onClose }: CanvasMcpPanelProps) {
             </div>
 
             <div className={styles.pathCard}>
+              <div className={styles.pathHeading}>{configStatusHeading}</div>
               <div className={styles.pathLine}>
                 <span>{selectedClient.manual ? '适用范围：' : '目标路径：'}</span>
                 <code data-canvas-mcp-target-path>{resolvedPath}</code>
               </div>
               <div className={styles.hint}>
                 {selectedClient.manual
-                  ? '复制标准 JSON 或 Codex TOML 配置手动粘贴即可；Token 不写入配置。'
-                  : '一键配置会自动备份原文件（.bak）并保留你已有的其他 MCP 连接；Token 不写入配置。'}
+                  ? '复制标准 JSON 或 Codex TOML 配置手动粘贴即可；Token 不写入外部配置。'
+                  : '一键配置会保留已有连接，并在修改前自动备份原文件（.bak）；Token 不写入外部配置。'}
+              </div>
+              <div className={styles.hint}>
+                打开目标画布后，即可复制项目提示词让 {selectedClient.name} 继续当前项目。
               </div>
             </div>
 
@@ -393,24 +393,11 @@ export function CanvasMcpPanel({ onClose }: CanvasMcpPanelProps) {
 
           <footer className={styles.footerBar}>
             <div className={styles.actionsLeft}>
-              <a
-                className={`${styles.ghostLink} ${styles.btnSm}`}
-                href={selectedClient.docsUrl}
-                target="_blank"
-                rel="noreferrer"
-                data-canvas-mcp-docs
-                onClick={handleOpenDocs}
-              >
+              <a className={`${styles.ghostLink} ${styles.btnSm}`} href={selectedClient.docsUrl} target="_blank" rel="noreferrer" data-canvas-mcp-docs onClick={handleOpenDocs}>
                 <span>官网接入指南</span>
                 <Icon icon={ArrowUpRight} size="sm" />
               </a>
-              <button
-                type="button"
-                className={`${styles.ghostBtn} ${styles.btnSm}`}
-                data-canvas-mcp-toggle-config
-                disabled={!info}
-                onClick={() => setShowConfig((v) => !v)}
-              >
+              <button type="button" className={`${styles.ghostBtn} ${styles.btnSm}`} data-canvas-mcp-toggle-config disabled={!info} onClick={() => setShowConfig((v) => !v)}>
                 {showConfig ? '收起配置' : '查看配置'}
               </button>
             </div>
@@ -419,23 +406,11 @@ export function CanvasMcpPanel({ onClose }: CanvasMcpPanelProps) {
                 复制继续项目提示词
               </button>
               {selectedClient.manual ? (
-                <button
-                  type="button"
-                  className={`${styles.btn} ${styles.primary}`}
-                  data-canvas-mcp-copy-std
-                  disabled={!info}
-                  onClick={() => void copyStandardConfig()}
-                >
+                <button type="button" className={`${styles.btn} ${styles.primary}`} data-canvas-mcp-copy-std disabled={!info} onClick={() => void copyStandardConfig()}>
                   复制标准 MCP 配置
                 </button>
               ) : (
-                <button
-                  type="button"
-                  className={`${styles.btn} ${styles.primary}`}
-                  data-canvas-mcp-install
-                  disabled={busy || !adminAvailable}
-                  onClick={() => void handleInstall()}
-                >
+                <button type="button" className={`${styles.btn} ${styles.primary}`} data-canvas-mcp-install disabled={busy || !adminAvailable} onClick={() => void handleInstall()}>
                   一键配置 {selectedClient.name}
                 </button>
               )}
