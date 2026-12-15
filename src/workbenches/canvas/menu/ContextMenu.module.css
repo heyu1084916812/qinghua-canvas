@@ -1,64 +1,159 @@
-/* 右键菜单（§4.1 / §4.2 视觉规范）：无投影、1px 细描边、8px 圆角、自适应宽度 */
+/* 右键菜单（#1318 升级：大圆角卡片 + 34×34 图标徽章 + 悬停名称上移说明浮现，全令牌适配亮/暗双主题） */
 .menu {
+  box-sizing: border-box;
   position: absolute;
   z-index: 40;
-  min-width: 160px;
+  width: 262px;
+  max-height: calc(100vh - 24px);
+  padding: 8px;
+  border-radius: 16px;
   background: var(--bg-surface);
   border: var(--border);
-  border-radius: var(--radius-control);
-  padding: var(--space-1);
-  box-shadow: var(--shadow-float);
+  box-shadow: 0 14px 36px var(--agent-panel-shadow), var(--shadow-float);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
   user-select: none;
   /* 菜单不随画布缩放，字号用令牌定值 */
   font-family: var(--font-sans);
-  font-size: var(--fs-label);
+  font-size: var(--fs-body);
   color: var(--text-1);
   animation: menuInkIn var(--dur-menu) var(--ease-panel);
 }
 
 .item {
-  /* 图标 + 文案两列，与左侧功能栏的面板同形（用户 2026-09-19） */
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
+  position: relative;
   width: 100%;
-  text-align: left;
-  padding: 6px 10px;
-  border: none;
+  height: 46px;
+  padding: 0 10px 0 8px;
+  border: 0;
+  border-radius: 11px;
   background: transparent;
-  border-radius: 6px;
-  font: inherit;
   color: var(--text-1);
-  cursor: pointer;
-  line-height: 1.4;
-}
-
-/* 图标格：定宽，保证有图标 / 无图标的项文案左边缘都对齐到同一条 */
-.itemIcon {
-  width: 16px;
-  flex: none;
   display: flex;
   align-items: center;
-  justify-content: center;
-  color: var(--text-2);
+  gap: 12px;
+  text-align: left;
+  cursor: pointer;
+  font-family: inherit;
+  transition: background-color var(--dur-hover) var(--ease-panel);
 }
 
 .item:hover,
-.item:focus-visible {
+.item:focus-visible,
+.itemSubOpen {
   background: var(--bg-hover);
   outline: none;
 }
 
 .item:active {
-  background: var(--bg-subtle);
+  background: var(--bg-selected);
 }
 
-/* 危险操作（删除）保持与正常项同色，仅字形区分；不引入额外红色以免打破极简规范 */
+/* 危险操作（删除）：悬停态用 --danger 文字与柔和淡红底 */
+.itemDanger .itemIconBox,
+.itemDanger .itemTitle {
+  color: var(--danger);
+}
+
+.itemDanger:hover,
+.itemDanger:focus-visible {
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+}
+
+.itemDanger:hover .itemIconBox,
+.itemDanger:focus-visible .itemIconBox {
+  background: color-mix(in srgb, var(--danger) 18%, transparent);
+}
+
+/* 左侧 34×34 圆角方底图标徽章 */
+.itemIconBox {
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--bg-hover) 72%, var(--bg-surface));
+  color: var(--text-1);
+  display: grid;
+  place-items: center;
+  transition:
+    background-color var(--dur-hover) var(--ease-panel),
+    transform var(--dur-menu) var(--ease-panel);
+}
+
+.item:hover .itemIconBox,
+.item:focus-visible .itemIconBox,
+.itemSubOpen .itemIconBox {
+  background: var(--bg-selected);
+}
+
+.item:active .itemIconBox {
+  transform: scale(0.95);
+}
+
+/* 中间文案栈：常态标题垂直居中、说明隐藏；悬停/聚焦/子菜单展开时标题平滑上移、说明浮现 */
+.itemCopy {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 36px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.itemTitle {
+  font-size: 14px;
+  font-weight: var(--fw-title);
+  line-height: 19px;
+  color: var(--text-1);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: transform var(--dur-panel) var(--ease-panel), font-weight var(--dur-hover);
+}
+
+.itemHasDesc .itemTitle {
+  transform: translateY(8px);
+}
+
+.itemDesc {
+  font-size: 11.5px;
+  font-weight: 400;
+  line-height: 16px;
+  color: var(--text-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  opacity: 0;
+  transform: translateY(6px);
+  transition:
+    opacity var(--dur-menu) var(--ease-panel),
+    transform var(--dur-panel) var(--ease-panel);
+  pointer-events: none;
+}
+
+.item:hover .itemTitle,
+.item:focus-visible .itemTitle,
+.itemSubOpen .itemTitle {
+  transform: translateY(0);
+  font-weight: 600;
+}
+
+.item:hover .itemDesc,
+.item:focus-visible .itemDesc,
+.itemSubOpen .itemDesc {
+  opacity: 1;
+  transform: translateY(1px);
+}
+
 .sep {
   display: block;
   height: 1px;
-  margin: var(--space-1) 6px;
+  margin: 4px 8px;
   background: var(--stroke);
+  flex: none;
 }
 
 /* 入场动画（#1161）：CSS Modules 会给 animation-name 加哈希，故必须在本模块定义同名 keyframes。 */
@@ -74,6 +169,7 @@
     transform: translateY(0) scale(1);
   }
 }
+
 .menuClosing {
   animation: menuInkOut 120ms var(--ease-panel) forwards;
   pointer-events: none;
@@ -92,69 +188,90 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .menu,
-  .menuClosing {
-    animation: none;
-  }
-}
-
-
 .itemSubWrap {
   position: relative;
 }
 
-.itemSubTrigger {
-  justify-content: space-between;
-  gap: var(--space-3);
-}
-
-.itemLeft {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
 .itemCaret {
-  display: inline-flex;
+  flex: 0 0 auto;
+  display: flex;
   align-items: center;
   color: var(--text-3);
+  transition:
+    transform var(--dur-menu) var(--ease-panel),
+    color var(--dur-hover) var(--ease-panel);
 }
 
+.item:hover .itemCaret,
+.item:focus-visible .itemCaret,
+.itemSubOpen .itemCaret {
+  color: var(--text-1);
+  transform: translateX(2px);
+}
+
+/* 二级「调用工作流」子菜单：与主菜单同款大圆角卡片，并带不可见悬停桥防鼠标滑入中断 */
 .submenu {
+  box-sizing: border-box;
   position: absolute;
-  top: -4px;
-  left: calc(100% + 6px);
-  width: 264px;
-  padding: 5px;
-  border-radius: var(--radius-control);
+  top: -8px;
+  left: calc(100% + 16px);
+  width: 268px;
+  padding: 8px;
+  border-radius: 16px;
   background: var(--bg-surface);
   border: var(--border);
-  box-shadow: var(--shadow-float);
+  box-shadow: 0 14px 36px var(--agent-panel-shadow), var(--shadow-float);
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 3px;
   z-index: 42;
+  animation: subIn var(--dur-menu) var(--ease-panel);
+}
+
+.submenu::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -18px;
+  width: 18px;
 }
 
 .submenuFlipLeft {
   left: auto;
-  right: calc(100% + 6px);
+  right: calc(100% + 16px);
+}
+
+.submenuFlipLeft::before {
+  left: auto;
+  right: -18px;
+}
+
+@keyframes subIn {
+  from {
+    opacity: 0;
+    transform: translateX(-4px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
 }
 
 .subHead {
-  padding: 5px 8px 4px;
+  padding: 4px 10px 6px;
   font-size: 11px;
-  font-weight: var(--fw-title);
+  font-weight: 600;
   color: var(--text-3);
   display: flex;
   justify-content: space-between;
 }
 
 .subItem {
-  padding: 7px 8px;
+  width: 100%;
+  padding: 8px 10px;
   border: 0;
-  border-radius: 7px;
+  border-radius: 10px;
   background: transparent;
   text-align: left;
   font: inherit;
@@ -163,6 +280,7 @@
   flex-direction: column;
   gap: 2px;
   cursor: pointer;
+  transition: background-color var(--dur-hover) var(--ease-panel);
 }
 
 .subItem:hover,
@@ -172,18 +290,46 @@
 }
 
 .subName {
-  font-size: 12.5px;
-  font-weight: var(--fw-title);
+  font-size: 13px;
+  font-weight: 600;
   color: var(--text-1);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .subMeta {
   font-size: 11px;
-  color: var(--text-3);
+  color: var(--text-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .subManage {
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: var(--fw-title);
   color: var(--text-2);
+}
+
+@media (max-height: 620px) {
+  .item {
+    height: 40px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu,
+  .menuClosing,
+  .submenu {
+    animation: none;
+  }
+  .item,
+  .itemIconBox,
+  .itemTitle,
+  .itemDesc,
+  .itemCaret,
+  .subItem {
+    transition: none;
+  }
 }

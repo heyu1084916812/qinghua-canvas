@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { CanvasFlowTemplate } from '../../../domain/canvas/flowTemplates/types'
 import { screenToWorld } from '../../../domain/canvas/geometry/coords'
 import {
@@ -10,18 +10,10 @@ import { useCanvasStore } from '../storeContext'
 import { ChevronRight, Icon } from '../../../ui/icon'
 import styles from './ContextMenu.module.css'
 
-export function ContextMenuFlowSubmenu({
-  icon,
-  label,
-  open,
-  flipLeft,
-  menuX,
-  menuY,
-  onOpenChange,
-  onDone,
-}: {
+export function ContextMenuFlowSubmenu(props: {
   icon: ReactNode
   label: string
+  description?: string
   open: boolean
   flipLeft: boolean
   menuX: number
@@ -29,11 +21,25 @@ export function ContextMenuFlowSubmenu({
   onOpenChange: (next: boolean) => void
   onDone: () => void
 }) {
+  const { icon, label, description, open, flipLeft, menuX, menuY, onOpenChange, onDone } = props
   const store = useCanvasStore()
   const { all } = useFlowTemplates()
+  const subRef = useRef<HTMLDivElement>(null)
+  const [subTop, setSubTop] = useState(-8)
 
   const pinned = all.filter((w) => w.pinned).slice(0, 6)
   const list: CanvasFlowTemplate[] = pinned.length > 0 ? pinned : all.slice(0, 5)
+
+  useEffect(() => {
+    if (!open || !subRef.current) {
+      setSubTop(-8)
+      return
+    }
+    const rect = subRef.current.getBoundingClientRect()
+    const maxBottom = window.innerHeight - 12
+    if (rect.bottom > maxBottom) setSubTop((prev) => prev - (rect.bottom - maxBottom))
+    else if (rect.top < 12) setSubTop((prev) => prev + (12 - rect.top))
+  }, [open, list.length])
 
   const instantiateAtClick = (tpl: CanvasFlowTemplate) => {
     const el = document.querySelector<HTMLElement>('[data-canvas-surface]')
@@ -51,15 +57,15 @@ export function ContextMenuFlowSubmenu({
     onDone()
   }
 
+  const triggerClass = [styles.item, description ? styles.itemHasDesc : '', open ? styles.itemSubOpen : '']
+    .filter(Boolean)
+    .join(' ')
+
   return (
-    <div
-      className={styles.itemSubWrap}
-      onMouseEnter={() => onOpenChange(true)}
-      onMouseLeave={() => onOpenChange(false)}
-    >
+    <div className={styles.itemSubWrap} onMouseEnter={() => onOpenChange(true)} onMouseLeave={() => onOpenChange(false)}>
       <button
         type="button"
-        className={`${styles.item} ${styles.itemSubTrigger}`}
+        className={triggerClass}
         role="menuitem"
         aria-haspopup="menu"
         aria-expanded={open}
@@ -67,20 +73,19 @@ export function ContextMenuFlowSubmenu({
         onClick={() => onOpenChange(!open)}
         onMouseDown={(e) => e.preventDefault()}
       >
-        <span className={styles.itemLeft}>
-          <span className={styles.itemIcon} aria-hidden="true">
-            {icon}
-          </span>
-          {label}
+        <span className={styles.itemIconBox} aria-hidden="true">{icon}</span>
+        <span className={styles.itemCopy}>
+          <span className={styles.itemTitle} data-context-menu-title>{label}</span>
+          {description && <span className={styles.itemDesc} data-context-menu-desc>{description}</span>}
         </span>
-        <span className={styles.itemCaret} aria-hidden="true">
-          <Icon icon={ChevronRight} px={14} />
-        </span>
+        <span className={styles.itemCaret} aria-hidden="true"><Icon icon={ChevronRight} px={15} /></span>
       </button>
 
       {open && (
         <div
+          ref={subRef}
           className={`${styles.submenu} ${flipLeft ? styles.submenuFlipLeft : ''}`}
+          style={{ top: subTop }}
           role="menu"
           data-context-menu-wf-submenu
           onMouseDown={(e) => e.preventDefault()}

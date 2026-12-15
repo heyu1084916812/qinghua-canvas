@@ -260,4 +260,31 @@ describe('canvasMenuItems / 画布空白右键菜单（§4.1 / §6.5）', () => 
       separatorAfter: true,
     })
   })
+
+  it('#1318 画布与节点右键菜单所有项均带简短中文说明，且仅删除项标记 danger', () => {
+    const canvasItems = canvasMenuItems({ canPaste: true, canLoadFromFolder: true })
+    expect(canvasItems.length).toBeGreaterThanOrEqual(10)
+    for (const item of canvasItems) {
+      expect(typeof item.description).toBe('string')
+      expect(item.description!.trim().length).toBeGreaterThanOrEqual(6)
+      expect(item.danger).toBeFalsy()
+    }
+
+    const nodeCases = [
+      nodeMenuItems('generation', { hasAsset: true, hasDownstream: true }),
+      nodeMenuItems('prompt', { hasDownstream: true }),
+      nodeMenuItems('generation', { disabled: true }),
+    ]
+    for (const items of nodeCases) {
+      for (const item of items) {
+        expect(typeof item.description).toBe('string')
+        expect(item.description!.trim().length).toBeGreaterThanOrEqual(6)
+        if (item.id === 'delete') {
+          expect(item.danger).toBe(true)
+        } else {
+          expect(item.danger).toBeFalsy()
+        }
+      }
+    }
+  })
 })

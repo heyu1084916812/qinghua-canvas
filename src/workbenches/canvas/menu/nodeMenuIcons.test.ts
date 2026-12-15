@@ -281,4 +281,76 @@ describe('#1308 音频节点菜单图标与顺序统一（右键 / 工具栏 / �
     })
     expect(store.getSnapshot().nodes.length).toBeGreaterThanOrEqual(2)
   })
+
+  it('#1318 右键菜单渲染标题/悬停说明双层文案栈，节点删除项带 danger 标记', () => {
+    const { platform, channels, store, exec } = makeProviders()
+    store.dispatch({
+      kind: 'node.create',
+      projectId: 'p-menu-icons',
+      type: 'generation',
+      id: 'g-1318',
+      at: { x: 100, y: 100 },
+    })
+
+    // 1. 画布空白菜单：常规项与工作流触发项均含 title 与 description
+    store.setMenu(120, 120, { kind: 'canvas' })
+    let canvasTree!: TestRenderer.ReactTestRenderer
+    act(() => {
+      canvasTree = TestRenderer.create(
+        createElement(
+          PlatformProvider,
+          { create: () => platform },
+          createElement(
+            ChannelStoreContext.Provider,
+            { value: channels },
+            createElement(CanvasStoreProvider, {
+              store,
+              children: createElement(CanvasExecutionValueProvider, {
+                value: exec,
+                children: createElement(ContextMenu),
+              }),
+            }),
+          ),
+        ),
+      )
+    })
+
+    const canvasItems = canvasTree.root.findAll(
+      (n) => n.type === 'button' && typeof n.props['data-context-menu-item'] === 'string',
+    )
+    expect(canvasItems.length).toBeGreaterThanOrEqual(9)
+    for (const btn of canvasItems) {
+      expect(btn.findAll((n) => n.props['data-context-menu-title'] !== undefined).length).toBe(1)
+      expect(btn.findAll((n) => n.props['data-context-menu-desc'] !== undefined).length).toBe(1)
+    }
+
+    // 2. 节点右键菜单：删除项标记 data-context-menu-danger="true"
+    store.setMenu(140, 140, { kind: 'node', nodeId: 'g-1318' })
+    let nodeTree!: TestRenderer.ReactTestRenderer
+    act(() => {
+      nodeTree = TestRenderer.create(
+        createElement(
+          PlatformProvider,
+          { create: () => platform },
+          createElement(
+            ChannelStoreContext.Provider,
+            { value: channels },
+            createElement(CanvasStoreProvider, {
+              store,
+              children: createElement(CanvasExecutionValueProvider, {
+                value: exec,
+                children: createElement(ContextMenu),
+              }),
+            }),
+          ),
+        ),
+      )
+    })
+
+    const delBtn = nodeTree.root.find(
+      (n) => n.type === 'button' && n.props['data-context-menu-item'] === 'delete',
+    )
+    expect(delBtn.props['data-context-menu-danger']).toBe('true')
+    expect(delBtn.findAll((n) => n.props['data-context-menu-desc'] !== undefined).length).toBe(1)
+  })
 })

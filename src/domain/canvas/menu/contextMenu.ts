@@ -31,6 +31,10 @@ export type ContextMenuAction =
 export interface ContextMenuItem {
   id: string
   label: string
+  /** 悬停/聚焦时平滑浮现的简短中文说明（#1318） */
+  description?: string
+  /** 危险操作标记（如删除），UI 层用于悬停态语义警示 */
+  danger?: boolean
   action: ContextMenuAction
   /** 该项之后画一条分隔线（用于把危险操作单独隔到底部） */
   separatorAfter?: boolean
@@ -50,14 +54,14 @@ export interface ContextMenuItem {
  * "新建节点"的入口里。`group` 这个**类型**仍然存在且必须认识 —— 旧项目里已有分组，
  * 打组也在建它（`groupNodes` 走 `node.create`，不经这份清单）。
  */
-export const CREATABLE_TYPES: readonly { type: NodeType; label: string }[] = [
-  { type: 'prompt', label: '提示词节点' },
-  { type: 'audio', label: '音频节点' },
-  { type: 'generation', label: '生成节点' },
-  { type: 'compare', label: '对比节点' },
-  { type: 'batch', label: '批量节点' },
-  { type: 'loop', label: '循环节点' },
-  { type: 'fusion', label: '融合节点' },
+export const CREATABLE_TYPES: readonly { type: NodeType; label: string; description: string }[] = [
+  { type: 'prompt', label: '提示词节点', description: '输入、AI 优化或用技能策划提示词' },
+  { type: 'audio', label: '音频节点', description: '支持上传音频、TTS 配音与音乐生成' },
+  { type: 'generation', label: '生成节点', description: '文生图、图生图与多模态视频生成' },
+  { type: 'compare', label: '对比节点', description: '左右拉杆对比两张图片细节差异' },
+  { type: 'batch', label: '批量节点', description: '收纳同类素材或文案，逐项批量出图' },
+  { type: 'loop', label: '循环节点', description: '按次数展开变量提示词批量生成' },
+  { type: 'fusion', label: '融合节点', description: '将局部重绘选区无缝融合回原图' },
 ]
 
 /** 右键菜单里带「生成」项的类型（§4.1：生成节点 / 批量节点 / 音频节点） */
@@ -92,10 +96,20 @@ export function nodeMenuItems(
   const isVideoAsset = opts.assetKind === 'video'
   const runItems: ContextMenuItem[] = []
   if (RUNNABLE.has(type) && !opts.disabled) {
-    runItems.push({ id: 'run', label: '生成', action: { kind: 'run' } })
+    runItems.push({
+      id: 'run',
+      label: '生成',
+      description: '按当前提示词与模型参数立即运行',
+      action: { kind: 'run' },
+    })
   }
   if (opts.hasDownstream && !opts.disabled && type !== 'group' && type !== 'batch') {
-    runItems.push({ id: 'runDownstream', label: '向下运行', action: { kind: 'runDownstream' } })
+    runItems.push({
+      id: 'runDownstream',
+      label: '向下运行',
+      description: '按拓扑波次依次执行全部下游节点',
+      action: { kind: 'runDownstream' },
+    })
   }
   if (runItems.length > 0) {
     runItems[runItems.length - 1]!.separatorAfter = true
@@ -105,6 +119,7 @@ export function nodeMenuItems(
     items.push({
       id: 'saveLibrary',
       label: '保存到素材库',
+      description: '归档当前成品，跨项目随时调用',
       action: { kind: 'saveLibrary' },
     })
   }
@@ -116,6 +131,7 @@ export function nodeMenuItems(
     items.push({
       id: 'extractSelection',
       label: '提取选区',
+      description: '框选局部重绘，可无痕融回原图',
       action: { kind: 'extractSelection' },
     })
     /**
@@ -131,15 +147,31 @@ export function nodeMenuItems(
     items.push({
       id: 'crop',
       label: '裁剪',
+      description: '按画幅切出独立局部图作为新参考',
       action: { kind: 'crop' },
     })
   }
-  items.push({ id: 'duplicate', label: '复制', action: { kind: 'duplicate' } })
+  items.push({
+    id: 'duplicate',
+    label: '复制',
+    description: '创建副本并保留上下游连线关系',
+    action: { kind: 'duplicate' },
+  })
   // 只有提示词节点有正文可编辑；其它类型的「正文」概念不存在
   if (type === 'prompt') {
-    items.push({ id: 'fullscreenEdit', label: '全屏编辑', action: { kind: 'fullscreenEdit' } })
+    items.push({
+      id: 'fullscreenEdit',
+      label: '全屏编辑',
+      description: '在宽屏分栏灯箱中编辑与预览正文',
+      action: { kind: 'fullscreenEdit' },
+    })
   }
-  items.push({ id: 'rename', label: '重命名', action: { kind: 'rename' } })
+  items.push({
+    id: 'rename',
+    label: '重命名',
+    description: '修改节点上方标题便于 @ 引用',
+    action: { kind: 'rename' },
+  })
   /**
    * 禁用 / 启用（§4.1 / §9.3）：只列另一侧那一项 —— 已经禁用的节点再列「禁用」
    * 就是一个点了没反应的死项。它归「编辑 / 结构」那一组，删除仍单独置底。
@@ -147,10 +179,19 @@ export function nodeMenuItems(
   items.push({
     id: opts.disabled ? 'enable' : 'disable',
     label: opts.disabled ? '启用' : '禁用',
+    description: opts.disabled
+      ? '恢复本节点参与执行与下游传递'
+      : '跳过本节点执行，保留内容作参考',
     action: { kind: 'toggleDisabled' },
     separatorAfter: true,
   })
-  items.push({ id: 'delete', label: '删除', action: { kind: 'delete' } })
+  items.push({
+    id: 'delete',
+    label: '删除',
+    description: '移除节点及连线，可 Ctrl+Z 撤销',
+    danger: true,
+    action: { kind: 'delete' },
+  })
   return items
 }
 
@@ -167,17 +208,24 @@ export function canvasMenuItems(
   const items: ContextMenuItem[] = CREATABLE_TYPES.map((t) => ({
     id: `create:${t.type}`,
     label: t.label,
+    description: t.description,
     action: { kind: 'create', type: t.type } as ContextMenuAction,
   }))
   items[items.length - 1].separatorAfter = true
   items.push({
     id: 'insertFlowTemplate',
     label: '调用工作流',
+    description: '在光标处一键放入已存模板',
     action: { kind: 'openFlowTemplates' },
     separatorAfter: true,
   })
   if (opts.canPaste) {
-    items.push({ id: 'paste', label: '粘贴', action: { kind: 'paste' } })
+    items.push({
+      id: 'paste',
+      label: '粘贴',
+      description: '将剪贴板内容粘贴到当前右键位置',
+      action: { kind: 'paste' },
+    })
   }
   /**
    * 「从素材文件夹加载」（对账 #293）：从画布左下角状态条搬到这里。
@@ -192,9 +240,15 @@ export function canvasMenuItems(
     items.push({
       id: 'loadFromFolder',
       label: '从素材文件夹加载',
+      description: '从已选本地文件夹批量导入素材',
       action: { kind: 'loadFromFolder' },
     })
   }
-  items.push({ id: 'resetView', label: '重置视图', action: { kind: 'resetView' } })
+  items.push({
+    id: 'resetView',
+    label: '重置视图',
+    description: '自动缩放并居中显示画布全部节点',
+    action: { kind: 'resetView' },
+  })
   return items
 }

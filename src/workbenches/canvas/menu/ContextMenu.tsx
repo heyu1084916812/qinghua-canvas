@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react'
+import { Fragment, useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react'
 import { useSyncExternalStore } from 'react'
 import { useCanvasStore, useGraph } from '../storeContext'
 import { useCanvasExecution, useCanvasWorkflowExecution } from '../execution/CanvasExecutionProvider'
@@ -94,7 +94,7 @@ export function ContextMenu() {
   /** 素材文件夹那套动作（选 / 打开 / 导出在「存储」设置里，加载在下面那条菜单项里） */
   const folderActions = useAssetFolderActions()
   const ref = useRef<HTMLDivElement>(null)
-  const [size, setSize] = useState({ w: 180, h: 0 })
+  const [size, setSize] = useState({ w: 262, h: 0 })
   const [subOpen, setSubOpen] = useState(false)
 
   const activeMenu = useSyncExternalStore(store.subscribe, store.getMenu, store.getMenu)
@@ -157,12 +157,14 @@ export function ContextMenu() {
   const surface = document.querySelector<HTMLElement>('[data-canvas-surface]')
   const vw = surface?.clientWidth ?? window.innerWidth
   const vh = surface?.clientHeight ?? window.innerHeight
-  const MARGIN = 8
+  const MARGIN = 12
+  const estW = size.w || 262
+  const estH = size.h || Math.min(vh - MARGIN * 2, items.length * 48 + 38)
   let left = menu.x + 4
   let top = menu.y + 4
-  if (left + size.w > vw - MARGIN) left = Math.max(MARGIN, menu.x - size.w - 4)
-  if (top + size.h > vh - MARGIN) top = Math.max(MARGIN, vh - MARGIN - size.h)
-  const flipSubLeft = left + size.w + 272 > vw - MARGIN
+  if (left + estW > vw - MARGIN) left = Math.max(MARGIN, menu.x - estW - 4)
+  if (top + estH > vh - MARGIN) top = Math.max(MARGIN, vh - MARGIN - estH)
+  const flipSubLeft = left + estW + 284 > vw - MARGIN
 
   const runAction = (item: ContextMenuItem) => {
     const target = menu.target
@@ -300,11 +302,12 @@ export function ContextMenu() {
       onContextMenu={(e: ReactMouseEvent) => e.preventDefault()}
     >
       {items.map((item, i) => (
-        <div key={item.id}>
+        <Fragment key={item.id}>
           {item.id === 'insertFlowTemplate' ? (
             <ContextMenuFlowSubmenu
               icon={MENU_ICON[item.id]}
               label={item.label}
+              description={item.description}
               open={subOpen}
               flipLeft={flipSubLeft}
               menuX={menu.x}
@@ -315,27 +318,38 @@ export function ContextMenu() {
           ) : (
             <button
               type="button"
-              className={styles.item}
+              className={[
+                styles.item,
+                item.description ? styles.itemHasDesc : '',
+                item.danger ? styles.itemDanger : '',
+              ]
+                .filter(Boolean)
+                .join(' ')}
               role="menuitem"
               data-context-menu-item={item.id}
+              data-context-menu-danger={item.danger ? 'true' : undefined}
               onClick={() => runAction(item)}
               onMouseDown={(e) => e.preventDefault()}
             >
-              {/*
-                图标 + 文案两列（与左侧功能栏的面板同形）。没配图标的项
-                （复制 / 重命名 / 删除…）不占位——占位会留出一列空白，
-                让那些项看起来「缺了点什么」。
-              */}
               {MENU_ICON[item.id] && (
-                <span className={styles.itemIcon} aria-hidden="true">
+                <span className={styles.itemIconBox} aria-hidden="true">
                   {MENU_ICON[item.id]}
                 </span>
               )}
-              {item.label}
+              <span className={styles.itemCopy}>
+                <span className={styles.itemTitle} data-context-menu-title>
+                  {item.label}
+                </span>
+                {item.description && (
+                  <span className={styles.itemDesc} data-context-menu-desc>
+                    {item.description}
+                  </span>
+                )}
+              </span>
             </button>
           )}
           {item.separatorAfter && i < items.length - 1 && <span className={styles.sep} />}
-        </div>
+        </Fragment>
       ))}
     </div>
   )
