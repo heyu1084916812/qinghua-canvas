@@ -48,8 +48,15 @@ try {
   child.stderr.on('data', (chunk) => {
     stderr += chunk
   })
+  let firstStdoutChunk = true
   child.stdout.on('data', (chunk) => {
-    buffer += chunk
+    if (firstStdoutChunk) {
+      firstStdoutChunk = false
+      if (chunk.length >= 3 && chunk[0] === 0xef && chunk[1] === 0xbb && chunk[2] === 0xbf) {
+        throw new Error('canvas MCP stdout started with UTF-8 BOM')
+      }
+    }
+    buffer += chunk.toString('utf8')
     for (;;) {
       const newline = buffer.indexOf('\n')
       if (newline < 0) break
@@ -93,9 +100,12 @@ try {
   if (!Array.isArray(listed.tools) || listed.tools[0]?.name !== 'readGraph') {
     throw new Error('canvas MCP tools/list did not expose readGraph')
   }
+  if (!String(listed.tools[0]?.description ?? '').includes('读取当前画布图结构')) {
+    throw new Error(`canvas MCP tools/list corrupted Chinese description: ${listed.tools[0]?.description}`)
+  }
   const called = await send('tools/call', {
     name: 'readGraph',
-    arguments: { scope: 'all' },
+    arguments: { scope: 'all', query: '小猫钓鱼' },
     _meta: { idempotencyKey: 'canvas-mcp-test-call' },
   })
   const text = called.content?.[0]?.text ?? ''
@@ -105,9 +115,13 @@ try {
   } catch {
     payload = null
   }
-  if (called.isError === true || payload?.result?.nodes !== 2) {
+  if (
+    called.isError === true ||
+    payload?.result?.nodes !== 2 ||
+    payload?.result?.receivedArguments?.query !== '小猫钓鱼'
+  ) {
     throw new Error(
-      `canvas MCP tools/call did not return the gateway result: ${JSON.stringify(called)}`,
+      `canvas MCP tools/call did not preserve UTF-8 Chinese payload: ${JSON.stringify(called)}`,
     )
   }
   if (fixture.actionCalls() !== 1) {

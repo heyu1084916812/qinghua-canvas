@@ -10,14 +10,14 @@ export async function startCanvasMcpGateway() {
       return
     }
     if (request.method === 'GET' && request.url === '/capabilities') {
-      response.writeHead(200, { 'content-type': 'application/json' }).end(
+      response.writeHead(200, { 'content-type': 'application/json; charset=utf-8' }).end(
         JSON.stringify({
           ok: true,
           result: {
             tools: [
               {
                 name: 'readGraph',
-                description: 'Read the current canvas graph',
+                description: 'Read the current canvas graph（读取当前画布图结构）',
                 inputSchema: { type: 'object', properties: {} },
               },
             ],
@@ -30,17 +30,18 @@ export async function startCanvasMcpGateway() {
     if (request.method === 'POST' && request.url === '/action') {
       let body = ''
       request.on('data', (chunk) => {
-        body += chunk
+        body += chunk.toString('utf8')
       })
       request.on('end', () => {
         const parsed = JSON.parse(body)
         actionCalls += 1
-        response.writeHead(200, { 'content-type': 'application/json' }).end(
+        response.writeHead(200, { 'content-type': 'application/json; charset=utf-8' }).end(
           JSON.stringify({
             ok: true,
             result: {
               tool: parsed.name,
               idempotencyKey: parsed.idempotencyKey,
+              receivedArguments: parsed.arguments,
               nodes: 2,
             },
           }),

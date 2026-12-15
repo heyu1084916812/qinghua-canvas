@@ -5,6 +5,12 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+# Force UTF-8 (no BOM) on stdio before any ReadLine/WriteLine so PowerShell 5.1
+# on Chinese Windows (CP936/GBK) does not corrupt non-ASCII JSON-RPC payloads.
+$utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+[Console]::InputEncoding = $utf8NoBom
+[Console]::OutputEncoding = $utf8NoBom
+
 $envUrl = $env:QINGHUA_CANVAS_URL
 $envToken = $env:QINGHUA_CANVAS_TOKEN
 if ($envUrl -and $envToken) {
@@ -17,7 +23,7 @@ if ($envUrl -and $envToken) {
   if (-not (Test-Path -LiteralPath $configPath)) {
     throw "Canvas gateway config not found: $configPath"
   }
-  $config = Get-Content -LiteralPath $configPath -Raw | ConvertFrom-Json
+  $config = Get-Content -LiteralPath $configPath -Raw -Encoding UTF8 | ConvertFrom-Json
   if (-not $config.url -or -not $config.token) {
     throw "Canvas gateway config is missing url/token: $configPath"
   }
@@ -27,13 +33,22 @@ if ($envUrl -and $envToken) {
 
 $headers = @{ Authorization = "Bearer $gatewayToken" }
 
+function ConvertTo-AsciiJson([string]$json) {
+  [System.Text.RegularExpressions.Regex]::Replace(
+    $json,
+    '[^\x00-\x7F]',
+    { param($m) '\u{0:x4}' -f [int][char]$m.Value }
+  )
+}
+
 function Write-Rpc($id, $result) {
   $payload = [ordered]@{
     jsonrpc = '2.0'
     id = $id
     result = $result
   }
-  [Console]::Out.WriteLine(($payload | ConvertTo-Json -Compress -Depth 64))
+  $json = ConvertTo-AsciiJson ($payload | ConvertTo-Json -Compress -Depth 64)
+  [Console]::Out.WriteLine($json)
   [Console]::Out.Flush()
 }
 
@@ -43,7 +58,8 @@ function Write-RpcError($id, $code, $message) {
     id = $id
     error = [ordered]@{ code = $code; message = [string]$message }
   }
-  [Console]::Out.WriteLine(($payload | ConvertTo-Json -Compress -Depth 32))
+  $json = ConvertTo-AsciiJson ($payload | ConvertTo-Json -Compress -Depth 32)
+  [Console]::Out.WriteLine($json)
   [Console]::Out.Flush()
 }
 
@@ -57,7 +73,8 @@ function Invoke-GatewayAction($name, $arguments, $idempotencyKey) {
     arguments = $arguments
     idempotencyKey = [string]$idempotencyKey
   } | ConvertTo-Json -Compress -Depth 64
-  Invoke-RestMethod -Uri "$gatewayUrl/action" -Headers $headers -Method Post -ContentType 'application/json' -Body $body -TimeoutSec 180
+  $bodyBytes = [System.Text.Encoding]::UTF8.GetBytes($body)
+  Invoke-RestMethod -Uri "$gatewayUrl/action" -Headers $headers -Method Post -ContentType 'application/json; charset=utf-8' -Body $bodyBytes -TimeoutSec 180
 }
 
 while ($null -ne ($line = [Console]::In.ReadLine())) {
