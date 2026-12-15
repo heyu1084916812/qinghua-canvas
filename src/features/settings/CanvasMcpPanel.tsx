@@ -63,9 +63,15 @@ export function CanvasMcpPanel({ onClose }: CanvasMcpPanelProps) {
   const [showConfig, setShowConfig] = useState(false)
   const [busy, setBusy] = useState(false)
   const [feedback, setFeedback] = useState<FeedbackMessage | null>(null)
+  const [justInstalledId, setJustInstalledId] = useState<string | null>(null)
   const [activeProjectName, setActiveProjectName] = useState<string | null>(null)
   const aboutRef = useRef<HTMLDivElement | null>(null)
   const configRef = useRef<HTMLDivElement | null>(null)
+  const installFlashTimerRef = useRef<number | null>(null)
+
+  useEffect(() => () => {
+    if (installFlashTimerRef.current !== null) window.clearTimeout(installFlashTimerRef.current)
+  }, [])
 
   const selectedClient = CANVAS_MCP_CLIENTS.find((item) => item.id === selectedId) ?? CANVAS_MCP_CLIENTS[0]
   const detectedEntry = detected[selectedClient.id]
@@ -174,11 +180,18 @@ export function CanvasMcpPanel({ onClose }: CanvasMcpPanelProps) {
     if (selectedClient.manual || !adminAvailable) return
     setBusy(true)
     try {
-      const res = await installCanvasMcpClient(selectedClient.id)
+      const targetId = selectedClient.id
+      const targetName = selectedClient.name
+      const res = await installCanvasMcpClient(targetId)
       await refreshClients().catch(() => {})
+      if (installFlashTimerRef.current !== null) window.clearTimeout(installFlashTimerRef.current)
+      setJustInstalledId(targetId)
+      installFlashTimerRef.current = window.setTimeout(() => {
+        setJustInstalledId((cur) => (cur === targetId ? null : cur))
+      }, 1800)
       setFeedback({
         tone: 'ok',
-        text: res.backupPath ? `已备份原文件并一键配置 ${selectedClient.name}` : `已一键配置 ${selectedClient.name}`,
+        text: `已${res.backupPath ? '备份原文件并' : ''}写入 ${targetName} 配置，请重启或刷新 ${targetName} 的 MCP / 自定义连接器列表生效`,
       })
     } catch (error) {
       setFeedback({
@@ -241,7 +254,11 @@ export function CanvasMcpPanel({ onClose }: CanvasMcpPanelProps) {
                   className={active ? `${styles.clientRow} ${styles.clientRowOn}` : styles.clientRow}
                   data-canvas-mcp-client={item.id}
                   aria-pressed={active}
-                  onClick={() => setSelectedId(item.id)}
+                  onClick={() => {
+                    setSelectedId(item.id)
+                    setFeedback(null)
+                    setJustInstalledId(null)
+                  }}
                 >
                   <span className={styles.iconBox}>
                     <CanvasMcpBrandIcon clientId={item.id} size={22} />
@@ -411,7 +428,11 @@ export function CanvasMcpPanel({ onClose }: CanvasMcpPanelProps) {
                 </button>
               ) : (
                 <button type="button" className={`${styles.btn} ${styles.primary}`} data-canvas-mcp-install disabled={busy || !adminAvailable} onClick={() => void handleInstall()}>
-                  一键配置 {selectedClient.name}
+                  {justInstalledId === selectedClient.id
+                    ? '✓ 已写入'
+                    : detectedEntry?.configured
+                      ? `更新配置 ${selectedClient.name}`
+                      : `一键配置 ${selectedClient.name}`}
                 </button>
               )}
             </div>

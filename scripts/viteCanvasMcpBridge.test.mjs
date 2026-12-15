@@ -3,24 +3,83 @@ import os from 'node:os'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import {
+  claimDevGatewayConfig,
   detectMcpClientsIn,
   installMcpClientIn,
+  releaseDevGatewayConfig,
   upsertCodexTomlMcpConfigText,
   upsertJsonMcpConfigText,
 } from './viteCanvasMcpBridge.mjs'
 
 describe('viteCanvasMcpBridge config helpers', () => {
-  it('merges JSON MCP config while preserving existing entries and excluding any token', () => {
+  it('merges JSON MCP config while preserving existing entries and adding type:stdio for workbuddy', () => {
     const out = upsertJsonMcpConfigText(
       JSON.stringify({ custom: 1, mcpServers: { existing: { command: 'node', args: ['a.js'] } } }),
       'powershell.exe',
       ['-NoProfile', '-File', 'C:\\轻画\\canvas-mcp.ps1', '-Dev'],
+      'workbuddy',
     )
     expect(out.toLowerCase()).not.toContain('token')
     const parsed = JSON.parse(out)
     expect(parsed.custom).toBe(1)
     expect(parsed.mcpServers.existing).toEqual({ command: 'node', args: ['a.js'] })
-    expect(parsed.mcpServers['qinghua-canvas'].command).toBe('powershell.exe')
+    expect(parsed.mcpServers['qinghua-canvas']).toEqual({
+      type: 'stdio',
+      command: 'powershell.exe',
+      args: ['-NoProfile', '-File', 'C:\\轻画\\canvas-mcp.ps1', '-Dev'],
+    })
+
+    const cursorOut = JSON.parse(upsertJsonMcpConfigText('{}', 'powershell.exe', ['-Dev'], 'cursor'))
+    expect(cursorOut.mcpServers['qinghua-canvas'].type).toBeUndefined()
+  })
+
+  it('does not overwrite a healthy desktop canvas-gateway.dev.json on Vite startup, only claims when browser canvas polls with no active host or unreachable', async () => {
+    const temp = mkdtempSync(path.join(os.tmpdir(), 'qinghua-mcp-owner-test-'))
+    try {
+      const configPath = path.join(temp, 'canvas-gateway.dev.json')
+      writeFileSync(
+        configPath,
+        JSON.stringify({ url: 'http://127.0.0.1:18767', token: 'desktop-tok', protocolVersion: 1 }),
+        'utf8',
+      )
+
+      const keepDesktop = await claimDevGatewayConfig({
+        configPath,
+        port: 18768,
+        token: 'vite-tok',
+        reason: 'startup',
+        probeGateway: async () => ({ reachable: true, hasCanvas: true }),
+      })
+      expect(keepDesktop.written).toBe(false)
+      expect(JSON.parse(readFileSync(configPath, 'utf8')).url).toBe('http://127.0.0.1:18767')
+
+      expect(releaseDevGatewayConfig(configPath, 18768)).toBe(false)
+      expect(existsSync(configPath)).toBe(true)
+
+      const keepWhenPollWithDesktopCanvas = await claimDevGatewayConfig({
+        configPath,
+        port: 18768,
+        token: 'vite-tok',
+        reason: 'poll',
+        probeGateway: async () => ({ reachable: true, hasCanvas: true }),
+      })
+      expect(keepWhenPollWithDesktopCanvas.written).toBe(false)
+
+      const claimWhenDesktopIdle = await claimDevGatewayConfig({
+        configPath,
+        port: 18768,
+        token: 'vite-tok',
+        reason: 'poll',
+        probeGateway: async () => ({ reachable: true, hasCanvas: false }),
+      })
+      expect(claimWhenDesktopIdle.written).toBe(true)
+      expect(JSON.parse(readFileSync(configPath, 'utf8')).url).toBe('http://127.0.0.1:18768')
+
+      expect(releaseDevGatewayConfig(configPath, 18768)).toBe(true)
+      expect(existsSync(configPath)).toBe(false)
+    } finally {
+      rmSync(temp, { recursive: true, force: true })
+    }
   })
 
   it('upserts Codex TOML section cleanly without losing other sections', () => {

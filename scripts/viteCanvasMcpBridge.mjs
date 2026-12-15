@@ -92,7 +92,7 @@ export function isClientConfiguredContent(format, content) {
   }
 }
 
-export function upsertJsonMcpConfigText(existing, command, args) {
+export function upsertJsonMcpConfigText(existing, command, args, clientId = '') {
   let root = {}
   if (existing && existing.trim()) {
     const parsed = JSON.parse(existing)
@@ -104,12 +104,12 @@ export function upsertJsonMcpConfigText(existing, command, args) {
   if (root.mcpServers !== undefined && (!root.mcpServers || typeof root.mcpServers !== 'object' || Array.isArray(root.mcpServers))) {
     throw new Error('现有配置文件的 mcpServers 不是 JSON 对象')
   }
+  const serverEntry = clientId === 'workbuddy'
+    ? { type: 'stdio', command, args: [...args] }
+    : { command, args: [...args] }
   root.mcpServers = {
     ...(root.mcpServers ?? {}),
-    'qinghua-canvas': {
-      command,
-      args: [...args],
-    },
+    'qinghua-canvas': serverEntry,
   }
   return `${JSON.stringify(root, null, 2)}\n`
 }
@@ -178,7 +178,7 @@ export function installMcpClientIn({
   const nextContent =
     format === 'codex'
       ? upsertCodexTomlMcpConfigText(existing, command, args)
-      : upsertJsonMcpConfigText(existing, command, args)
+      : upsertJsonMcpConfigText(existing, command, args, clientId)
   mkdirSync(path.dirname(configPath), { recursive: true })
   writeFileSync(configPath, nextContent, 'utf8')
   return {
@@ -273,6 +273,79 @@ async function listenFirstFreePort(server, startPort, endPort) {
     }
   }
   throw new Error(`canvas-gateway-dev ports ${startPort}..=${endPort} are all occupied`)
+}
+
+async function defaultProbeGateway(url, token) {
+  try {
+    const healthRes = await fetch(`${url}/health`, { signal: AbortSignal.timeout(800) })
+    if (!healthRes.ok) return { reachable: false, hasCanvas: false }
+    if (!token) return { reachable: true, hasCanvas: false }
+    const capRes = await fetch(`${url}/capabilities`, {
+      headers: { authorization: `Bearer ${token}` },
+      signal: AbortSignal.timeout(800),
+    })
+    return { reachable: true, hasCanvas: capRes.ok }
+  } catch {
+    return { reachable: false, hasCanvas: false }
+  }
+}
+
+export async function claimDevGatewayConfig({
+  configPath,
+  port,
+  token,
+  reason = 'startup',
+  probeGateway = defaultProbeGateway,
+}) {
+  const ownUrl = `http://127.0.0.1:${port}`
+  const writeOwnConfig = () => {
+    mkdirSync(path.dirname(configPath), { recursive: true })
+    writeFileSync(
+      configPath,
+      `${JSON.stringify({ url: ownUrl, token, protocolVersion: 1, mode: 'browser-dev' }, null, 2)}\n`,
+      'utf8',
+    )
+    return { written: true, url: ownUrl }
+  }
+
+  let existing = null
+  if (existsSync(configPath)) {
+    try {
+      existing = JSON.parse(readFileSync(configPath, 'utf8'))
+    } catch {
+      existing = null
+    }
+  }
+  const existingUrl = typeof existing?.url === 'string' ? existing.url.trim() : ''
+  const existingToken = typeof existing?.token === 'string' ? existing.token : ''
+
+  if (reason === 'install' || !existingUrl) {
+    return writeOwnConfig()
+  }
+  if (existingUrl === ownUrl) {
+    return { written: false, url: existingUrl }
+  }
+
+  const status = await probeGateway(existingUrl, existingToken)
+  if (!status.reachable || (reason === 'poll' && !status.hasCanvas)) {
+    return writeOwnConfig()
+  }
+  return { written: false, url: existingUrl }
+}
+
+export function releaseDevGatewayConfig(configPath, port) {
+  const ownUrl = `http://127.0.0.1:${port}`
+  try {
+    if (!existsSync(configPath)) return false
+    const cur = JSON.parse(readFileSync(configPath, 'utf8'))
+    if (cur?.url === ownUrl) {
+      rmSync(configPath, { force: true })
+      return true
+    }
+  } catch {
+    /* ignore */
+  }
+  return false
 }
 
 /**
@@ -424,27 +497,31 @@ export function canvasMcpDevBridgePlugin(rootDir = process.cwd()) {
         DEFAULT_GATEWAY_PORT,
         MAX_FALLBACK_PORT,
       )
-        .then((port) => {
+        .then(async (port) => {
           boundPort = port
-          mkdirSync(configDir, { recursive: true })
-          writeFileSync(
-            configPath,
-            `${JSON.stringify(
-              {
-                url: `http://127.0.0.1:${port}`,
-                token,
-                protocolVersion: 1,
-                mode: 'browser-dev',
-              },
-              null,
-              2,
-            )}\n`,
-            'utf8',
-          )
+          await claimDevGatewayConfig({ configPath, port, token, reason: 'startup' })
         })
         .catch((error) => {
           console.error('[canvas-gateway-dev] 启动失败', error)
         })
+
+      let pollClaimInFlight = null
+      let lastPollClaimCheckAt = 0
+      const ensurePollClaim = () => {
+        const now = Date.now()
+        if (pollClaimInFlight || now - lastPollClaimCheckAt < 5000) return
+        lastPollClaimCheckAt = now
+        pollClaimInFlight = claimDevGatewayConfig({
+          configPath,
+          port: boundPort,
+          token,
+          reason: 'poll',
+        })
+          .catch(() => {})
+          .finally(() => {
+            pollClaimInFlight = null
+          })
+      }
 
       const cleanup = () => {
         for (const waiter of pollWaiters) waiter.resolve(null)
@@ -454,16 +531,7 @@ export function canvasMcpDevBridgePlugin(rootDir = process.cwd()) {
         } catch {
           /* ignore */
         }
-        try {
-          if (existsSync(configPath)) {
-            const cur = JSON.parse(readFileSync(configPath, 'utf8'))
-            if (cur?.mode === 'browser-dev' && cur?.token === token) {
-              rmSync(configPath, { force: true })
-            }
-          }
-        } catch {
-          /* ignore */
-        }
+        releaseDevGatewayConfig(configPath, boundPort)
       }
       server.httpServer?.once('close', cleanup)
 
@@ -471,6 +539,7 @@ export function canvasMcpDevBridgePlugin(rootDir = process.cwd()) {
         const reqPath = (req.url || '/').split('?')[0]
         if (reqPath === '/__canvas_mcp_bridge/poll' && req.method === 'GET') {
           await startReady
+          ensurePollClaim()
           for (const entry of pending.values()) {
             if (!entry.picked) {
               entry.picked = true
@@ -560,6 +629,7 @@ export function canvasMcpDevBridgePlugin(rootDir = process.cwd()) {
 
         if (reqPath === '/__canvas_mcp_admin/install' && req.method === 'POST') {
           try {
+            await startReady
             const body = await readJsonBody(req)
             const clientId = typeof body?.clientId === 'string' ? body.clientId.trim() : ''
             const result = installMcpClientIn({
@@ -567,6 +637,7 @@ export function canvasMcpDevBridgePlugin(rootDir = process.cwd()) {
               command: spec.command,
               args: spec.args,
             })
+            await claimDevGatewayConfig({ configPath, port: boundPort, token, reason: 'install' })
             sendJson(res, 200, result)
           } catch (error) {
             sendJson(res, 400, {

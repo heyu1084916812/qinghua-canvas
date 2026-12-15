@@ -132,6 +132,11 @@ pub fn start(app: AppHandle) -> Result<(), String> {
     Ok(())
 }
 
+fn normalize_display_path(path: &std::path::Path) -> String {
+    let raw = path.display().to_string();
+    raw.strip_prefix(r"\\?\").unwrap_or(&raw).to_string()
+}
+
 fn gateway_stdio_spec(app: &AppHandle) -> (String, String, Vec<String>, Value) {
     let script = app
         .path()
@@ -141,6 +146,7 @@ fn gateway_stdio_spec(app: &AppHandle) -> (String, String, Vec<String>, Value) {
         .unwrap_or_else(|| {
             PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("resources/canvas-mcp.ps1")
         });
+    let script_path = normalize_display_path(&script);
     let development = std::env::current_exe()
         .ok()
         .is_some_and(|exe| super::is_development_output(&exe));
@@ -153,16 +159,14 @@ fn gateway_stdio_spec(app: &AppHandle) -> (String, String, Vec<String>, Value) {
         ""
     };
     let mcp_command = format!(
-        "powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"{}\"{}",
-        script.display(),
-        config_switch
+        "powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"{script_path}\"{config_switch}"
     );
     let mut mcp_args = vec![
         "-NoProfile".to_string(),
         "-ExecutionPolicy".to_string(),
         "Bypass".to_string(),
         "-File".to_string(),
-        script.display().to_string(),
+        script_path,
     ];
     if release_gate {
         mcp_args.push("-ReleaseGate".to_string());
@@ -181,15 +185,27 @@ fn gateway_stdio_spec(app: &AppHandle) -> (String, String, Vec<String>, Value) {
     (mcp_command, command, mcp_args, mcp_config)
 }
 
+fn refresh_persist_info_if_started(app: &AppHandle) {
+    let token = GATEWAY
+        .get()
+        .and_then(|state| state.lock().ok().map(|guard| guard.token.clone()));
+    if let Some(tok) = token {
+        let _ = persist_info(app, &tok);
+    }
+}
+
 #[tauri::command]
 pub fn canvas_gateway_info(app: AppHandle) -> Result<GatewayInfo, String> {
-    let state = GATEWAY
-        .get()
-        .ok_or_else(|| "Canvas 网关尚未启动".to_string())?
-        .lock()
-        .map_err(|_| "Canvas 网关状态锁已损坏".to_string())?;
+    let token = {
+        let state = GATEWAY
+            .get()
+            .ok_or_else(|| "Canvas 网关尚未启动".to_string())?
+            .lock()
+            .map_err(|_| "Canvas 网关状态锁已损坏".to_string())?;
+        state.token.clone()
+    };
+    let _ = persist_info(&app, &token);
     let url = format!("http://127.0.0.1:{}", gateway_port());
-    let token = state.token.clone();
     let (mcp_command, _command, _args, mcp_config) = gateway_stdio_spec(&app);
     Ok(GatewayInfo {
         url,
@@ -214,14 +230,16 @@ pub fn canvas_mcp_install_client(
     let home = user_home_dir()?;
     let appdata = roaming_appdata_dir(&home);
     let (_mcp_command, command, args, _mcp_config) = gateway_stdio_spec(&app);
-    install_client_in(
+    let result = install_client_in(
         &client_id,
         &command,
         &args,
         &home,
         &appdata,
         SystemTime::now(),
-    )
+    )?;
+    refresh_persist_info_if_started(&app);
+    Ok(result)
 }
 
 #[tauri::command]
@@ -847,6 +865,7 @@ fn backup_existing_file(
 
 fn upsert_json_mcp_config(
     existing: Option<&str>,
+    client_id: &str,
     command: &str,
     args: &[String],
 ) -> Result<String, String> {
@@ -864,13 +883,19 @@ fn upsert_json_mcp_config(
     let servers = servers_val
         .as_object_mut()
         .ok_or_else(|| "现有配置文件的 mcpServers 不是 JSON 对象".to_string())?;
-    servers.insert(
-        "qinghua-canvas".to_string(),
+    let entry = if client_id == "workbuddy" {
+        json!({
+            "type": "stdio",
+            "command": command,
+            "args": args
+        })
+    } else {
         json!({
             "command": command,
             "args": args
-        }),
-    );
+        })
+    };
+    servers.insert("qinghua-canvas".to_string(), entry);
     let mut out = serde_json::to_string_pretty(&root)
         .map_err(|error| format!("序列化 MCP JSON 失败：{error}"))?;
     out.push('\n');
@@ -964,7 +989,9 @@ fn install_client_in(
     };
     let backup = backup_existing_file(&path, now)?;
     let next_content = match format {
-        McpClientFormat::Json => upsert_json_mcp_config(existing.as_deref(), command, args)?,
+        McpClientFormat::Json => {
+            upsert_json_mcp_config(existing.as_deref(), client_id, command, args)?
+        }
         McpClientFormat::CodexToml => {
             upsert_codex_toml_mcp_config(existing.as_deref(), command, args)?
         }
@@ -1123,14 +1150,48 @@ mod tests {
         assert_eq!(parsed["extraKey"], json!(true));
         assert_eq!(parsed["mcpServers"]["other-server"]["command"], json!("npx"));
         assert_eq!(
+            parsed["mcpServers"]["qinghua-canvas"]["type"],
+            json!("stdio")
+        );
+        assert_eq!(
             parsed["mcpServers"]["qinghua-canvas"]["command"],
             json!("powershell.exe")
         );
 
+        let cursor_res = install_client_in(
+            "cursor",
+            "powershell.exe",
+            &args,
+            &home,
+            &appdata,
+            UNIX_EPOCH + Duration::from_secs(1_765_800_010),
+        )
+        .unwrap();
+        assert!(cursor_res.ok);
+        let cursor_written: Value = serde_json::from_str(
+            &std::fs::read_to_string(home.join(".cursor").join("mcp.json")).unwrap(),
+        )
+        .unwrap();
+        assert!(cursor_written["mcpServers"]["qinghua-canvas"]
+            .get("type")
+            .is_none());
+
         let detected = detect_clients_in(&home, &appdata).unwrap();
         assert!(detected.iter().find(|c| c.id == "workbuddy").unwrap().configured);
-        assert!(!detected.iter().find(|c| c.id == "cursor").unwrap().exists);
+        assert!(detected.iter().find(|c| c.id == "cursor").unwrap().configured);
         let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn normalize_display_path_strips_windows_verbatim_prefix() {
+        assert_eq!(
+            normalize_display_path(std::path::Path::new(r"\\?\E:\软件\轻画\canvas-mcp.ps1")),
+            r"E:\软件\轻画\canvas-mcp.ps1"
+        );
+        assert_eq!(
+            normalize_display_path(std::path::Path::new(r"E:\软件\轻画\canvas-mcp.ps1")),
+            r"E:\软件\轻画\canvas-mcp.ps1"
+        );
     }
 
     #[test]
