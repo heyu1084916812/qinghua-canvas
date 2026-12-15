@@ -74,7 +74,8 @@ export function finishAgentRunTask(
 ): AgentRunTask[] {
   return tasks.map((task) =>
     task.nodeId === nodeId &&
-    (task.status === 'running' || (task.status === 'done' && !result.ok))
+    (task.status === 'running' ||
+      ((task.status === 'queued' || task.status === 'done') && !result.ok))
       ? {
           ...task,
           status: result.ok ? 'done' : 'failed',

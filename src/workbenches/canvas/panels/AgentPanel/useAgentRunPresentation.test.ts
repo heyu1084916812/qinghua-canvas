@@ -111,6 +111,36 @@ describe('#1315 L5 useAgentRunPresentation', () => {
     })
     expect(api.liveProcessFor('s1')).toBe('')
 
+    // #1319 Bug 5：仍有 running/queued 时 clearRunTasksFor 保留整批（含已完成项），全部结束后再清
+    await act(async () => {
+      api.setRunTasksFor('s1', [
+        { nodeId: 'n1', title: '图 1', status: 'done', startedAt: 1, finishedAt: 2 },
+        { nodeId: 'n2', title: '图 2', status: 'running', startedAt: 1 },
+      ])
+    })
+    expect(api.hasActiveRunTasksFor('s1')).toBe(true)
+
+    await act(async () => {
+      api.clearRunTasksFor('s1')
+    })
+    expect(api.runTasksFor('s1')?.map((t) => `${t.nodeId}:${t.status}`)).toEqual([
+      'n1:done',
+      'n2:running',
+    ])
+
+    await act(async () => {
+      api.setRunTasksFor('s1', [
+        { nodeId: 'n1', title: '图 1', status: 'done', startedAt: 1, finishedAt: 2 },
+        { nodeId: 'n2', title: '图 2', status: 'done', startedAt: 1, finishedAt: 3 },
+      ])
+    })
+    expect(api.hasActiveRunTasksFor('s1')).toBe(false)
+
+    await act(async () => {
+      api.clearRunTasksFor('s1')
+    })
+    expect(api.runTasksFor('s1')).toBeUndefined()
+
     await act(async () => {
       tree.unmount()
     })

@@ -272,6 +272,87 @@ export const VIDEO_PARAM_SPECS: Record<string, VideoParamSpec> = {
     supportsAudio: false,
     dialect: 'openai-videos',
   },
+
+  /** **Seedance 2.5 Flash**：480P/720P、4–30 秒、支持音频与自适应画幅 */
+  'seedance-2.5-flash': {
+    ratios: SEEDANCE_RATIOS,
+    sizes: ['480P', '720P'],
+    seconds: { min: 4, max: 30, default: 5 },
+    counts: VIDEO_COUNTS,
+    modes: [
+      'text',
+      'all-purpose',
+      'image-to-video',
+      'first-last-frame',
+      'image-reference',
+      'video-edit',
+      'video-extend',
+    ],
+    supportsAudio: true,
+    dialect: 'openai-videos',
+    autoRatioValue: 'adaptive',
+  },
+
+  /** **HappyWan-Prime / HappyWan**：480P/720P/1080P、2–45 秒、支持音频与 adaptive */
+  'happywan-prime': {
+    ratios: ['auto', '21:9', '16:9', '4:3', '1:1', '3:4', '9:16'],
+    sizes: ['480P', '720P', '1080P'],
+    seconds: { min: 2, max: 45, default: 5 },
+    counts: VIDEO_COUNTS,
+    modes: [
+      'text',
+      'all-purpose',
+      'image-to-video',
+      'first-last-frame',
+      'image-reference',
+      'video-edit',
+      'video-extend',
+    ],
+    supportsAudio: true,
+    dialect: 'openai-videos',
+    autoRatioValue: 'adaptive',
+  },
+  happywan: {
+    ratios: ['auto', '21:9', '16:9', '4:3', '1:1', '3:4', '9:16'],
+    sizes: ['480P', '720P', '1080P'],
+    seconds: { min: 2, max: 45, default: 5 },
+    counts: VIDEO_COUNTS,
+    modes: [
+      'text',
+      'all-purpose',
+      'image-to-video',
+      'first-last-frame',
+      'image-reference',
+      'video-edit',
+      'video-extend',
+    ],
+    supportsAudio: true,
+    dialect: 'openai-videos',
+    autoRatioValue: 'adaptive',
+  },
+
+  /** **MAGI-2**：1080P、4–30 秒、5 个模式、支持音频 */
+  'magi-2': {
+    ratios: ['auto', '21:9', '16:9', '4:3', '1:1', '3:4', '9:16'],
+    sizes: ['1080P'],
+    seconds: { min: 4, max: 30, default: 5 },
+    counts: VIDEO_COUNTS,
+    modes: ['text', 'all-purpose', 'image-to-video', 'first-last-frame', 'image-reference'],
+    supportsAudio: true,
+    dialect: 'openai-videos',
+  },
+
+  /** **Kling 4.5 Preview**：480P/1080P、3–45 秒、支持音频与 adaptive */
+  'kling-4.5-preview': {
+    ratios: ['auto', '21:9', '16:9', '4:3', '1:1', '3:4', '9:16'],
+    sizes: ['480P', '1080P'],
+    seconds: { min: 3, max: 45, default: 5 },
+    counts: VIDEO_COUNTS,
+    modes: ['text', 'image-to-video', 'first-last-frame', 'all-purpose'],
+    supportsAudio: true,
+    dialect: 'openai-videos',
+    autoRatioValue: 'adaptive',
+  },
 }
 
 /**
@@ -299,6 +380,24 @@ const ALIASES: Record<string, string> = {
   'wan3.0-video-prime': 'wan3.0-video',
   'Gemini Omni Flash 1.1': 'gemini-omni-1.1-flash',
   'gemini-omni-1.1-flash': 'gemini-omni-1.1-flash',
+  'Seedance 2.5 Flash': 'seedance-2.5-flash',
+  'seedance-2.5-flash': 'seedance-2.5-flash',
+  'seedance-2-5-flash': 'seedance-2.5-flash',
+  'doubao-seedance-2.5-flash': 'seedance-2.5-flash',
+  'HappyWan-Prime': 'happywan-prime',
+  'happywan-prime': 'happywan-prime',
+  'happywan/video-prime': 'happywan-prime',
+  HappyWan: 'happywan',
+  happywan: 'happywan',
+  'happywan/video': 'happywan',
+  'MAGI-2': 'magi-2',
+  'magi-2': 'magi-2',
+  'magi-2/text-to-video': 'magi-2',
+  'magi-2-text-to-video': 'magi-2',
+  'Kling 4.5 Preview': 'kling-4.5-preview',
+  'kling-4.5-preview': 'kling-4.5-preview',
+  'kling-4-5-preview': 'kling-4.5-preview',
+  'video/kling/kling-4-5-preview': 'kling-4.5-preview',
 }
 
 /**
@@ -313,7 +412,18 @@ export function videoParamsFor(model: string): VideoParamSpec | undefined {
   const direct = VIDEO_PARAM_SPECS[name] ?? VIDEO_PARAM_SPECS[ALIASES[name] ?? '']
   if (direct) return direct
   const lower = name.toLowerCase()
+  if (lower.includes('seedance-2.5-flash') || lower.includes('seedance-2-5-flash')) {
+    return VIDEO_PARAM_SPECS['seedance-2.5-flash']
+  }
   if (lower.includes('seedance-2.5')) return VIDEO_PARAM_SPECS['seedance-2.5']
+  if (lower.includes('happywan-prime') || lower.includes('happywan/video-prime')) {
+    return VIDEO_PARAM_SPECS['happywan-prime']
+  }
+  if (lower.includes('happywan')) return VIDEO_PARAM_SPECS['happywan']
+  if (lower.includes('magi-2') || lower.includes('magi2')) return VIDEO_PARAM_SPECS['magi-2']
+  if (lower.includes('kling-4.5-preview') || lower.includes('kling-4-5-preview')) {
+    return VIDEO_PARAM_SPECS['kling-4.5-preview']
+  }
   if (lower.includes('seedance-2.0')) return VIDEO_PARAM_SPECS['seedance-2.0']
   if (lower.includes('minimax-h3-max') || lower.includes('minimax h3 max')) {
     return VIDEO_PARAM_SPECS['minimax-h3-max']

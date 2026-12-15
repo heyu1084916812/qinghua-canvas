@@ -224,7 +224,15 @@ describe('runAgentCanvasNodes', () => {
 
   it('#1294 detach=true 时预检通过即刻返回 background=true，并在后台完成与保留并发任务', async () => {
     let resolveRun!: (v: undefined) => void
-    const runNode = vi.fn(() => new Promise<undefined>((resolve) => { resolveRun = resolve }))
+    let ranN2 = false
+    const runNode = vi.fn(() =>
+      new Promise<undefined>((resolve) => {
+        resolveRun = (v) => {
+          ranN2 = true
+          resolve(v)
+        }
+      }),
+    )
     let taskState: import('./agentRunTasks').AgentRunTask[] = []
     const setRunTasksFor = vi.fn((_sid: string, update: import('./agentRunTasks').AgentRunTask[] | ((cur: import('./agentRunTasks').AgentRunTask[]) => import('./agentRunTasks').AgentRunTask[])) => {
       taskState = typeof update === 'function' ? update(taskState) : update
@@ -246,22 +254,26 @@ describe('runAgentCanvasNodes', () => {
     } as unknown as ChannelStore
     const platform = {
       storage: {
-        query: vi.fn(async () => [
-          {
-            id: 'run-n2',
-            nodeId: 'n2',
-            projectId: 'project-1',
-            version: 1,
-            createdAt: 2,
-            status: 'succeeded',
-            inputs: [],
-            params: {},
-            outputHashes: ['h2'],
-            fingerprint: 'fp2',
-            taskId: 't2',
-            durationMs: 1,
-          },
-        ]),
+        query: vi.fn(async () =>
+          ranN2
+            ? [
+                {
+                  id: 'run-n2',
+                  nodeId: 'n2',
+                  projectId: 'project-1',
+                  version: 1,
+                  createdAt: 2,
+                  status: 'succeeded',
+                  inputs: [],
+                  params: {},
+                  outputHashes: ['h2'],
+                  fingerprint: 'fp2',
+                  taskId: 't2',
+                  durationMs: 1,
+                },
+              ]
+            : [],
+        ),
       },
     } as unknown as PlatformKit
     // Seed an existing concurrent running task n1
@@ -330,5 +342,186 @@ describe('runAgentCanvasNodes', () => {
     expect(outcomes).toEqual([
       { nodeId: 'n1', ok: false, error: '所选渠道已停用' },
     ])
+  })
+
+  it('#1319 Bug 1 & Bug 2：Wave 0 失败时 Wave 1 级联跳过且不闪绿，launched.ok=false 也不判成 done，平行分支照常运行', async () => {
+    const runNode = vi.fn(async (id: string) => {
+      if (id === 'w0-bad') {
+        return {
+          ok: false as const,
+          canceled: false,
+          failures: [{ taskId: 't1', nodeId: 'w0-bad', error: { kind: 'validation' as const, field: 'prompt', reason: '生图额度不足' }, message: '生图额度不足' }],
+        }
+      }
+      return { ok: true as const, planId: `plan-${id}`, executedNodeIds: [id] }
+    })
+    const statusHistory: string[] = []
+    let taskState: import('./agentRunTasks').AgentRunTask[] = []
+    const setRunTasksFor = vi.fn((_sid: string, update: import('./agentRunTasks').AgentRunTask[] | ((cur: import('./agentRunTasks').AgentRunTask[]) => import('./agentRunTasks').AgentRunTask[])) => {
+      taskState = typeof update === 'function' ? update(taskState) : update
+      const bad = taskState.find((t) => t.nodeId === 'w0-bad')
+      if (bad) statusHistory.push(bad.status)
+    })
+    const store = {
+      getSnapshot: () => ({
+        projectId: 'project-1',
+        nodes: [
+          { id: 'w0-bad', title: '失败上游', type: 'generation', data: {} },
+          { id: 'w1-dep', title: '受阻下游', type: 'generation', data: {} },
+          { id: 'w2-leaf', title: '多层末梢', type: 'generation', data: {} },
+          { id: 'w0-ok', title: '平行分支', type: 'generation', data: {} },
+        ],
+        edges: [
+          { id: 'e1', source: 'w0-bad', target: 'w1-dep' },
+          { id: 'e2', source: 'w1-dep', target: 'w2-leaf' },
+        ],
+      }) as unknown as ReturnType<CanvasStore['getSnapshot']>,
+      flush: vi.fn(async () => undefined),
+    } as unknown as CanvasStore
+    const channels = {
+      getState: () => ({ channels: [] }),
+      protocolCatalog: () => ({}),
+    } as unknown as ChannelStore
+    const platform = {
+      storage: {
+        query: vi
+          .fn()
+          .mockResolvedValueOnce([])
+          .mockResolvedValue([
+            {
+              id: 'run-ok',
+              nodeId: 'w0-ok',
+              projectId: 'project-1',
+              version: 1,
+              createdAt: 2,
+              status: 'succeeded',
+              inputs: [],
+              params: {},
+              outputHashes: ['h-ok'],
+              fingerprint: 'fp',
+              taskId: 't-ok',
+              durationMs: 1,
+            },
+          ]),
+      },
+    } as unknown as PlatformKit
+
+    const outcomes = await runAgentCanvasNodes(
+      {
+        store,
+        execution: { runNode },
+        channels,
+        platform,
+        contextAssets: [],
+        setRunTasksFor,
+      },
+      { sessionId: 'session-1', nodeIds: ['w0-bad', 'w1-dep', 'w2-leaf', 'w0-ok'] },
+    )
+
+    expect(runNode.mock.calls.map((c) => c[0])).toEqual(['w0-bad', 'w0-ok'])
+    expect(statusHistory).not.toContain('done')
+    expect(outcomes.find((o) => o.nodeId === 'w0-bad')).toMatchObject({ ok: false, error: '生图额度不足' })
+    expect(outcomes.find((o) => o.nodeId === 'w1-dep')).toMatchObject({
+      ok: false,
+      error: '上游节点「失败上游」生成失败，已跳过下游生成',
+    })
+    expect(outcomes.find((o) => o.nodeId === 'w2-leaf')).toMatchObject({
+      ok: false,
+      error: '上游节点「受阻下游」生成失败，已跳过下游生成',
+    })
+    expect(outcomes.find((o) => o.nodeId === 'w0-ok')).toMatchObject({ ok: true })
+    expect(taskState.find((t) => t.nodeId === 'w1-dep')).toMatchObject({
+      status: 'failed',
+      error: '上游节点「失败上游」生成失败，已跳过下游生成',
+    })
+    expect(taskState.find((t) => t.nodeId === 'w2-leaf')?.status).toBe('failed')
+  })
+
+  it('#1319 detach=true 后台运行 Wave 0 失败时，Wave 1 依赖节点级联跳过而不调 runNode，平行分支完成', async () => {
+    const runNode = vi.fn(async (id: string) => {
+      if (id === 'd0-bad') return undefined
+      return { ok: true as const, planId: 'plan-ok', executedNodeIds: [id] }
+    })
+    let taskState: import('./agentRunTasks').AgentRunTask[] = []
+    const setRunTasksFor = vi.fn((_sid: string, update: import('./agentRunTasks').AgentRunTask[] | ((cur: import('./agentRunTasks').AgentRunTask[]) => import('./agentRunTasks').AgentRunTask[])) => {
+      taskState = typeof update === 'function' ? update(taskState) : update
+    })
+    const store = {
+      getSnapshot: () => ({
+        projectId: 'project-1',
+        nodes: [
+          { id: 'd0-bad', title: '后台上游', type: 'generation', data: {} },
+          { id: 'd1-dep', title: '后台下游', type: 'generation', data: {} },
+          { id: 'd0-ok', title: '后台平行', type: 'generation', data: {} },
+        ],
+        edges: [{ id: 'e1', source: 'd0-bad', target: 'd1-dep' }],
+      }) as unknown as ReturnType<CanvasStore['getSnapshot']>,
+      flush: vi.fn(async () => undefined),
+    } as unknown as CanvasStore
+    const channels = {
+      getState: () => ({ channels: [] }),
+      protocolCatalog: () => ({}),
+    } as unknown as ChannelStore
+    const platform = {
+      storage: {
+        query: vi
+          .fn()
+          .mockResolvedValueOnce([])
+          .mockResolvedValue([
+            {
+              id: 'r-bad',
+              nodeId: 'd0-bad',
+              projectId: 'project-1',
+              version: 1,
+              createdAt: 2,
+              status: 'failed',
+              errorText: '模型超时',
+              inputs: [],
+              params: {},
+              outputHashes: [],
+              fingerprint: 'fp1',
+              taskId: 't1',
+              durationMs: 1,
+            },
+            {
+              id: 'r-ok',
+              nodeId: 'd0-ok',
+              projectId: 'project-1',
+              version: 1,
+              createdAt: 2,
+              status: 'succeeded',
+              inputs: [],
+              params: {},
+              outputHashes: ['h2'],
+              fingerprint: 'fp2',
+              taskId: 't2',
+              durationMs: 1,
+            },
+          ]),
+      },
+    } as unknown as PlatformKit
+
+    const outcomes = await runAgentCanvasNodes(
+      {
+        store,
+        execution: { runNode },
+        channels,
+        platform,
+        contextAssets: [],
+        setRunTasksFor,
+      },
+      { sessionId: 'session-1', nodeIds: ['d0-bad', 'd1-dep', 'd0-ok'], detach: true },
+    )
+    expect(outcomes.every((o) => o.background === true)).toBe(true)
+
+    await new Promise((resolve) => setTimeout(resolve, 40))
+
+    expect(runNode.mock.calls.map((c) => c[0])).toEqual(['d0-bad', 'd0-ok'])
+    expect(taskState.find((t) => t.nodeId === 'd0-bad')?.status).toBe('failed')
+    expect(taskState.find((t) => t.nodeId === 'd0-ok')?.status).toBe('done')
+    expect(taskState.find((t) => t.nodeId === 'd1-dep')).toMatchObject({
+      status: 'failed',
+      error: '上游节点「后台上游」生成失败，已跳过下游生成',
+    })
   })
 })

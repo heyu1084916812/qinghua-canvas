@@ -160,4 +160,40 @@ describe('videoParamsFor · 视频模型各自的参数能力', () => {
     expect(spec?.counts).toEqual([1])
     expect(spec?.supportsAudio).toBe(false)
   })
+
+  it('#1319 Seedance 2.5 Flash 必须先于 seedance-2.5 命中，不串成 1080P 完整版', () => {
+    const flash = videoParamsFor('Seedance 2.5 Flash')
+    expect(flash?.sizes).toEqual(['480P', '720P'])
+    expect(flash?.seconds).toEqual({ min: 4, max: 30, default: 5 })
+    expect(flash?.supportsAudio).toBe(true)
+    expect(flash?.autoRatioValue).toBe('adaptive')
+    expect(videoParamsFor('seedance-2.5-flash')).toBe(flash)
+    expect(videoParamsFor('doubao-seedance-2.5-flash')).toBe(flash)
+    expect(videoParamsFor('seedance-2-5-flash')).toBe(flash)
+    expect(videoParamsFor('doubao-seedance-2.5')?.sizes).toEqual(['480P', '720P', '1080P'])
+  })
+
+  it('#1319 HappyWan-Prime / HappyWan / MAGI-2 / Kling 4.5 Preview 规格与别名归一', () => {
+    for (const id of ['HappyWan-Prime', 'happywan/video-prime', 'HappyWan', 'happywan/video']) {
+      const s = videoParamsFor(id)
+      expect(s?.sizes).toEqual(['480P', '720P', '1080P'])
+      expect(s?.seconds).toEqual({ min: 2, max: 45, default: 5 })
+      expect(s?.supportsAudio).toBe(true)
+      expect(s?.autoRatioValue).toBe('adaptive')
+    }
+    const magi = videoParamsFor('MAGI-2')
+    expect(magi?.sizes).toEqual(['1080P'])
+    expect(magi?.seconds).toEqual({ min: 4, max: 30, default: 5 })
+    expect(magi?.modes).toHaveLength(5)
+    expect(magi?.supportsAudio).toBe(true)
+    expect(videoParamsFor('magi-2/text-to-video')).toBe(magi)
+
+    const kling = videoParamsFor('Kling 4.5 Preview')
+    expect(kling?.sizes).toEqual(['480P', '1080P'])
+    expect(kling?.seconds).toEqual({ min: 3, max: 45, default: 5 })
+    expect(kling?.modes).toEqual(['text', 'image-to-video', 'first-last-frame', 'all-purpose'])
+    expect(kling?.supportsAudio).toBe(true)
+    expect(kling?.autoRatioValue).toBe('adaptive')
+    expect(videoParamsFor('video/kling/kling-4-5-preview')).toBe(kling)
+  })
 })

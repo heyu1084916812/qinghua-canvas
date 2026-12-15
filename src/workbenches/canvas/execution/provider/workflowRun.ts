@@ -205,12 +205,27 @@ export async function runCanvasWorkflow(
             )
             try {
               const res = await ports.runPromptNode(freshNode as NodeSnapshot<PromptData>, signal)
-              if (res === 'failed') {
+              const latestPromptText =
+                res === 'none'
+                  ? (
+                      (
+                        ports
+                          .getSnapshot()
+                          .nodes.find((candidate) => candidate.id === item.nodeId)
+                          ?.data as PromptData | undefined
+                      )?.text ?? ''
+                    ).trim()
+                  : null
+              const emptyAfterNone = res === 'none' && latestPromptText === ''
+              if (res === 'failed' || emptyAfterNone) {
                 failedIds.add(item.nodeId)
                 ports.updateRunStates((prev) =>
                   new Map(prev).set(item.nodeId, {
                     kind: 'failed',
-                    error: { kind: 'parse', raw: '提示词生成失败' },
+                    error: {
+                      kind: 'parse',
+                      raw: emptyAfterNone ? '提示词内容为空' : '提示词生成失败',
+                    },
                     attempts: 1,
                   }),
                 )

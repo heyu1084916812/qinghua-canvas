@@ -209,4 +209,54 @@ describe('workflowRun 多阶段波次工作流集成 (#1311)', () => {
     expect(states.get('src')).toBeUndefined()
     expect(states.get('leaf')).toBeUndefined()
   })
+
+  it('#1319 Bug 4：上游 prompt 节点返回 none 且正文 text 为空时，标记失败并阻断下游生成', async () => {
+    const platform = createMemoryPlatform()
+    const store = createCanvasStore({ platform, projectId: 'p1', debounceMs: 0 })
+    store.dispatch({
+      kind: 'node.create',
+      projectId: 'p1',
+      type: 'prompt',
+      id: 'p-empty',
+      at: { x: 0, y: 0 },
+      data: { ...promptSpec.createDefaultData(), text: '', draft: '待生成', channelId: 'c1', model: 'm1' },
+    })
+    store.dispatch({
+      kind: 'node.create',
+      projectId: 'p1',
+      type: 'generation',
+      id: 'g-after',
+      at: { x: 260, y: 0 },
+      data: { ...generationSpec.createDefaultData(), prompt: '', channelId: 'c1', model: 'm1' },
+    })
+    store.dispatch({ kind: 'edge.connect', source: 'p-empty', target: 'g-after' })
+
+    const states = new Map<string, { kind: string }>()
+    const launchPlan = vi.fn(async () => ({ ok: true as const, planId: 'p', executedNodeIds: ['g-after'] }))
+    const outcome = await runCanvasWorkflow(
+      { kind: 'group', memberIds: ['p-empty', 'g-after'] },
+      'g1',
+      new AbortController().signal,
+      {
+        getSnapshot: () => store.getSnapshot(),
+        notify: vi.fn(),
+        flush: async () => {},
+        activeRunNodeIds: () => new Set(),
+        updateRunStates: (u) => {
+          const next = u(states as never)
+          states.clear()
+          for (const [k, v] of next as unknown as Map<string, { kind: string }>) states.set(k, v)
+        },
+        runPromptNode: async () => 'none' as const,
+        runLoopNode: async () => ({ ok: true as const, planId: 'l', executedNodeIds: [] }),
+        runFusionNode: async () => true,
+        launchPlan,
+      },
+    )
+
+    expect(outcome).toEqual({ ok: true, executedCount: 0, failedCount: 2 })
+    expect(states.get('p-empty')?.kind).toBe('failed')
+    expect(states.get('g-after')?.kind).toBe('failed')
+    expect(launchPlan).not.toHaveBeenCalled()
+  })
 })

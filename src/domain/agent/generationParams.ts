@@ -5,7 +5,7 @@
  */
 
 const VIDEO_MODEL_PATTERN =
-  /veo|omni-|seedance|video|kling|hailuo|minimax|wan|sora|runway/i
+  /veo|omni-|seedance|video|kling|hailuo|minimax|wan|happywan|sora|runway|magi/i
 
 export function parseDurationSec(value: unknown): number | undefined {
   if (typeof value === 'number') {

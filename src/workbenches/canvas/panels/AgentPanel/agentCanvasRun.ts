@@ -78,13 +78,24 @@ export async function runAgentCanvasNodes(
       deps.webChannels,
     )[0]
 
-  const waves = runWaves(ids, store.getSnapshot().edges)
+  const edges = store.getSnapshot().edges
+  const waves = runWaves(ids, edges)
   const initialTasks = createAgentRunTasks(
     ids.map((id) => ({
       nodeId: id,
       title: titleOf(id) || id,
     })),
   )
+  const failedUpstreamErrorOf = (
+    id: string,
+    failedIds: ReadonlySet<string>,
+  ): string | undefined => {
+    const depId = edges.find(
+      (edge) => edge.target === id && failedIds.has(edge.source),
+    )?.source
+    if (!depId) return undefined
+    return `上游节点「${titleOf(depId) || depId}」生成失败，已跳过下游生成`
+  }
 
   const executeWave = async (
     wave: readonly string[],
@@ -119,9 +130,19 @@ export async function runAgentCanvasNodes(
               ? { contextAssets: deps.contextAssets }
               : {}),
           })
-          setRunTasksFor(sessionId, (current) =>
-            finishAgentRunTask(current, id, { ok: true }),
-          )
+          if (launched?.ok === false) {
+            const message =
+              launched.failures
+                ?.map((f) => f.message)
+                .filter(Boolean)
+                .join('；') ||
+              (launched.canceled ? '生成已取消' : '节点生成失败')
+            return {
+              nodeId: id,
+              ok: false as const,
+              error: message,
+            }
+          }
           return {
             nodeId: id,
             targetNodeIds:
@@ -201,6 +222,16 @@ export async function runAgentCanvasNodes(
       const problem = preflightFor(id)
       if (problem) preflightErrors.set(id, preflightFailureText(problem))
     }
+    const failedIds = new Set<string>(preflightErrors.keys())
+    for (const wave of waves) {
+      for (const id of wave) {
+        if (preflightErrors.has(id)) continue
+        const skipError = failedUpstreamErrorOf(id, failedIds)
+        if (!skipError) continue
+        failedIds.add(id)
+        preflightErrors.set(id, skipError)
+      }
+    }
     const runnableIds = ids.filter((id) => !preflightErrors.has(id))
     if (runnableIds.length === 0) {
       setRunTasksFor(sessionId, (current) => {
@@ -234,9 +265,24 @@ export async function runAgentCanvasNodes(
     void (async () => {
       try {
         for (const wave of waves) {
-          const waveRunnable = wave.filter((id) => !preflightErrors.has(id))
+          const waveRunnable: string[] = []
+          for (const id of wave) {
+            if (preflightErrors.has(id)) continue
+            const skipError = failedUpstreamErrorOf(id, failedIds)
+            if (skipError) {
+              failedIds.add(id)
+              setRunTasksFor(sessionId, (current) =>
+                finishAgentRunTask(current, id, { ok: false, error: skipError }),
+              )
+              continue
+            }
+            waveRunnable.push(id)
+          }
           if (waveRunnable.length === 0) continue
-          await executeWave(waveRunnable, undefined)
+          const waveOutcomes = await executeWave(waveRunnable, undefined)
+          for (const outcome of waveOutcomes) {
+            if (!outcome.ok) failedIds.add(outcome.nodeId)
+          }
         }
       } catch (error) {
         const message = agentCanvasFailureText(error)
@@ -269,9 +315,39 @@ export async function runAgentCanvasNodes(
   }
 
   setRunTasksFor(sessionId, initialTasks)
+  const failedIds = new Set<string>()
   const out: AgentRunNodesResult = []
   for (const wave of waves) {
-    out.push(...(await executeWave(wave, signal)))
+    const waveRunnable: string[] = []
+    const skippedById = new Map<string, AgentRunNodesResult[number]>()
+    for (const id of wave) {
+      const skipError = failedUpstreamErrorOf(id, failedIds)
+      if (skipError) {
+        failedIds.add(id)
+        setRunTasksFor(sessionId, (current) =>
+          finishAgentRunTask(current, id, { ok: false, error: skipError }),
+        )
+        const title = titleOf(id)
+        skippedById.set(id, {
+          nodeId: id,
+          ...(title ? { title } : {}),
+          ok: false,
+          error: skipError,
+        })
+        continue
+      }
+      waveRunnable.push(id)
+    }
+    const waveOutcomes =
+      waveRunnable.length > 0 ? await executeWave(waveRunnable, signal) : []
+    for (const outcome of waveOutcomes) {
+      if (!outcome.ok) failedIds.add(outcome.nodeId)
+    }
+    const ranById = new Map(waveOutcomes.map((outcome) => [outcome.nodeId, outcome]))
+    for (const id of wave) {
+      const item = skippedById.get(id) ?? ranById.get(id)
+      if (item) out.push(item)
+    }
   }
   return out
 }

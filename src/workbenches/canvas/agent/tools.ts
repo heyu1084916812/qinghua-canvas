@@ -57,7 +57,7 @@ import {
 import {
   dispatchExtendedConfirmedTool,
   dispatchExtendedReadTool,
-  validateDownstreamStartIds,
+  executeRunDownstreamInCtx,
   type AgentSkillSummary,
   type AgentToolExtendedPorts,
 } from './agentLibraryAndRunTools'
@@ -707,11 +707,16 @@ export async function executeConfirmedTool(
       if (blocked.length > 0) return { ok: false, problems: blocked }
       const rawIds = asStringArray(a.nodeIds)
       const ids = ctx.resolveNodeIds ? ctx.resolveNodeIds(rawIds) : rawIds
-      if (ctx.extended?.runDownstream) {
-        const checked = validateDownstreamStartIds(ctx.store, ids)
-        if (!checked.ok) return checked
-        for (const id of checked.ids) await ctx.extended.runDownstream(id)
-        return { ok: true, started: true, startNodeIds: checked.ids }
+      const graphNodes = ctx.store.getSnapshot().nodes
+      const startNeedsSelfRun = ids.some((id) => {
+        const node = graphNodes.find((n) => n.id === id)
+        if (!node || !canBuildRequest(node)) return false
+        const hash = (node.data as { assetHash?: unknown } | undefined)?.assetHash
+        const hasAsset = typeof hash === 'string' && hash.trim().length > 0
+        return !hasAsset || ctx.nodeRunStateOf?.(id)?.kind === 'failed'
+      })
+      if (!startNeedsSelfRun && ctx.extended?.runDownstream) {
+        return executeRunDownstreamInCtx(ctx, ids)
       }
       const resolved = runFromNodeIds(ctx.store, ids)
       if (!resolved.ok) return resolved

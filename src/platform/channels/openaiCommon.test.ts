@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { classifyError, statusToFailure } from './openaiCommon'
+import { classifyError, statusToFailure, toModelCapability } from './openaiCommon'
 
 describe('statusToFailure · 429', () => {
   it('names free-tier throttling without claiming the model is unavailable', () => {
@@ -46,5 +46,17 @@ describe('statusToFailure · 429', () => {
       detail: 'upstreamAuth',
     })
     expect(out.message).toContain('上游没有可用授权账号')
+  })
+
+  it('#1319 toModelCapability 识别 MAGI-2 / HappyWan / Seedance 2.5 Flash / Kling 4.5 Preview 为 video', () => {
+    for (const id of [
+      'magi-2/text-to-video',
+      'happywan/video-prime',
+      'seedance-2.5-flash',
+      'video/kling/kling-4-5-preview',
+    ]) {
+      expect(toModelCapability(id).category).toBe('video')
+    }
+    expect(toModelCapability('gemini-nano-banana-3').category).toBe('image')
   })
 })

@@ -92,6 +92,12 @@ export const PRESET_IMAGE_MODELS: readonly PresetModel[] = [
   { id: 'GPT Image 2.5 Sunburst', category: 'image', vendor: 'openai' },
   /** 用户点名的那个：前端必须是 `GPT Image 2`，不是 `gpt-image-2` */
   { id: 'GPT Image 2', category: 'image', vendor: 'openai', aliases: ['gpt-image-2'] },
+  {
+    id: 'Nano Banana 3',
+    category: 'image',
+    vendor: 'google',
+    aliases: ['gemini-nano-banana-3', 'nano-banana-3'],
+  },
   { id: 'Nano Banana Pro', category: 'image', vendor: 'google', aliases: ['gemini-3-pro-image'] },
   {
     id: 'Nano Banana 2.1',
@@ -150,6 +156,12 @@ export const PRESET_CHAT_MODELS: readonly PresetModel[] = [
 export const PRESET_VIDEO_MODELS: readonly PresetModel[] = [
   { id: '即梦 2.5', category: 'video', vendor: 'bytedance', aliases: ['seedance-2.5'] },
   {
+    id: 'Seedance 2.5 Flash',
+    category: 'video',
+    vendor: 'bytedance',
+    aliases: ['seedance-2.5-flash', 'seedance-2-5-flash', 'doubao-seedance-2.5-flash'],
+  },
+  {
     id: 'Gemini Omni Flash 1.1',
     category: 'video',
     vendor: 'google',
@@ -158,6 +170,30 @@ export const PRESET_VIDEO_MODELS: readonly PresetModel[] = [
   { id: 'Minimax H3 Max', category: 'video', vendor: 'fal' },
   { id: 'MiniMax H3', category: 'video', vendor: 'minimax' },
   { id: 'Wan 3.0', category: 'video', vendor: 'alibaba' },
+  {
+    id: 'HappyWan-Prime',
+    category: 'video',
+    vendor: 'alibaba',
+    aliases: ['happywan-prime', 'happywan/video-prime', 'wan3.0-video-prime'],
+  },
+  {
+    id: 'HappyWan',
+    category: 'video',
+    vendor: 'alibaba',
+    aliases: ['happywan', 'happywan/video'],
+  },
+  {
+    id: 'MAGI-2',
+    category: 'video',
+    vendor: 'huggingface',
+    aliases: ['magi-2', 'magi-2/text-to-video', 'magi-2-text-to-video'],
+  },
+  {
+    id: 'Kling 4.5 Preview',
+    category: 'video',
+    vendor: 'kling',
+    aliases: ['kling-4.5-preview', 'kling-4-5-preview', 'video/kling/kling-4-5-preview'],
+  },
 ]
 
 /** 音频官方模型目录（#1309）：逻辑名固定，上游 ID 由渠道映射/别名负责。 */

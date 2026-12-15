@@ -1577,6 +1577,47 @@ describe('写 / 花钱的工具（只由确认后调用）', () => {
     expect(runNodes).toHaveBeenCalledWith([start, end], undefined)
     expect(r.outcomes.map((o) => o.nodeId)).toEqual([start, end])
   })
+
+  it('#1319 Bug 3：空基准生图起点调 runFrom 即使接入了 runDownstream，也把起点纳入第 1 波运行', async () => {
+    const { store, ctx, runNodes } = setup()
+    const runDownstream = vi.fn(async () => ({ ok: true as const, executedCount: 1, failedCount: 0 }))
+    const emptyStart = addNode(store, 'generation', { mode: 'image', prompt: '空起点基准图' })
+    const down = addNode(store, 'generation', { mode: 'image', prompt: '下游变体' })
+    store.dispatch({ kind: 'edge.connect', source: emptyStart, target: down })
+
+    const r = (await executeConfirmedTool(
+      'runFrom',
+      { nodeIds: [emptyStart] },
+      { ...ctx, extended: { runDownstream } },
+    )) as { ok: boolean; outcomes?: { nodeId: string; ok: boolean }[] }
+
+    expect(runDownstream).not.toHaveBeenCalled()
+    expect(runNodes).toHaveBeenCalledWith([emptyStart, down], undefined)
+    expect(r.ok).toBe(true)
+  })
+
+  it('#1319 Bug 3：已有成品起点走 runDownstream 失败时必须透传 ok:false 与错误，不硬返回 ok:true', async () => {
+    const { store, ctx, runNodes } = setup()
+    const runDownstream = vi.fn(async () => ({
+      ok: false as const,
+      failures: [{ nodeId: 'down', title: '下游', reason: '缺少可用渠道或模型' }],
+    }))
+    const readyStart = addNode(store, 'generation', { mode: 'image', prompt: '基准图', assetHash: 'h-ready' })
+    const down = addNode(store, 'generation', { mode: 'image', prompt: '下游图' })
+    store.dispatch({ kind: 'edge.connect', source: readyStart, target: down })
+
+    const r = (await executeConfirmedTool(
+      'runFrom',
+      { nodeIds: [readyStart] },
+      { ...ctx, extended: { runDownstream } },
+    )) as { ok: boolean; problems?: string[]; error?: string }
+
+    expect(runNodes).not.toHaveBeenCalled()
+    expect(runDownstream).toHaveBeenCalledWith(readyStart)
+    expect(r.ok).toBe(false)
+    expect(r.problems).toContain('缺少可用渠道或模型')
+    expect(r.error).toContain('缺少可用渠道或模型')
+  })
 })
 
 /**

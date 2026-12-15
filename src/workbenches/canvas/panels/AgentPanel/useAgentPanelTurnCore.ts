@@ -203,6 +203,7 @@ export function useAgentPanelTurnCore({
     clearLiveActivitiesFor,
     clearLiveProcessFor,
     clearRunTasksFor,
+    hasActiveRunTasksFor: runPresentation.hasActiveRunTasksFor,
     setMessageReveal,
     setMessages,
     applySessionSnapshot,

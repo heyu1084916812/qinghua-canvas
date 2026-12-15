@@ -2,6 +2,7 @@ import { downstreamOf } from '../../../domain/canvas/graph/upstreamOf'
 import type { Rect } from '../../../domain/agent/landing'
 import type { StoragePort } from '../../../platform/ports'
 import type { CanvasStore } from '../../../state/workbenches/canvas/store'
+import type { WorkflowRunOutcome } from '../execution/provider/workflowRun'
 import {
   connectNodesInStore,
   duplicateNodesInStore,
@@ -10,11 +11,7 @@ import {
   restoreNodeVersionInStore,
   setNodesDisabledInStore,
 } from './agentCanvasExtendedTools'
-import {
-  applyFlowTemplateInCtx,
-  listFlowTemplatesInCtx,
-  saveFlowTemplateInCtx,
-} from './agentFlowTemplateTools'
+import { applyFlowTemplateInCtx, listFlowTemplatesInCtx, saveFlowTemplateInCtx } from './agentFlowTemplateTools'
 import { asRecord, asStringArray } from './canvasReadTools'
 
 export interface AgentSkillSummary {
@@ -36,7 +33,7 @@ export interface AgentToolExtendedPorts {
     nodeIds: readonly string[],
   ) => Promise<{ ok: boolean; savedCount?: number; skipped?: string[]; problems?: string[] }>
   runGroup?: (groupId: string, memberIds: readonly string[]) => Promise<void>
-  runDownstream?: (startNodeId: string) => Promise<void>
+  runDownstream?: (startNodeId: string) => Promise<WorkflowRunOutcome | void>
   cancelNodeRun?: (nodeId: string) => void
   cancelAllRuns?: () => void
   runPromptAction?: (input: {
@@ -155,6 +152,31 @@ export function validateDownstreamStartIds(
   return { ok: true, ids }
 }
 
+/** 经画布 runDownstream 跑既有成品/非生成起点下游，并如实回传预检或执行失败。 */
+export async function executeRunDownstreamInCtx(ctx: ExtendedToolExecCtx, nodeIds: readonly string[]) {
+  const checked = validateDownstreamStartIds(ctx.store, nodeIds)
+  if (!checked.ok) return checked
+  const problems: string[] = []
+  let canceled = false
+  for (const id of checked.ids) {
+    try {
+      const out = await ctx.extended!.runDownstream!(id)
+      if (out && out.ok === false) {
+        if (out.canceled) { canceled = true; problems.push('工作流已取消') }
+        else problems.push(...(out.failures.length ? out.failures.map((f) => f.reason) : ['下游工作流执行失败']))
+      } else if (out && out.ok === true && out.failedCount > 0) {
+        problems.push(`下游工作流有 ${out.failedCount} 个节点执行失败`)
+      }
+    } catch (error) {
+      problems.push(error instanceof Error ? error.message : String(error))
+    }
+  }
+  if (problems.length > 0) {
+    return { ok: false, ...(canceled ? { canceled: true } : {}), problems, error: problems.join('；') }
+  }
+  return { ok: true, started: true, startNodeIds: checked.ids }
+}
+
 /** 只读扩展工具分发（searchAssetLibrary / listFlowTemplates）。 */
 export async function dispatchExtendedReadTool(
   name: string,
@@ -189,24 +211,15 @@ export async function dispatchExtendedConfirmedTool(
   ctx: ExtendedToolExecCtx,
 ): Promise<{ handled: boolean; result?: unknown }> {
   switch (name) {
-    case 'connectNodes':
-      return { handled: true, result: await connectNodesInStore(ctx.store, a, ctx.resolveNodeIds) }
-    case 'manageContainers':
-      return { handled: true, result: await manageContainersInStore(ctx.store, a, ctx.resolveNodeIds) }
-    case 'duplicateNodes':
-      return { handled: true, result: await duplicateNodesInStore(ctx.store, a, ctx.resolveNodeIds) }
-    case 'setNodesDisabled':
-      return { handled: true, result: await setNodesDisabledInStore(ctx.store, a, ctx.resolveNodeIds) }
-    case 'restoreNodeVersion':
-      return { handled: true, result: await restoreNodeVersionInStore(ctx.store, a, ctx.resolveNodeIds) }
-    case 'focusCanvas':
-      return { handled: true, result: focusCanvasInStore(ctx.store, a, ctx.resolveNodeIds) }
-    case 'cancelRun':
-      return { handled: true, result: await cancelRunInCtx(ctx, a) }
-    case 'runGroup':
-      return { handled: true, result: await runGroupInCtx(ctx, a) }
-    case 'runPromptAction':
-      return { handled: true, result: await runPromptActionInCtx(ctx, a) }
+    case 'connectNodes': return { handled: true, result: await connectNodesInStore(ctx.store, a, ctx.resolveNodeIds) }
+    case 'manageContainers': return { handled: true, result: await manageContainersInStore(ctx.store, a, ctx.resolveNodeIds) }
+    case 'duplicateNodes': return { handled: true, result: await duplicateNodesInStore(ctx.store, a, ctx.resolveNodeIds) }
+    case 'setNodesDisabled': return { handled: true, result: await setNodesDisabledInStore(ctx.store, a, ctx.resolveNodeIds) }
+    case 'restoreNodeVersion': return { handled: true, result: await restoreNodeVersionInStore(ctx.store, a, ctx.resolveNodeIds) }
+    case 'focusCanvas': return { handled: true, result: focusCanvasInStore(ctx.store, a, ctx.resolveNodeIds) }
+    case 'cancelRun': return { handled: true, result: await cancelRunInCtx(ctx, a) }
+    case 'runGroup': return { handled: true, result: await runGroupInCtx(ctx, a) }
+    case 'runPromptAction': return { handled: true, result: await runPromptActionInCtx(ctx, a) }
     case 'importLibraryAsset': {
       const hashes = asStringArray(a.assetHashes)
       if (hashes.length === 0) return { handled: true, result: { ok: false, problems: ['缺少 assetHashes'] } }

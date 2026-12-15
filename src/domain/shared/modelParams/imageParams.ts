@@ -332,6 +332,16 @@ export const IMAGE_PARAM_SPECS: Record<string, ImageParamSpec> = {
     maxReferenceImages: 0,
     dialect: 'gemini',
   },
+  /** **Nano Banana 3（`gemini-nano-banana-3`）**：1K–8K、14 档画幅、支持透明底、最多 14 张参考图 */
+  'gemini-nano-banana-3': {
+    sizes: ['1K', '2K', '4K', '8K'],
+    ratios: GEMINI_FLASH_RATIOS,
+    qualities: [],
+    backgrounds: OPENAI_IMAGE_BACKGROUNDS,
+    counts: IMAGE_COUNTS,
+    maxReferenceImages: 14,
+    dialect: 'gemini',
+  },
   /**
    * **Midjourney**（用户 2026-10-03：「mj 的参数好像没有改，参考图一改一下」）。
    *
@@ -365,6 +375,7 @@ const ALIASES: Record<string, string> = {
   'GPT Image 2': 'gpt-image-2',
   'GPT Image 2.5 Flare': 'gpt-image-2.5-flare',
   'GPT Image 2.5 Sunburst': 'gpt-image-2.5-sunburst',
+  'Nano Banana 3': 'gemini-nano-banana-3',
   'Nano Banana Pro': 'gemini-3-pro-image',
   'Nano Banana 2.1': 'gemini-nano-banana-2.1',
   'Nano Banana 2': 'gemini-3.1-flash-image',
@@ -389,6 +400,9 @@ export function imageParamsFor(model: string): ImageParamSpec | undefined {
   }
   if (/^gemini-nano-banana-2\.1/.test(name)) {
     return IMAGE_PARAM_SPECS['gemini-nano-banana-2.1']
+  }
+  if (/^(?:gemini-)?nano-banana-3(?:-|$)/i.test(name)) {
+    return IMAGE_PARAM_SPECS['gemini-nano-banana-3']
   }
   if (/^gemini-3\.1-flash-image/.test(name)) return IMAGE_PARAM_SPECS['gemini-3.1-flash-image']
   return undefined

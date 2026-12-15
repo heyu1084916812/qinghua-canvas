@@ -36,6 +36,7 @@ export interface AgentOutcomeCoordinatorHookInput {
   clearLiveActivitiesFor: (sessionId: string) => void
   clearLiveProcessFor: (sessionId: string) => void
   clearRunTasksFor: (sessionId: string) => void
+  hasActiveRunTasksFor?: (sessionId: string) => boolean
   setMessageReveal: (
     reveal: AgentOutcomeMessageReveal | null,
   ) => void
@@ -67,6 +68,7 @@ export function useAgentOutcomeCoordinator(
     clearLiveActivitiesFor,
     clearLiveProcessFor,
     clearRunTasksFor,
+    hasActiveRunTasksFor,
     setMessageReveal,
     setMessages,
     applySessionSnapshot,
@@ -106,6 +108,8 @@ export function useAgentOutcomeCoordinator(
           clearLiveActivitiesFor(session.id),
         clearLiveProcess: () => clearLiveProcessFor(session.id),
         clearRunTasks: () => clearRunTasksFor(session.id),
+        hasActiveRunTasks: () =>
+          hasActiveRunTasksFor?.(session.id) ?? false,
         setMessageReveal,
         setMessages,
         applySessionSnapshot,
@@ -139,6 +143,7 @@ export function useAgentOutcomeCoordinator(
       clearLiveActivitiesFor,
       clearLiveProcessFor,
       clearRunTasksFor,
+      hasActiveRunTasksFor,
       currentIdRef,
       deliveredSteersRef,
       sessions,

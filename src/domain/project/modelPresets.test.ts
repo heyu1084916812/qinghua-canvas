@@ -32,6 +32,7 @@ describe('固定模型目录', () => {
       'GPT Image 2.5 Flare',
       'GPT Image 2.5 Sunburst',
       'GPT Image 2',
+      'Nano Banana 3',
       'Nano Banana Pro',
       'Nano Banana 2.1',
       'Nano Banana 2',
@@ -90,11 +91,22 @@ describe('固定模型目录', () => {
   it('★ 视频五个（用户：「只要前五个先」）', () => {
     expect(PRESET_VIDEO_MODELS.map((m) => m.id)).toEqual([
       '即梦 2.5',
+      'Seedance 2.5 Flash',
       'Gemini Omni Flash 1.1',
       'Minimax H3 Max',
       'MiniMax H3',
       'Wan 3.0',
+      'HappyWan-Prime',
+      'HappyWan',
+      'MAGI-2',
+      'Kling 4.5 Preview',
     ])
+    expect(presetIdForUpstream('gemini-nano-banana-3')).toBe('Nano Banana 3')
+    expect(presetIdForUpstream('seedance-2.5-flash')).toBe('Seedance 2.5 Flash')
+    expect(presetIdForUpstream('happywan/video-prime')).toBe('HappyWan-Prime')
+    expect(presetIdForUpstream('happywan/video')).toBe('HappyWan')
+    expect(presetIdForUpstream('magi-2/text-to-video')).toBe('MAGI-2')
+    expect(presetIdForUpstream('video/kling/kling-4-5-preview')).toBe('Kling 4.5 Preview')
   })
 
   it('Agnes video defaults to the currently free 2.5 Flash preset', () => {

@@ -228,7 +228,7 @@ export function toModelCapability(
     (id.includes('tts') || id.includes('speech') || id.includes('voice')
       ? 'audio'
       : id.includes('video') ||
-          ['seedance', 'kling', 'veo', 'sora', 'hailuo', 'pika', 'runway', 'luma', 'wan'].some(
+          ['seedance', 'kling', 'veo', 'sora', 'hailuo', 'pika', 'runway', 'luma', 'wan', 'happywan', 'magi'].some(
             (mark) => id.includes(mark),
           )
         ? 'video'

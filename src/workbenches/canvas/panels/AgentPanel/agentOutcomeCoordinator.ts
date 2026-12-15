@@ -53,6 +53,7 @@ export interface CoordinateAgentOutcomeInput {
   clearLiveActivities: () => void
   clearLiveProcess: () => void
   clearRunTasks: () => void
+  hasActiveRunTasks?: () => boolean
   setMessageReveal: (reveal: AgentOutcomeMessageReveal | null) => void
   setMessages: (messages: ChatMessage[]) => void
   applySessionSnapshot: (session: AgentSession) => void
@@ -74,6 +75,20 @@ export type AgentOutcomeCoordinationResult =
   | 'ignored'
   | 'conflict'
   | 'applied'
+
+function turnHandedOffBackgroundGeneration(
+  messages: readonly ChatMessage[],
+): boolean {
+  return messages.some((message) => {
+    if (message.role !== 'tool' || !message.content) return false
+    try {
+      const parsed = JSON.parse(message.content) as { background?: unknown }
+      return Boolean(parsed && typeof parsed === 'object' && parsed.background === true)
+    } catch {
+      return false
+    }
+  })
+}
 
 /**
  * 收口一次 AgentLoop outcome。
@@ -170,7 +185,12 @@ export async function coordinateAgentOutcome(
 
   input.clearLiveActivities()
   input.clearLiveProcess()
-  input.clearRunTasks()
+  const keepRunTasks =
+    turnHandedOffBackgroundGeneration(outcome.messages) ||
+    Boolean(input.hasActiveRunTasks?.())
+  if (!keepRunTasks) {
+    input.clearRunTasks()
+  }
   if (input.currentSessionId() === session.id) {
     input.setMessageReveal(null)
     input.setMessages(full)

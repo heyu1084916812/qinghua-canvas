@@ -521,4 +521,43 @@ describe('coordinateAgentOutcome', () => {
     expect(h.setMessageReveal).toHaveBeenCalledTimes(1)
     expect(h.setMessageReveal).toHaveBeenCalledWith(null)
   })
+
+  it('#1319 Bug 5：后台生图早退或仍有活跃 runTasks 时，收口不清空任务表', async () => {
+    const hBg = harness({
+      outcome: {
+        kind: 'message',
+        text: '已在后台启动出图',
+        messages: [
+          {
+            role: 'tool',
+            toolCallId: 'c1',
+            content: JSON.stringify({ ok: true, background: true, started: true }),
+          },
+          { role: 'assistant', content: '已在后台启动出图' },
+        ],
+      },
+    })
+    await coordinateAgentOutcome(hBg.input)
+    expect(hBg.input.clearRunTasks).not.toHaveBeenCalled()
+
+    const hActive = harness({
+      outcome: {
+        kind: 'message',
+        text: '普通回复',
+        messages: [{ role: 'assistant', content: '普通回复' }],
+      },
+    })
+    await coordinateAgentOutcome({ ...hActive.input, hasActiveRunTasks: () => true })
+    expect(hActive.input.clearRunTasks).not.toHaveBeenCalled()
+
+    const hIdle = harness({
+      outcome: {
+        kind: 'message',
+        text: '纯对话完成',
+        messages: [{ role: 'assistant', content: '纯对话完成' }],
+      },
+    })
+    await coordinateAgentOutcome({ ...hIdle.input, hasActiveRunTasks: () => false })
+    expect(hIdle.input.clearRunTasks).toHaveBeenCalledTimes(1)
+  })
 })

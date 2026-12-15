@@ -67,6 +67,7 @@ export function useAgentRunPresentation() {
     Record<string, string>
   >({})
   const statusRef = useRef<Record<string, AgentPanelStatus>>({})
+  const runTasksRef = useRef<Record<string, AgentRunTask[]>>({})
   const pendingProcessRef = useRef<Record<string, string>>({})
   const processFrameRef = useRef<number | ReturnType<typeof setTimeout> | null>(null)
   const processFrameKindRef = useRef<'raf' | 'timeout' | null>(null)
@@ -134,7 +135,9 @@ export function useAgentRunPresentation() {
       setRunTasksBySession((previous) => {
         const current = previous[sessionId] ?? []
         const next = typeof update === 'function' ? update(current) : update
-        return { ...previous, [sessionId]: next }
+        const updated = { ...previous, [sessionId]: next }
+        runTasksRef.current = updated
+        return updated
       })
     },
     [],
@@ -145,14 +148,17 @@ export function useAgentRunPresentation() {
       const existing = previous[sessionId]
       if (!existing) return previous
       const active = retainActiveAgentRunTasks(existing)
-      if (active.length === existing.length) return previous
-      if (active.length === 0) {
-        const next = { ...previous }
-        delete next[sessionId]
-        return next
-      }
-      return { ...previous, [sessionId]: active }
+      if (active.length > 0) return previous
+      const next = { ...previous }
+      delete next[sessionId]
+      runTasksRef.current = next
+      return next
     })
+  }, [])
+
+  const hasActiveRunTasksFor = useCallback((sessionId: string): boolean => {
+    const existing = runTasksRef.current[sessionId]
+    return existing ? retainActiveAgentRunTasks(existing).length > 0 : false
   }, [])
 
   const setLiveActivityFor = useCallback(
@@ -226,6 +232,7 @@ export function useAgentRunPresentation() {
     setStatusFor,
     setRunTasksFor,
     clearRunTasksFor,
+    hasActiveRunTasksFor,
     setLiveActivityFor,
     clearLiveActivitiesFor,
     appendLiveProcessFor,

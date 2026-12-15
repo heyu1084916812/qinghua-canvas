@@ -215,4 +215,17 @@ describe('imageParamsFor · 图片模型各自的参数能力', () => {
       expect(spec?.counts).toEqual([1, 2, 4])
     }
   })
+
+  it('#1319 Nano Banana 3：1K–8K / 14 档画幅 / 透明底 / 最多 14 张参考图 / gemini 方言', () => {
+    for (const name of ['Nano Banana 3', 'gemini-nano-banana-3', 'nano-banana-3-preview']) {
+      const spec = imageParamsFor(name)
+      expect(spec?.dialect).toBe('gemini')
+      expect(spec?.sizes).toEqual(['1K', '2K', '4K', '8K'])
+      expect(spec?.ratios).toHaveLength(14)
+      expect(spec?.qualities).toEqual([])
+      expect(spec?.backgrounds).toEqual(['auto', 'transparent'])
+      expect(spec?.maxReferenceImages).toBe(14)
+      expect(spec?.counts).toEqual([1, 2, 4])
+    }
+  })
 })
