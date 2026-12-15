@@ -146,7 +146,6 @@ describe('globalSettings · 全局设置浮层', () => {
       'cli',
       'webChannels',
       'hosting',
-      'canvasMcp',
       'storage',
       'allLogs',
       'appearance',
@@ -166,7 +165,6 @@ describe('globalSettings · 全局设置浮层', () => {
       'CLI',
       '网页渠道',
       '素材传输',
-      'Canvas MCP',
       '存储',
       '日志',
       '主题',
@@ -195,7 +193,7 @@ describe('globalSettings · 全局设置浮层', () => {
     expect(byId.get('cli')).toBe('连接')
     expect(byId.get('webChannels')).toBe('连接')
     expect(byId.get('hosting')).toBe('连接')
-    expect(byId.get('canvasMcp')).toBe('连接')
+    expect(GLOBAL_SETTINGS_SECTIONS.some((s) => (s.id as string) === 'canvasMcp')).toBe(false)
     expect(byId.get('storage')).toBe('数据')
     expect(byId.get('allLogs')).toBe('数据')
     expect(byId.get('backup')).toBe('数据')

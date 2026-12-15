@@ -51,6 +51,7 @@ import {
 } from './FlowTemplatesDock'
 import { CanvasFlowTemplatesHost } from './CanvasFlowTemplatesHost'
 import { CanvasSkillLibraryHost } from './CanvasSkillLibraryHost'
+import { Icon, Plug } from '../../ui/icon'
 import styles from './CanvasPage.module.css'
 
 const loadLightboxLayer = () => import('../../workbenches/canvas/lightbox/LightboxLayer')
@@ -77,6 +78,11 @@ const CanvasAgentHostBridge = lazy(() =>
 const CanvasBrowserLayer = lazy(() =>
   import('./browser/CanvasBrowserLayer').then((module) => ({
     default: module.CanvasBrowserLayer,
+  })),
+)
+const CanvasMcpModal = lazy(() =>
+  import('../../features/settings/CanvasMcpModal').then((module) => ({
+    default: module.CanvasMcpModal,
   })),
 )
 
@@ -152,6 +158,7 @@ function CanvasProject({ projectId }: { projectId: string }) {
   const seededRef = useRef(false)
   const [externalEdit, setExternalEdit] = useState(false)
   const [logOpen, setLogOpen] = useState(false)
+  const [mcpModalOpen, setMcpModalOpen] = useState(false)
   const myAssetsDockRef = useRef<MyAssetsDockStore | null>(null)
   myAssetsDockRef.current ??= createMyAssetsDockStore()
   const myAssetsDock = myAssetsDockRef.current
@@ -564,6 +571,22 @@ function CanvasProject({ projectId }: { projectId: string }) {
             >
               浏览器
             </button>
+            <button
+              type="button"
+              className={styles.topBtn}
+              data-canvas-mcp-open
+              aria-pressed={mcpModalOpen}
+              aria-label="连接 Agent"
+              title="连接 Agent"
+              onClick={() => {
+                myAssetsDock.setOpen(false)
+                flowTemplatesDock.setOpen(false)
+                setMcpModalOpen(true)
+              }}
+            >
+              <Icon icon={Plug} size="sm" />
+              <span>连接 Agent</span>
+            </button>
           </div>
           <div className={styles.topRightActions}>
             <button
@@ -624,6 +647,11 @@ function CanvasProject({ projectId }: { projectId: string }) {
               <LogPanel onClose={() => setLogOpen(false)} />
             </Suspense>
           )}
+          {mcpModalOpen ? (
+            <Suspense fallback={null}>
+              <CanvasMcpModal onClose={() => setMcpModalOpen(false)} />
+            </Suspense>
+          ) : null}
           {/* 素材灯箱（§6.17）挂在页面级：它的触发方有画布表面与日志面板两处，
               挂在任一子树里另一处都够不着；状态在 store，故放哪都能读 */}
           <Suspense fallback={null}>

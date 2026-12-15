@@ -30,7 +30,6 @@ export type GlobalSettingsSection =
   | 'cli'
   | 'webChannels'
   | 'hosting'
-  | 'canvasMcp'
   | 'storage'
   /** 总日志：跨项目汇总同一份 RunRecord，不复制日志库。 */
   | 'allLogs'
@@ -163,12 +162,6 @@ export const GLOBAL_SETTINGS_SECTIONS: {
     label: '素材传输',
     group: '连接',
     keywords: ['图床', '上传', '素材', '公网', '直链', '外链', '图床配置'],
-  },
-  {
-    id: 'canvasMcp',
-    label: 'Canvas MCP',
-    group: '连接',
-    keywords: ['mcp', 'canvas mcp', 'codex', 'claude', 'cursor', '外部工具', 'stdio', '网关'],
   },
   // 「存储」（对账 #261）：存储概况 / 数据目录 / 网页缓存 / 素材文件夹
   {

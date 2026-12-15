@@ -17945,6 +17945,45 @@
         "src/features/settings/canvasMcpClients.test.ts"
       ],
       "budget": 60
+    },
+    {
+      "module": "src/features/settings/CanvasMcpBrandIcon.tsx",
+      "owner": "settings-canvas-mcp-panel",
+      "responsibility": "渲染 7 个外部 MCP 客户端官方品牌图标（彩色静态 SVG 与 currentColor 单色矢量）。",
+      "owns": [
+        "外部 Agent 品牌 SVG 资产映射与单色路径渲染"
+      ],
+      "doesNotOwn": [
+        "客户端配置读写与连通探测",
+        "轻画 CatLogo 自身渲染"
+      ],
+      "publicApi": [
+        "CanvasMcpBrandIconProps",
+        "CanvasMcpBrandIcon"
+      ],
+      "test": [
+        "src/app/uiSevenPoints.test.ts"
+      ],
+      "budget": 80
+    },
+    {
+      "module": "src/features/settings/CanvasMcpModal.tsx",
+      "owner": "settings-canvas-mcp-panel",
+      "responsibility": "为画布左上角「连接 Agent」提供独立居中弹窗容器与 Esc/遮罩关闭交互。",
+      "owns": [
+        "独立 MCP 弹窗遮罩、Esc 键与点击外部关闭"
+      ],
+      "doesNotOwn": [
+        "MCP 面板内部双栏状态与客户端管理"
+      ],
+      "publicApi": [
+        "CanvasMcpModalProps",
+        "CanvasMcpModal"
+      ],
+      "test": [
+        "src/app/uiSevenPoints.test.ts"
+      ],
+      "budget": 50
     }
   ]
 }

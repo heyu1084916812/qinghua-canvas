@@ -7,7 +7,6 @@ import {
   IconChannels,
   IconCli,
   IconWebChannels,
-  IconMcpLink,
   IconDefaults,
   IconHelp,
   IconHosting,
@@ -49,9 +48,6 @@ const CliPanel = lazy(() =>
 )
 const WebChannelsPanel = lazy(() =>
   import('../features/settings/WebChannelsPanel').then((m) => ({ default: m.WebChannelsPanel })),
-)
-const CanvasMcpPanel = lazy(() =>
-  import('../features/settings/CanvasMcpPanel').then((m) => ({ default: m.CanvasMcpPanel })),
 )
 const FontManagerPanel = lazy(() =>
   import('../features/settings/FontManagerPanel').then((m) => ({
@@ -124,7 +120,6 @@ const SECTION_ICONS: Record<GlobalSettingsSection, ComponentType<{ size?: IconSi
   cli: IconCli,
   webChannels: IconWebChannels,
   hosting: IconHosting,
-  canvasMcp: IconMcpLink,
   storage: IconStorage,
   allLogs: IconLogs,
   appearance: IconPalette,
@@ -147,7 +142,6 @@ const SECTION_INTROS: Record<GlobalSettingsSection, string> = {
   cli: '管理本机 CLI。',
   webChannels: '用网页账号在画布里生成，登录一次自动记住。',
   hosting: '设置素材上传与公网访问。',
-  canvasMcp: '将当前打开的轻画画布以标准 MCP 暴露给外部 Agent，支持一键写入配置与实时权限控制。',
   storage: '管理数据与缓存。',
   allLogs: '查看全部运行记录。',
   appearance: '设置主题与动效。',
@@ -392,7 +386,6 @@ export function GlobalSettingsOverlay() {
                   {activeSection === 'cli' && <CliPanel key="cli" />}
                   {activeSection === 'webChannels' && <WebChannelsPanel key="webChannels" />}
                   {activeSection === 'hosting' && <HostingPage key="hosting" />}
-                  {activeSection === 'canvasMcp' && <CanvasMcpPanel key="canvasMcp" />}
                   {activeSection === 'storage' && <StoragePanel key="storage" />}
                   {activeSection === 'allLogs' && <AllLogsPanel key="allLogs" />}
                   {activeSection === 'appearance' && <ThemePanel key="appearance" />}

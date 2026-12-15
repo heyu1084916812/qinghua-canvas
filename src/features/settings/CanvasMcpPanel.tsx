@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, useSyncExternalStore, type MouseEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type MouseEvent } from 'react'
 import { isTauri } from '@tauri-apps/api/core'
 import { openUrl } from '@tauri-apps/plugin-opener'
 import { CatLogo } from '../../app/CatLogo'
@@ -9,9 +9,10 @@ import {
   setCanvasMcpAllowEditAndGenerate,
   subscribeCanvasMcpSettings,
 } from '../../state/settings/canvasMcpSettings'
-import { ArrowDown, ArrowRight, ArrowUpRight, Icon, Plug } from '../../ui/icon'
+import { ArrowDown, ArrowRight, ArrowUpRight, Icon, Plug, X } from '../../ui/icon'
 import { codexMcpConfigText } from './canvasMcpConfig'
 import { CanvasMcpAboutStrip } from './CanvasMcpAboutStrip'
+import { CanvasMcpBrandIcon } from './CanvasMcpBrandIcon'
 import { CanvasMcpConfigBlock } from './CanvasMcpConfigBlock'
 import {
   buildContinueCanvasPrompt,
@@ -39,7 +40,13 @@ interface FeedbackMessage {
   retryable?: boolean
 }
 
-export function CanvasMcpPanel() {
+export interface CanvasMcpPanelProps {
+  onClose?: () => void
+}
+
+const TOTAL_TOOLS = SAFE_MCP_TOOL_NAMES.length + EDIT_MCP_TOOL_NAMES.length
+
+export function CanvasMcpPanel({ onClose }: CanvasMcpPanelProps) {
   const platform = usePlatform()
   const adminAvailable = canUseCanvasMcpAdmin()
   const allowEdit = useSyncExternalStore(
@@ -57,14 +64,13 @@ export function CanvasMcpPanel() {
   const [busy, setBusy] = useState(false)
   const [feedback, setFeedback] = useState<FeedbackMessage | null>(null)
   const [activeProjectName, setActiveProjectName] = useState<string | null>(null)
+  const aboutRef = useRef<HTMLDivElement | null>(null)
+  const configRef = useRef<HTMLDivElement | null>(null)
 
-  const selectedClient =
-    CANVAS_MCP_CLIENTS.find((item) => item.id === selectedId) ?? CANVAS_MCP_CLIENTS[0]
+  const selectedClient = CANVAS_MCP_CLIENTS.find((item) => item.id === selectedId) ?? CANVAS_MCP_CLIENTS[0]
   const detectedEntry = detected[selectedClient.id]
   const resolvedPath = detectedEntry?.configPath || selectedClient.pathLabel
-  const toolCount = allowEdit
-    ? SAFE_MCP_TOOL_NAMES.length + EDIT_MCP_TOOL_NAMES.length
-    : SAFE_MCP_TOOL_NAMES.length
+  const toolCount = allowEdit ? TOTAL_TOOLS : SAFE_MCP_TOOL_NAMES.length
 
   const refreshClients = useCallback(async () => {
     if (!adminAvailable) return
@@ -111,6 +117,14 @@ export function CanvasMcpPanel() {
     return () => { alive = false }
   }, [platform.storage])
 
+  useEffect(() => {
+    if (showAbout) aboutRef.current?.scrollIntoView({ block: 'nearest' })
+  }, [showAbout])
+
+  useEffect(() => {
+    if (showConfig) configRef.current?.scrollIntoView({ block: 'nearest' })
+  }, [showConfig])
+
   const handleVerify = async () => {
     setBusy(true)
     try {
@@ -119,7 +133,7 @@ export function CanvasMcpPanel() {
       const check = await verifyCanvasGateway(activeInfo)
       setVerifyState(check)
       if (check.status === 'ready-canvas') {
-        setFeedback({ tone: 'ok', text: `验证通过：127.0.0.1${check.portLabel}，已暴露 ${toolCount} 个工具` })
+        setFeedback({ tone: 'ok', text: `验证通过：127.0.0.1${check.portLabel}，已暴露 ${toolCount}/${TOTAL_TOOLS} 工具` })
       } else if (check.status === 'ready-no-canvas') {
         setFeedback({ tone: 'info', text: check.message })
       } else {
@@ -144,19 +158,15 @@ export function CanvasMcpPanel() {
   }
 
   const copyPrompt = async () => {
-    const prompt = buildContinueCanvasPrompt({
-      projectId: activeWorkbenchId('canvas'),
-      projectName: activeProjectName,
-    })
+    const prompt = buildContinueCanvasPrompt({ projectId: activeWorkbenchId('canvas'), projectName: activeProjectName })
     await copyText(prompt, '已复制「继续项目提示词」')
   }
 
   const copyStandardConfig = async () => {
     if (!info) return
-    const text =
-      selectedClient.defaultFormat === 'codex'
-        ? codexMcpConfigText(info.mcpConfig)
-        : JSON.stringify(info.mcpConfig, null, 2) ?? '{}'
+    const text = selectedClient.defaultFormat === 'codex'
+      ? codexMcpConfigText(info.mcpConfig)
+      : JSON.stringify(info.mcpConfig, null, 2) ?? '{}'
     await copyText(text, '已复制标准 MCP 配置（不含 Token）')
   }
 
@@ -168,9 +178,7 @@ export function CanvasMcpPanel() {
       await refreshClients().catch(() => {})
       setFeedback({
         tone: 'ok',
-        text: res.backupPath
-          ? `已备份原文件并一键配置 ${selectedClient.name}`
-          : `已一键配置 ${selectedClient.name}`,
+        text: res.backupPath ? `已备份原文件并一键配置 ${selectedClient.name}` : `已一键配置 ${selectedClient.name}`,
       })
     } catch (error) {
       setFeedback({
@@ -186,14 +194,10 @@ export function CanvasMcpPanel() {
   const handleToggleEdit = () => {
     const next = !allowEdit
     setCanvasMcpAllowEditAndGenerate(next)
-    const nextCount = next
-      ? SAFE_MCP_TOOL_NAMES.length + EDIT_MCP_TOOL_NAMES.length
-      : SAFE_MCP_TOOL_NAMES.length
+    const nextCount = next ? TOTAL_TOOLS : SAFE_MCP_TOOL_NAMES.length
     setFeedback({
       tone: 'info',
-      text: next
-        ? `已开启「允许生成与编辑」（当前开放 ${nextCount} 个工具）`
-        : `已切回安全只读模式（当前开放 ${nextCount} 个工具）`,
+      text: next ? `已开启「允许生成与编辑」（当前开放 ${nextCount}/${TOTAL_TOOLS} 工具）` : `已切回安全只读模式（当前开放 ${nextCount}/${TOTAL_TOOLS} 工具）`,
     })
   }
 
@@ -209,75 +213,93 @@ export function CanvasMcpPanel() {
   const badgeText = !adminAvailable
     ? '仅桌面/开发版可用'
     : gatewayHealthy
-      ? `本机就绪 ${portSuffix}${modeSuffix ? ` (${modeSuffix})` : ''} · ${toolCount} 工具`
+      ? `本机就绪 ${portSuffix}${modeSuffix ? ` (${modeSuffix})` : ''} · ${toolCount}/${TOTAL_TOOLS} 工具`
       : '网关未就绪'
 
   return (
     <div className={styles.panel} data-canvas-mcp-panel>
       <div className={styles.workspace}>
-        <aside className={styles.clientList} aria-label="外部 Agent 客户端列表">
-          {CANVAS_MCP_CLIENTS.map((item) => {
-            const active = item.id === selectedClient.id
-            const isConfigured = Boolean(detected[item.id]?.configured)
-            return (
-              <button
-                key={item.id}
-                type="button"
-                className={active ? `${styles.clientRow} ${styles.clientRowOn}` : styles.clientRow}
-                data-canvas-mcp-client={item.id}
-                aria-pressed={active}
-                onClick={() => setSelectedId(item.id)}
-              >
-                <span className={`${styles.badge} ${styles[`tone_${item.tone}`]}`}>
-                  {item.shortBadge}
-                </span>
-                <span className={styles.clientName}>{item.name}</span>
-                {isConfigured ? <span className={styles.rowState}>已配</span> : null}
-              </button>
-            )
-          })}
-          <div className={styles.listSep} />
-          <button
-            type="button"
-            className={showAbout ? `${styles.clientRow} ${styles.clientRowOn}` : styles.clientRow}
-            data-canvas-mcp-about-toggle
-            aria-expanded={showAbout}
-            onClick={() => setShowAbout((v) => !v)}
-          >
-            <span className={styles.aboutLinkText}>了解 Canvas MCP</span>
-            <span className={styles.aboutArrow}>
-              <Icon icon={showAbout ? ArrowDown : ArrowRight} size="sm" />
-            </span>
-          </button>
+        <aside className={styles.sideNav} aria-label="外部 Agent 客户端列表">
+          <div className={styles.sideHeader}>
+            <span className={styles.sideTitle}>连接 Agent</span>
+            <span className={styles.sideTag}>轻画 · MCP</span>
+          </div>
+
+          <div className={styles.clientListItems}>
+            {CANVAS_MCP_CLIENTS.map((item) => {
+              const active = item.id === selectedClient.id
+              const isConfigured = Boolean(detected[item.id]?.configured)
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  className={active ? `${styles.clientRow} ${styles.clientRowOn}` : styles.clientRow}
+                  data-canvas-mcp-client={item.id}
+                  aria-pressed={active}
+                  onClick={() => setSelectedId(item.id)}
+                >
+                  <span className={styles.iconBox}>
+                    <CanvasMcpBrandIcon clientId={item.id} size={18} />
+                  </span>
+                  <span className={styles.clientName}>{item.name}</span>
+                  {isConfigured ? <span className={styles.rowState}>已配</span> : null}
+                </button>
+              )
+            })}
+          </div>
+
+          <div className={styles.sideFooter}>
+            <button
+              type="button"
+              className={showAbout ? `${styles.aboutBtn} ${styles.aboutBtnOn}` : styles.aboutBtn}
+              data-canvas-mcp-about-toggle
+              aria-expanded={showAbout}
+              onClick={() => setShowAbout((v) => !v)}
+            >
+              <span>了解 轻画 MCP</span>
+              <span className={styles.aboutArrow}>
+                <Icon icon={showAbout ? ArrowDown : ArrowRight} size="sm" />
+              </span>
+            </button>
+          </div>
         </aside>
 
-        <div className={styles.detailCol}>
-          <section className={styles.card}>
-            <div className={styles.hero}>
-              <div className={styles.pair}>
-                <div className={styles.catBox} aria-hidden="true">
-                  <CatLogo size={24} />
-                </div>
-                <span
-                  className={gatewayHealthy ? `${styles.pairBridge} ${styles.pairBridgeOk}` : styles.pairBridge}
-                  aria-hidden="true"
-                >
+        <section className={styles.mainCol}>
+          <header className={styles.stageHero}>
+            {onClose ? (
+              <button type="button" className={styles.closeBtn} aria-label="关闭" title="关闭" data-canvas-mcp-close onClick={onClose}>
+                <Icon icon={X} size="sm" />
+              </button>
+            ) : null}
+
+            <div className={styles.stagePair}>
+              <div className={`${styles.stageLogoBox} ${styles.catStageBox}`} aria-hidden="true">
+                <CatLogo size={42} />
+              </div>
+              <div className={styles.stageBridge} aria-hidden="true">
+                <span className={gatewayHealthy ? `${styles.stageLine} ${styles.stageLineOk}` : styles.stageLine} />
+                <span className={gatewayHealthy ? `${styles.stagePlug} ${styles.stagePlugOk}` : styles.stagePlug}>
                   <Icon icon={Plug} size="sm" />
                 </span>
-                <span className={`${styles.badge} ${styles.badgeLg} ${styles[`tone_${selectedClient.tone}`]}`}>
-                  {selectedClient.shortBadge}
-                </span>
-                <div className={styles.heroText}>
-                  <h3>在 {selectedClient.name} 里使用轻画</h3>
-                  <p className={styles.desc}>{selectedClient.desc}</p>
-                </div>
+                <span className={gatewayHealthy ? `${styles.stageLine} ${styles.stageLineOk}` : styles.stageLine} />
               </div>
+              <div className={styles.stageLogoBox} aria-hidden="true">
+                <CanvasMcpBrandIcon clientId={selectedClient.id} size={38} />
+              </div>
+            </div>
 
-              <div className={styles.heroMeta}>
-                <span
-                  className={gatewayHealthy ? `${styles.statusTag} ${styles.statusTagOk}` : styles.statusTag}
-                  data-canvas-mcp-gateway-badge
-                >
+            <p className={styles.stageSub}>从一句想法，到画布上的作品</p>
+          </header>
+
+          <div className={styles.detailScroll}>
+            <div className={styles.titleBlock}>
+              <h2 className={styles.mainTitle}>在 {selectedClient.name} 里使用 轻画</h2>
+              <p className={styles.desc}>{selectedClient.desc}</p>
+            </div>
+
+            <div className={styles.statusBar}>
+              <div className={styles.statusLeft}>
+                <span className={gatewayHealthy ? `${styles.statusTag} ${styles.statusTagOk}` : styles.statusTag} data-canvas-mcp-gateway-badge>
                   <span className={gatewayHealthy ? `${styles.dot} ${styles.dotOk}` : styles.dot} />
                   <span>{badgeText}</span>
                 </span>
@@ -290,20 +312,6 @@ export function CanvasMcpPanel() {
                 >
                   验证连接
                 </button>
-              </div>
-            </div>
-
-            <div className={styles.middleRow}>
-              <div className={styles.pathMeta}>
-                <div className={styles.pathLine}>
-                  <span>{selectedClient.manual ? '适用范围：' : '目标路径：'}</span>
-                  <code data-canvas-mcp-target-path>{resolvedPath}</code>
-                </div>
-                <div className={styles.hint}>
-                  {selectedClient.manual
-                    ? '复制标准 JSON 或 Codex TOML 配置手动粘贴即可；Token 不写入配置。'
-                    : '一键配置会自动备份原文件（.bak）并保留你已有的其他 MCP 连接；Token 不写入配置。'}
-                </div>
               </div>
 
               <label className={styles.toggleWrap}>
@@ -322,10 +330,20 @@ export function CanvasMcpPanel() {
               </label>
             </div>
 
-            {verifyState?.status === 'ready-no-canvas' ? (
-              <div className={styles.gentleNotice} data-canvas-mcp-no-canvas-notice>
-                {verifyState.message}
+            <div className={styles.pathCard}>
+              <div className={styles.pathLine}>
+                <span>{selectedClient.manual ? '适用范围：' : '目标路径：'}</span>
+                <code data-canvas-mcp-target-path>{resolvedPath}</code>
               </div>
+              <div className={styles.hint}>
+                {selectedClient.manual
+                  ? '复制标准 JSON 或 Codex TOML 配置手动粘贴即可；Token 不写入配置。'
+                  : '一键配置会自动备份原文件（.bak）并保留你已有的其他 MCP 连接；Token 不写入配置。'}
+              </div>
+            </div>
+
+            {verifyState?.status === 'ready-no-canvas' ? (
+              <div className={styles.gentleNotice} data-canvas-mcp-no-canvas-notice>{verifyState.message}</div>
             ) : null}
 
             {!adminAvailable ? (
@@ -335,11 +353,13 @@ export function CanvasMcpPanel() {
             ) : null}
 
             {showAbout ? (
-              <CanvasMcpAboutStrip allowEdit={allowEdit} onClose={() => setShowAbout(false)} />
+              <div ref={aboutRef}>
+                <CanvasMcpAboutStrip allowEdit={allowEdit} onClose={() => setShowAbout(false)} />
+              </div>
             ) : null}
 
             {showConfig && info ? (
-              <div className={styles.configWrap} data-canvas-mcp-config-section>
+              <div ref={configRef} className={styles.configWrap} data-canvas-mcp-config-section>
                 <CanvasMcpConfigBlock
                   config={info.mcpConfig}
                   defaultFormat={selectedClient.defaultFormat}
@@ -347,62 +367,6 @@ export function CanvasMcpPanel() {
                 />
               </div>
             ) : null}
-
-            <div className={styles.actionsRow}>
-              <div className={styles.actionsLeft}>
-                <a
-                  className={`${styles.ghostLink} ${styles.btnSm}`}
-                  href={selectedClient.docsUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  data-canvas-mcp-docs
-                  onClick={handleOpenDocs}
-                >
-                  <span>官网接入指南</span>
-                  <Icon icon={ArrowUpRight} size="sm" />
-                </a>
-                <button
-                  type="button"
-                  className={`${styles.ghostBtn} ${styles.btnSm}`}
-                  data-canvas-mcp-toggle-config
-                  disabled={!info}
-                  onClick={() => setShowConfig((v) => !v)}
-                >
-                  {showConfig ? '收起配置' : '查看配置'}
-                </button>
-              </div>
-              <div className={styles.actionsRight}>
-                <button
-                  type="button"
-                  className={styles.btn}
-                  data-canvas-mcp-copy-prompt
-                  onClick={() => void copyPrompt()}
-                >
-                  复制继续项目提示词
-                </button>
-                {selectedClient.manual ? (
-                  <button
-                    type="button"
-                    className={`${styles.btn} ${styles.primary}`}
-                    data-canvas-mcp-copy-std
-                    disabled={!info}
-                    onClick={() => void copyStandardConfig()}
-                  >
-                    复制标准 MCP 配置
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    className={`${styles.btn} ${styles.primary}`}
-                    data-canvas-mcp-install
-                    disabled={busy || !adminAvailable}
-                    onClick={() => void handleInstall()}
-                  >
-                    一键配置 {selectedClient.name}
-                  </button>
-                )}
-              </div>
-            </div>
 
             {feedback ? (
               <div
@@ -419,18 +383,65 @@ export function CanvasMcpPanel() {
               >
                 <span>{feedback.text}</span>
                 {feedback.retryable ? (
-                  <button
-                    type="button"
-                    className={`${styles.ghostBtn} ${styles.btnSm}`}
-                    onClick={() => void load()}
-                  >
+                  <button type="button" className={`${styles.ghostBtn} ${styles.btnSm}`} onClick={() => void load()}>
                     重试
                   </button>
                 ) : null}
               </div>
             ) : null}
-          </section>
-        </div>
+          </div>
+
+          <footer className={styles.footerBar}>
+            <div className={styles.actionsLeft}>
+              <a
+                className={`${styles.ghostLink} ${styles.btnSm}`}
+                href={selectedClient.docsUrl}
+                target="_blank"
+                rel="noreferrer"
+                data-canvas-mcp-docs
+                onClick={handleOpenDocs}
+              >
+                <span>官网接入指南</span>
+                <Icon icon={ArrowUpRight} size="sm" />
+              </a>
+              <button
+                type="button"
+                className={`${styles.ghostBtn} ${styles.btnSm}`}
+                data-canvas-mcp-toggle-config
+                disabled={!info}
+                onClick={() => setShowConfig((v) => !v)}
+              >
+                {showConfig ? '收起配置' : '查看配置'}
+              </button>
+            </div>
+            <div className={styles.actionsRight}>
+              <button type="button" className={styles.btn} data-canvas-mcp-copy-prompt onClick={() => void copyPrompt()}>
+                复制继续项目提示词
+              </button>
+              {selectedClient.manual ? (
+                <button
+                  type="button"
+                  className={`${styles.btn} ${styles.primary}`}
+                  data-canvas-mcp-copy-std
+                  disabled={!info}
+                  onClick={() => void copyStandardConfig()}
+                >
+                  复制标准 MCP 配置
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className={`${styles.btn} ${styles.primary}`}
+                  data-canvas-mcp-install
+                  disabled={busy || !adminAvailable}
+                  onClick={() => void handleInstall()}
+                >
+                  一键配置 {selectedClient.name}
+                </button>
+              )}
+            </div>
+          </footer>
+        </section>
       </div>
     </div>
   )

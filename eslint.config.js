@@ -15,6 +15,8 @@ const ICON_KEEP = [
   'src/workbenches/canvas/surface/Minimap.tsx',
   'src/features/shared/channelIcon/ChannelIcon.tsx',
   'src/features/shared/modelIcon/ModelIcon.tsx',
+  // Canvas MCP 外部 Agent 官方单色矢量图标使用 fill="currentColor" 内联 SVG，与品牌图标同类
+  'src/features/settings/CanvasMcpBrandIcon.tsx',
   'src/workbenches/canvas/flow/FlowChildEdgeLayer.tsx',
   'src/workbenches/canvas/flow/FlowDraftLayer.tsx',
   'src/workbenches/canvas/flow/FlowSnapLayer.tsx',
