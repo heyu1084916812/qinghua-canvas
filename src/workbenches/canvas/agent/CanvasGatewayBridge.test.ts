@@ -1,46 +1,54 @@
-import { describe, expect, it, vi } from 'vitest'
-import { handleCanvasGatewayTool } from './CanvasGatewayBridge'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { registerAllSpecs } from '../../../domain/canvas/nodeSpecs'
+import { createMemoryPlatform } from '../../../platform/memory'
+import { createCanvasStore } from '../../../state/workbenches/canvas/store'
+import { createAgentToolExtendedPorts } from '../panels/AgentPanel/agentToolCanvasOps'
+import {
+  buildCanvasGatewayCapabilities,
+  EDIT_GATEWAY_TOOL_NAMES,
+  handleCanvasGatewayTool,
+  PROTECTED_GATEWAY_TOOL_NAMES,
+  SAFE_GATEWAY_TOOL_NAMES,
+} from './CanvasGatewayBridge'
+import { executeConfirmedTool, executeReadTool, type AgentToolContext } from './tools'
+
+beforeEach(() => registerAllSpecs())
 
 function executor() {
   return {
-    capabilities: vi.fn(() => ({ tools: [{ name: 'readGraph' }], denied: ['runNode'] })),
+    capabilities: vi.fn(() => buildCanvasGatewayCapabilities(false)),
     read: vi.fn(async (tool: string) => ({ tool, nodes: 2 })),
     write: vi.fn(async (tool: string) => ({ tool, ok: true })),
   }
 }
 
 describe('CanvasGatewayBridge', () => {
-  it('只开放选中的读画布和低风险写工具', async () => {
+  it('默认仅开放 11 个只读与非破坏画布工具', async () => {
     const port = executor()
-    expect(
-      await handleCanvasGatewayTool(
-        { tool: 'readGraph', arguments: { scope: 'all' } },
-        port,
-      ),
-    ).toEqual({
-      ok: true,
-      result: { tool: 'readGraph', nodes: 2 },
-    })
-    expect(
-      await handleCanvasGatewayTool(
-        { tool: 'moveNodes', arguments: { ids: ['n1'], dx: 10 } },
-        port,
-      ),
-    ).toEqual({
-      ok: true,
-      result: { tool: 'moveNodes', ok: true },
-    })
-    expect(port.read).toHaveBeenCalledTimes(1)
-    expect(port.write).toHaveBeenCalledTimes(1)
+    expect(SAFE_GATEWAY_TOOL_NAMES).toHaveLength(11)
+    for (const tool of SAFE_GATEWAY_TOOL_NAMES) {
+      const response = await handleCanvasGatewayTool({ tool, arguments: {} }, port)
+      expect(response.ok).toBe(true)
+    }
+    expect(port.read).toHaveBeenCalledTimes(6)
+    expect(port.write).toHaveBeenCalledTimes(5)
+
+    const cap = buildCanvasGatewayCapabilities(false)
+    expect(cap.allowEditAndGenerate).toBe(false)
+    expect(cap.tools).toHaveLength(11)
+    expect(cap.denied).toEqual([...EDIT_GATEWAY_TOOL_NAMES, ...PROTECTED_GATEWAY_TOOL_NAMES])
   })
 
-  it('删节点和付费生成必须留在应用内确认', async () => {
+  it('未开启「允许生成与编辑」时拦截 14 个编辑/生成工具与 3 个永久受保护工具', async () => {
     const port = executor()
-    for (const tool of ['deleteNodes', 'deleteEdges', 'runNode', 'runFrom']) {
-      const response = await handleCanvasGatewayTool(
-        { tool, arguments: {} },
-        port,
-      )
+    for (const tool of EDIT_GATEWAY_TOOL_NAMES) {
+      const response = await handleCanvasGatewayTool({ tool, arguments: {} }, port)
+      expect(response.ok).toBe(false)
+      expect(response.error).toContain('必须在应用内确认')
+      expect(response.error).toContain('请先在轻画「设置 → Canvas MCP」中开启「允许生成与编辑」')
+    }
+    for (const tool of PROTECTED_GATEWAY_TOOL_NAMES) {
+      const response = await handleCanvasGatewayTool({ tool, arguments: {} }, port)
       expect(response.ok).toBe(false)
       expect(response.error).toContain('必须在应用内确认')
     }
@@ -48,16 +56,44 @@ describe('CanvasGatewayBridge', () => {
     expect(port.write).not.toHaveBeenCalled()
   })
 
-  it('能力清单由现有 AGENT_TOOLS 适配器返回，不另建第二套工具', async () => {
+  it('开启「允许生成与编辑」后实时解锁 25 工具，且永久受保护项仍禁止外部调用', async () => {
+    const port = executor()
+    expect(EDIT_GATEWAY_TOOL_NAMES).toHaveLength(14)
+
+    for (const tool of [...SAFE_GATEWAY_TOOL_NAMES, ...EDIT_GATEWAY_TOOL_NAMES]) {
+      const response = await handleCanvasGatewayTool(
+        { tool, arguments: {} },
+        port,
+        { allowEditAndGenerate: true },
+      )
+      expect(response.ok).toBe(true)
+    }
+    expect(port.read).toHaveBeenCalledTimes(6)
+    expect(port.write).toHaveBeenCalledTimes(19)
+
+    for (const tool of PROTECTED_GATEWAY_TOOL_NAMES) {
+      const blocked = await handleCanvasGatewayTool(
+        { tool, arguments: {} },
+        port,
+        { allowEditAndGenerate: true },
+      )
+      expect(blocked.ok).toBe(false)
+      expect(blocked.error).toContain('必须在应用内确认')
+    }
+
+    const cap = buildCanvasGatewayCapabilities(true)
+    expect(cap.allowEditAndGenerate).toBe(true)
+    expect(cap.tools).toHaveLength(25)
+    expect(cap.denied).toEqual(['deleteNodes', 'deleteEdges', 'rememberMemory'])
+  })
+
+  it('能力清单可通过 __capabilities 返回', async () => {
     const port = executor()
     expect(
-      await handleCanvasGatewayTool(
-        { tool: '__capabilities', arguments: {} },
-        port,
-      ),
+      await handleCanvasGatewayTool({ tool: '__capabilities', arguments: {} }, port),
     ).toEqual({
       ok: true,
-      result: { tools: [{ name: 'readGraph' }], denied: ['runNode'] },
+      result: buildCanvasGatewayCapabilities(false),
     })
     expect(port.capabilities).toHaveBeenCalledTimes(1)
   })
@@ -80,5 +116,100 @@ describe('CanvasGatewayBridge', () => {
       result: { ok: false, problems: ['节点不存在'] },
       error: '节点不存在',
     })
+  })
+
+  it('真实扩展工具链路：连接模板、提示词动作、整组运行与 runNode 失败透传', async () => {
+    const platform = createMemoryPlatform()
+    const store = createCanvasStore({ platform: platform as never, projectId: 'p-gateway-real' })
+    store.dispatch({
+      kind: 'node.create',
+      id: 'pm-1',
+      projectId: 'p-gateway-real',
+      type: 'prompt',
+      at: { x: 0, y: 0 },
+      data: { text: 'cat in rain', channelId: 'ch-1', model: 'gpt-5' },
+    })
+    store.dispatch({
+      kind: 'node.create',
+      id: 'gen-1',
+      projectId: 'p-gateway-real',
+      type: 'generation',
+      at: { x: 320, y: 0 },
+      data: { mode: 'image', prompt: 'cat in rain', model: 'banana' },
+    })
+
+    const completeText = vi.fn(async () => 'cinematic cat in heavy rain')
+    const runGroup = vi.fn(async () => {})
+    const runNodes = vi.fn(async () => [{ nodeId: 'gen-1', ok: false, error: '余额不足' }])
+    const extended = createAgentToolExtendedPorts({
+      store,
+      platform: platform as never,
+      viewport: { x: 0, y: 0, zoom: 1 },
+      execution: {
+        runNode: vi.fn(async () => undefined),
+        runGroup,
+        completeText,
+      },
+      channels: {
+        protocolCatalog: () => ({} as ReturnType<Parameters<typeof createAgentToolExtendedPorts>[0]['channels']['protocolCatalog']>),
+        getState: () => ({ channels: [], selectedChannelId: null, routeStrategy: 'priority', loading: false, error: null } as unknown as ReturnType<Parameters<typeof createAgentToolExtendedPorts>[0]['channels']['getState']>),
+      },
+    })
+    const ctx: AgentToolContext = {
+      store,
+      origin: { x: 0, y: 0 },
+      extended,
+      runNodes,
+    }
+    const realExecutor = {
+      capabilities: () => buildCanvasGatewayCapabilities(true),
+      read: (tool: string, args: unknown) => executeReadTool(tool, args, ctx),
+      write: (tool: string, args: unknown) => executeConfirmedTool(tool, args, ctx),
+    }
+
+    const templates = await handleCanvasGatewayTool(
+      { tool: 'listFlowTemplates', arguments: { scope: 'builtin' } },
+      realExecutor,
+      { allowEditAndGenerate: false },
+    )
+    expect(templates.ok).toBe(true)
+
+    const connected = await handleCanvasGatewayTool(
+      { tool: 'connectNodes', arguments: { edges: [{ source: 'pm-1', target: 'gen-1' }] } },
+      realExecutor,
+      { allowEditAndGenerate: true },
+    )
+    expect(connected.ok).toBe(true)
+
+    const prompted = await handleCanvasGatewayTool(
+      { tool: 'runPromptAction', arguments: { nodeId: 'pm-1', action: 'optimize' } },
+      realExecutor,
+      { allowEditAndGenerate: true },
+    )
+    expect(prompted.ok).toBe(true)
+    expect(completeText).toHaveBeenCalledTimes(1)
+
+    const grouped = await handleCanvasGatewayTool(
+      { tool: 'manageContainers', arguments: { action: 'group', nodeIds: ['pm-1', 'gen-1'], title: '测试组' } },
+      realExecutor,
+      { allowEditAndGenerate: true },
+    )
+    expect(grouped.ok).toBe(true)
+    const groupId = (grouped.result as { containerId: string }).containerId
+    const ranGroup = await handleCanvasGatewayTool(
+      { tool: 'runGroup', arguments: { groupIds: [groupId] } },
+      realExecutor,
+      { allowEditAndGenerate: true },
+    )
+    expect(ranGroup.ok).toBe(true)
+    expect(runGroup).toHaveBeenCalledWith(['pm-1', 'gen-1'], groupId)
+
+    const ranNode = await handleCanvasGatewayTool(
+      { tool: 'runNode', arguments: { nodeIds: ['gen-1'] } },
+      realExecutor,
+      { allowEditAndGenerate: true },
+    )
+    expect(ranNode.ok).toBe(false)
+    expect((ranNode.result as { outcomes: Array<{ error?: string }> }).outcomes[0]?.error).toBe('余额不足')
   })
 })

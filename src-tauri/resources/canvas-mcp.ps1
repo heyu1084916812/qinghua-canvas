@@ -57,7 +57,7 @@ function Invoke-GatewayAction($name, $arguments, $idempotencyKey) {
     arguments = $arguments
     idempotencyKey = [string]$idempotencyKey
   } | ConvertTo-Json -Compress -Depth 64
-  Invoke-RestMethod -Uri "$gatewayUrl/action" -Headers $headers -Method Post -ContentType 'application/json' -Body $body -TimeoutSec 35
+  Invoke-RestMethod -Uri "$gatewayUrl/action" -Headers $headers -Method Post -ContentType 'application/json' -Body $body -TimeoutSec 180
 }
 
 while ($null -ne ($line = [Console]::In.ReadLine())) {
@@ -80,8 +80,24 @@ while ($null -ne ($line = [Console]::In.ReadLine())) {
       }
       'tools/list' {
         $capabilities = Invoke-GatewayGet '/capabilities'
+        $rawTools = @($capabilities.result.tools)
+        $tools = foreach ($tool in $rawTools) {
+          $schema = $tool.inputSchema
+          if ($null -eq $schema) { $schema = $tool.parameters }
+          if ($null -eq $schema) {
+            $schema = [pscustomobject]@{ type = 'object'; properties = [pscustomobject]@{} }
+          }
+          if ($null -eq $schema.type) {
+            $schema | Add-Member -NotePropertyName type -NotePropertyValue 'object' -Force
+          }
+          if ($null -eq $schema.properties) {
+            $schema | Add-Member -NotePropertyName properties -NotePropertyValue ([pscustomobject]@{}) -Force
+          }
+          $tool | Add-Member -NotePropertyName inputSchema -NotePropertyValue $schema -Force
+          $tool
+        }
         Write-Rpc $request.id @{
-          tools = @($capabilities.result.tools)
+          tools = @($tools)
         }
       }
       'tools/call' {

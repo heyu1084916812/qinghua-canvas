@@ -1,0 +1,85 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import {
+  EDIT_GATEWAY_TOOL_NAMES,
+  SAFE_GATEWAY_TOOL_NAMES,
+} from '../../workbenches/canvas/agent/CanvasGatewayBridge'
+import { verifyCanvasGateway, type CanvasGatewayInfo } from './canvasMcpClientBridge'
+import {
+  buildContinueCanvasPrompt,
+  CANVAS_MCP_CLIENTS,
+  EDIT_MCP_TOOL_NAMES,
+  SAFE_MCP_TOOL_NAMES,
+} from './canvasMcpClients'
+
+const sampleInfo: CanvasGatewayInfo = {
+  url: 'http://127.0.0.1:18767',
+  token: 'secret-token',
+  mode: 'browser-dev',
+  mcpCommand: 'powershell.exe -File canvas-mcp.ps1 -Dev',
+  mcpConfig: { mcpServers: { 'qinghua-canvas': { command: 'powershell.exe', args: ['-Dev'] } } },
+}
+
+describe('canvasMcpClients & layered gateway probe', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('defines 7 clients including Codex TOML and real docs URLs', () => {
+    expect(CANVAS_MCP_CLIENTS).toHaveLength(7)
+    const codex = CANVAS_MCP_CLIENTS.find((c) => c.id === 'codex')
+    expect(codex?.defaultFormat).toBe('codex')
+    for (const client of CANVAS_MCP_CLIENTS) {
+      expect(client.docsUrl).toMatch(/^https:\/\//)
+    }
+  })
+
+  it('keeps UI tool lists in exact parity with CanvasGatewayBridge (11 safe + 14 edit)', () => {
+    expect([...SAFE_MCP_TOOL_NAMES]).toEqual([...SAFE_GATEWAY_TOOL_NAMES])
+    expect([...EDIT_MCP_TOOL_NAMES]).toEqual([...EDIT_GATEWAY_TOOL_NAMES])
+    expect(SAFE_MCP_TOOL_NAMES.length + EDIT_MCP_TOOL_NAMES.length).toBe(25)
+  })
+
+  it('formats continue-canvas prompt with optional project context', () => {
+    expect(buildContinueCanvasPrompt()).toContain('qinghua-canvas')
+    expect(buildContinueCanvasPrompt({ projectId: 'p-1', projectName: '海报草稿' })).toContain('海报草稿')
+    expect(buildContinueCanvasPrompt({ projectId: 'p-1', projectName: '海报草稿' })).toContain('p-1')
+  })
+
+  it('reports ready-no-canvas instead of an error when /health passes but canvas is closed', async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input)
+      if (url.endsWith('/health')) {
+        return new Response(JSON.stringify({ ok: true, mode: 'browser-dev' }), { status: 200 })
+      }
+      return new Response(JSON.stringify({ ok: false, error: '画布未打开' }), { status: 503 })
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    const result = await verifyCanvasGateway(sampleInfo)
+    expect(result.status).toBe('ready-no-canvas')
+    expect(result.modeLabel).toBe('DEV')
+    expect(result.message).toContain('打开任意画布项目后即可供 Agent 操作')
+  })
+
+  it('reports ready-canvas with live tool count when canvas is open', async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input)
+      if (url.endsWith('/health')) {
+        return new Response(JSON.stringify({ ok: true }), { status: 200 })
+      }
+      return new Response(
+        JSON.stringify({ ok: true, result: { tools: Array.from({ length: 25 }, () => ({})), allowEditAndGenerate: true } }),
+        { status: 200 },
+      )
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    const result = await verifyCanvasGateway(sampleInfo)
+    expect(result).toMatchObject({
+      status: 'ready-canvas',
+      portLabel: ':18767',
+      toolCount: 25,
+      allowEditAndGenerate: true,
+    })
+  })
+})

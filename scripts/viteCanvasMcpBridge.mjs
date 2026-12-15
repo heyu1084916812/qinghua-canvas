@@ -1,0 +1,584 @@
+import crypto from 'node:crypto'
+import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import http from 'node:http'
+import os from 'node:os'
+import path from 'node:path'
+
+const DEFAULT_GATEWAY_PORT = 18766
+const MAX_FALLBACK_PORT = 18775
+const CAPABILITIES_TIMEOUT_MS = 30_000
+const ACTION_TIMEOUT_MS = 180_000
+const POLL_HOLD_MS = 20_000
+const MAX_LOGS = 200
+
+const SUPPORTED_CLIENT_IDS = [
+  'workbuddy',
+  'codex',
+  'cursor',
+  'trae',
+  'claude-code',
+  'antigravity',
+]
+
+function pad2(n) {
+  return String(n).padStart(2, '0')
+}
+
+export function formatBackupTimestamp(date = new Date()) {
+  return (
+    `${date.getUTCFullYear()}${pad2(date.getUTCMonth() + 1)}${pad2(date.getUTCDate())}` +
+    `-${pad2(date.getUTCHours())}${pad2(date.getUTCMinutes())}${pad2(date.getUTCSeconds())}`
+  )
+}
+
+function defaultHomeDir() {
+  return process.env.USERPROFILE || process.env.HOME || os.homedir()
+}
+
+function defaultAppDataDir(home = defaultHomeDir()) {
+  return process.env.APPDATA || path.join(home, 'AppData', 'Roaming')
+}
+
+export function resolveClientConfigTarget(
+  clientId,
+  home = defaultHomeDir(),
+  appdata = defaultAppDataDir(home),
+) {
+  switch (clientId) {
+    case 'workbuddy':
+      return { format: 'json', configPath: path.join(home, '.workbuddy', 'mcp.json') }
+    case 'codex':
+      return { format: 'codex', configPath: path.join(home, '.codex', 'config.toml') }
+    case 'cursor':
+      return { format: 'json', configPath: path.join(home, '.cursor', 'mcp.json') }
+    case 'trae':
+      return { format: 'json', configPath: path.join(appdata, 'Trae', 'User', 'mcp.json') }
+    case 'claude-code':
+      return { format: 'json', configPath: path.join(home, '.claude.json') }
+    case 'antigravity':
+      return {
+        format: 'json',
+        configPath: path.join(home, '.gemini', 'antigravity', 'mcp_config.json'),
+      }
+    default:
+      throw new Error(`不支持的 MCP 客户端：${clientId}`)
+  }
+}
+
+function isCodexCanvasHeader(line) {
+  const t = line.trim()
+  return (
+    t === '[mcp_servers.qinghua-canvas]' ||
+    t === '[mcp_servers."qinghua-canvas"]' ||
+    t === "[mcp_servers.'qinghua-canvas']"
+  )
+}
+
+function isTomlTableHeader(line) {
+  const t = line.trim()
+  return t.startsWith('[') && t.endsWith(']') && !t.includes('=')
+}
+
+export function isClientConfiguredContent(format, content) {
+  if (format === 'codex') {
+    return content.split(/\r?\n/).some(isCodexCanvasHeader)
+  }
+  try {
+    const parsed = JSON.parse(content)
+    const entry = parsed?.mcpServers?.['qinghua-canvas']
+    return Boolean(entry && typeof entry.command === 'string' && entry.command.trim())
+  } catch {
+    return false
+  }
+}
+
+export function upsertJsonMcpConfigText(existing, command, args) {
+  let root = {}
+  if (existing && existing.trim()) {
+    const parsed = JSON.parse(existing)
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      throw new Error('现有配置文件根节点不是 JSON 对象')
+    }
+    root = parsed
+  }
+  if (root.mcpServers !== undefined && (!root.mcpServers || typeof root.mcpServers !== 'object' || Array.isArray(root.mcpServers))) {
+    throw new Error('现有配置文件的 mcpServers 不是 JSON 对象')
+  }
+  root.mcpServers = {
+    ...(root.mcpServers ?? {}),
+    'qinghua-canvas': {
+      command,
+      args: [...args],
+    },
+  }
+  return `${JSON.stringify(root, null, 2)}\n`
+}
+
+export function upsertCodexTomlMcpConfigText(existing, command, args) {
+  const sectionLines = [
+    '[mcp_servers.qinghua-canvas]',
+    `command = ${JSON.stringify(command)}`,
+    `args = [${args.map((a) => JSON.stringify(a)).join(', ')}]`,
+  ]
+  const raw = existing ?? ''
+  if (!raw.trim()) {
+    return `${sectionLines.join('\n')}\n`
+  }
+  const lines = raw.split(/\r?\n/)
+  const start = lines.findIndex(isCodexCanvasHeader)
+  if (start >= 0) {
+    let end = start + 1
+    while (end < lines.length && !isTomlTableHeader(lines[end])) end += 1
+    const next = [...lines.slice(0, start), ...sectionLines]
+    if (end < lines.length) next.push('', ...lines.slice(end))
+    return `${next.join('\n').replace(/\n+$/, '')}\n`
+  }
+  const trimmed = raw.replace(/[\r\n]+$/, '')
+  return `${trimmed}\n\n${sectionLines.join('\n')}\n`
+}
+
+export function detectMcpClientsIn(home = defaultHomeDir(), appdata = defaultAppDataDir(home)) {
+  return SUPPORTED_CLIENT_IDS.map((id) => {
+    const { format, configPath } = resolveClientConfigTarget(id, home, appdata)
+    const exists = existsSync(configPath)
+    let configured = false
+    if (exists) {
+      try {
+        configured = isClientConfiguredContent(format, readFileSync(configPath, 'utf8'))
+      } catch {
+        configured = false
+      }
+    }
+    return { id, configPath, exists, configured }
+  })
+}
+
+export function installMcpClientIn({
+  clientId,
+  command,
+  args,
+  home = defaultHomeDir(),
+  appdata = defaultAppDataDir(home),
+  now = new Date(),
+}) {
+  const { format, configPath } = resolveClientConfigTarget(clientId, home, appdata)
+  const existing = existsSync(configPath) ? readFileSync(configPath, 'utf8') : null
+  let backupPath = null
+  if (existing !== null) {
+    const stamp = formatBackupTimestamp(now)
+    let candidate = `${configPath}.${stamp}.bak`
+    let index = 1
+    while (existsSync(candidate)) {
+      candidate = `${configPath}.${stamp}-${index}.bak`
+      index += 1
+    }
+    copyFileSync(configPath, candidate)
+    backupPath = candidate
+  }
+  const nextContent =
+    format === 'codex'
+      ? upsertCodexTomlMcpConfigText(existing, command, args)
+      : upsertJsonMcpConfigText(existing, command, args)
+  mkdirSync(path.dirname(configPath), { recursive: true })
+  writeFileSync(configPath, nextContent, 'utf8')
+  return {
+    ok: true,
+    clientId,
+    configPath,
+    backupPath,
+    configured: true,
+  }
+}
+
+function gatewayDevSpec(rootDir) {
+  if (process.platform === 'win32') {
+    const ps1 = path.join(rootDir, 'src-tauri', 'resources', 'canvas-mcp.ps1')
+    const command = 'powershell.exe'
+    const args = ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', ps1, '-Dev']
+    return {
+      command,
+      args,
+      mcpCommand: `powershell.exe -NoProfile -ExecutionPolicy Bypass -File "${ps1}" -Dev`,
+      mcpConfig: { mcpServers: { 'qinghua-canvas': { command, args } } },
+    }
+  }
+  const mjs = path.join(rootDir, 'scripts', 'canvas-mcp.mjs')
+  const command = 'node'
+  const args = [mjs, '--dev']
+  return {
+    command,
+    args,
+    mcpCommand: `node "${mjs}" --dev`,
+    mcpConfig: { mcpServers: { 'qinghua-canvas': { command, args } } },
+  }
+}
+
+function sendJson(res, status, value) {
+  const body = JSON.stringify(value)
+  res.writeHead(status, {
+    'content-type': 'application/json; charset=utf-8',
+    'cache-control': 'no-store',
+    'access-control-allow-origin': '*',
+    'access-control-allow-methods': 'GET,POST,OPTIONS',
+    'access-control-allow-headers': 'authorization,content-type,x-idempotency-key',
+  })
+  res.end(body)
+}
+
+function readJsonBody(req) {
+  return new Promise((resolve, reject) => {
+    const chunks = []
+    let bytes = 0
+    req.on('data', (chunk) => {
+      bytes += chunk.length
+      if (bytes > 2 * 1024 * 1024) {
+        reject(new Error('request body too large'))
+        req.destroy()
+        return
+      }
+      chunks.push(chunk)
+    })
+    req.on('end', () => {
+      const raw = Buffer.concat(chunks).toString('utf8')
+      if (!raw.trim()) return resolve({})
+      try {
+        resolve(JSON.parse(raw))
+      } catch (err) {
+        reject(new Error(`parse JSON body: ${err instanceof Error ? err.message : String(err)}`))
+      }
+    })
+    req.on('error', reject)
+  })
+}
+
+async function listenFirstFreePort(server, startPort, endPort) {
+  for (let port = startPort; port <= endPort; port += 1) {
+    try {
+      await new Promise((resolve, reject) => {
+        const onError = (err) => {
+          server.off('listening', onListening)
+          reject(err)
+        }
+        const onListening = () => {
+          server.off('error', onError)
+          resolve()
+        }
+        server.once('error', onError)
+        server.once('listening', onListening)
+        server.listen(port, '127.0.0.1')
+      })
+      return port
+    } catch {
+      /* 端口被占用，顺延尝试下一端口 */
+    }
+  }
+  throw new Error(`canvas-gateway-dev ports ${startPort}..=${endPort} are all occupied`)
+}
+
+/**
+ * Vite 开发态 Canvas MCP 桥接插件（仅 serve 阶段加载，生产构建零残留）。
+ */
+export function canvasMcpDevBridgePlugin(rootDir = process.cwd()) {
+  return {
+    name: 'qinghua-canvas-mcp-dev-bridge',
+    apply: 'serve',
+    configureServer(server) {
+      if (process.env.VITEST) return
+
+      const token = crypto.randomBytes(16).toString('hex')
+      const spec = gatewayDevSpec(rootDir)
+      const localAppData = process.env.LOCALAPPDATA || path.join(defaultHomeDir(), 'AppData', 'Local')
+      const configDir = path.join(localAppData, 'com.qinghua.canvas')
+      const configPath = path.join(configDir, 'canvas-gateway.dev.json')
+
+      let boundPort = DEFAULT_GATEWAY_PORT
+      let sequence = 0
+      const pending = new Map()
+      const completedActions = new Map()
+      const logs = []
+      const pollWaiters = new Set()
+
+      const pushLog = (level, event, requestId, tool, detail) => {
+        logs.push({ at: Date.now(), level, event, requestId, tool, detail })
+        while (logs.length > MAX_LOGS) logs.shift()
+      }
+
+      const wakeOnePollWaiter = () => {
+        for (const entry of pending.values()) {
+          if (entry.picked) continue
+          for (const waiter of pollWaiters) {
+            pollWaiters.delete(waiter)
+            entry.picked = true
+            waiter.resolve(entry.request)
+            return
+          }
+        }
+      }
+
+      const dispatchToBrowser = (tool, args, timeoutMs) =>
+        new Promise((resolve, reject) => {
+          sequence += 1
+          const requestId = `cgw-dev-${Date.now().toString(16)}-${sequence}`
+          const request = { requestId, tool, arguments: args }
+          const timer = setTimeout(() => {
+            pending.delete(requestId)
+            pushLog('error', 'canvas_tool_timeout', requestId, tool, { timeoutMs })
+            reject(
+              new Error(`画布未打开、未响应，或请求超过 ${Math.round(timeoutMs / 1000)} 秒`),
+            )
+          }, timeoutMs)
+          pending.set(requestId, {
+            request,
+            picked: false,
+            resolve: (value) => {
+              clearTimeout(timer)
+              resolve(value)
+            },
+          })
+          pushLog('info', 'canvas_tool_requested', requestId, tool, args)
+          wakeOnePollWaiter()
+        })
+
+      const gatewayServer = http.createServer(async (req, res) => {
+        if (req.method === 'OPTIONS') {
+          res.writeHead(204, {
+            'access-control-allow-origin': '*',
+            'access-control-allow-methods': 'GET,POST,OPTIONS',
+            'access-control-allow-headers': 'authorization,content-type,x-idempotency-key',
+          })
+          res.end()
+          return
+        }
+        const reqPath = (req.url || '/').split('?')[0]
+        if (reqPath === '/health') {
+          sendJson(res, 200, {
+            ok: true,
+            service: 'qinghua-canvas-gateway',
+            mode: 'browser-dev',
+            protocolVersion: 1,
+          })
+          return
+        }
+        if (req.headers.authorization !== `Bearer ${token}`) {
+          sendJson(res, 401, { ok: false, error: 'missing_or_invalid_bearer_token' })
+          return
+        }
+        try {
+          if (req.method === 'GET' && reqPath === '/capabilities') {
+            const value = await dispatchToBrowser('__capabilities', {}, CAPABILITIES_TIMEOUT_MS)
+            sendJson(res, 200, value)
+            return
+          }
+          if (req.method === 'GET' && reqPath === '/state') {
+            const value = await dispatchToBrowser('readGraph', { scope: 'all' }, CAPABILITIES_TIMEOUT_MS)
+            sendJson(res, 200, value)
+            return
+          }
+          if (req.method === 'GET' && reqPath === '/events') {
+            sendJson(res, 200, { ok: true, events: logs })
+            return
+          }
+          if (req.method === 'POST' && reqPath === '/action') {
+            const body = await readJsonBody(req)
+            const name = typeof body?.name === 'string' ? body.name.trim() : ''
+            if (!name) {
+              sendJson(res, 400, { ok: false, error: 'tool name is required' })
+              return
+            }
+            const args = body?.arguments ?? {}
+            const idempotencyKey =
+              typeof body?.idempotencyKey === 'string' ? body.idempotencyKey.trim() : ''
+            const cacheKey = idempotencyKey ? `${name}::${idempotencyKey}` : ''
+            const fingerprint = JSON.stringify(args)
+            if (cacheKey && completedActions.has(cacheKey)) {
+              const cached = completedActions.get(cacheKey)
+              if (cached.fingerprint === fingerprint) {
+                sendJson(res, 200, cached.response)
+              } else {
+                sendJson(res, 409, { ok: false, error: 'idempotency_key_conflict' })
+              }
+              return
+            }
+            const value = await dispatchToBrowser(name, args, ACTION_TIMEOUT_MS)
+            if (cacheKey) {
+              completedActions.set(cacheKey, { fingerprint, response: value })
+              if (completedActions.size > 512) {
+                const firstKey = completedActions.keys().next().value
+                if (firstKey !== undefined) completedActions.delete(firstKey)
+              }
+            }
+            sendJson(res, 200, value)
+            return
+          }
+          sendJson(res, 404, { ok: false, error: 'not_found' })
+        } catch (error) {
+          sendJson(res, 503, {
+            ok: false,
+            error: error instanceof Error ? error.message : String(error),
+          })
+        }
+      })
+
+      const startReady = listenFirstFreePort(
+        gatewayServer,
+        DEFAULT_GATEWAY_PORT,
+        MAX_FALLBACK_PORT,
+      )
+        .then((port) => {
+          boundPort = port
+          mkdirSync(configDir, { recursive: true })
+          writeFileSync(
+            configPath,
+            `${JSON.stringify(
+              {
+                url: `http://127.0.0.1:${port}`,
+                token,
+                protocolVersion: 1,
+                mode: 'browser-dev',
+              },
+              null,
+              2,
+            )}\n`,
+            'utf8',
+          )
+        })
+        .catch((error) => {
+          console.error('[canvas-gateway-dev] 启动失败', error)
+        })
+
+      const cleanup = () => {
+        for (const waiter of pollWaiters) waiter.resolve(null)
+        pollWaiters.clear()
+        try {
+          gatewayServer.close()
+        } catch {
+          /* ignore */
+        }
+        try {
+          if (existsSync(configPath)) {
+            const cur = JSON.parse(readFileSync(configPath, 'utf8'))
+            if (cur?.mode === 'browser-dev' && cur?.token === token) {
+              rmSync(configPath, { force: true })
+            }
+          }
+        } catch {
+          /* ignore */
+        }
+      }
+      server.httpServer?.once('close', cleanup)
+
+      server.middlewares.use(async (req, res, next) => {
+        const reqPath = (req.url || '/').split('?')[0]
+        if (reqPath === '/__canvas_mcp_bridge/poll' && req.method === 'GET') {
+          await startReady
+          for (const entry of pending.values()) {
+            if (!entry.picked) {
+              entry.picked = true
+              sendJson(res, 200, { request: entry.request })
+              return
+            }
+          }
+          const pickedRequest = await new Promise((resolve) => {
+            const waiter = {
+              resolve: (request) => {
+                clearTimeout(timer)
+                req.off('close', onClose)
+                resolve(request)
+              },
+            }
+            const onClose = () => {
+              pollWaiters.delete(waiter)
+              clearTimeout(timer)
+              resolve(null)
+            }
+            const timer = setTimeout(() => {
+              pollWaiters.delete(waiter)
+              req.off('close', onClose)
+              resolve(null)
+            }, POLL_HOLD_MS)
+            pollWaiters.add(waiter)
+            req.on('close', onClose)
+          })
+          if (!res.writableEnded) {
+            sendJson(res, 200, { request: pickedRequest })
+          }
+          return
+        }
+
+        if (reqPath === '/__canvas_mcp_bridge/respond' && req.method === 'POST') {
+          try {
+            const body = await readJsonBody(req)
+            const requestId = typeof body?.requestId === 'string' ? body.requestId : ''
+            const entry = pending.get(requestId)
+            if (!entry) {
+              sendJson(res, 404, { ok: false, error: `未知的 Canvas 网关请求：${requestId}` })
+              return
+            }
+            pending.delete(requestId)
+            const tool = entry.request.tool
+            pushLog(
+              body?.result?.ok === false ? 'error' : 'info',
+              'canvas_tool_completed',
+              requestId,
+              tool,
+              { result: body?.result },
+            )
+            entry.resolve(body?.result ?? { ok: false, error: 'empty result' })
+            sendJson(res, 200, { ok: true })
+          } catch (error) {
+            sendJson(res, 400, {
+              ok: false,
+              error: error instanceof Error ? error.message : String(error),
+            })
+          }
+          return
+        }
+
+        if (reqPath === '/__canvas_mcp_admin/info' && req.method === 'GET') {
+          await startReady
+          sendJson(res, 200, {
+            url: `http://127.0.0.1:${boundPort}`,
+            token,
+            mode: 'browser-dev',
+            mcpCommand: spec.mcpCommand,
+            mcpConfig: spec.mcpConfig,
+          })
+          return
+        }
+
+        if (reqPath === '/__canvas_mcp_admin/detect' && (req.method === 'GET' || req.method === 'POST')) {
+          try {
+            sendJson(res, 200, detectMcpClientsIn())
+          } catch (error) {
+            sendJson(res, 500, {
+              ok: false,
+              error: error instanceof Error ? error.message : String(error),
+            })
+          }
+          return
+        }
+
+        if (reqPath === '/__canvas_mcp_admin/install' && req.method === 'POST') {
+          try {
+            const body = await readJsonBody(req)
+            const clientId = typeof body?.clientId === 'string' ? body.clientId.trim() : ''
+            const result = installMcpClientIn({
+              clientId,
+              command: spec.command,
+              args: spec.args,
+            })
+            sendJson(res, 200, result)
+          } catch (error) {
+            sendJson(res, 400, {
+              ok: false,
+              error: error instanceof Error ? error.message : String(error),
+            })
+          }
+          return
+        }
+
+        next()
+      })
+    },
+  }
+}

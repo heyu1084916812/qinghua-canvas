@@ -31,4 +31,21 @@ describe('CanvasMcpConfigBlock', () => {
     expect(text()).not.toContain('Bearer')
     expect(text()).not.toContain('token')
   })
+
+  it('auto-switches when defaultFormat prop updates between json and codex', () => {
+    const copy = vi.fn()
+    let renderer: TestRenderer.ReactTestRenderer
+    act(() => {
+      renderer = TestRenderer.create(
+        createElement(CanvasMcpConfigBlock, { config, copy, defaultFormat: 'json' }),
+      )
+    })
+    expect(JSON.stringify(renderer!.toJSON())).toContain('mcpServers')
+    act(() => {
+      renderer!.update(
+        createElement(CanvasMcpConfigBlock, { config, copy, defaultFormat: 'codex' }),
+      )
+    })
+    expect(JSON.stringify(renderer!.toJSON())).toContain('[mcp_servers.qinghua-canvas]')
+  })
 })

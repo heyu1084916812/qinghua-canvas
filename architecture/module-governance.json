@@ -8221,10 +8221,10 @@
     {
       "module": "src/features/settings/CanvasMcpPanel.tsx",
       "owner": "settings-canvas-mcp-panel",
-      "responsibility": "展示 Canvas MCP 网关状态、工具范围、验证入口和可复制的 harness 配置。",
+      "responsibility": "以设置内双栏工作区展示 7 个 MCP 客户端、实时权限开关、连通自检与一键配置入口。",
       "owns": [
-        "Canvas MCP 状态读取、验证按钮和配置复制交互",
-        "受保护工具数量及拒绝项的用户可见状态"
+        "外部 Agent 客户端选择、一键安装与本地验证交互",
+        "实时生成编辑权限开关、标准配置折叠与说明条切换"
       ],
       "doesNotOwn": [
         "MCP stdio 协议实现与画布工具执行",
@@ -8235,9 +8235,10 @@
       ],
       "test": [
         "src/app/deliveryBuild.test.ts",
-        "src/features/settings/canvasMcpConfig.test.ts"
+        "src/features/settings/canvasMcpConfig.test.ts",
+        "src/features/settings/canvasMcpClients.test.ts"
       ],
-      "budget": 156
+      "budget": 450
     },
     {
       "module": "src/features/settings/CanvasMcpConfigBlock.tsx",
@@ -8256,9 +8257,10 @@
       ],
       "test": [
         "src/features/settings/canvasMcpConfig.test.ts",
+        "src/features/settings/CanvasMcpConfigBlock.test.ts",
         "src/app/deliveryBuild.test.ts"
       ],
-      "budget": 55
+      "budget": 70
     },
     {
       "module": "src/features/settings/canvasMcpConfig.ts",
@@ -8298,7 +8300,7 @@
       "test": [
         "src/app/deliveryBuild.test.ts"
       ],
-      "budget": 135
+      "budget": 580
     },
     {
       "module": "src/features/settings/CanvasMcpConfigBlock.module.css",
@@ -17841,6 +17843,108 @@
         "src/workbenches/canvas/flow/flowSurfaceDoubleClickGuard.test.ts"
       ],
       "budget": 170
+    },
+    {
+      "module": "src/state/settings/canvasMcpSettings.ts",
+      "owner": "settings-canvas-mcp",
+      "responsibility": "持久化并跨标签页实时同步 Canvas MCP 的「允许生成与编辑」权限开关。",
+      "owns": [
+        "qinghua.canvasMcp.allowEditAndGenerate 读写与订阅",
+        "storage 跨页签实时事件同步"
+      ],
+      "doesNotOwn": [
+        "React 设置面板视图渲染",
+        "画布工具具体执行与工作流调度"
+      ],
+      "publicApi": [
+        "CANVAS_MCP_ALLOW_EDIT_KEY",
+        "CanvasMcpSettings",
+        "getCanvasMcpSettings",
+        "getCanvasMcpAllowEditAndGenerate",
+        "subscribeCanvasMcpSettings",
+        "setCanvasMcpAllowEditAndGenerate",
+        "__reloadCanvasMcpSettingsForTest"
+      ],
+      "test": [
+        "src/state/settings/canvasMcpSettings.test.ts"
+      ],
+      "budget": 100
+    },
+    {
+      "module": "src/features/settings/canvasMcpClients.ts",
+      "owner": "settings-canvas-mcp-panel",
+      "responsibility": "维护 7 个外部 MCP 客户端元数据、工具分级清单与继续项目提示词生成逻辑。",
+      "owns": [
+        "CANVAS_MCP_CLIENTS 客户端定义与官网指南链接",
+        "SAFE_MCP_TOOL_NAMES、EDIT_MCP_TOOL_NAMES 与 buildContinueCanvasPrompt"
+      ],
+      "doesNotOwn": [
+        "Tauri invoke 或 Vite 开发桥接网络调用",
+        "React 组件状态管理"
+      ],
+      "publicApi": [
+        "CanvasMcpConfigFormat",
+        "CanvasMcpBadgeTone",
+        "CanvasMcpClientMeta",
+        "CANVAS_MCP_CLIENTS",
+        "SAFE_MCP_TOOL_NAMES",
+        "EDIT_MCP_TOOL_NAMES",
+        "buildContinueCanvasPrompt"
+      ],
+      "test": [
+        "src/features/settings/canvasMcpClients.test.ts"
+      ],
+      "budget": 160
+    },
+    {
+      "module": "src/features/settings/canvasMcpClientBridge.ts",
+      "owner": "settings-canvas-mcp-panel",
+      "responsibility": "统一封装桌面端与浏览器开发态的 MCP 网关检测、客户端安装与分层连通自检。",
+      "owns": [
+        "fetchCanvasGatewayInfo、detectCanvasMcpClients、installCanvasMcpClient",
+        "verifyCanvasGateway /health 与 /capabilities 分层探测"
+      ],
+      "doesNotOwn": [
+        "设置面板 UI 渲染与提示词文本模板",
+        "画布节点或工作流具体执行逻辑"
+      ],
+      "publicApi": [
+        "CanvasGatewayInfo",
+        "DetectedMcpClientStatus",
+        "InstallMcpClientResult",
+        "GatewayVerifyResult",
+        "canUseCanvasMcpAdmin",
+        "extractPortLabel",
+        "detectModeLabel",
+        "fetchCanvasGatewayInfo",
+        "detectCanvasMcpClients",
+        "installCanvasMcpClient",
+        "verifyCanvasGateway"
+      ],
+      "test": [
+        "src/features/settings/canvasMcpClients.test.ts"
+      ],
+      "budget": 220
+    },
+    {
+      "module": "src/features/settings/CanvasMcpAboutStrip.tsx",
+      "owner": "settings-canvas-mcp-panel",
+      "responsibility": "渲染 Canvas MCP「连接后可以做什么？」说明卡与 25 工具实时开放状态矩阵。",
+      "owns": [
+        "11 安全工具与 14 编辑/生成工具的实时亮灭展示",
+        "说明条收起交互绑定"
+      ],
+      "doesNotOwn": [
+        "客户端切换与配置文件写入",
+        "权限开关持久化存储"
+      ],
+      "publicApi": [
+        "CanvasMcpAboutStrip"
+      ],
+      "test": [
+        "src/features/settings/canvasMcpClients.test.ts"
+      ],
+      "budget": 60
     }
   ]
 }

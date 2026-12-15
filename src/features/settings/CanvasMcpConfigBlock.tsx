@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { codexMcpConfigText } from './canvasMcpConfig'
 import blockStyles from './CanvasMcpConfigBlock.module.css'
 import styles from './CanvasMcpPanel.module.css'
@@ -6,11 +6,17 @@ import styles from './CanvasMcpPanel.module.css'
 export function CanvasMcpConfigBlock({
   config,
   copy,
+  defaultFormat = 'json',
 }: {
   config: unknown
   copy: (text: string) => void
+  defaultFormat?: 'json' | 'codex'
 }) {
-  const [format, setFormat] = useState<'json' | 'codex'>('json')
+  const [format, setFormat] = useState<'json' | 'codex'>(defaultFormat)
+  useEffect(() => {
+    setFormat(defaultFormat)
+  }, [defaultFormat])
+
   const json = JSON.stringify(config, null, 2) ?? '{}'
   const text = format === 'codex' ? codexMcpConfigText(config) : json
   return (
@@ -24,7 +30,7 @@ export function CanvasMcpConfigBlock({
             aria-pressed={format === 'json'}
             onClick={() => setFormat('json')}
           >
-            JSON
+            标准 JSON
           </button>
           <button
             type="button"

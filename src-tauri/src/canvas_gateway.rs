@@ -11,11 +11,21 @@ use tauri::{AppHandle, Emitter, Manager};
 use tiny_http::{Header, Method, Request, Response, Server, StatusCode};
 
 const DEFAULT_PORT: u16 = 18766;
+const DEFAULT_PORT_FALLBACK_MAX: u16 = 18775;
 const RELEASE_GATE_PORT: u16 = 18768;
 const PORT_ENV: &str = "QINGHUA_CANVAS_GATEWAY_PORT";
 const RELEASE_GATE_ENV: &str = "QINGHUA_RELEASE_GATE";
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(30);
+const ACTION_REQUEST_TIMEOUT: Duration = Duration::from_secs(180);
 const MAX_LOG_ENTRIES: usize = 200;
+const SUPPORTED_MCP_CLIENTS: [&str; 6] = [
+    "workbuddy",
+    "codex",
+    "cursor",
+    "trae",
+    "claude-code",
+    "antigravity",
+];
 
 #[derive(Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -67,20 +77,39 @@ pub struct GatewayInfo {
     mcp_config: Value,
 }
 
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct McpClientStatus {
+    pub id: String,
+    pub config_path: String,
+    pub exists: bool,
+    pub configured: bool,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct McpInstallResult {
+    pub ok: bool,
+    pub client_id: String,
+    pub config_path: String,
+    pub backup_path: Option<String>,
+    pub configured: bool,
+}
+
 pub fn start(app: AppHandle) -> Result<(), String> {
     if GATEWAY.get().is_some() {
         return Ok(());
     }
-    let port = configured_port()?;
-    let _ = GATEWAY_PORT.set(port);
-    let token = token();
-    let server = match Server::http(("127.0.0.1", port)) {
-        Ok(server) => Arc::new(server),
+    let ports = configured_ports()?;
+    let (port, server) = match bind_gateway_server(&ports) {
+        Ok(bound) => (bound.0, Arc::new(bound.1)),
         Err(error) => {
             clear_info(&app);
-            return Err(format!("start canvas gateway on {port}: {error}"));
+            return Err(error);
         }
     };
+    let _ = GATEWAY_PORT.set(port);
+    let token = token();
     let state = Arc::new(Mutex::new(GatewayState {
         token: token.clone(),
         ..GatewayState::default()
@@ -103,15 +132,7 @@ pub fn start(app: AppHandle) -> Result<(), String> {
     Ok(())
 }
 
-#[tauri::command]
-pub fn canvas_gateway_info(app: AppHandle) -> Result<GatewayInfo, String> {
-    let state = GATEWAY
-        .get()
-        .ok_or_else(|| "Canvas 网关尚未启动".to_string())?
-        .lock()
-        .map_err(|_| "Canvas 网关状态锁已损坏".to_string())?;
-    let url = format!("http://127.0.0.1:{}", gateway_port());
-    let token = state.token.clone();
+fn gateway_stdio_spec(app: &AppHandle) -> (String, String, Vec<String>, Value) {
     let script = app
         .path()
         .resolve("resources/canvas-mcp.ps1", BaseDirectory::Resource)
@@ -148,20 +169,59 @@ pub fn canvas_gateway_info(app: AppHandle) -> Result<GatewayInfo, String> {
     } else if development {
         mcp_args.push("-Dev".to_string());
     }
+    let command = "powershell.exe".to_string();
     let mcp_config = json!({
         "mcpServers": {
             "qinghua-canvas": {
-                "command": "powershell.exe",
+                "command": command,
                 "args": mcp_args
             }
         }
     });
+    (mcp_command, command, mcp_args, mcp_config)
+}
+
+#[tauri::command]
+pub fn canvas_gateway_info(app: AppHandle) -> Result<GatewayInfo, String> {
+    let state = GATEWAY
+        .get()
+        .ok_or_else(|| "Canvas 网关尚未启动".to_string())?
+        .lock()
+        .map_err(|_| "Canvas 网关状态锁已损坏".to_string())?;
+    let url = format!("http://127.0.0.1:{}", gateway_port());
+    let token = state.token.clone();
+    let (mcp_command, _command, _args, mcp_config) = gateway_stdio_spec(&app);
     Ok(GatewayInfo {
         url,
         token,
         mcp_command,
         mcp_config,
     })
+}
+
+#[tauri::command]
+pub fn canvas_mcp_detect_clients() -> Result<Vec<McpClientStatus>, String> {
+    let home = user_home_dir()?;
+    let appdata = roaming_appdata_dir(&home);
+    detect_clients_in(&home, &appdata)
+}
+
+#[tauri::command]
+pub fn canvas_mcp_install_client(
+    app: AppHandle,
+    client_id: String,
+) -> Result<McpInstallResult, String> {
+    let home = user_home_dir()?;
+    let appdata = roaming_appdata_dir(&home);
+    let (_mcp_command, command, args, _mcp_config) = gateway_stdio_spec(&app);
+    install_client_in(
+        &client_id,
+        &command,
+        &args,
+        &home,
+        &appdata,
+        SystemTime::now(),
+    )
 }
 
 #[tauri::command]
@@ -232,9 +292,36 @@ fn gateway_port() -> u16 {
     GATEWAY_PORT.get().copied().unwrap_or(DEFAULT_PORT)
 }
 
-fn configured_port() -> Result<u16, String> {
+fn configured_ports() -> Result<Vec<u16>, String> {
     let release_gate = std::env::var(RELEASE_GATE_ENV).ok().as_deref() == Some("1");
-    resolve_port(release_gate, std::env::var(PORT_ENV).ok().as_deref())
+    candidate_ports(release_gate, std::env::var(PORT_ENV).ok().as_deref())
+}
+
+fn candidate_ports(release_gate: bool, raw: Option<&str>) -> Result<Vec<u16>, String> {
+    if let Some(raw) = raw.map(str::trim).filter(|value| !value.is_empty()) {
+        return Ok(vec![resolve_port(release_gate, Some(raw))?]);
+    }
+    if release_gate {
+        return Ok(vec![RELEASE_GATE_PORT]);
+    }
+    Ok((DEFAULT_PORT..=DEFAULT_PORT_FALLBACK_MAX).collect())
+}
+
+fn bind_gateway_server(ports: &[u16]) -> Result<(u16, Server), String> {
+    let mut last_error = String::new();
+    for &port in ports {
+        match Server::http(("127.0.0.1", port)) {
+            Ok(server) => return Ok((port, server)),
+            Err(error) => {
+                last_error = format!("start canvas gateway on {port}: {error}");
+            }
+        }
+    }
+    Err(if last_error.is_empty() {
+        "no available canvas gateway port".to_string()
+    } else {
+        last_error
+    })
 }
 
 fn resolve_port(release_gate: bool, raw: Option<&str>) -> Result<u16, String> {
@@ -403,7 +490,7 @@ fn handle(app: AppHandle, state: Arc<Mutex<GatewayState>>, mut request: Request)
                     }
                 }
             }
-            match dispatch(&app, &action.name, action.arguments, REQUEST_TIMEOUT) {
+            match dispatch(&app, &action.name, action.arguments, ACTION_REQUEST_TIMEOUT) {
                 Ok(value) => {
                     if !cache_key.is_empty() {
                         if let Ok(mut guard) = state.lock() {
@@ -540,7 +627,10 @@ fn dispatch(
                     Some(tool),
                     json!({ "timeoutMs": timeout.as_millis() }),
                 );
-                return Err("画布未打开、未响应，或请求超过 30 秒".to_string());
+                return Err(format!(
+                    "画布未打开、未响应，或请求超过 {} 秒",
+                    timeout.as_secs()
+                ));
             }
         } else {
             return Err("Canvas 网关请求已被移除".to_string());
@@ -629,6 +719,271 @@ fn respond_json(request: Request, status: StatusCode, value: Value) -> Result<()
         .map_err(|error| format!("respond canvas gateway: {error}"))
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum McpClientFormat {
+    Json,
+    CodexToml,
+}
+
+fn user_home_dir() -> Result<PathBuf, String> {
+    std::env::var_os("USERPROFILE")
+        .or_else(|| std::env::var_os("HOME"))
+        .filter(|value| !value.is_empty())
+        .map(PathBuf::from)
+        .ok_or_else(|| "无法解析当前用户主目录".to_string())
+}
+
+fn roaming_appdata_dir(home: &std::path::Path) -> PathBuf {
+    std::env::var_os("APPDATA")
+        .filter(|value| !value.is_empty())
+        .map(PathBuf::from)
+        .unwrap_or_else(|| home.join("AppData").join("Roaming"))
+}
+
+fn client_config_target(
+    client_id: &str,
+    home: &std::path::Path,
+    appdata: &std::path::Path,
+) -> Result<(McpClientFormat, PathBuf), String> {
+    match client_id {
+        "workbuddy" => Ok((McpClientFormat::Json, home.join(".workbuddy").join("mcp.json"))),
+        "codex" => Ok((
+            McpClientFormat::CodexToml,
+            home.join(".codex").join("config.toml"),
+        )),
+        "cursor" => Ok((McpClientFormat::Json, home.join(".cursor").join("mcp.json"))),
+        "trae" => Ok((
+            McpClientFormat::Json,
+            appdata.join("Trae").join("User").join("mcp.json"),
+        )),
+        "claude-code" => Ok((McpClientFormat::Json, home.join(".claude.json"))),
+        "antigravity" => Ok((
+            McpClientFormat::Json,
+            home.join(".gemini")
+                .join("antigravity")
+                .join("mcp_config.json"),
+        )),
+        _ => Err(format!("不支持的 MCP 客户端：{client_id}")),
+    }
+}
+
+fn is_codex_canvas_header(line: &str) -> bool {
+    let trimmed = line.trim();
+    matches!(
+        trimmed,
+        "[mcp_servers.qinghua-canvas]"
+            | "[mcp_servers.\"qinghua-canvas\"]"
+            | "[mcp_servers.'qinghua-canvas']"
+    )
+}
+
+fn is_toml_table_header(line: &str) -> bool {
+    let trimmed = line.trim();
+    trimmed.starts_with('[') && trimmed.ends_with(']') && !trimmed.contains('=')
+}
+
+fn is_client_configured(format: McpClientFormat, content: &str) -> bool {
+    match format {
+        McpClientFormat::Json => {
+            let Ok(value) = serde_json::from_str::<Value>(content) else {
+                return false;
+            };
+            value
+                .as_object()
+                .and_then(|root| root.get("mcpServers"))
+                .and_then(Value::as_object)
+                .and_then(|servers| servers.get("qinghua-canvas"))
+                .and_then(Value::as_object)
+                .and_then(|entry| entry.get("command"))
+                .and_then(Value::as_str)
+                .is_some_and(|command| !command.trim().is_empty())
+        }
+        McpClientFormat::CodexToml => content.lines().any(is_codex_canvas_header),
+    }
+}
+
+fn format_backup_timestamp(now: SystemTime) -> String {
+    let secs = now
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_secs();
+    let days = (secs / 86_400) as i64;
+    let rem = secs % 86_400;
+    let hour = rem / 3600;
+    let min = (rem % 3600) / 60;
+    let sec = rem % 60;
+    let z = days + 719_468;
+    let era = if z >= 0 { z } else { z - 146_096 } / 146_097;
+    let doe = (z - era * 146_097) as u64;
+    let yoe = (doe - doe / 1460 + doe / 36524 - doe / 146_096) / 365;
+    let y = (yoe as i64) + era * 400;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    let year = y + if m <= 2 { 1 } else { 0 };
+    format!("{year:04}{m:02}{d:02}-{hour:02}{min:02}{sec:02}")
+}
+
+fn backup_existing_file(
+    path: &std::path::Path,
+    now: SystemTime,
+) -> Result<Option<PathBuf>, String> {
+    if !path.exists() {
+        return Ok(None);
+    }
+    let stamp = format_backup_timestamp(now);
+    let base = path.display().to_string();
+    let mut candidate = PathBuf::from(format!("{base}.{stamp}.bak"));
+    let mut counter = 1u32;
+    while candidate.exists() {
+        candidate = PathBuf::from(format!("{base}.{stamp}-{counter}.bak"));
+        counter += 1;
+    }
+    std::fs::copy(path, &candidate)
+        .map_err(|error| format!("备份 {} 失败：{error}", path.display()))?;
+    Ok(Some(candidate))
+}
+
+fn upsert_json_mcp_config(
+    existing: Option<&str>,
+    command: &str,
+    args: &[String],
+) -> Result<String, String> {
+    let mut root = match existing.map(str::trim).filter(|raw| !raw.is_empty()) {
+        Some(raw) => serde_json::from_str::<Value>(raw)
+            .map_err(|error| format!("解析现有 MCP JSON 失败：{error}"))?,
+        None => json!({}),
+    };
+    let root_obj = root
+        .as_object_mut()
+        .ok_or_else(|| "现有配置文件根结点不是 JSON 对象".to_string())?;
+    let servers_val = root_obj
+        .entry("mcpServers".to_string())
+        .or_insert_with(|| json!({}));
+    let servers = servers_val
+        .as_object_mut()
+        .ok_or_else(|| "现有配置文件的 mcpServers 不是 JSON 对象".to_string())?;
+    servers.insert(
+        "qinghua-canvas".to_string(),
+        json!({
+            "command": command,
+            "args": args
+        }),
+    );
+    let mut out = serde_json::to_string_pretty(&root)
+        .map_err(|error| format!("序列化 MCP JSON 失败：{error}"))?;
+    out.push('\n');
+    Ok(out)
+}
+
+fn upsert_codex_toml_mcp_config(
+    existing: Option<&str>,
+    command: &str,
+    args: &[String],
+) -> Result<String, String> {
+    let cmd_toml = serde_json::to_string(command)
+        .map_err(|error| format!("序列化 TOML command 失败：{error}"))?;
+    let args_toml = args
+        .iter()
+        .map(|arg| serde_json::to_string(arg))
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(|error| format!("序列化 TOML args 失败：{error}"))?;
+    let section_lines = vec![
+        "[mcp_servers.qinghua-canvas]".to_string(),
+        format!("command = {cmd_toml}"),
+        format!("args = [{}]", args_toml.join(", ")),
+    ];
+    let raw = existing.unwrap_or("");
+    if raw.trim().is_empty() {
+        return Ok(format!("{}\n", section_lines.join("\n")));
+    }
+
+    let lines: Vec<&str> = raw.lines().collect();
+    if let Some(start) = lines.iter().position(|line| is_codex_canvas_header(line)) {
+        let mut end = start + 1;
+        while end < lines.len() && !is_toml_table_header(lines[end]) {
+            end += 1;
+        }
+        let mut out: Vec<String> = lines[..start].iter().map(|s| (*s).to_string()).collect();
+        out.extend(section_lines);
+        if end < lines.len() {
+            out.push(String::new());
+            out.extend(lines[end..].iter().map(|s| (*s).to_string()));
+        }
+        let mut joined = out.join("\n");
+        joined.push('\n');
+        return Ok(joined);
+    }
+
+    let trimmed_end = raw.trim_end_matches(&['\r', '\n'][..]);
+    Ok(format!("{trimmed_end}\n\n{}\n", section_lines.join("\n")))
+}
+
+fn detect_clients_in(
+    home: &std::path::Path,
+    appdata: &std::path::Path,
+) -> Result<Vec<McpClientStatus>, String> {
+    let mut statuses = Vec::with_capacity(SUPPORTED_MCP_CLIENTS.len());
+    for id in SUPPORTED_MCP_CLIENTS {
+        let (format, path) = client_config_target(id, home, appdata)?;
+        let exists = path.exists();
+        let configured = if exists {
+            std::fs::read_to_string(&path)
+                .map(|content| is_client_configured(format, &content))
+                .unwrap_or(false)
+        } else {
+            false
+        };
+        statuses.push(McpClientStatus {
+            id: id.to_string(),
+            config_path: path.display().to_string(),
+            exists,
+            configured,
+        });
+    }
+    Ok(statuses)
+}
+
+fn install_client_in(
+    client_id: &str,
+    command: &str,
+    args: &[String],
+    home: &std::path::Path,
+    appdata: &std::path::Path,
+    now: SystemTime,
+) -> Result<McpInstallResult, String> {
+    let (format, path) = client_config_target(client_id, home, appdata)?;
+    let existing = if path.exists() {
+        Some(
+            std::fs::read_to_string(&path)
+                .map_err(|error| format!("读取 {} 失败：{error}", path.display()))?,
+        )
+    } else {
+        None
+    };
+    let backup = backup_existing_file(&path, now)?;
+    let next_content = match format {
+        McpClientFormat::Json => upsert_json_mcp_config(existing.as_deref(), command, args)?,
+        McpClientFormat::CodexToml => {
+            upsert_codex_toml_mcp_config(existing.as_deref(), command, args)?
+        }
+    };
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent)
+            .map_err(|error| format!("创建目录 {} 失败：{error}", parent.display()))?;
+    }
+    std::fs::write(&path, next_content)
+        .map_err(|error| format!("写入 {} 失败：{error}", path.display()))?;
+    Ok(McpInstallResult {
+        ok: true,
+        client_id: client_id.to_string(),
+        config_path: path.display().to_string(),
+        backup_path: backup.map(|p| p.display().to_string()),
+        configured: true,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -697,5 +1052,146 @@ mod tests {
             value_fingerprint(&json!({ "nodeIds": ["n1"], "dx": 10 })),
             value_fingerprint(&json!({ "dx": 10, "nodeIds": ["n1"] }))
         );
+    }
+
+    #[test]
+    fn default_gateway_port_falls_back_through_range_when_busy() {
+        let ports = candidate_ports(false, None).unwrap();
+        assert_eq!(ports, (18766..=18775).collect::<Vec<_>>());
+        let occupied = std::net::TcpListener::bind(("127.0.0.1", 0)).unwrap();
+        let busy_port = occupied.local_addr().unwrap().port();
+        let probe_free = std::net::TcpListener::bind(("127.0.0.1", 0)).unwrap();
+        let free_port = probe_free.local_addr().unwrap().port();
+        drop(probe_free);
+
+        let (bound_port, server) = bind_gateway_server(&[busy_port, free_port]).unwrap();
+        assert_eq!(bound_port, free_port);
+        drop(server);
+        drop(occupied);
+    }
+
+    #[test]
+    fn json_install_creates_timestamped_backup_preserves_other_servers_and_writes_no_token() {
+        let root = std::env::temp_dir().join(format!(
+            "qinghua-mcp-json-test-{}",
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .unwrap_or_default()
+                .as_nanos()
+        ));
+        let home = root.join("home");
+        let appdata = root.join("appdata");
+        let target = home.join(".workbuddy").join("mcp.json");
+        std::fs::create_dir_all(target.parent().unwrap()).unwrap();
+        std::fs::write(
+            &target,
+            r#"{
+  "mcpServers": {
+    "other-server": {
+      "command": "npx",
+      "args": ["other"]
+    }
+  },
+  "extraKey": true
+}"#,
+        )
+        .unwrap();
+
+        let args = vec![
+            "-NoProfile".to_string(),
+            "-File".to_string(),
+            "C:\\轻画\\canvas-mcp.ps1".to_string(),
+        ];
+        let res = install_client_in(
+            "workbuddy",
+            "powershell.exe",
+            &args,
+            &home,
+            &appdata,
+            UNIX_EPOCH + Duration::from_secs(1_765_800_000),
+        )
+        .unwrap();
+        assert!(res.ok && res.configured);
+        let backup = PathBuf::from(res.backup_path.expect("backup should exist"));
+        assert!(backup.exists());
+        assert!(backup.file_name().unwrap().to_string_lossy().ends_with(".bak"));
+
+        let written = std::fs::read_to_string(&target).unwrap();
+        assert!(!written.to_lowercase().contains("token"));
+        assert!(!written.contains("Bearer"));
+        let parsed: Value = serde_json::from_str(&written).unwrap();
+        assert_eq!(parsed["extraKey"], json!(true));
+        assert_eq!(parsed["mcpServers"]["other-server"]["command"], json!("npx"));
+        assert_eq!(
+            parsed["mcpServers"]["qinghua-canvas"]["command"],
+            json!("powershell.exe")
+        );
+
+        let detected = detect_clients_in(&home, &appdata).unwrap();
+        assert!(detected.iter().find(|c| c.id == "workbuddy").unwrap().configured);
+        assert!(!detected.iter().find(|c| c.id == "cursor").unwrap().exists);
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn codex_toml_install_upserts_section_creates_backup_and_writes_no_token() {
+        let root = std::env::temp_dir().join(format!(
+            "qinghua-mcp-codex-test-{}",
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .unwrap_or_default()
+                .as_nanos()
+        ));
+        let home = root.join("home");
+        let appdata = root.join("appdata");
+        let target = home.join(".codex").join("config.toml");
+        std::fs::create_dir_all(target.parent().unwrap()).unwrap();
+        std::fs::write(
+            &target,
+            r#"model = "gpt-5"
+
+[mcp_servers.other]
+command = "node"
+args = ["other.js"]
+
+[mcp_servers.qinghua-canvas]
+command = "old.exe"
+args = ["old"]
+
+[profiles.fast]
+model = "gpt-5-mini"
+"#,
+        )
+        .unwrap();
+
+        let args = vec![
+            "-NoProfile".to_string(),
+            "-ExecutionPolicy".to_string(),
+            "Bypass".to_string(),
+            "-File".to_string(),
+            "C:\\轻画\\canvas-mcp.ps1".to_string(),
+        ];
+        let res = install_client_in(
+            "codex",
+            "powershell.exe",
+            &args,
+            &home,
+            &appdata,
+            UNIX_EPOCH + Duration::from_secs(1_765_800_123),
+        )
+        .unwrap();
+        assert!(res.ok && res.configured);
+        assert!(PathBuf::from(res.backup_path.expect("backup should exist")).exists());
+
+        let written = std::fs::read_to_string(&target).unwrap();
+        assert!(!written.to_lowercase().contains("token"));
+        assert!(written.contains("model = \"gpt-5\""));
+        assert!(written.contains("[mcp_servers.other]"));
+        assert!(written.contains("[profiles.fast]"));
+        assert!(!written.contains("old.exe"));
+        assert_eq!(written.matches("[mcp_servers.qinghua-canvas]").count(), 1);
+        assert!(written.contains("command = \"powershell.exe\""));
+
+        let _ = std::fs::remove_dir_all(&root);
     }
 }

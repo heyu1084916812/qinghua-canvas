@@ -6,6 +6,8 @@ import react from '@vitejs/plugin-react'
  * 又不用把 node 类型引进构建配置。
  */
 import pkg from './package.json' with { type: 'json' }
+// @ts-expect-error -- 纯 Node ESM 开发态桥接插件，仅 serve 阶段加载
+import { canvasMcpDevBridgePlugin } from './scripts/viteCanvasMcpBridge.mjs'
 
 /**
  * 应用版本（构建时注入 `__APP_VERSION__`）。
@@ -16,7 +18,7 @@ import pkg from './package.json' with { type: 'json' }
  */
 export default defineConfig({
   define: { __APP_VERSION__: JSON.stringify(pkg.version) },
-  plugins: [react()],
+  plugins: [react(), canvasMcpDevBridgePlugin()],
   optimizeDeps: {
     /**
      * 只让开发优化器扫描真正的页面入口。

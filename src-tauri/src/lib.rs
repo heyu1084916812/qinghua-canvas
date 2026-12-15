@@ -282,6 +282,8 @@ pub fn run() {
             window_lifecycle::ui_heartbeat,
             canvas_gateway::canvas_gateway_info,
             canvas_gateway::canvas_gateway_respond,
+            canvas_gateway::canvas_mcp_detect_clients,
+            canvas_gateway::canvas_mcp_install_client,
             clipper_receiver::clipper_receiver_info,
             clipper_receiver::clipper_take_pending,
             clipper_receiver::clipper_pending_snapshot,

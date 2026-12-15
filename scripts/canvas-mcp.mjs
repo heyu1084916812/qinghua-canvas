@@ -31,10 +31,13 @@ function gatewayConfig() {
   return { url: parsed.url, token: parsed.token }
 }
 
-async function gatewayFetch(route, init = {}) {
+const CAPABILITIES_TIMEOUT_MS = 35_000
+const ACTION_TIMEOUT_MS = 180_000
+
+async function gatewayFetch(route, init = {}, timeoutMs = CAPABILITIES_TIMEOUT_MS) {
   const config = gatewayConfig()
   const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), 35_000)
+  const timer = setTimeout(() => controller.abort(), timeoutMs)
   try {
     const response = await fetch(`${config.url}${route}`, {
       ...init,
@@ -88,9 +91,16 @@ async function handle(message) {
     }
     if (message.method === 'tools/list') {
       const capabilities = await gatewayFetch('/capabilities')
-      result(message.id, {
-        tools: capabilities.result?.tools ?? capabilities.tools ?? [],
+      const rawTools = capabilities.result?.tools ?? capabilities.tools ?? []
+      const tools = rawTools.map((tool) => {
+        const source = tool?.inputSchema ?? tool?.parameters
+        const schema =
+          source && typeof source === 'object'
+            ? { ...source, type: source.type ?? 'object', properties: source.properties ?? {} }
+            : { type: 'object', properties: {} }
+        return { ...tool, inputSchema: schema }
       })
+      result(message.id, { tools })
       return
     }
     if (message.method === 'tools/call') {
@@ -106,7 +116,7 @@ async function handle(message) {
               (message.id === undefined ? '' : `mcp:${message.id}`),
           ),
         }),
-      })
+      }, ACTION_TIMEOUT_MS)
       result(message.id, {
         content: [
           {

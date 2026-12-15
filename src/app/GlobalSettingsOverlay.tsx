@@ -147,7 +147,7 @@ const SECTION_INTROS: Record<GlobalSettingsSection, string> = {
   cli: '管理本机 CLI。',
   webChannels: '用网页账号在画布里生成，登录一次自动记住。',
   hosting: '设置素材上传与公网访问。',
-  canvasMcp: '连接外部 MCP harness 到当前画布。',
+  canvasMcp: '将当前打开的轻画画布以标准 MCP 暴露给外部 Agent，支持一键写入配置与实时权限控制。',
   storage: '管理数据与缓存。',
   allLogs: '查看全部运行记录。',
   appearance: '设置主题与动效。',
