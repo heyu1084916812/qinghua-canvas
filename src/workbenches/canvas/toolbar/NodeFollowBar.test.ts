@@ -211,6 +211,40 @@ describe('followBarAnchor / 跟随栏锚点', () => {
 
       expect(await mountBar('n-root')).toContain('run-downstream')
       expect(await mountBar('n-leaf')).not.toContain('run-downstream')
+
+      // #1320 openFaceLightbox 打开期间（即便 panelDismissed=false）也不渲染跟随栏
+      store.dispatch({
+        kind: 'node.create',
+        projectId: 'p1',
+        type: 'generation',
+        id: 'n-face',
+        at: { x: 600, y: 0 },
+        data: { mode: 'image', assetHash: 'h-face', assetMime: 'image/png', prompt: '', thumbOrder: [], upstreamHidden: [], channelId: '', model: '' },
+      })
+      store.setSelection(['n-face'])
+      store.openFaceLightbox('n-face')
+      expect(store.isPanelDismissed()).toBe(false)
+      let faceBar!: ReturnType<typeof TestRenderer.create>
+      await act(async () => {
+        faceBar = TestRenderer.create(
+          createElement(
+            PlatformProvider,
+            { create: () => platform },
+            createElement(ChannelStoreProvider, {
+              children: createElement(CanvasStoreProvider, {
+                store,
+                children: createElement(CanvasExecutionProvider, {
+                  children: createElement(NodeFollowBar, { onDownload: () => {}, onOpenSettings: () => {} } as Record<string, unknown>),
+                }),
+              }),
+            }),
+          ),
+        )
+      })
+      expect(faceBar.toJSON()).toBeNull()
+      await act(async () => {
+        faceBar.unmount()
+      })
     } finally {
       if (prevWin === undefined) delete g.window
       else g.window = prevWin

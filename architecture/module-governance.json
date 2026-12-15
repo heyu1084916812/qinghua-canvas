@@ -17799,6 +17799,48 @@
         "src/workbenches/canvas/agent/agentLocalFastPath.test.ts"
       ],
       "budget": 240
+    },
+    {
+      "module": "src/workbenches/canvas/flow/flowSurfaceDoubleClickGuard.ts",
+      "owner": "canvas-flow-ui",
+      "responsibility": "判定可双击开启灯箱的节点类型/资产状态，并计算主指针双击时间/位移消抖阈值。",
+      "owns": [
+        "isLightboxDoubleClickNode",
+        "isDoubleClickTap"
+      ],
+      "doesNotOwn": [
+        "DOM 监听或定时器副作用"
+      ],
+      "publicApi": [
+        "DOUBLE_CLICK_HUD_DELAY_MS",
+        "DOUBLE_CLICK_WINDOW_MS",
+        "DOUBLE_CLICK_SLOP_PX",
+        "PrimaryTapRecord",
+        "isLightboxDoubleClickNode",
+        "isDoubleClickTap"
+      ],
+      "test": [
+        "src/workbenches/canvas/flow/flowSurfaceDoubleClickGuard.test.ts"
+      ],
+      "budget": 120
+    },
+    {
+      "module": "src/workbenches/canvas/flow/useFlowDoubleClickHudGuard.ts",
+      "owner": "canvas-flow-ui",
+      "responsibility": "为 FlowSurface 协调可双击节点单击 220ms 延时揭幕与双击直进灯箱时的零闪出抑制。",
+      "owns": [
+        "useFlowDoubleClickHudGuard"
+      ],
+      "doesNotOwn": [
+        "灯箱或面板视图渲染"
+      ],
+      "publicApi": [
+        "useFlowDoubleClickHudGuard"
+      ],
+      "test": [
+        "src/workbenches/canvas/flow/flowSurfaceDoubleClickGuard.test.ts"
+      ],
+      "budget": 170
     }
   ]
 }

@@ -24,24 +24,11 @@ import {
 } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
 import styles from './FlowSurface.module.css'
-import {
-  useCanvasStore,
-  useEdgeSelection,
-  useGraph,
-  useSelection,
-  useUpstreamPick,
-} from '../storeContext'
+import { useCanvasStore, useEdgeSelection, useGraph, useSelection, useUpstreamPick } from '../storeContext'
 import { useCanvasExecution } from '../execution/CanvasExecutionProvider'
 import { useCanvasPageEvents } from '../../../features/canvas/useCanvasPageEvents'
-import {
-  FlowChildFrame,
-  FlowFlowNode,
-  type FlowNodeData,
-} from './FlowNode'
-import {
-  childrenByParent,
-  type MarqueeRect,
-} from './flowGraph'
+import { FlowChildFrame, FlowFlowNode, type FlowNodeData } from './FlowNode'
+import { childrenByParent, type MarqueeRect } from './flowGraph'
 import type { NodeSnapshot } from '../../../domain/canvas/model/node'
 import { directUpstream } from '../../../domain/canvas/graph/upstreamOf'
 import type { NodeViewEvent } from '../nodes/registry'
@@ -55,11 +42,7 @@ import { FlowDraftLayer } from './FlowDraftLayer'
 import { FlowSnapLayer } from './FlowSnapLayer'
 import { EmptyCanvasGuide } from '../surface/EmptyCanvasGuide'
 import { MultiSelectBar } from '../toolbar/MultiSelectBar'
-import {
-  flowViewportToStore,
-  storeViewportToFlow,
-  type FlowViewport,
-} from './viewportBridge'
+import { flowViewportToStore, storeViewportToFlow, type FlowViewport } from './viewportBridge'
 import { usePlatform } from '../../../app/providers/PlatformProvider'
 import { useCanvasStyle } from '../../../app/providers/CanvasStyleProvider'
 import { useTheme } from '../../../app/ThemeProvider'
@@ -96,16 +79,11 @@ import { Minimap } from '../surface/Minimap'
 import { UndoBar } from '../surface/UndoBar'
 import { FlowViewportBackground } from './FlowViewportBackground'
 import { VIEWPORT_EPSILON } from './flowSurfaceViewport'
-import {
-  FLOATING_SELECTORS,
-  marqueeBetween,
-} from './flowSurfacePointer'
-import {
-  blockNativeNodeDrag,
-  pointerWorldPointDom,
-} from './flowSurfacePointerDom'
+import { FLOATING_SELECTORS, marqueeBetween } from './flowSurfacePointer'
+import { blockNativeNodeDrag, pointerWorldPointDom } from './flowSurfacePointerDom'
 import { shouldPasteMediaFiles } from './flowSurfaceImport'
 import { installCanvasDomAnchors } from './flowSurfaceDomAnchors'
+import { useFlowDoubleClickHudGuard } from './useFlowDoubleClickHudGuard'
 import {
   deleteFlowEdgeIds,
   deleteFlowNodeIds,
@@ -254,9 +232,10 @@ function FlowSurfaceInner({
   const selectionMarqueeRef = useRef<MarqueeRect | null>(null)
   const selectionStartRef = useRef<Point | null>(null)
   const selectionBaselineRef = useRef<string[]>([])
+  const { cancelReveal: cancelDoubleClickReveal, applySelection: applySurfaceSelection, onPrimaryPointerDown: handlePrimaryDoubleClickGuard, onSurfaceClickCheck: isDoubleClickSelectionSuppressed } = useFlowDoubleClickHudGuard(store, draggingRef)
   const actionPorts = useMemo(
     () => ({
-      setSelection: (ids: string[]) => store.setSelection(ids),
+      setSelection: (ids: string[]) => applySurfaceSelection(ids),
       setSelectionAsMulti: (ids: string[]) => store.setSelectionAsMulti(ids),
       stampNodeSelection: () => {
         nodeSelectStampRef.current = true
@@ -285,7 +264,7 @@ function FlowSurfaceInner({
       getEdgeSelection: () => store.getEdgeSelection(),
       setEdgeSelection: (ids: string[]) => store.setEdgeSelection(ids),
     }),
-    [store],
+    [store, applySurfaceSelection],
   )
   const positionBatcher = useMemo(
     () =>
@@ -351,7 +330,7 @@ function FlowSurfaceInner({
       })
       if (plan.selection) {
         if (e.shiftKey) store.setSelectionAsMulti(plan.selection)
-        else store.setSelection(plan.selection)
+        else applySurfaceSelection(plan.selection)
       }
       if (plan.reparent) {
         store.dispatch(
@@ -366,7 +345,7 @@ function FlowSurfaceInner({
       }
       if (plan.beginDrag) drag.begin(e, childId, openPanelNodeAtPress.current === childId)
     },
-    [store, drag],
+    [store, drag, applySurfaceSelection],
   )
 
   /** RF 会先把容器选上；surface 的 click 最后按子节点规则改回，并摘掉父容器。 */
@@ -374,6 +353,7 @@ function FlowSurfaceInner({
     (e: ReactMouseEvent<HTMLDivElement>) => {
       const target = e.target as HTMLElement
       const nodeId = target.closest('[data-node-id]')?.getAttribute('data-node-id') ?? null
+      const suppressPanel = isDoubleClickSelectionSuppressed(nodeId, e.detail)
       const node = nodeId ? store.getSnapshot().nodes.find((item) => item.id === nodeId) : null
       const plan = planSurfaceClick({
         press: pressAtRef.current,
@@ -384,14 +364,13 @@ function FlowSurfaceInner({
         selection: store.getSelection(),
         shiftKey: e.shiftKey,
       })
-      if (plan.kind !== 'none') {
-        if (plan.selection) {
-          if (e.shiftKey) store.setSelectionAsMulti(plan.selection)
-          else store.setSelection(plan.selection)
-        }
+      if (plan.kind !== 'none' && plan.selection) {
+        if (e.shiftKey) store.setSelectionAsMulti(plan.selection)
+        else if (suppressPanel) store.setSelection(plan.selection, { dismissPanel: true })
+        else applySurfaceSelection(plan.selection)
       }
     },
-    [store],
+    [store, applySurfaceSelection, isDoubleClickSelectionSuppressed],
   )
 
   /** 捕获 pointerdown：处理美工刀 / Alt 复制，记录显式选中与终点对齐锚。 */
@@ -422,6 +401,12 @@ function FlowSurfaceInner({
       if (!surfaceEl) return
       const surface = surfaceEl.getBoundingClientRect()
       const selection = store.getSelection()
+      const graphSnapshot = store.getSnapshot()
+      const suppressDoubleClickReveal = handlePrimaryDoubleClickGuard({
+        button: e.button, shiftKey: e.shiftKey, altKey: e.altKey, noDrag,
+        floatingTarget: !!targetEl?.closest(FLOATING_SELECTORS), nodeId,
+        clientX: e.clientX, clientY: e.clientY, graph: graphSnapshot,
+      })
       const wasSingle = store.getSelectionMode() === 'single' && selection.length === 1 && selection[0] === nodeId
       openPanelNodeAtPress.current = wasSingle && !e.altKey && !store.isPanelDismissed() ? nodeId : null
       const plan = planSurfacePointerDown({
@@ -432,7 +417,7 @@ function FlowSurfaceInner({
         nodeId,
         noDrag,
         selection,
-        graph: store.getSnapshot(),
+        graph: graphSnapshot,
         viewport: vp,
         surface: {
           left: surface.left,
@@ -462,7 +447,7 @@ function FlowSurfaceInner({
         beginPan(e as unknown as ReactPointerEvent<HTMLDivElement>)
         return
       }
-      if (plan.dismissPanel && store.isPanelDismissed()) store.setPanelDismissed(false)
+      if (plan.dismissPanel && !suppressDoubleClickReveal && store.isPanelDismissed()) store.setPanelDismissed(false)
       if (plan.kind === 'duplicate') {
         e.preventDefault()
         blockNativeNodeDrag(e.target)
@@ -478,7 +463,7 @@ function FlowSurfaceInner({
         beginNodeDragDom(plan.anchor, e.clientX, e.clientY)
       }
     },
-    [store, knifeOn, beginSlice, beginPan, beginNodeDragDom],
+    [store, knifeOn, beginSlice, beginPan, beginNodeDragDom, handlePrimaryDoubleClickGuard],
   )
 
   useEffect(() => {
@@ -759,6 +744,7 @@ function FlowSurfaceInner({
 
   const onNodeDragStart = useCallback(
     (_e: MouseEvent | TouchEvent, _n: RFNode, dragged: RFNode[]) => {
+      cancelDoubleClickReveal()
       if (!isNodeDragDomActive() && dragAnchorRef.current) {
         const anchor = dragAnchorRef.current
         beginNodeDragDom(anchor, anchor.clientX, anchor.clientY, true)
@@ -770,7 +756,7 @@ function FlowSurfaceInner({
         actionPorts,
       )
     },
-    [actionPorts, isNodeDragDomActive, beginNodeDragDom],
+    [actionPorts, isNodeDragDomActive, beginNodeDragDom, cancelDoubleClickReveal],
   )
 
   const onNodeDragStop = useCallback(
@@ -824,7 +810,7 @@ function FlowSurfaceInner({
       clearSelection: () => store.setSelection([]),
       showUndoBar: (message: string) => store.showUndoBar(message),
     }),
-    [store],
+    [store, applySurfaceSelection],
   )
 
   const onNodesDelete = useCallback(

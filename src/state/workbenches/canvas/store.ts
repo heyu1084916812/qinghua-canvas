@@ -202,7 +202,7 @@ interface CanvasState {
 export interface CanvasStore extends AppStore<GraphSnapshot, Command> {
   /** 图语义版本；选中、视口、菜单和提示等瞬态不计入。 */
   getRevision?(): number
-  setSelection(ids: string[]): void
+  setSelection(ids: string[], opts?: { dismissPanel?: boolean }): void
   getSelection(): string[]
   setSelectionAsMulti(ids: string[]): void
   /** 拖动结束后选中节点，但保持创作面板关闭，避免松手时重建重面板。 */
@@ -682,8 +682,13 @@ export function createCanvasStore(opts: CanvasStoreOptions): CanvasStore {
       }
     },
     // 节点选择与连线选择互斥（§6.14 / §6.15）：选节点即清空连线选择，反之亦然
-    setSelection: (ids) =>
-      store.setState({ selection: ids, selectionMode: 'single', selectedEdgeIds: [], panelDismissed: false }),
+    setSelection: (ids, opts) =>
+      store.setState({
+        selection: ids,
+        selectionMode: 'single',
+        selectedEdgeIds: [],
+        panelDismissed: opts?.dismissPanel ?? false,
+      }),
     setSelectionAsMulti: (ids) =>
       store.setState({ selection: ids, selectionMode: 'multi', selectedEdgeIds: [], panelDismissed: false }),
     setSelectionAfterDrag: (ids) =>
@@ -794,6 +799,7 @@ export function createCanvasStore(opts: CanvasStoreOptions): CanvasStore {
         textEditor: null,
     upstreamPick: null,
         menu: null,
+        panelDismissed: true,
       }),
     openLightboxGallery: (nodeIds, opts) => {
       const ids = new Set(nodeIds)
@@ -819,6 +825,7 @@ export function createCanvasStore(opts: CanvasStoreOptions): CanvasStore {
         textEditor: null,
     upstreamPick: null,
         menu: null,
+        panelDismissed: true,
       })
     },
     navigateLightbox: (delta) => {
@@ -859,6 +866,7 @@ export function createCanvasStore(opts: CanvasStoreOptions): CanvasStore {
         textEditor: null,
     upstreamPick: null,
         menu: null,
+        panelDismissed: true,
       })
     },
     /**
@@ -906,6 +914,7 @@ export function createCanvasStore(opts: CanvasStoreOptions): CanvasStore {
         textEditor: null,
     upstreamPick: null,
         menu: null,
+        panelDismissed: true,
       })
     },
     closeRotateEditor: () => store.setState({ lightbox: null }),
@@ -932,6 +941,7 @@ export function createCanvasStore(opts: CanvasStoreOptions): CanvasStore {
         textEditor: null,
     upstreamPick: null,
         menu: null,
+        panelDismissed: true,
       })
     },
     closeAnnotateEditor: () => store.setState({ lightbox: null }),
@@ -941,7 +951,7 @@ export function createCanvasStore(opts: CanvasStoreOptions): CanvasStore {
     },
     /* 与素材灯箱互斥：同一个屏幕位置不可能同时看图和改字，两个都开着只会互相盖住 */
     openTextEditor: (nodeId) =>
-      store.setState({ textEditor: { nodeId }, lightbox: null, menu: null }),
+      store.setState({ textEditor: { nodeId }, lightbox: null, menu: null, panelDismissed: true }),
     closeTextEditor: () => store.setState({ textEditor: null }),
     getTextEditor: () => store.getState().textEditor,
     beginPlan: (planId, label) => {

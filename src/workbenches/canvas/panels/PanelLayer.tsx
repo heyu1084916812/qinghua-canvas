@@ -92,18 +92,15 @@ const workflowSources = useWorkflowPanelSources()
   // §6.15：拖动中隐藏，松手按拖前状态恢复。
   const dragging = useSyncExternalStore(store.subscribeDragging, store.isDragging, store.isDragging)
   const marqueeActive = useSyncExternalStore(store.subscribe, store.isSelectionMarqueeActive, store.isSelectionMarqueeActive)
-  const panelDismissed = useSyncExternalStore(
-    store.subscribe,
-    store.isPanelDismissed,
-    store.isPanelDismissed,
-  )
-  // 多选不显示面板（§6.15）；单选且类型适用才显示；拖动中 / 拖过后（未重新选中）同样隐藏
+  const panelDismissed = useSyncExternalStore(store.subscribe, store.isPanelDismissed, store.isPanelDismissed)
+  const lightboxOpen = useSyncExternalStore(store.subscribe, () => Boolean(store.getLightbox() || store.getTextEditor()), () => Boolean(store.getLightbox() || store.getTextEditor()))
+  // 多选不显示面板（§6.15）；灯箱/文本编辑器开启、单选且类型适用才显示；拖动中 / 拖过后同样隐藏
   const selectedNode = useMemo(() => {
-    if (dragging || marqueeActive || panelDismissed) return null
+    if (dragging || marqueeActive || panelDismissed || lightboxOpen) return null
     if (selectionMode === 'multi' || selection.length !== 1) return null
     const n = graph.nodes.find((x) => x.id === selection[0])
     return n && PANEL_TYPES.has(n.type) ? n : null
-  }, [graph.nodes, selection, selectionMode, dragging, marqueeActive, panelDismissed])
+  }, [graph.nodes, selection, selectionMode, dragging, marqueeActive, panelDismissed, lightboxOpen])
   const { value: exitingNode, closing } = useOverlayExit(selectedNode, selection.length === 0 && !marqueeActive, 240)
   const visibleNode = selectedNode ?? exitingNode
   const panelRef = useRef<HTMLDivElement>(null)
@@ -161,7 +158,7 @@ const workflowSources = useWorkflowPanelSources()
       if (text.length >= 200) store.openTextEditor(selectedNode.id)
     },
   })
-  if (!visibleNode) return null
+  if (lightboxOpen || !visibleNode) return null
   /**
    * 面板模型（缩略图 / 集合卡）。
    *

@@ -1,4 +1,4 @@
-/* 右键菜单（#1318 升级：大圆角卡片 + 34×34 图标徽章 + 悬停名称上移说明浮现，全令牌适配亮/暗双主题） */
+/* 右键菜单（#1318 升级：大圆角卡片 + 34×34 图标徽章 + 悬停名称上移说明浮现，统一遵循项目 --shadow-float 与全令牌约束） */
 .menu {
   box-sizing: border-box;
   position: absolute;
@@ -9,7 +9,7 @@
   border-radius: 16px;
   background: var(--bg-surface);
   border: var(--border);
-  box-shadow: 0 14px 36px var(--agent-panel-shadow), var(--shadow-float);
+  box-shadow: var(--shadow-float);
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -220,7 +220,7 @@
   border-radius: 16px;
   background: var(--bg-surface);
   border: var(--border);
-  box-shadow: 0 14px 36px var(--agent-panel-shadow), var(--shadow-float);
+  box-shadow: var(--shadow-float);
   display: flex;
   flex-direction: column;
   gap: 3px;

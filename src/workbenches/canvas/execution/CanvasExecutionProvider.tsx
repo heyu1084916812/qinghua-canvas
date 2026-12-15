@@ -53,7 +53,7 @@ import { usePlatform } from '../../../app/providers/PlatformProvider'
 import { useSkillsOptional } from '../../../app/providers/SkillStoreProvider'
 import { usePresetTextOptional } from '../../../app/providers/PresetTextProvider'
 import type { PromptData } from '../../../domain/canvas/model/node'
-import { trackWorkflowRun, validateWorkflowNodeConfig, type WorkflowRunProgress } from './provider/workflowRun'
+import { trackWorkflowRun, validateWorkflowNodeConfig, type WorkflowRunOutcome, type WorkflowRunProgress } from './provider/workflowRun'
 import {
   canvasRunIsRunning,
   canvasRunStatesOf,
@@ -160,7 +160,7 @@ function linkRunSignal(
 }
 
 export interface CanvasWorkflowExecutionApi {
-  runDownstream(startNodeId: string): Promise<void>
+  runDownstream(startNodeId: string): Promise<WorkflowRunOutcome>
   cancelWorkflow(): void
   workflowProgress: WorkflowRunProgress | null
 }
@@ -930,7 +930,7 @@ export function CanvasExecutionProvider({
   }, [runWorkflow])
 
   const runDownstream = useCallback(async (startNodeId: string) => {
-    await runWorkflow({ kind: 'downstream', startNodeId }, startNodeId)
+    return runWorkflow({ kind: 'downstream', startNodeId }, startNodeId)
   }, [runWorkflow])
 
   const cancel = useCallback((nodeId: string) => {

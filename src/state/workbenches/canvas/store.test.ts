@@ -633,4 +633,42 @@ describe('canvas store / 新节点默认尺寸档（#379 C5）', () => {
       expect(store.getNotice()!.id).not.toBe(first)
     })
   })
+
+  it('#1320 灯箱/编辑器开启同步置位 panelDismissed（openFaceLightbox 除外）与 setSelection({ dismissPanel })', () => {
+    const store = createCanvasStore({ platform, projectId: 'p1' })
+    store.dispatch({
+      kind: 'node.create',
+      projectId: 'p1',
+      id: 'n-img',
+      type: 'generation',
+      at: { x: 0, y: 0 },
+      data: { assetHash: 'h-1', assetMime: 'image/png', prompt: '' } as never,
+    })
+
+    store.setSelection(['n-img'], { dismissPanel: true })
+    expect(store.getSelection()).toEqual(['n-img'])
+    expect(store.isPanelDismissed()).toBe(true)
+
+    store.setSelection(['n-img'])
+    expect(store.isPanelDismissed()).toBe(false)
+
+    // openFaceLightbox 从情绪面板内部触发，不应吞掉 panelDismissed
+    store.openFaceLightbox('n-img')
+    expect(store.getLightbox()?.faceFor).toBe('n-img')
+    expect(store.isPanelDismissed()).toBe(false)
+    store.closeLightbox()
+
+    for (const openFn of [
+      () => store.openLightbox('h-1', { sourceNodeId: 'n-img' }),
+      () => store.openLightboxGallery(['n-img']),
+      () => store.openCropLightbox('n-img'),
+      () => store.openRotateEditor('n-img'),
+      () => store.openAnnotateEditor('n-img'),
+      () => store.openTextEditor('n-img'),
+    ]) {
+      store.setPanelDismissed(false)
+      openFn()
+      expect(store.isPanelDismissed()).toBe(true)
+    }
+  })
 })
