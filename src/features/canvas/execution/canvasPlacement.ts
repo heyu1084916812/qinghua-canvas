@@ -95,7 +95,10 @@ export function createCanvasPlacement(
       const data = structuredClone(task.sourceData) as unknown as Record<string, unknown>
       data.prompt = actualPromptOf(task, task.request)
       delete data.assetHash
+      delete data.assetMime
       delete data.naturalSize
+      delete data.assetHistory
+      delete data.lastRunPrompt
       if (!isSpeech) {
         data.thumbOrder = []
       } else {
@@ -460,6 +463,7 @@ function expandDynamicMultiNodes(
     data.lastRunPrompt = promptText
     data.assetHash = asset.hash
     data.assetMime = asset.mime
+    delete data.assetHistory
     if (asset.width && asset.height) {
       data.naturalSize = { width: asset.width, height: asset.height }
     } else {

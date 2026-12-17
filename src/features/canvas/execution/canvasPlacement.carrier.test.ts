@@ -317,4 +317,76 @@ describe('canvas placement carrier provenance', () => {
     }
     expect(extraEdges.every((e) => e.source === 'leaf-empty')).toBe(true)
   })
+
+  it('#1326 源节点带 assetHistory 时，新建下游承载节点与动态多图节点不继承源节点历史', () => {
+    const platform = createMemoryPlatform()
+    const store = createCanvasStore({ platform, projectId: 'p1', debounceMs: 0 })
+    store.dispatch({
+      kind: 'node.create',
+      projectId: 'p1',
+      type: 'generation',
+      id: 'src-with-history',
+      at: { x: 0, y: 0 },
+      data: {
+        ...generationSpec.createDefaultData(),
+        prompt: '美化排版',
+        lastRunPrompt: '上一轮排版',
+        channelId: 'ch-1',
+        model: 'img-1',
+        assetHash: 'h-current',
+        assetMime: 'image/png',
+        naturalSize: { width: 1489, height: 1056 },
+        assetHistory: [
+          {
+            id: 'ver-old',
+            hash: 'h-old',
+            mime: 'image/png',
+            naturalSize: { width: 1489, height: 1056 },
+            prompt: '初版排版',
+            model: 'img-1',
+            createdAt: 1700000000000,
+          },
+        ],
+        count: 1,
+      },
+    })
+
+    const plan = buildRunPlan('node', { originNodeId: 'src-with-history' }, store.getSnapshot(), 'single')
+    expect(plan.tasks).toHaveLength(1)
+    expect(plan.tasks[0]?.slot.kind).toBe('new')
+
+    const placement = createCanvasPlacement(
+      () => 'p1',
+      (id) => store.getSnapshot().nodes.find((n) => n.id === id),
+    )
+    const began = placement.begin(plan.tasks[0]!, { isRepeat: false, slotIndex: 0, slotCount: 1 })
+    const createCmd = began.commands.find((c) => c.kind === 'node.create')
+    expect(createCmd?.kind).toBe('node.create')
+    if (createCmd?.kind !== 'node.create') throw new Error('expected node.create')
+    const createdData = createCmd.data as Record<string, unknown>
+    expect(createdData.assetHistory).toBeUndefined()
+    expect(createdData.assetMime).toBeUndefined()
+    expect(createdData.lastRunPrompt).toBeUndefined()
+
+    for (const cmd of began.commands) store.dispatch(cmd)
+    const commits = placement.commit(plan.tasks[0]!, began.targetId, [
+      { hash: 'h-new-child', mime: 'image/png', bytes: new Uint8Array([9]), width: 1490, height: 1055 },
+    ])
+    for (const cmd of commits) store.dispatch(cmd)
+
+    const childNode = store.getSnapshot().nodes.find((n) => n.id === began.targetId)!
+    expect((childNode.data as { assetHistory?: unknown[] }).assetHistory).toBeUndefined()
+    expect((childNode.data as { assetHash?: string }).assetHash).toBe('h-new-child')
+
+    // 动态多输出产生的额外承载节点同样不继承源节点 assetHistory
+    const dynTask = { ...plan.tasks[0]!, dynamicMultiOutput: true }
+    const dynCommands = placement.commit(dynTask, began.targetId, [
+      { hash: 'h-dyn-0', mime: 'image/png', bytes: new Uint8Array([1]), width: 128, height: 128 },
+      { hash: 'h-dyn-1', mime: 'image/png', bytes: new Uint8Array([2]), width: 128, height: 128 },
+    ])
+    const extraCreate = dynCommands.find((c) => c.kind === 'node.create')
+    expect(extraCreate?.kind).toBe('node.create')
+    if (extraCreate?.kind !== 'node.create') throw new Error('expected node.create')
+    expect((extraCreate.data as Record<string, unknown>).assetHistory).toBeUndefined()
+  })
 })
