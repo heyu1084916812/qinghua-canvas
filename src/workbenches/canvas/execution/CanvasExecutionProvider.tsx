@@ -1,26 +1,10 @@
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useMemo,
-  useRef,
-  useState,
-  useSyncExternalStore,
-  type ReactNode,
-} from 'react'
+import { createContext, useCallback, useContext, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { createGenerationClient } from '../../../platform/generation'
 import { buildRunPlan, type CanvasRunTask } from '../../../features/canvas/execution/buildRunPlan'
 import { createId } from '../../../shared/id'
 import { emptyPlanReason } from '../../../features/canvas/execution/emptyPlanReason'
-import {
-  candidateDownstream,
-  hasRunnableDownstream,
-} from '../../../features/canvas/execution/loopRun'
-import type {
-  LoopData,
-  GenerationContextAsset,
-  NodeSnapshot,
-} from '../../../domain/canvas/model/node'
+import { candidateDownstream, hasRunnableDownstream } from '../../../features/canvas/execution/loopRun'
+import type { FusionData, GenerationContextAsset, LoopData, NodeSnapshot, PromptData } from '../../../domain/canvas/model/node'
 import { createCanvasPlacement } from '../../../features/canvas/execution/canvasPlacement'
 import { fuseNode } from '../../../features/canvas/execution/fuseNode'
 // 执行引擎与宿主上移共享层（M6-5 路径 B）：画布注入自己的命令类型与落位适配器
@@ -29,10 +13,7 @@ import { trimProjectTasks } from '../../../features/shared/execution/taskLog'
 import { bindAbortToCancel } from '../../../features/shared/execution/abortToCancel'
 import type { RunTaskState } from '../../../features/shared/execution/runEngine'
 import type { ExecutionRuntime } from '../../../features/shared/execution/executionRuntime'
-import {
-  registerGuardedChannelRun,
-  unregisterGuardedChannelRun,
-} from '../../../state/shared/runChannelGuard'
+import { registerGuardedChannelRun, unregisterGuardedChannelRun } from '../../../state/shared/runChannelGuard'
 import { imageCountOf, progressNotice, runNotice, shouldNotify } from '../../../domain/ui/notify'
 import { getNotifyPrefs } from '../../../state/ui/notifyPrefs'
 import { sendSystemNotify } from '../../../features/shared/notify/desktopNotify'
@@ -40,26 +21,18 @@ import type { Command } from '../../../state/commands'
 import { createChannelRepository } from '../../../state/project/channelRepository'
 import type { RunRecordScope } from '../../../domain/shared/execution/runRecord'
 import type { WorkbenchId } from '../../../domain/shared/workbench'
-import {
-  resolveCanvasRecordScope,
-  type CanvasRecordScopeOverrideArgs,
-} from './canvasRecordScope'
+import { resolveCanvasRecordScope, type CanvasRecordScopeOverrideArgs } from './canvasRecordScope'
 import type { RunRecord } from '../../../domain/canvas/model/runRecord'
-import type { FusionData } from '../../../domain/canvas/model/node'
 import { useCanvasStore } from '../storeContext'
 import { RunHotkeys } from './RunHotkeys'
 import { useChannels } from '../../../app/providers/ChannelStoreProvider'
 import { usePlatform } from '../../../app/providers/PlatformProvider'
 import { useSkillsOptional } from '../../../app/providers/SkillStoreProvider'
 import { usePresetTextOptional } from '../../../app/providers/PresetTextProvider'
-import type { PromptData } from '../../../domain/canvas/model/node'
+import type { WorkflowWavePlanOptions } from '../../../domain/canvas/execution/workflowWaves'
 import { trackWorkflowRun, validateWorkflowNodeConfig, type WorkflowRunOutcome, type WorkflowRunProgress } from './provider/workflowRun'
-import {
-  canvasRunIsRunning,
-  canvasRunStatesOf,
-  subscribeCanvasRunStates,
-  updateCanvasRunStates,
-} from './canvasRunState'
+import { launchSameSourceRun } from './provider/sameSourceRun'
+import { canvasRunIsRunning, canvasRunStatesOf, subscribeCanvasRunStates, updateCanvasRunStates } from './canvasRunState'
 import { activateCanvasExecutionRuntime, peekCanvasExecutionRuntime } from './canvasExecutionRuntime'
 import { cliRouteDepsOf } from './cliSourceRoute'
 import { webChannelRouteDepsOf } from './webChannelRoute'
@@ -67,16 +40,10 @@ import { adapterKey, canceledRun, CanvasRunPreflightError, prepareCanvasRun, typ
 import { useCanvasRunRecorder } from './useCanvasRunRecorder'
 import { createCanvasRunCallbacks } from './provider/runCallbacks'
 import { completeCanvasText, type CanvasTextRequest } from './provider/textExecution'
-import {
-  applyComposeFromDraft,
-  applySelectedSkill,
-} from './provider/promptPreparation'
+import { applyComposeFromDraft, applySelectedSkill } from './provider/promptPreparation'
 import { runCanvasLoop } from './provider/loopRunPlan'
 
-export {
-  CanvasRunPreflightError,
-  type CanvasRunPreflightFailure,
-} from './canvasRunPreflight'
+export { CanvasRunPreflightError, type CanvasRunPreflightFailure } from './canvasRunPreflight'
 
 /**
  * 画布执行宿主（架构 §4.7 / §5.5）：把 `useExecution` 接到画布 store + 渠道解析器。
@@ -105,6 +72,8 @@ export interface CanvasExecutionApi {
       contextAssets?: readonly GenerationContextAsset[]
     },
   ): Promise<CanvasRunLaunchResult | undefined>
+  /** 同源再抽：不覆盖原节点，下方避让新建节点并复刻上游入边立即运行（#1327）。 */
+  runSameSource?(nodeId: string, opts?: { signal?: AbortSignal; contextAssets?: readonly GenerationContextAsset[] }): Promise<CanvasRunLaunchResult | undefined>
   /** 把一个分组的成员作为一个多阶段波次子图规划并运行。 */
   runGroup(memberIds: readonly string[], groupId?: string): Promise<void>
   /** Cancel only the active plan(s) attached to this node. */
@@ -163,6 +132,7 @@ export interface CanvasWorkflowExecutionApi {
   runDownstream(startNodeId: string): Promise<WorkflowRunOutcome>
   cancelWorkflow(): void
   workflowProgress: WorkflowRunProgress | null
+  validateNodeConfig?: WorkflowWavePlanOptions['validateNodeConfig']
 }
 const WorkflowCtx = createContext<CanvasWorkflowExecutionApi | null>(null)
 const Ctx = createContext<CanvasExecutionApi | null>(null)
@@ -176,6 +146,7 @@ const Ctx = createContext<CanvasExecutionApi | null>(null)
 export function createCanvasExecutionHostAdapter(projectId: string, api: CanvasExecutionApi): CanvasExecutionApi {
   return {
     runNode: api.runNode,
+    ...(api.runSameSource ? { runSameSource: api.runSameSource } : {}),
     runGroup: api.runGroup,
     cancel: api.cancel,
     appendRecord: api.appendRecord,
@@ -334,8 +305,10 @@ export function CanvasExecutionProvider({
         recordScopeOverride,
         resolveCanvasRecordScope,
         createPlacement: (getProjectId) =>
-          createCanvasPlacement(getProjectId, (id) =>
-            store.getSnapshot().nodes.find((candidate) => candidate.id === id),
+          createCanvasPlacement(
+            getProjectId,
+            (id) => store.getSnapshot().nodes.find((candidate) => candidate.id === id),
+            () => store.getSnapshot().nodes,
           ),
         adapterKey,
         updateRunStates: updateCanvasRunStates,
@@ -937,15 +910,30 @@ export function CanvasExecutionProvider({
     runtime.nodeScopedRunCancellation.cancelForNode(nodeId, cancelRun)
   }, [cancelRun, runtime])
 
+  const runSameSource = useCallback(
+    (nodeId: string, opts?: { signal?: AbortSignal; contextAssets?: readonly GenerationContextAsset[] }) =>
+      launchSameSourceRun(nodeId, runtime, {
+        getSnapshot: () => store.getSnapshot(), dispatch: (c) => store.dispatch(c),
+        beginPlan: (id, label) => store.beginPlan(id, label), endPlan: () => store.endPlan(),
+        notify: store.notify, activeRunNodeIds, launch,
+      }, opts),
+    [activeRunNodeIds, launch, runtime, store],
+  )
+
   const api: CanvasExecutionApi = useMemo(() => ({
-    runNode, runGroup, cancel,
+    runNode, runSameSource, runGroup, cancel,
     nodeStateOf: (nodeId: string) => nodeStates.get(nodeId),
     nodeStates, isRunning, appendRecord, completeText,
-  }), [appendRecord, runNode, runGroup, cancel, nodeStates, isRunning, completeText])
+  }), [appendRecord, runNode, runSameSource, runGroup, cancel, nodeStates, isRunning, completeText])
 
   const wfApi: CanvasWorkflowExecutionApi = useMemo(
-    () => ({ runDownstream, cancelWorkflow, workflowProgress }),
-    [runDownstream, cancelWorkflow, workflowProgress],
+    () => ({
+      runDownstream,
+      cancelWorkflow,
+      workflowProgress,
+      validateNodeConfig: (node, role, graph) => validateWorkflowNodeConfig(node, role, graph, channels.getState().channels),
+    }),
+    [runDownstream, cancelWorkflow, workflowProgress, channels],
   )
 
   return (

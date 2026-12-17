@@ -10,6 +10,7 @@ interface CreationAssetsViewProps {
   collections: PanelModel['collections']
   thumbs: PanelModel['thumbs']
   dragIndex: number | null
+  dimSelfThumb?: boolean
   mode: GenerationData['mode']
   audioMode?: boolean
   audioModeValue?: AudioData['audioMode']
@@ -31,6 +32,7 @@ export function CreationAssetsView({
   collections,
   thumbs,
   dragIndex,
+  dimSelfThumb = false,
   mode,
   audioMode = false,
   audioModeValue = 'tts',
@@ -64,6 +66,7 @@ export function CreationAssetsView({
                   thumb={thumb}
                   index={index}
                   dragging={dragIndex === index}
+                  dimSelf={dimSelfThumb && thumb.owner === 'self'}
                   onDragStart={() => onDragStart(index)}
                   onDrop={() => onDrop(index)}
                   onToggle={() => onToggleThumb(thumb.owner, thumb.id)}

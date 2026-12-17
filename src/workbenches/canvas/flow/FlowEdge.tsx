@@ -13,6 +13,8 @@ export interface QhEdgeData extends Record<string, unknown> {
   targetPort: string
   /** 是否与当前选中的节点相连（§6.14：相关连线一并高亮并显示删除按钮） */
   related: boolean
+  /** 工作流运行中当前正在执行的节点入边流动动画（#1327） */
+  flowing?: boolean
   /** 删除这条边（由装配层接线到 `edge.remove`） */
   onDelete: (id: string) => void
 }
@@ -44,15 +46,19 @@ function QhEdgeInner(props: EdgeProps) {
     targetPosition: props.targetPosition,
   })
   const active = !!props.selected || !!data?.related
+  const flowing = !!data?.flowing
   return (
     <>
       <path
-        className={active ? `${styles.edge} ${styles.edgeActive}` : styles.edge}
+        className={[styles.edge, active ? styles.edgeActive : '', flowing ? styles.edgeFlowing : '']
+          .filter(Boolean)
+          .join(' ')}
         d={path}
         vectorEffect="non-scaling-stroke"
         data-edge={props.id}
         data-edge-source={props.source}
         data-edge-target={props.target}
+        data-edge-flowing={flowing ? 'true' : undefined}
         data-edge-source-port={data?.sourcePort}
         data-edge-target-port={data?.targetPort}
         data-edge-source-position={props.sourcePosition}

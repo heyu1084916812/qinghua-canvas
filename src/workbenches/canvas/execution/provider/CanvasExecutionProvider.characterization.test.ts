@@ -255,8 +255,10 @@ describe('CanvasExecutionProvider characterization', () => {
       'nodeStates',
       'runGroup',
       'runNode',
+      'runSameSource',
     ])
     expect(typeof api.runNode).toBe('function')
+    expect(typeof api.runSameSource).toBe('function')
     expect(typeof api.runGroup).toBe('function')
     expect(typeof api.cancel).toBe('function')
     expect(typeof api.nodeStateOf).toBe('function')

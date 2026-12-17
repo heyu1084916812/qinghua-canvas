@@ -230,6 +230,7 @@ export type PanelEvent =
   | { type: 'optimize' }
   | { type: 'translate' }
   | { type: 'run' }
+  | { type: 'runSameSource' }
   /**
    * 情绪面板的「生成」= **局部改脸**（用户 2026-10-05 第五批第 1 条）。
    *
@@ -288,17 +289,13 @@ export function moveInOrder<T>(list: readonly T[], from: number, to: number): T[
 }
 
 /**
- * 有上游连线的生成/音频节点其自身 `assetHash` 是上次生成产物而非输入素材，
- * 不应放进创作面板左上角输入缩略图条（无上游的独立原图节点照旧保留自身缩略图，#1312）。
+ * 生成/音频节点持有自身素材（`assetHash`）时，无论是否有上游连线，
+ * 创作面板左上角都展示自身缩略图（#1327 回归纯智能节点）。
  */
 export function shouldShowSelfAssetThumb(
   node: Pick<NodeSnapshot, 'id' | 'type' | 'data'>,
-  edges: readonly { target: string }[],
+  _edges?: readonly { target: string }[],
 ): boolean {
   const hash = (node.data as { assetHash?: unknown }).assetHash
-  if (typeof hash !== 'string' || !hash) return false
-  if ((node.type === 'generation' || node.type === 'audio') && edges.some((e) => e.target === node.id)) {
-    return false
-  }
-  return true
+  return typeof hash === 'string' && hash.length > 0
 }

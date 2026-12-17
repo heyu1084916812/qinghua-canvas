@@ -185,6 +185,18 @@
   cursor: not-allowed;
 }
 
+.sameSourceBtn {
+  margin-left: auto; height: 34px; padding: 0 11px; flex: 0 0 auto;
+  display: inline-flex; align-items: center; gap: 5px;
+  border: 1px solid var(--stroke); border-radius: var(--radius-pill);
+  background: transparent; color: var(--text-2); font-family: var(--font-sans);
+  font-size: var(--fs-chip); font-weight: var(--fw-chip); white-space: nowrap; cursor: pointer;
+  transition: background var(--dur-hover) var(--ease-out), color var(--dur-hover) var(--ease-out), border-color var(--dur-hover) var(--ease-out);
+}
+.sameSourceBtn:hover:not(:disabled), .sameSourceBtn:focus-visible { background: var(--bg-hover); border-color: var(--stroke-strong); color: var(--text-1); }
+.sameSourceBtn:disabled { opacity: 0.45; cursor: not-allowed; }
+.runTight { margin-left: 0; }
+
 /*
  * 生成按钮里的箭头：与按钮同色（`currentColor`），`display:block` 去掉基线偏移。
  * 尺寸由 SVG 的 width/height 决定，不在这里写死，方便以后单点微调。

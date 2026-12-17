@@ -1,7 +1,7 @@
 import type { PanelModel } from '../panelModel'
 import { IconPreset, IconSpinner } from '../../toolbar/icons'
 import { PresetMenu, PresetOptions } from '../PresetMenu'
-import { ArrowUp, CircleStop, Icon } from '../../../../ui/icon'
+import { ArrowUp, CircleStop, Icon, RefreshCw } from '../../../../ui/icon'
 import { creationStyles as styles } from './creationStyles'
 
 function RunArrow() {
@@ -30,6 +30,9 @@ interface CreationRunActionsViewProps {
   runTitle: string
   blockedReason: string | null
   disabled: boolean
+  showSameSource?: boolean
+  onPreviewAction?: (kind: 'derive' | 'sameSource' | null) => void
+  onSameSourceAction?: () => void
   onTogglePreset: () => void
   onPickPreset: (id: string) => void
   onPickEmotion: () => void
@@ -53,6 +56,9 @@ export function CreationRunActionsView({
   runTitle,
   blockedReason,
   disabled,
+  showSameSource = false,
+  onPreviewAction,
+  onSameSourceAction,
   onTogglePreset,
   onPickPreset,
   onPickEmotion,
@@ -96,20 +102,23 @@ export function CreationRunActionsView({
           )}
         </span>
       )}
+      {showSameSource && !running && (
+        <button type="button" className={styles.sameSourceBtn} disabled={runDisabled} data-panel-same-source title="同源再抽：保留当前节点，在下方新建节点并复刻上游连线运行" aria-label="同源再抽" onMouseEnter={() => onPreviewAction?.('sameSource')} onMouseLeave={() => onPreviewAction?.(null)} onFocus={() => onPreviewAction?.('sameSource')} onBlur={() => onPreviewAction?.(null)} onClick={() => { onPreviewAction?.(null); onSameSourceAction?.() }}>
+          <Icon icon={RefreshCw} px={14} /><span>同源再抽</span>
+        </button>
+      )}
       <button
-        className={[
-          styles.run,
-          running ? styles.runCancel : '',
-          busyGlobal ? styles.runBusy : '',
-        ]
-          .filter(Boolean)
-          .join(' ')}
+        className={[styles.run, showSameSource && !running ? styles.runTight : '', running ? styles.runCancel : '', busyGlobal ? styles.runBusy : ''].filter(Boolean).join(' ')}
         disabled={runDisabled}
         data-panel-run
         data-panel-run-blocked={blockedReason ?? undefined}
         title={runTitle}
         aria-label={runLabel}
-        onClick={onRunAction}
+        onMouseEnter={() => { if (!running) onPreviewAction?.('derive') }}
+        onMouseLeave={() => onPreviewAction?.(null)}
+        onFocus={() => { if (!running) onPreviewAction?.('derive') }}
+        onBlur={() => onPreviewAction?.(null)}
+        onClick={() => { onPreviewAction?.(null); onRunAction() }}
       >
         {running ? (
           <Icon icon={CircleStop} px={53} strokePx={1.5} className={styles.runStopIcon} />

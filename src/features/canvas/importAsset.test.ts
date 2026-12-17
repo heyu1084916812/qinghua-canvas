@@ -203,4 +203,32 @@ describe('#1308 uploadAssetToNode 点击上传文件名同步与音频格式守�
     expect(after.title).toBe('产品片头')
     expect(after.data).toMatchObject({ mode: 'video', assetHash: res!.hash, assetMime: 'video/mp4' })
   })
+
+  it('#1327 替换已有图片时干净覆盖当前图，不再把旧图塞进 assetHistory', async () => {
+    const store = storeOf()
+    const id = 'n-replace'
+    store.dispatch({
+      kind: 'node.create',
+      projectId: 'p-import',
+      id,
+      type: 'generation',
+      at: { x: 0, y: 0 },
+      title: '生成节点',
+      data: {
+        mode: 'image',
+        prompt: '',
+        linkedPromptNodeIds: [],
+        channelId: '',
+        model: '',
+        thumbOrder: ['h-old'],
+        upstreamHidden: [],
+        assetHash: 'h-old',
+        assetMime: 'image/png',
+      },
+    })
+    const res = await uploadAssetToNode({ platform, store, projectId: 'p-import' }, id, makeMp4File('新图.mp4'))
+    const after = store.getSnapshot().nodes.find((n) => n.id === id)!
+    expect(after.data).toMatchObject({ assetHash: res!.hash })
+    expect((after.data as { assetHistory?: unknown[] }).assetHistory).toBeUndefined()
+  })
 })

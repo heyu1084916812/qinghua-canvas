@@ -28,4 +28,6 @@ export interface CreationPanelProps {
   workflowSources?: import('./workflowPanelSources').WorkflowPanelSources | null
   showCategoryToggle?: boolean; hasSourceImage?: boolean
   runsDownstream?: boolean
+  canSameSource?: boolean
+  onPreviewSpawn?: (kind: 'derive' | 'sameSource' | null) => void
 }

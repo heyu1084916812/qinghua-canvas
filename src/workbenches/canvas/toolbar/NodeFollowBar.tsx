@@ -14,6 +14,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type { MouseEvent as ReactMouseEvent, ReactNode } from 'react'
 import { useCanvasStore, useGraph, useSelection, useSelectionMode, useViewportStateWhen } from '../storeContext'
+import { buildWorkflowHoverPreview, clearCanvasHoverPreview, setCanvasHoverPreview } from '../flow/canvasHoverPreview'
 import { visualWorldRectInGraph } from '../../../domain/canvas/layout/packContainer'
 import { useCanvasExecution, useCanvasWorkflowExecution } from '../execution/CanvasExecutionProvider'
 import { GROUP_BG_TONES } from '../../../domain/canvas/model/node'
@@ -341,6 +342,7 @@ function NodeActions({
 
   const wf = wfExec?.workflowProgress
   const wfRunningHere = Boolean(wf && wf.entryId === node.id)
+  useEffect(() => () => clearCanvasHoverPreview({ entryId: node.id }), [node.id])
 
   return (
     <div className={styles.actions} data-follow-media-kind={mediaKind}>
@@ -349,7 +351,15 @@ function NodeActions({
           action="run-downstream"
           icon={wfRunningHere ? <IconStop /> : <IconDownstream />}
           label={wfRunningHere && wf ? `停止 (${wf.done}/${wf.total})` : '向下运行'}
-          onClick={wfRunningHere ? () => wfExec?.cancelWorkflow() : () => void wfExec?.runDownstream(node.id)}
+          onHoverChange={(hover) => {
+            if (!hover || wfRunningHere) clearCanvasHoverPreview({ entryId: node.id })
+            else setCanvasHoverPreview(buildWorkflowHoverPreview(graph, { kind: 'downstream', startNodeId: node.id }, { validateNodeConfig: wfExec?.validateNodeConfig }))
+          }}
+          onClick={() => {
+            clearCanvasHoverPreview({ entryId: node.id })
+            if (wfRunningHere) wfExec?.cancelWorkflow()
+            else void wfExec?.runDownstream(node.id)
+          }}
         />
       )}
       {canRun && (!node.disabled || busy) && (!isAudio || node.type === 'audio' || busy) && (!assetMode || busy) && (
@@ -712,6 +722,7 @@ function GroupActions({
   const wfExec = useCanvasWorkflowExecution()
   const wf = wfExec?.workflowProgress
   const wfRunningHere = Boolean(wf && wf.entryId === node.id)
+  useEffect(() => () => clearCanvasHoverPreview({ entryId: node.id }), [node.id])
 
   const ungroup = () => {
     const n = ungroupNodes(store, node.id)
@@ -791,7 +802,15 @@ function GroupActions({
         action="group-run"
         icon={wfRunningHere ? <IconStop /> : <IconPlay />}
         label={wfRunningHere && wf ? `停止 (${wf.done}/${wf.total})` : '整组执行'}
-        onClick={wfRunningHere ? () => wfExec?.cancelWorkflow() : runAll}
+        onHoverChange={(hover) => {
+          if (!hover || wfRunningHere) clearCanvasHoverPreview({ entryId: node.id })
+          else setCanvasHoverPreview(buildWorkflowHoverPreview(graph, { kind: 'group', memberIds: members.map((m) => m.id) }, { validateNodeConfig: wfExec?.validateNodeConfig }))
+        }}
+        onClick={() => {
+          clearCanvasHoverPreview({ entryId: node.id })
+          if (wfRunningHere) wfExec?.cancelWorkflow()
+          else runAll()
+        }}
       />
       <FollowButton action="group-ungroup" icon={<IconUngroup />} label="解组" onClick={ungroup} />
       <FollowButton action="group-download" icon={<IconDownload />} label="下载" onClick={download} />
@@ -813,10 +832,12 @@ function PromptFormatActions({
   onOpenSettings?: () => void
 }) {
   const store = useCanvasStore()
+  const graph = useGraph()
   const wfExec = useCanvasWorkflowExecution()
   const text = (node.data as { text?: string }).text ?? ''
   const wf = wfExec?.workflowProgress
   const wfRunningHere = Boolean(wf && wf.entryId === node.id)
+  useEffect(() => () => clearCanvasHoverPreview({ entryId: node.id }), [node.id])
 
   const apply = (next: { text: string; start: number; end: number }) => {
     store.dispatch({
@@ -860,7 +881,15 @@ function PromptFormatActions({
         action="run-downstream"
         icon={wfRunningHere ? <IconStop /> : <IconDownstream />}
         label={wfRunningHere && wf ? `停止 (${wf.done}/${wf.total})` : '向下运行'}
-        onClick={wfRunningHere ? () => wfExec?.cancelWorkflow() : () => void wfExec?.runDownstream(node.id)}
+        onHoverChange={(hover) => {
+          if (!hover || wfRunningHere) clearCanvasHoverPreview({ entryId: node.id })
+          else setCanvasHoverPreview(buildWorkflowHoverPreview(graph, { kind: 'downstream', startNodeId: node.id }, { validateNodeConfig: wfExec?.validateNodeConfig }))
+        }}
+        onClick={() => {
+          clearCanvasHoverPreview({ entryId: node.id })
+          if (wfRunningHere) wfExec?.cancelWorkflow()
+          else void wfExec?.runDownstream(node.id)
+        }}
       />
       <span className={styles.divider} />
       {toolbar}
@@ -884,11 +913,13 @@ function FollowButton({
   icon,
   label,
   onClick,
+  onHoverChange,
 }: {
   action: string
   icon: ReactNode
   label: string
   onClick: () => void
+  onHoverChange?: (hover: boolean) => void
 }) {
   return (
     <button
@@ -897,6 +928,10 @@ function FollowButton({
       title={label}
       aria-label={label}
       onClick={onClick}
+      onMouseEnter={() => onHoverChange?.(true)}
+      onMouseLeave={() => onHoverChange?.(false)}
+      onFocus={() => onHoverChange?.(true)}
+      onBlur={() => onHoverChange?.(false)}
       {...keepCanvasFocus}
     >
       <span className={styles.glyph} aria-hidden="true">

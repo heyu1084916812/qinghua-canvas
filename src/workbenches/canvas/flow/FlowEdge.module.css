@@ -22,6 +22,32 @@
   stroke-width: 2px;
 }
 
+.edgeFlowing {
+  stroke: var(--accent);
+  stroke-width: 2px;
+  stroke-dasharray: 6 6;
+  animation: edgeFlowDash 0.9s linear infinite;
+}
+
+@keyframes edgeFlowDash {
+  from {
+    stroke-dashoffset: 24;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .edgeFlowing {
+    animation: none;
+  }
+}
+
+:global([data-motion='reduced']) .edgeFlowing {
+  animation: none;
+}
+
 /* 透明加宽命中区：线太细不好点，用 stroke 命中（pointer-events: stroke）。
    宽度由 RF 的 `interactionWidth` 给（写在属性上），这里只管命中方式与光标。 */
 .hit {

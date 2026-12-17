@@ -1,5 +1,6 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type { ReactNode, PointerEvent as ReactPointerEvent } from 'react'
+import { getCanvasHoverPreview, subscribeCanvasHoverPreview } from '../flow/canvasHoverPreview'
 import type { NodeSnapshot } from '../../../domain/canvas/model/node'
 import type { Rect } from '../../../domain/canvas/geometry/rect'
 import type { ResizeLock } from '../../../domain/canvas/nodeSpecs/resizeLock'
@@ -187,9 +188,19 @@ export function NodeFrame(props: NodeFrameProps) {
   // 容器（分组 / 批量）的子节点：缩放手柄不渲染（尺寸由容器布局决定），标题仍保留。
   const inContainer = node.parentId !== null
   // 右键菜单「重命名」（§4.1）/ 标题单击进入编辑：store 置 renamingId 时本节点切入编辑态
+  const [resizing, setResizing] = useState(false)
+  const workflowDimmed = useSyncExternalStore(
+    subscribeCanvasHoverPreview,
+    () => {
+      const preview = getCanvasHoverPreview()
+      return Boolean(preview && preview.kind === 'workflow' && !preview.keepIds.includes(node.id))
+    },
+    () => false,
+  )
   const onResizePointerDown = (e: ReactPointerEvent, corner: ResizeCorner) => {
     if (e.button !== 0) return
     e.stopPropagation()
+    setResizing(true)
     const startX = e.clientX
     const startY = e.clientY
     const scale = Math.max(0.01, store.getViewport().zoom)
@@ -238,6 +249,7 @@ export function NodeFrame(props: NodeFrameProps) {
       // 收尾提交的是**最后一帧**而不是 base：命令层对 node.resize 一律按 rect 落盘
       // （coalesce 只合并撤销步骤、不看 phase），传 base 等于把整段缩放撤销回起点——
       // 松手即弹回原尺寸。
+      setResizing(false)
       props.onResize(latest, 'end')
       window.removeEventListener('pointermove', move)
       window.removeEventListener('pointerup', up)
@@ -274,6 +286,8 @@ export function NodeFrame(props: NodeFrameProps) {
       /* 未参与（被下游 / 容器关掉眼睛）：与禁用同款视觉，靠这个锚点分开断言 */
       data-node-excluded={!node.disabled && props.excluded ? 'true' : undefined}
       data-node-dim={props.dimmed ? 'true' : undefined}
+      data-resizing={resizing ? 'true' : undefined}
+      data-workflow-dimmed={workflowDimmed ? 'true' : undefined}
       /**
        * **落库的模型**（不是面板兜底显示的那个）。
        *

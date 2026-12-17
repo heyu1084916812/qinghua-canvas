@@ -192,6 +192,11 @@ export function CreationPanel(props: CreationPanelProps) {
   const promptExpanded = nodeId !== '' && expandedNodeId === nodeId
   /** 单个 key 保证同一时刻只开一个参数浮层。 */
   const [openPicker, setOpenPicker] = useState<string | null>(null)
+  const [hoverAction, setHoverAction] = useState<'derive' | 'sameSource' | null>(null)
+  const previewAction = (kind: 'derive' | 'sameSource' | null) => {
+    setHoverAction(kind)
+    props.onPreviewSpawn?.(kind)
+  }
 
   /** 本地草稿停手 300ms 后落库；切节点时用外部 prompt 覆盖草稿。 */
   const [promptDraft, setPromptDraft] = useState(model.prompt)
@@ -789,6 +794,7 @@ export function CreationPanel(props: CreationPanelProps) {
           collections={model.collections}
           thumbs={model.thumbs}
           dragIndex={dragIndex}
+          dimSelfThumb={hoverAction === 'sameSource'}
           mode={data.mode}
           audioMode={audioMode}
           audioModeValue={audioPanel.state.audioMode}
@@ -914,6 +920,9 @@ export function CreationPanel(props: CreationPanelProps) {
           runTitle={runTitle}
           blockedReason={blockedReason}
           disabled={props.disabled === true}
+          showSameSource={props.canSameSource === true}
+          onPreviewAction={previewAction}
+          onSameSourceAction={() => onEvent({ type: 'runSameSource' })}
           onTogglePreset={() => {
             setMentionOpen(false)
             setPresetOptionsOpen(false)

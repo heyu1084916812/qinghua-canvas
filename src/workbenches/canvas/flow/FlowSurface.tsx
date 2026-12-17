@@ -25,7 +25,7 @@ import {
 import '@xyflow/react/dist/style.css'
 import styles from './FlowSurface.module.css'
 import { useCanvasStore, useEdgeSelection, useGraph, useSelection, useUpstreamPick } from '../storeContext'
-import { useCanvasExecution } from '../execution/CanvasExecutionProvider'
+import { useCanvasExecution, useCanvasWorkflowExecution } from '../execution/CanvasExecutionProvider'
 import { useCanvasPageEvents } from '../../../features/canvas/useCanvasPageEvents'
 import { FlowChildFrame, FlowFlowNode, type FlowNodeData } from './FlowNode'
 import { childrenByParent, type MarqueeRect } from './flowGraph'
@@ -39,6 +39,7 @@ import { FlowGroupBoardLayer } from './FlowGroupBoardLayer'
 import { FlowPortLayer } from './FlowPortLayer'
 import { FlowNodeHeaderLayer } from './FlowNodeHeaderLayer'
 import { FlowDraftLayer } from './FlowDraftLayer'
+import { FlowHoverPreviewLayer } from './FlowHoverPreviewLayer'
 import { FlowSnapLayer } from './FlowSnapLayer'
 import { EmptyCanvasGuide } from '../surface/EmptyCanvasGuide'
 import { MultiSelectBar } from '../toolbar/MultiSelectBar'
@@ -178,6 +179,7 @@ function FlowSurfaceInner({
   )
   /** 两套视口语义不同，必须显式换算（见 viewportBridge.ts；1:1 同步会让新节点落到视野外） */
   const exec = useCanvasExecution()
+  const wfExec = useCanvasWorkflowExecution()
   const { emitNodeEvent } = useCanvasPageEvents(store, onOpenSettings)
   const platform = usePlatform()
   const { style: canvasStyle } = useCanvasStyle()
@@ -636,24 +638,25 @@ function FlowSurfaceInner({
     (id: string) => store.dispatch({ kind: 'edge.remove', id }),
     [store],
   )
+  const flowingEdgeIds = useMemo(() => {
+    if (!wfExec?.workflowProgress) return undefined
+    const set = new Set<string>()
+    for (const edge of graph.edges) {
+      if (exec.nodeStateOf(edge.target)?.kind === 'running') set.add(edge.id)
+    }
+    return set.size > 0 ? set : undefined
+  }, [wfExec?.workflowProgress, graph.edges, exec])
   const previousEdgesRef = useRef<RFEdge<QhEdgeData>[]>([])
   const edges = useMemo(
-    () =>
-      {
-        const next = flowEdgesFor(
-          {
-            edges: graph.edges,
-            childEdgeIds,
-            selection,
-            edgeSelection,
-            removeEdge,
-          },
-          previousEdgesRef.current,
-        )
-        previousEdgesRef.current = next
-        return next
-      },
-    [graph.edges, childEdgeIds, selection, edgeSelection, removeEdge],
+    () => {
+      const next = flowEdgesFor(
+        { edges: graph.edges, childEdgeIds, selection, edgeSelection, flowingEdgeIds, removeEdge },
+        previousEdgesRef.current,
+      )
+      previousEdgesRef.current = next
+      return next
+    },
+    [graph.edges, childEdgeIds, selection, edgeSelection, flowingEdgeIds, removeEdge],
   )
 
   /** RF 首帧可能漏测节点导致边不显示；双 rAF 后补一次 updateNodeInternals。 */
@@ -1124,6 +1127,7 @@ function FlowSurfaceInner({
         )}
       </ReactFlow>
       <FlowNodeHeaderLayer />
+      <FlowHoverPreviewLayer />
       <Hud count={graph.nodes.length} ids={nodes.map((n) => n.id)} />
       {/* 空画布 + 还没看过新手引导时，给三个模板直达（对账 #388 / E7） */}
       <EmptyCanvasGuide />

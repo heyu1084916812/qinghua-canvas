@@ -1,6 +1,6 @@
 import { createElement } from 'react'
 import { renderToString } from 'react-dom/server'
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { createMemoryPlatform } from '../../../../platform/memory'
 import { createCanvasStore } from '../../../../state/workbenches/canvas/store'
 import { CanvasStoreProvider } from '../../storeContext'
@@ -381,5 +381,40 @@ describe('GenerationNodeView · #1306 音频节点卡片', () => {
       qTree.unmount()
       hTree.unmount()
     })
+  })
+
+  it('#1327 AssetHistoryMenu 每条历史版本带独立删除小按钮并隔离切回回调', async () => {
+    const { default: TestRenderer, act } = await import('react-test-renderer')
+    const { AssetPlatformProvider } = await import('../../../../features/shared/assets/AssetPlatformContext')
+    const { AssetHistoryMenu } = await import('../../panels/AssetHistoryMenu')
+    const platform = createMemoryPlatform()
+    const onRestore = vi.fn()
+    const onDelete = vi.fn()
+    const onClose = vi.fn()
+    let tree!: ReturnType<typeof TestRenderer.create>
+    await act(async () => {
+      tree = TestRenderer.create(
+        createElement(
+          AssetPlatformProvider,
+          { platform },
+          createElement(AssetHistoryMenu, {
+            anchorEl: null,
+            current: { hash: 'h-cur', prompt: '当前提示词' },
+            history: [{ id: 'ver-del-1', hash: 'h-old-1', prompt: '旧词', createdAt: 1000 }],
+            onRestore,
+            onDelete,
+            onClose,
+          }),
+        ),
+      )
+    })
+    const delBtn = tree.root.findByProps({ 'data-history-delete': 'ver-del-1' })
+    expect(delBtn).toBeTruthy()
+    await act(async () => {
+      delBtn.props.onClick({ stopPropagation: () => {} })
+    })
+    expect(onDelete).toHaveBeenCalledWith('ver-del-1')
+    expect(onRestore).not.toHaveBeenCalled()
+    await act(async () => tree.unmount())
   })
 })

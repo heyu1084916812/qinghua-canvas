@@ -319,7 +319,7 @@ export function GenerationNodeView(props: NodeViewProps) {
                 {
                   id: 'clear',
                   label: '清除',
-                  hint: '清掉这张素材，节点回到空态',
+                  hint: hasHistory ? '清掉当前图，自动切回上一版' : '清掉这张素材，节点回到空态',
                   icon: 'clear',
                   onSelect: () => props.emit({ type: 'removeOwnAsset' }),
                 },
@@ -368,6 +368,7 @@ export function GenerationNodeView(props: NodeViewProps) {
               }}
               history={historyList}
               onRestore={(versionId) => props.emit({ type: 'restoreAssetHistory', versionId })}
+              onDelete={(versionId) => props.emit({ type: 'deleteAssetHistory', versionId })}
               onClose={() => setHistoryOpen(false)}
             />
           )}

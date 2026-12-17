@@ -1,0 +1,332 @@
+import { useSyncExternalStore } from 'react'
+import {
+  classifyWorkflowNodeRole,
+  collectWorkflowDownstreamIds,
+  planWorkflowWaves,
+  type WorkflowEntry,
+  type WorkflowWavePlanOptions,
+} from '../../../domain/canvas/execution/workflowWaves'
+import { toWorldRectInGraph } from '../../../domain/canvas/geometry/coords'
+import { planCarrierCells, type CarrierRect } from '../../../domain/canvas/layout/carrierPlacement'
+import { AUDIO_NODE_DEFAULT_SIZE, RATIO_FOLLOW_SOURCE } from '../../../domain/canvas/layout/constants'
+import type { GraphSnapshot } from '../../../domain/canvas/model/graph'
+import type { GenerationData, NodeSnapshot } from '../../../domain/canvas/model/node'
+
+export interface HoverSpawnPreviewEdge {
+  fromPoint: { x: number; y: number }
+  toPoint: { x: number; y: number }
+}
+
+export interface HoverSpawnPreview {
+  kind: 'spawn'
+  sourceNodeId: string
+  mode: 'derive' | 'sameSource'
+  cells: Array<{ id: string; rect: CarrierRect; label: string }>
+  edges: HoverSpawnPreviewEdge[]
+}
+
+export interface HoverWorkflowNodeBadge {
+  role: 'source' | 'wave' | 'error'
+  waveIndex?: number
+  badge: string
+  reason?: string
+}
+
+export interface HoverWorkflowPreview {
+  kind: 'workflow'
+  entryId: string
+  entryKind: 'downstream' | 'group'
+  badges: Record<string, HoverWorkflowNodeBadge>
+  keepIds: readonly string[]
+}
+
+export type CanvasHoverPreviewState = HoverSpawnPreview | HoverWorkflowPreview | null
+
+let currentPreview: CanvasHoverPreviewState = null
+const listeners = new Set<() => void>()
+
+function emitChange(): void {
+  for (const listener of listeners) listener()
+}
+
+export function getCanvasHoverPreview(): CanvasHoverPreviewState {
+  return currentPreview
+}
+
+export function setCanvasHoverPreview(next: CanvasHoverPreviewState): void {
+  if (currentPreview === next) return
+  currentPreview = next
+  emitChange()
+}
+
+export function clearCanvasHoverPreview(match?: { sourceNodeId?: string; entryId?: string }): void {
+  if (!currentPreview) return
+  if (match?.sourceNodeId && (currentPreview.kind !== 'spawn' || currentPreview.sourceNodeId !== match.sourceNodeId)) {
+    return
+  }
+  if (match?.entryId && (currentPreview.kind !== 'workflow' || currentPreview.entryId !== match.entryId)) {
+    return
+  }
+  currentPreview = null
+  emitChange()
+}
+
+export function subscribeCanvasHoverPreview(listener: () => void): () => void {
+  listeners.add(listener)
+  return () => listeners.delete(listener)
+}
+
+export function useCanvasHoverPreview(): CanvasHoverPreviewState {
+  return useSyncExternalStore(
+    subscribeCanvasHoverPreview,
+    getCanvasHoverPreview,
+    getCanvasHoverPreview,
+  )
+}
+
+export function resolveFollowSourceRatio(
+  node: NodeSnapshot,
+  graph: GraphSnapshot,
+  includeSelf: boolean,
+): string | undefined {
+  if (node.type === 'audio') return undefined
+  const data = node.data as Partial<GenerationData>
+  const ratio = typeof data.ratio === 'string' && data.ratio ? data.ratio : undefined
+  if (ratio !== RATIO_FOLLOW_SOURCE) return ratio
+
+  const index = new Map(graph.nodes.map((n) => [n.id, n]))
+  const hiddenUp = new Set(data.upstreamHidden ?? [])
+  const selfHidden = new Set((data as { hiddenIds?: string[] }).hiddenIds ?? []).has(node.id)
+  const candidates: NodeSnapshot[] = []
+  if (includeSelf && data.assetHash && !selfHidden) candidates.push(node)
+  for (const edge of graph.edges) {
+    if (edge.target !== node.id || hiddenUp.has(edge.source)) continue
+    const up = index.get(edge.source)
+    if (up) candidates.push(up)
+  }
+  const order = (data as { inputOrder?: string[] }).inputOrder ?? []
+  if (order.length > 0 && candidates.length > 1) {
+    const rank = new Map(order.map((id, idx) => [id, idx]))
+    candidates.sort(
+      (a, b) => (rank.get(a.id) ?? Number.MAX_SAFE_INTEGER) - (rank.get(b.id) ?? Number.MAX_SAFE_INTEGER),
+    )
+  }
+  const firstNatural = (candidates[0]?.data as Partial<GenerationData> | undefined)?.naturalSize
+  if (firstNatural && firstNatural.width > 0 && firstNatural.height > 0) {
+    return `${Math.round(firstNatural.width)}:${Math.round(firstNatural.height)}`
+  }
+  return undefined
+}
+
+/** 计算悬停 `↑ 生成新图` 或 `↻ 同源再抽` 时画布上的虚线预览框与虚线边 */
+export function buildSpawnHoverPreview(
+  graph: GraphSnapshot,
+  nodeId: string,
+  mode: 'derive' | 'sameSource',
+): HoverSpawnPreview | null {
+  const index = new Map(graph.nodes.map((n) => [n.id, n]))
+  const origin = index.get(nodeId)
+  if (!origin) return null
+
+  const data = origin.data as Partial<GenerationData>
+  const hasAsset = typeof data.assetHash === 'string' && Boolean(data.assetHash)
+  const count =
+    origin.type === 'generation' && data.mode !== 'video'
+      ? Math.max(1, Math.floor(data.count ?? 1))
+      : 1
+
+  // 独立/有上游的空节点点 1 张生成直接落回自己，不铺右侧预览框
+  if (mode === 'derive' && !hasAsset && count === 1 && (origin.type === 'generation' || origin.type === 'audio')) {
+    return null
+  }
+
+  const originWorld = toWorldRectInGraph(origin, graph)
+  const parent = origin.parentId ? index.get(origin.parentId) : undefined
+  const isGroupChild = parent?.type === 'group'
+
+  const ratio = resolveFollowSourceRatio(origin, graph, mode === 'derive')
+  const cellSizes =
+    origin.type === 'audio'
+      ? Array.from({ length: count }, () => ({ ...AUDIO_NODE_DEFAULT_SIZE }))
+      : undefined
+
+  if (mode === 'sameSource') {
+    const existingRects = graph.nodes
+      .filter((n) => (n.parentId ?? null) === (isGroupChild ? parent!.id : null))
+      .map((n) => toWorldRectInGraph(n, graph))
+    const cells = planCarrierCells({
+      sourceRect: originWorld,
+      count,
+      ratio,
+      cellSizes,
+      direction: 'below',
+      existingRects,
+    })
+    const upstreamWorlds = graph.edges
+      .filter((edge) => edge.target === origin.id)
+      .map((edge) => index.get(edge.source))
+      .filter((up): up is NodeSnapshot => Boolean(up))
+      .map((up) => toWorldRectInGraph(up, graph))
+    const edges: HoverSpawnPreviewEdge[] = []
+    for (const cell of cells) {
+      const toPoint = { x: cell.x, y: cell.y + cell.h / 2 }
+      for (const upWorld of upstreamWorlds) {
+        edges.push({
+          fromPoint: { x: upWorld.x + upWorld.w, y: upWorld.y + upWorld.h / 2 },
+          toPoint,
+        })
+      }
+    }
+    return {
+      kind: 'spawn',
+      sourceNodeId: nodeId,
+      mode,
+      cells: cells.map((rect, idx) => ({
+        id: `preview-same-${idx}`,
+        rect,
+        label: cells.length > 1 ? `同源再抽 ${idx + 1}/${cells.length}` : '同源再抽',
+      })),
+      edges,
+    }
+  }
+
+  const parentWorld = isGroupChild && parent ? toWorldRectInGraph(parent, graph) : null
+  const sourceRect: CarrierRect = parentWorld
+    ? {
+        x: originWorld.x,
+        y: originWorld.y,
+        w: Math.max(originWorld.w, parentWorld.x + parentWorld.w - originWorld.x),
+        h: originWorld.h,
+      }
+    : originWorld
+  const existingRects = graph.nodes
+    .filter((n) => n.parentId === null)
+    .map((n) => toWorldRectInGraph(n, graph))
+  const cells = planCarrierCells({
+    sourceRect,
+    count,
+    ratio,
+    cellSizes,
+    direction: 'right',
+    existingRects,
+  })
+  const fromPoint = { x: originWorld.x + originWorld.w, y: originWorld.y + originWorld.h / 2 }
+  return {
+    kind: 'spawn',
+    sourceNodeId: nodeId,
+    mode,
+    cells: cells.map((rect, idx) => ({
+      id: `preview-derive-${idx}`,
+      rect,
+      label: cells.length > 1 ? `生成新图 ${idx + 1}/${cells.length}` : '生成新图',
+    })),
+    edges: cells.map((rect) => ({
+      fromPoint,
+      toPoint: { x: rect.x, y: rect.y + rect.h / 2 },
+    })),
+  }
+}
+
+const WAVE_NUMS = ['①', '②', '③', '④', '⑤', '⑥', '⑦', '⑧', '⑨', '⑩']
+
+function expandScopeIds(graph: GraphSnapshot, entry: WorkflowEntry): string[] {
+  if (entry.kind === 'downstream') return collectWorkflowDownstreamIds(graph, entry.startNodeId)
+  const index = new Map(graph.nodes.map((n) => [n.id, n]))
+  const out: string[] = []
+  const visited = new Set<string>()
+  const queue = [...entry.memberIds]
+  while (queue.length > 0) {
+    const id = queue.shift()!
+    if (visited.has(id)) continue
+    visited.add(id)
+    const node = index.get(id)
+    if (!node) continue
+    if (node.type === 'group') {
+      const childIds = (node.data as { childIds?: string[] }).childIds ?? []
+      queue.push(...childIds)
+      continue
+    }
+    out.push(id)
+  }
+  return out
+}
+
+/** 复用 `planWorkflowWaves` 构建「向下运行 / 整组执行」悬停波次预演数据 */
+export function buildWorkflowHoverPreview(
+  graph: GraphSnapshot,
+  entry: WorkflowEntry,
+  opts?: WorkflowWavePlanOptions,
+): HoverWorkflowPreview | null {
+  const index = new Map(graph.nodes.map((n) => [n.id, n]))
+  const plan = planWorkflowWaves(graph, entry, opts)
+  const badges: Record<string, HoverWorkflowNodeBadge> = {}
+  const keepSet = new Set<string>()
+  const entryId = entry.kind === 'downstream' ? entry.startNodeId : (entry.memberIds[0] ?? 'group')
+
+  if (entry.kind === 'downstream') {
+    keepSet.add(entry.startNodeId)
+    badges[entry.startNodeId] = { role: 'source', badge: '起点 · 不动' }
+  }
+
+  for (const id of expandScopeIds(graph, entry)) keepSet.add(id)
+
+  if (plan.ok) {
+    plan.waves.forEach((wave, waveIndex) => {
+      const num = WAVE_NUMS[waveIndex] ?? `#${waveIndex + 1}`
+      for (const item of wave) {
+        keepSet.add(item.nodeId)
+        const node = index.get(item.nodeId)
+        if (item.role === 'prompt') {
+          badges[item.nodeId] = { role: 'wave', waveIndex, badge: `${num} 刷新文案` }
+        } else if (item.role === 'generation' || item.role === 'audio') {
+          const data = node?.data as Partial<GenerationData> | undefined
+          const hasAsset = typeof data?.assetHash === 'string' && Boolean(data.assetHash)
+          const count = Math.max(1, Math.floor(data?.count ?? 1))
+          const actionLabel =
+            hasAsset && count === 1
+              ? '刷新·存历史'
+              : count > 1
+                ? `生成 ${count} 张`
+                : '刷新·生成'
+          badges[item.nodeId] = { role: 'wave', waveIndex, badge: `${num} ${actionLabel}` }
+        } else if (item.role === 'fusion') {
+          badges[item.nodeId] = { role: 'wave', waveIndex, badge: `${num} 局部融合` }
+        } else if (item.role === 'loop') {
+          badges[item.nodeId] = { role: 'wave', waveIndex, badge: `${num} 循环展开` }
+        } else {
+          badges[item.nodeId] = { role: 'wave', waveIndex, badge: `${num} 批量运行` }
+        }
+      }
+    })
+  } else {
+    for (const failure of plan.failures) {
+      keepSet.add(failure.nodeId)
+      badges[failure.nodeId] = {
+        role: 'error',
+        badge: failure.reason.includes('张数') ? '⚠ 中间须为1张' : '⚠ 待完善配置',
+        reason: failure.reason,
+      }
+    }
+    // 对预检失败时未出错的下游激活节点补上待执行预览标记，不致空白
+    for (const id of keepSet) {
+      if (badges[id]) continue
+      const node = index.get(id)
+      if (!node) continue
+      const role = classifyWorkflowNodeRole(node, graph)
+      if (role === 'prompt') {
+        badges[id] = { role: 'wave', waveIndex: 0, badge: '① 刷新文案' }
+      } else if (role === 'generation' || role === 'audio') {
+        const hasAsset = typeof (node.data as Partial<GenerationData>)?.assetHash === 'string' && Boolean((node.data as Partial<GenerationData>).assetHash)
+        badges[id] = { role: 'wave', waveIndex: 1, badge: hasAsset ? '② 刷新·存历史' : '② 刷新·生成' }
+      }
+    }
+  }
+
+  return {
+    kind: 'workflow',
+    entryId,
+    entryKind: entry.kind,
+    badges,
+    keepIds: [...keepSet],
+  }
+}

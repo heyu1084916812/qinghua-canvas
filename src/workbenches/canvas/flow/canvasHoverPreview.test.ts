@@ -1,0 +1,120 @@
+import { beforeEach, describe, expect, it } from 'vitest'
+import { registerAllSpecs } from '../../../domain/canvas/nodeSpecs'
+import { generationSpec } from '../../../domain/canvas/nodeSpecs/generation'
+import { promptSpec } from '../../../domain/canvas/nodeSpecs/prompt'
+import { createMemoryPlatform } from '../../../platform/memory'
+import { createCanvasStore } from '../../../state/workbenches/canvas/store'
+import {
+  buildSpawnHoverPreview,
+  buildWorkflowHoverPreview,
+  clearCanvasHoverPreview,
+  getCanvasHoverPreview,
+  setCanvasHoverPreview,
+} from './canvasHoverPreview'
+
+beforeEach(() => {
+  registerAllSpecs()
+  clearCanvasHoverPreview()
+})
+
+describe('canvasHoverPreview 悬停预演状态与计算 (#1327)', () => {
+  it('buildSpawnHoverPreview 区分「空节点1张（不画右侧框）」「有图衍生右框」「同源再抽下框与上游虚线」', () => {
+    const platform = createMemoryPlatform()
+    const store = createCanvasStore({ platform, projectId: 'p1', debounceMs: 0 })
+    store.dispatch({
+      kind: 'node.create',
+      projectId: 'p1',
+      type: 'generation',
+      id: 'up',
+      at: { x: 40, y: 100 },
+      data: { ...generationSpec.createDefaultData(), assetHash: 'h-up', naturalSize: { width: 320, height: 180 } },
+    })
+    store.dispatch({
+      kind: 'node.create',
+      projectId: 'p1',
+      type: 'generation',
+      id: 'empty-1',
+      at: { x: 380, y: 100 },
+      data: { ...generationSpec.createDefaultData(), count: 1 },
+    })
+    store.dispatch({ kind: 'edge.connect', source: 'up', target: 'empty-1' })
+
+    expect(buildSpawnHoverPreview(store.getSnapshot(), 'empty-1', 'derive')).toBeNull()
+
+    store.dispatch({ kind: 'node.updateData', id: 'empty-1', patch: { assetHash: 'h-mid' } })
+    const derive = buildSpawnHoverPreview(store.getSnapshot(), 'empty-1', 'derive')
+    expect(derive?.mode).toBe('derive')
+    expect(derive?.cells).toHaveLength(1)
+    expect(derive?.cells[0]!.rect.x).toBeGreaterThanOrEqual(380 + 240 + 72)
+
+    const same = buildSpawnHoverPreview(store.getSnapshot(), 'empty-1', 'sameSource')
+    expect(same?.mode).toBe('sameSource')
+    expect(same?.cells).toHaveLength(1)
+    expect(same?.cells[0]!.rect.y).toBeGreaterThan(100 + 192)
+    expect(same?.edges).toHaveLength(1)
+  })
+
+  it('buildWorkflowHoverPreview 精准标注起点不动、波次文案/存历史、无关淡出与中间多张红框预警', () => {
+    const platform = createMemoryPlatform()
+    const store = createCanvasStore({ platform, projectId: 'p1', debounceMs: 0 })
+    store.dispatch({
+      kind: 'node.create',
+      projectId: 'p1',
+      type: 'generation',
+      id: 'start',
+      at: { x: 0, y: 0 },
+      data: { ...generationSpec.createDefaultData(), assetHash: 'h-s' },
+    })
+    store.dispatch({
+      kind: 'node.create',
+      projectId: 'p1',
+      type: 'prompt',
+      id: 'p1',
+      at: { x: 300, y: 0 },
+      data: { ...promptSpec.createDefaultData(), draft: '改写词', channelId: 'c1', model: 'llm' },
+    })
+    store.dispatch({
+      kind: 'node.create',
+      projectId: 'p1',
+      type: 'generation',
+      id: 'g2',
+      at: { x: 600, y: 0 },
+      data: { ...generationSpec.createDefaultData(), assetHash: 'h-old', channelId: 'c1', model: 'img', count: 1 },
+    })
+    store.dispatch({
+      kind: 'node.create',
+      projectId: 'p1',
+      type: 'generation',
+      id: 'unrelated',
+      at: { x: 0, y: 400 },
+      data: generationSpec.createDefaultData(),
+    })
+    store.dispatch({ kind: 'edge.connect', source: 'start', target: 'p1' })
+    store.dispatch({ kind: 'edge.connect', source: 'p1', target: 'g2' })
+
+    const okPreview = buildWorkflowHoverPreview(store.getSnapshot(), { kind: 'downstream', startNodeId: 'start' })
+    expect(okPreview?.badges.start).toMatchObject({ role: 'source', badge: '起点 · 不动' })
+    expect(okPreview?.badges.p1).toMatchObject({ role: 'wave', badge: '① 刷新文案' })
+    expect(okPreview?.badges.g2).toMatchObject({ role: 'wave', badge: '② 刷新·存历史' })
+    expect(okPreview?.keepIds).not.toContain('unrelated')
+
+    // 若 g2 后方还有 g3 且 g2 count=2，立即红框预警
+    store.dispatch({
+      kind: 'node.create',
+      projectId: 'p1',
+      type: 'generation',
+      id: 'g3',
+      at: { x: 900, y: 0 },
+      data: { ...generationSpec.createDefaultData(), channelId: 'c1', model: 'img', prompt: '下游', count: 1 },
+    })
+    store.dispatch({ kind: 'edge.connect', source: 'g2', target: 'g3' })
+    store.dispatch({ kind: 'node.updateData', id: 'g2', patch: { count: 2 } })
+    const errPreview = buildWorkflowHoverPreview(store.getSnapshot(), { kind: 'downstream', startNodeId: 'start' })
+    expect(errPreview?.badges.g2?.role).toBe('error')
+
+    setCanvasHoverPreview(errPreview)
+    expect(getCanvasHoverPreview()).toBe(errPreview)
+    clearCanvasHoverPreview({ entryId: 'start' })
+    expect(getCanvasHoverPreview()).toBeNull()
+  })
+})

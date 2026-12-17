@@ -152,6 +152,7 @@ compareWith?: string
   | { type: 'toggleUpstream'; upstreamId: string }
   | { type: 'removeOwnAsset' }
   | { type: 'restoreAssetHistory'; versionId: string }
+  | { type: 'deleteAssetHistory'; versionId: string }
   /** 删除某一张缩略图：self = 清空自身素材，upstream = 删掉那条连线 */
   | { type: 'removeThumb'; owner: 'upstream' | 'self'; id: string }
   | { type: 'reorderThumbs'; order: string[] }

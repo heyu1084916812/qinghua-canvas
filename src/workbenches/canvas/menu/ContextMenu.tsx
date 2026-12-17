@@ -2,6 +2,7 @@ import { Fragment, useEffect, useRef, useState, type MouseEvent as ReactMouseEve
 import { useSyncExternalStore } from 'react'
 import { useCanvasStore, useGraph } from '../storeContext'
 import { useCanvasExecution, useCanvasWorkflowExecution } from '../execution/CanvasExecutionProvider'
+import { buildWorkflowHoverPreview, clearCanvasHoverPreview, setCanvasHoverPreview } from '../flow/canvasHoverPreview'
 import {
   CREATABLE_TYPES,
   nodeMenuItems,
@@ -128,6 +129,7 @@ export function ContextMenu() {
     if (menu && ref.current) {
       setSize({ w: ref.current.offsetWidth, h: ref.current.offsetHeight })
     }
+    return () => clearCanvasHoverPreview()
   }, [menu])
 
   if (!menu) return null
@@ -328,7 +330,18 @@ export function ContextMenu() {
               role="menuitem"
               data-context-menu-item={item.id}
               data-context-menu-danger={item.danger ? 'true' : undefined}
-              onClick={() => runAction(item)}
+              onMouseEnter={() => {
+                if (item.id === 'runDownstream' && nodeId) {
+                  setCanvasHoverPreview(buildWorkflowHoverPreview(graph, { kind: 'downstream', startNodeId: nodeId }, { validateNodeConfig: wfExec?.validateNodeConfig }))
+                }
+              }}
+              onMouseLeave={() => {
+                if (item.id === 'runDownstream' && nodeId) clearCanvasHoverPreview({ entryId: nodeId })
+              }}
+              onClick={() => {
+                clearCanvasHoverPreview()
+                runAction(item)
+              }}
               onMouseDown={(e) => e.preventDefault()}
             >
               {MENU_ICON[item.id] && (

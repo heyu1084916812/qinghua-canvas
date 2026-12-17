@@ -181,6 +181,7 @@ export interface FlowEdgeProjectionInput {
   childEdgeIds: ReadonlySet<string>
   selection: readonly string[]
   edgeSelection: readonly string[]
+  flowingEdgeIds?: ReadonlySet<string>
   removeEdge: (id: string) => void
 }
 
@@ -198,6 +199,7 @@ export function flowEdgesFor(
       const selected = input.edgeSelection.includes(edge.id)
       const related =
         selectedNodes.has(edge.source) || selectedNodes.has(edge.target)
+      const flowing = input.flowingEdgeIds?.has(edge.id) ?? false
       const old = previousById.get(edge.id)
       if (
         old &&
@@ -210,6 +212,7 @@ export function flowEdgesFor(
         old.data?.sourcePort === sourcePort &&
         old.data?.targetPort === targetPort &&
         old.data?.related === related &&
+        Boolean(old.data?.flowing) === flowing &&
         old.data?.onDelete === input.removeEdge
       ) {
         return old
@@ -226,6 +229,7 @@ export function flowEdgesFor(
           sourcePort,
           targetPort,
           related,
+          flowing,
           onDelete: input.removeEdge,
         } satisfies QhEdgeData,
       }

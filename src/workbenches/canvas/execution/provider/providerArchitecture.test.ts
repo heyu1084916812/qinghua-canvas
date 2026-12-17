@@ -75,6 +75,7 @@ describe('canvas execution provider architecture', () => {
       './loopRunPlan.ts',
       './promptPreparation.ts',
       './runCallbacks.ts',
+      './sameSourceRun.ts',
       './textExecution.ts',
       './workflowRun.ts',
     ])

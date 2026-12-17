@@ -95,6 +95,22 @@
   contain-intrinsic-size: auto 240px 160px;
 }
 
+.flow :global(.react-flow__node:not(.dragging):not(:has([data-resizing='true']))) {
+  transition:
+    width 220ms cubic-bezier(.22, 1, .36, 1),
+    height 220ms cubic-bezier(.22, 1, .36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flow :global(.react-flow__node) {
+    transition: none;
+  }
+}
+
+:global([data-motion='reduced']) .flow :global(.react-flow__node) {
+  transition: none;
+}
+
 /*
  * ★ 循环节点的节点外层**必须退出 content-visibility**（用户 2026-11-14：
  *   「循环节点的参数点击后的浮层面板被遮住了」）。

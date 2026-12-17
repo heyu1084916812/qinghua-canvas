@@ -256,7 +256,71 @@ describe('workflowRun 多阶段波次工作流集成 (#1311)', () => {
 
     expect(outcome).toEqual({ ok: true, executedCount: 0, failedCount: 2 })
     expect(states.get('p-empty')?.kind).toBe('failed')
+    expect((states.get('p-empty') as { error?: { kind?: string; field?: string } }).error).toMatchObject({
+      kind: 'validation',
+      field: '工作流',
+    })
     expect(states.get('g-after')?.kind).toBe('failed')
     expect(launchPlan).not.toHaveBeenCalled()
+  })
+
+  it('#1327 Bug D：工作流第 2 遍重跑带上游的末端多张节点（count=2），绝不混入上一轮自身旧图', async () => {
+    const platform = createMemoryPlatform()
+    const store = createCanvasStore({ platform, projectId: 'p1', debounceMs: 0 })
+    store.dispatch({
+      kind: 'node.create',
+      projectId: 'p1',
+      type: 'generation',
+      id: 'up-img',
+      at: { x: 0, y: 0 },
+      data: { ...generationSpec.createDefaultData(), assetHash: 'h-upstream', channelId: 'c1', model: 'm1' },
+    })
+    store.dispatch({
+      kind: 'node.create',
+      projectId: 'p1',
+      type: 'generation',
+      id: 'leaf-multi',
+      at: { x: 300, y: 0 },
+      data: {
+        ...generationSpec.createDefaultData(),
+        prompt: '重绘细节',
+        assetHash: 'h-old-leaf-product',
+        channelId: 'c1',
+        model: 'm1',
+        count: 2,
+      },
+    })
+    store.dispatch({ kind: 'edge.connect', source: 'up-img', target: 'leaf-multi' })
+
+    let seenAssets: string[] = []
+    const states = new Map<string, { kind: string }>()
+    const outcome = await runCanvasWorkflow(
+      { kind: 'downstream', startNodeId: 'up-img' },
+      'up-img',
+      new AbortController().signal,
+      {
+        getSnapshot: () => store.getSnapshot(),
+        notify: vi.fn(),
+        flush: async () => {},
+        activeRunNodeIds: () => new Set(),
+        updateRunStates: (u) => {
+          const next = u(states as never)
+          states.clear()
+          for (const [k, v] of next as unknown as Map<string, { kind: string }>) states.set(k, v)
+        },
+        runPromptNode: async () => 'none' as const,
+        runLoopNode: async () => ({ ok: true as const, planId: 'l', executedNodeIds: [] }),
+        runFusionNode: async () => true,
+        launchPlan: async (plan) => {
+          seenAssets = plan.tasks[0]!.request.inputs
+            .filter((i): i is Extract<typeof i, { kind: 'asset' }> => i.kind === 'asset')
+            .map((i) => i.assetHash)
+          return { ok: true, planId: plan.id, executedNodeIds: ['leaf-multi'] }
+        },
+      },
+    )
+
+    expect(outcome).toEqual({ ok: true, executedCount: 1, failedCount: 0 })
+    expect(seenAssets).toEqual(['h-upstream'])
   })
 })

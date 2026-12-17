@@ -184,8 +184,12 @@
   opacity: 0.4;
 }
 
-.thumbHidden {
-  opacity: 0.35;
+.thumbHidden { opacity: 0.35; }
+.thumbSameSourceDim { opacity: 0.32; transition: opacity var(--dur-hover) var(--ease-out); }
+.sameSourceExcludedTag {
+  position: absolute; inset: auto 2px 3px 2px; z-index: 3; padding: 1px 4px;
+  border-radius: 4px; background: var(--overlay-scrim); color: var(--overlay-text);
+  font-size: 9px; font-weight: var(--fw-chip); text-align: center; white-space: nowrap; pointer-events: none;
 }
 
 .thumbFrame img,
@@ -411,8 +415,6 @@
   border-color: var(--accent);
   color: var(--accent);
 }
-
-
 @media (prefers-reduced-motion: reduce) {
   .thumb,
   .collection {

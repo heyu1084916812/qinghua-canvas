@@ -204,6 +204,8 @@ export function buildRunPlan(
    */
   opts: {
     reuseOriginNode?: boolean
+    /** 工作流整组/向下运行中，有上游入边的节点重跑只吃上游输入，不再把自己上一轮旧图混成参考图。 */
+    excludeOriginSelfAsset?: boolean
     /** 正在被其他计划写入的节点不能再次作为空槽复用。 */
     reservedNodeIds?: ReadonlySet<string>
     /** Agent 本轮绑定的项目套件素材；仅用于这次请求，不改写手动创建的节点。 */
@@ -348,7 +350,6 @@ export function buildRunPlan(
          */
         const containerKind = containerKindOf(node, index) ?? subContainer
         const inContainer = containerKind !== null
-        const hasUpstreamEdge = working.edges.some((edge) => edge.target === node.id)
         const singleShotForNode =
           callsPerRunOf(node) === 1 &&
           ((node.data as Partial<GenerationData>).count ?? 1) <= 1 &&
@@ -358,7 +359,7 @@ export function buildRunPlan(
         const inPlaceSelf =
           singleShotForNode &&
           node.id === originNodeId &&
-          (opts.reuseOriginNode === true || (hasUpstreamEdge && singleRun))
+          opts.reuseOriginNode === true
         const slot: SlotPlan = inPlaceSelf
           ? { kind: 'reuse', nodeId: node.id }
           : slots.length > 0
@@ -417,8 +418,10 @@ export function buildRunPlan(
           opts.reuseOriginNode !== true &&
           typeof sourceData.prompt === 'string' &&
           sourceData.prompt.includes(`(node:${node.id})`)
+        const excludeSelfByWorkflow =
+          opts.excludeOriginSelfAsset === true && node.id === originNodeId && !mentionsSelf
         // 混排只用于用户发起生成的素材节点，不把下游重跑节点的旧产物变成参考图（正文显式 @ 本节点除外）。
-        if ((!targetIsSelf || mentionsSelf) && !selfHidden && sourceAsset && node.type === 'generation' && (!hasAsset || node.id === originNodeId)) {
+        if (!excludeSelfByWorkflow && (!targetIsSelf || mentionsSelf) && !selfHidden && sourceAsset && node.type === 'generation' && (!hasAsset || node.id === originNodeId)) {
           const order = (sourceData as { inputOrder?: string[] }).inputOrder ?? []
           const rank = new Map(order.map((id, i) => [id, i]))
           const selfRank = rank.get(node.id) ?? Infinity

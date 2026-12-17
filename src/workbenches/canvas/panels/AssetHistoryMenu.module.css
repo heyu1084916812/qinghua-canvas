@@ -42,6 +42,42 @@
   min-height: 0;
 }
 
+.itemRow {
+  width: 100%;
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+}
+
+.itemRow .item {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.deleteBtn {
+  flex: 0 0 auto;
+  width: 28px;
+  border-radius: 10px;
+  border: 1px solid var(--stroke);
+  background: var(--bg-subtle);
+  color: var(--text-3);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition:
+    background var(--dur-hover) var(--ease-out),
+    border-color var(--dur-hover) var(--ease-out),
+    color var(--dur-hover) var(--ease-out);
+}
+
+.deleteBtn:hover,
+.deleteBtn:focus-visible {
+  background: color-mix(in srgb, var(--danger) 14%, var(--bg-hover));
+  border-color: color-mix(in srgb, var(--danger) 48%, var(--stroke-strong));
+  color: var(--danger);
+}
+
 .item {
   width: 100%;
   display: flex;

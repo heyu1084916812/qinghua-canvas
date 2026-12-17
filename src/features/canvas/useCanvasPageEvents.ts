@@ -2,9 +2,9 @@ import { useCallback } from 'react'
 import { usePlatform } from '../../app/providers/PlatformProvider'
 import type { CanvasStore } from '../../state/workbenches/canvas/store'
 import type { NodeViewEvent } from '../../workbenches/canvas/nodes/registry'
-import { restoreAssetHistory } from '../../domain/canvas/model/assetHistory'
+import { deleteAssetHistoryVersion, removeCurrentAsset, restoreAssetHistory } from '../../domain/canvas/model/assetHistory'
 import type { GenerationData } from '../../domain/canvas/model/node'
-import { assetNodeSize } from '../../domain/canvas/layout/assetNodeSize'
+import { assetNodeSize, ratioNodeSize } from '../../domain/canvas/layout/assetNodeSize'
 import { uploadAssetToNode } from './importAsset'
 import { openNodeLightbox } from './lightboxOpen'
 
@@ -49,16 +49,46 @@ export function useCanvasPageEvents(store: CanvasStore, onOpenSettings?: () => v
         case 'requestUpload':
           void handleUpload(nodeId, event.file)
           break
-        case 'removeOwnAsset':
-          // 删掉节点自身内容（§6.6「节点自身内容 → 删除」）。
-          // 置 undefined 而非删键：全站判断都走真值，且落库时 JSON 会自然丢弃。
+        case 'removeOwnAsset': {
+          const target = store.getSnapshot().nodes.find((n) => n.id === nodeId)
+          if (!target || target.type !== 'generation') {
+            store.dispatch({
+              kind: 'node.updateData',
+              id: nodeId,
+              patch: { assetHash: undefined, assetMime: undefined },
+              transient: false,
+            })
+            break
+          }
+          const genData = target.data as GenerationData
+          const res = removeCurrentAsset(genData)
+          const nextSize = res.clearedToEmpty
+            ? ratioNodeSize(genData.ratio)
+            : res.restoredNaturalSize
+              ? assetNodeSize(res.restoredNaturalSize)
+              : undefined
           store.dispatch({
             kind: 'node.updateData',
             id: nodeId,
-            patch: { assetHash: undefined, assetMime: undefined },
+            patch: res.patch as Record<string, unknown>,
+            ...(nextSize ? { size: nextSize } : {}),
             transient: false,
           })
           break
+        }
+        case 'deleteAssetHistory': {
+          const target = store.getSnapshot().nodes.find((n) => n.id === nodeId)
+          if (!target || target.type !== 'generation') break
+          const patch = deleteAssetHistoryVersion(target.data as GenerationData, event.versionId)
+          if (!patch) break
+          store.dispatch({
+            kind: 'node.updateData',
+            id: nodeId,
+            patch: patch as Record<string, unknown>,
+            transient: false,
+          })
+          break
+        }
         case 'restoreAssetHistory': {
           const target = store.getSnapshot().nodes.find((n) => n.id === nodeId)
           if (!target || target.type !== 'generation') break

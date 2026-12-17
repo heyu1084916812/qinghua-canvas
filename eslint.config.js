@@ -20,8 +20,9 @@ const ICON_KEEP = [
   'src/workbenches/canvas/flow/FlowChildEdgeLayer.tsx',
   'src/workbenches/canvas/flow/FlowDraftLayer.tsx',
   'src/workbenches/canvas/flow/FlowSnapLayer.tsx',
-  // 切断动画层：画的是「被切开的两段连线」（几何，不是图标），与上面几层同类
+  // 切断动画层与悬停预览连线层：画的是几何连线而非图标，与上面几层同类
   'src/workbenches/canvas/flow/FlowEdgeCutLayer.tsx',
+  'src/workbenches/canvas/flow/FlowHoverPreviewLayer.tsx',
   // 工作流节点图的连线层：每条线对应上游 JSON 的一条 inputs 连线，同样是数据可视化而非图标
   'src/features/settings/WorkflowGraphEdges.tsx',
   // 首页 Studio Bento 最近画布缩略视口的拓扑连线层，与 Minimap / WorkflowGraphEdges 同属数据可视化而非图标

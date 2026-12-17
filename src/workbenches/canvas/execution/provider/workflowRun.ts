@@ -223,8 +223,9 @@ export async function runCanvasWorkflow(
                   new Map(prev).set(item.nodeId, {
                     kind: 'failed',
                     error: {
-                      kind: 'parse',
-                      raw: emptyAfterNone ? '提示词内容为空' : '提示词生成失败',
+                      kind: 'validation',
+                      field: '工作流',
+                      reason: emptyAfterNone ? '提示词内容为空' : '提示词生成失败',
                     },
                     attempts: 1,
                   }),
@@ -254,6 +255,7 @@ export async function runCanvasWorkflow(
             else executedCount += 1
           } else {
             const count = generationCountOf(freshNode)
+            const hasUpstreamEdge = freshGraph.edges.some((edge) => edge.target === item.nodeId)
             const plan = buildRunPlan(
               'node',
               { originNodeId: item.nodeId },
@@ -261,6 +263,7 @@ export async function runCanvasWorkflow(
               'single',
               {
                 reuseOriginNode: count === 1,
+                excludeOriginSelfAsset: hasUpstreamEdge,
                 reservedNodeIds: ports.activeRunNodeIds(),
               },
             )
@@ -269,7 +272,7 @@ export async function runCanvasWorkflow(
               ports.updateRunStates((prev) =>
                 new Map(prev).set(item.nodeId, {
                   kind: 'failed',
-                  error: { kind: 'parse', raw: '缺少可用渠道、模型或提示词' },
+                  error: { kind: 'validation', field: '工作流', reason: '缺少可用渠道、模型或提示词' },
                   attempts: 1,
                 }),
               )

@@ -51,6 +51,7 @@ export function Thumb({
   thumb,
   index,
   dragging,
+  dimSelf = false,
   onDragStart,
   onDrop,
   onToggle,
@@ -60,6 +61,7 @@ export function Thumb({
   thumb: PanelThumb
   index: number
   dragging: boolean
+  dimSelf?: boolean
   onDragStart: () => void
   onDrop: () => void
   onToggle: () => void
@@ -75,7 +77,7 @@ export function Thumb({
 
   return (
     <div
-      className={[styles.thumb, dragging ? styles.thumbDragging : '', thumb.visible ? '' : styles.thumbHidden]
+      className={[styles.thumb, dragging ? styles.thumbDragging : '', thumb.visible ? '' : styles.thumbHidden, dimSelf ? styles.thumbSameSourceDim : '']
         .filter(Boolean)
         .join(' ')}
       draggable
@@ -83,6 +85,7 @@ export function Thumb({
       onDragOver={(e) => e.preventDefault()}
       onDrop={onDrop}
       data-panel-thumb={thumb.id}
+      data-thumb-same-source-dimmed={dimSelf ? 'true' : undefined}
     >
       {thumb.kind === 'prompt' ? (
         <button
@@ -137,6 +140,11 @@ export function Thumb({
         </span>
       )}
       <span className={styles.badge}>{index + 1}</span>
+      {dimSelf && (
+        <span className={styles.sameSourceExcludedTag} data-thumb-same-source-tag>
+          不含自己
+        </span>
+      )}
       <button
         type="button"
         className={`${styles.eye} ${styles.eyeAtBottom}`}

@@ -14,6 +14,7 @@
 import type { RunRecord as CanvasRunRecord } from '../../../domain/canvas/model/runRecord'
 import type { Command } from '../../../state/commands'
 import { assetNodeSize, ratioNodeSize } from '../../../domain/canvas/layout/assetNodeSize'
+import { planCarrierCells, type CarrierRect } from '../../../domain/canvas/layout/carrierPlacement'
 import { AUDIO_NODE_DEFAULT_SIZE } from '../../../domain/canvas/layout/constants'
 import { pushAssetHistory } from '../../../domain/canvas/model/assetHistory'
 import type { GenerationData, NodeSnapshot } from '../../../domain/canvas/model/node'
@@ -24,9 +25,6 @@ import { actualPromptOf } from '../../shared/execution/runPrompt'
 import type { CanvasRunTask } from './buildRunPlan'
 import { rememberFreshAsset } from '../../../platform/freshAssets'
 import type { GeneratedAsset } from '../../../platform/channels/types'
-
-/** 新建承载节点与源节点的水平间距（用户 2026-09-16：新节点落在源节点右侧） */
-const NEW_NODE_GAP_X = 72
 
 /**
  * 是否把本次产物计入「计划末尾的聚合落位」（结果组）。
@@ -46,44 +44,71 @@ function shouldCollect(_task: CanvasRunTask, _assets: readonly unknown[]): boole
 export function createCanvasPlacement(
   getProjectId: () => string,
   getNode?: (id: string) => NodeSnapshot | undefined,
+  getExistingNodes?: () => readonly NodeSnapshot[],
 ): ExecutionPlacement<CanvasRunTask, Command> {
+  const batchCellsCache = new Map<string, CarrierRect[]>()
+  const placedRects = new Map<string, { containerId: string | null; rect: CarrierRect }>()
+
+  const existingRectsFor = (
+    containerId: string | null,
+    overrides?: ReadonlyMap<string, CarrierRect>,
+  ): CarrierRect[] => {
+    const nodes = getExistingNodes?.() ?? []
+    const hostId = containerId ?? null
+    const rects: CarrierRect[] = []
+    const seenIds = new Set<string>()
+    for (const node of nodes) {
+      if ((node.parentId ?? null) !== hostId) continue
+      seenIds.add(node.id)
+      const override = overrides?.get(node.id)
+      rects.push(override ?? { x: node.x, y: node.y, w: node.w, h: node.h })
+    }
+    for (const [id, entry] of placedRects) {
+      if (seenIds.has(id) || entry.containerId !== hostId) continue
+      seenIds.add(id)
+      rects.push(overrides?.get(id) ?? entry.rect)
+    }
+    if (overrides) {
+      for (const [id, rect] of overrides) {
+        if (!seenIds.has(id)) rects.push(rect)
+      }
+    }
+    return rects
+  }
+
   return {
     begin(task, ctx) {
       const { isRepeat } = ctx
       if (task.slot.kind === 'reuse' && !isRepeat) {
         return { targetId: task.slot.nodeId, commands: [] }
       }
-      /**
-       * 新建承载节点（用户 2026-09-16 定的顺序）：
-       *
-       *   ① 先**建节点**（落在源节点右侧）
-       *   ② 再**连一条线**（源节点 → 新节点，标明这一版产物的来源）
-       *   ③ 之后结果落到这个新节点上（由 `commit` 写 `assetHash`）
-       *
-       * 之前这里只发了 `node.create`、`at` 写死原点、不建连线，
-       * 于是新节点孤零零落在左上角且没有来源关系。
-       */
       const connectFrom = task.slot.kind === 'new' ? task.slot.connectFrom : undefined
       const source = task.sourceRect
-      /**
-       * 位置与尺寸都按 §6.9 格位规则算：以源节点右侧的虚拟容器为基准取第 slotIndex 格。
-       * 格位尺寸 = 按**请求比例**算出的节点尺寸，于是
-       * 「选的比例和像素多大，新建的节点就多大」（用户 2026-09-17 要求）。
-       */
-      /**
-       * 新建节点的比例：通常是面板选的那个；批量「跟随素材」时是**本次这一项素材**
-       * 的原始比例（buildRunPlan 已算好放进 `followSourceSize`）。
-       * 两者都指向「出图多大，建的框就多大」，避免先建再跳尺寸。
-       */
       const follow = (task.request.params as { followSourceSize?: { width: number; height: number } } | undefined)
         ?.followSourceSize
       const requestedRatio = follow
         ? `${Math.round(follow.width)}:${Math.round(follow.height)}`
         : ((task.sourceData as GenerationData | undefined)?.ratio ?? undefined)
       const isSpeech = task.request.kind === 'speech'
-      const cell = connectFrom
-        ? carrierCellAt(source, ctx.slotIndex, ctx.slotCount, isSpeech ? '1:1' : requestedRatio)
-        : null
+      let cell: CarrierRect | null = null
+      if (connectFrom) {
+        const count = Math.max(1, Math.floor(ctx.slotCount))
+        const index = Math.max(0, Math.min(count - 1, Math.floor(ctx.slotIndex)))
+        const cacheKey = `${task.nodeId}:${task.containerId ?? 'root'}:${count}:${task.outputBatch?.id ?? `${source.x},${source.y}`}`
+        let cells = index === 0 ? undefined : batchCellsCache.get(cacheKey)
+        if (!cells) {
+          cells = planCarrierCells({
+            sourceRect: source,
+            count,
+            ratio: isSpeech ? '1:1' : requestedRatio,
+            direction: 'right',
+            existingRects: existingRectsFor(task.containerId),
+          })
+          if (count > 1) batchCellsCache.set(cacheKey, cells)
+        }
+        cell = cells[index] ?? null
+        if (count > 1 && index >= count - 1) batchCellsCache.delete(cacheKey)
+      }
       const at = cell ? { x: cell.x, y: cell.y } : { x: 0, y: 0 }
       const nodeSize = isSpeech
         ? AUDIO_NODE_DEFAULT_SIZE
@@ -91,9 +116,15 @@ export function createCanvasPlacement(
           ? { w: cell.w, h: cell.h }
           : undefined
       const targetId = createId('node')
+      if (nodeSize) {
+        placedRects.set(targetId, {
+          containerId: task.containerId ?? null,
+          rect: { x: at.x, y: at.y, w: nodeSize.w, h: nodeSize.h },
+        })
+      }
       const title = task.autoTitle
       const data = structuredClone(task.sourceData) as unknown as Record<string, unknown>
-      data.prompt = actualPromptOf(task, task.request)
+      data.prompt = ''
       delete data.assetHash
       delete data.assetMime
       delete data.naturalSize
@@ -160,7 +191,6 @@ export function createCanvasPlacement(
           ? { width: first.width, height: first.height }
           : undefined
       const promptText = actualPromptOf(task, task.request)
-      const isNewSlot = task.slot.kind === 'new'
       const prevData = task.slot.kind === 'reuse'
         ? ((getNode?.(targetId)?.data ??
             (task.slot.nodeId === task.nodeId ? task.sourceData : undefined)) as
@@ -182,7 +212,6 @@ export function createCanvasPlacement(
         ? {
             assetHash: first?.hash ?? null,
             assetMime: first?.mime ?? null,
-            ...(isNewSlot ? { prompt: promptText } : {}),
             lastRunPrompt: promptText,
           }
         : {
@@ -190,7 +219,6 @@ export function createCanvasPlacement(
             assetMime: first?.mime ?? null,
             thumbOrder: splitMulti && first ? [first.hash] : assets.map((a) => a.hash),
             naturalSize: natural,
-            ...(isNewSlot ? { prompt: promptText } : {}),
             lastRunPrompt: promptText,
             ...(nextHistory ? { assetHistory: nextHistory } : {}),
           }
@@ -245,7 +273,31 @@ export function createCanvasPlacement(
           ? [{ kind: 'node.rename' as const, id: targetId, title: task.autoTitle }]
           : []
       const extraCommands = splitMulti
-        ? expandDynamicMultiNodes(getProjectId(), task, targetId, assets, size, promptText)
+        ? expandDynamicMultiNodes(
+            getProjectId(),
+            task,
+            targetId,
+            assets,
+            size,
+            promptText,
+            (() => {
+              const targetNode = getNode?.(targetId)
+              const fallbackPlaced = placedRects.get(targetId)?.rect
+              const overrides = new Map<string, CarrierRect>()
+              const baseRect = targetNode
+                ? { x: targetNode.x, y: targetNode.y, w: targetNode.w, h: targetNode.h }
+                : fallbackPlaced
+              if (baseRect) {
+                overrides.set(targetId, {
+                  x: baseRect.x,
+                  y: baseRect.y,
+                  w: size?.w ?? baseRect.w,
+                  h: size?.h ?? baseRect.h,
+                })
+              }
+              return existingRectsFor(task.containerId, overrides)
+            })(),
+          )
         : []
       const resultHashes = assets.map((asset) => asset.hash)
       const childPreview =
@@ -330,64 +382,28 @@ export function carrierCellAt(
   index: number,
   count: number,
   ratio?: string | null,
+  existingRects?: readonly CarrierRect[],
 ): { x: number; y: number; w: number; h: number } {
   const n = Math.max(1, Math.floor(count))
   const i = Math.max(0, Math.min(n - 1, Math.floor(index)))
-  /**
-   * 格位取**节点实际尺寸**（按请求比例算），而非固定的 RESULT_CELL —— 这就是「轻微重叠」的根因：
-   * 格位固定 200×200，而节点按产物比例可能更宽（16:9 会算成 341×192）；
-   * 行距 = 200 + 16 = 216 < 240，于是相邻两行吃掉间距而叠在一起（用户 2026-09-17 报）。
-   * 按实际边界排布后，步长 = 实际高 + 16，天然留出可见间隔。
-   */
-  const cell = ratioNodeSize(ratio)
-  const columns = columnsForCarrier(n)
-  const rows = Math.ceil(n / columns)
-  const containerW = PAD * 2 + columns * cell.w + (columns - 1) * GAP
-  const containerH = PAD * 2 + rows * cell.h + (rows - 1) * GAP
-  const containerRect = {
-    x: sourceRect.x + sourceRect.w + NEW_NODE_GAP_X,
-    y: sourceRect.y + sourceRect.h / 2 - containerH / 2,
-    w: containerW,
-    h: containerH,
-  }
-  /**
-   * 格位**就地算**，不再绕 `resultGroupCells`
-   * （那个模块随结果组一起删了，而它本质就是下面这两行）。
-   * 行距用**节点实际高度** + GAP，于是不同比例都不会吃掉间距（用户 2026-09-17 报的
-   * 「轻微重叠」就是行距按固定 200 算、而 16:9 的节点高 240 造成的）。
-   */
-  const col = i % columns
-  const row = Math.floor(i / columns)
-  return {
-    x: containerRect.x + PAD + col * (cell.w + GAP),
-    y: containerRect.y + PAD + row * (cell.h + GAP),
-    w: cell.w,
-    h: cell.h,
-  }
+  const cells = planCarrierCells({
+    sourceRect,
+    count: n,
+    ratio,
+    direction: 'right',
+    existingRects,
+  })
+  return cells[i]!
 }
 
-/** §6.9 格位口径：≤3 一行、4 为 2 列、其余最多 4 列 */
-function columnsForCarrier(count: number): number {
-  if (count <= 3) return count
-  if (count === 4) return 2
-  return 4
-}
-
-/** §6.9 间距 / 内边距 */
-const GAP = 16
-const PAD = 16
-
-/**
- * 动态多图落位：单次网页调用返回多张图时，第 0 张留在 `targetId`，
- * 其余每张各建一个独立节点并从源节点连线，按真实尺寸网格排布且保证零重叠。
- */
 function expandDynamicMultiNodes(
   projectId: string,
   task: CanvasRunTask,
-  targetId: string,
+  _targetId: string,
   assets: readonly GeneratedAsset[],
   firstSize: { w: number; h: number } | null,
   promptText: string,
+  existingRects: readonly CarrierRect[] = [],
 ): Command[] {
   const commands: Command[] = []
   const follow = (task.request.params as { followSourceSize?: { width: number; height: number } } | undefined)
@@ -397,53 +413,25 @@ function expandDynamicMultiNodes(
     : ((task.sourceData as GenerationData | undefined)?.ratio ?? undefined)
   const fallbackCell = ratioNodeSize(requestedRatio)
   const connectFrom = task.slot.kind === 'new' ? task.slot.connectFrom : task.nodeId
-  const reuseSelf = task.slot.kind === 'reuse' && targetId === task.nodeId
-  const reuseOther = task.slot.kind === 'reuse' && targetId !== task.nodeId
-  const cell0 = carrierCellAt(task.sourceRect, 0, 1, requestedRatio)
-  const baseX = cell0.x
-  const baseY = reuseSelf
-    ? task.sourceRect.y
-    : reuseOther
-      ? task.sourceRect.y + Math.max(task.sourceRect.h, fallbackCell.h) + GAP
-      : cell0.y
-  const totalSlots = reuseSelf || reuseOther ? assets.length - 1 : assets.length
-  const cols = columnsForCarrier(totalSlots)
   const sizeOf = (asset: GeneratedAsset) =>
     asset.width && asset.height
       ? assetNodeSize({ width: asset.width, height: asset.height })
       : fallbackCell
-
-  const slotSizes: Array<{ w: number; h: number }> = reuseSelf || reuseOther
-    ? assets.slice(1).map(sizeOf)
-    : [firstSize ?? fallbackCell, ...assets.slice(1).map(sizeOf)]
-  const rowCount = Math.ceil(slotSizes.length / cols)
-  const colWidths = Array.from({ length: cols }, () => 0)
-  const rowHeights = Array.from({ length: rowCount }, () => 0)
-  slotSizes.forEach((sz, slotIdx) => {
-    const col = slotIdx % cols
-    const row = Math.floor(slotIdx / cols)
-    colWidths[col] = Math.max(colWidths[col]!, sz.w)
-    rowHeights[row] = Math.max(rowHeights[row]!, sz.h)
+  const extraSizes = assets.slice(1).map(sizeOf)
+  const plannedCells = planCarrierCells({
+    sourceRect: task.sourceRect,
+    count: extraSizes.length,
+    ratio: requestedRatio,
+    cellSizes: extraSizes,
+    direction: 'right',
+    existingRects: existingRects.length > 0 || !firstSize
+      ? existingRects
+      : [carrierCellAt(task.sourceRect, 0, 1, requestedRatio)],
   })
-  const colX: number[] = []
-  let curX = baseX
-  for (let c = 0; c < cols; c += 1) {
-    colX.push(curX)
-    curX += colWidths[c]! + GAP
-  }
-  const rowY: number[] = []
-  let curY = baseY
-  for (let r = 0; r < rowCount; r += 1) {
-    rowY.push(curY)
-    curY += rowHeights[r]! + GAP
-  }
 
   const assignedTitles = [...task.existingTitles, task.autoTitle]
   assets.slice(1).forEach((asset, extraIndex) => {
-    const slotIdx = reuseSelf || reuseOther ? extraIndex : extraIndex + 1
-    const col = slotIdx % cols
-    const row = Math.floor(slotIdx / cols)
-    const nodeSize = slotSizes[slotIdx]!
+    const cell = plannedCells[extraIndex]!
     const extraId = createId('node')
     const title = generatedNodeTitle({
       prompt: promptText,
@@ -459,7 +447,7 @@ function expandDynamicMultiNodes(
     })
     assignedTitles.push(title)
     const data = structuredClone(task.sourceData) as unknown as Record<string, unknown>
-    data.prompt = promptText
+    data.prompt = ''
     data.lastRunPrompt = promptText
     data.assetHash = asset.hash
     data.assetMime = asset.mime
@@ -476,12 +464,12 @@ function expandDynamicMultiNodes(
       kind: 'node.create',
       projectId,
       type: 'generation',
-      at: { x: colX[col]!, y: rowY[row]! },
+      at: { x: cell.x, y: cell.y },
       id: extraId,
       title,
       data,
       ...(task.containerId ? { parentId: task.containerId } : {}),
-      size: nodeSize,
+      size: { w: cell.w, h: cell.h },
     })
     if (connectFrom) {
       commands.push({ kind: 'edge.connect', source: connectFrom, target: extraId })

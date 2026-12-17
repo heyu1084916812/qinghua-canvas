@@ -1670,4 +1670,45 @@ describe('buildRunPlan · C3 正文 @ 引用按最终多模态顺序与 inputOrd
       expect(snap2.edges.some((e) => e.source === 'leaf-in' && e.target === carrier.id)).toBe(true)
     }
   })
+
+  it('#1327 图A+图B → 空节点选多张（count=2）右侧新建 2 张零重叠且输入框留空；连续单张生成避让', async () => {
+    const platform = createMemoryPlatform()
+    const store = createCanvasStore({ platform, projectId: 'p1', debounceMs: 0 })
+    store.dispatch({ kind: 'node.create', projectId: 'p1', type: 'generation', id: 'img-a', at: { x: 0, y: 0 }, data: genDefaults({ assetHash: 'h-a' }) })
+    store.dispatch({ kind: 'node.create', projectId: 'p1', type: 'generation', id: 'img-b', at: { x: 0, y: 240 }, data: genDefaults({ assetHash: 'h-b' }) })
+    store.dispatch({
+      kind: 'node.create',
+      projectId: 'p1',
+      type: 'generation',
+      id: 'empty-target',
+      at: { x: 320, y: 100 },
+      data: genDefaults({ channelId: 'ch-mock', model: 'mock-image-1', prompt: '融合场景', count: 2 }),
+    })
+    store.dispatch({ kind: 'edge.connect', source: 'img-a', target: 'empty-target' })
+    store.dispatch({ kind: 'edge.connect', source: 'img-b', target: 'empty-target' })
+
+    const plan = buildRunPlan('node', { originNodeId: 'empty-target' }, store.getSnapshot(), 'single')
+    expect(plan.tasks).toHaveLength(2)
+    expect(plan.tasks.every((t) => t.slot.kind === 'new')).toBe(true)
+    const placement = createCanvasPlacement(
+      () => 'p1',
+      (id) => store.getSnapshot().nodes.find((n) => n.id === id),
+      () => store.getSnapshot().nodes,
+    )
+    await runEngine(plan, deps(store, createMockChannel(), { placement }))
+    const after = store.getSnapshot()
+    const created = after.nodes.filter((n) => n.id !== 'img-a' && n.id !== 'img-b' && n.id !== 'empty-target')
+    expect(created).toHaveLength(2)
+    for (const c of created) {
+      expect(c.x).toBeGreaterThanOrEqual(320 + 240 + 72)
+      expect((c.data as { prompt?: string; lastRunPrompt?: string }).prompt).toBe('')
+      expect((c.data as { lastRunPrompt?: string }).lastRunPrompt).toContain('融合场景')
+    }
+    const overlap =
+      created[0]!.x < created[1]!.x + created[1]!.w &&
+      created[0]!.x + created[0]!.w > created[1]!.x &&
+      created[0]!.y < created[1]!.y + created[1]!.h &&
+      created[0]!.y + created[0]!.h > created[1]!.y
+    expect(overlap).toBe(false)
+  })
 })

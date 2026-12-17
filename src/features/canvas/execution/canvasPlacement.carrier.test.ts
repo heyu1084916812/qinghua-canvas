@@ -48,7 +48,7 @@ describe('canvas placement carrier provenance', () => {
     expect(create?.kind).toBe('node.create')
     if (create?.kind !== 'node.create') throw new Error('expected node.create')
     expect((create.data as Record<string, unknown>).__carrierOf).toBe(nodeId)
-    expect((create.data as Record<string, unknown>).prompt).toBe('rerun this image')
+    expect((create.data as Record<string, unknown>).prompt).toBe('')
   })
 
   it('does not mark reused source nodes as their own carriers', () => {
@@ -151,10 +151,10 @@ describe('canvas placement carrier provenance', () => {
     )
     expect(carrierUpdate).toMatchObject({
       patch: {
-        prompt: '统一要求',
         lastRunPrompt: '统一要求',
       },
     })
+    expect((carrierUpdate as { patch: Record<string, unknown> }).patch).not.toHaveProperty('prompt')
     expect(batchProjection).toMatchObject({
       patch: { batchResultHashes: ['output-hash'] },
       transient: true,
@@ -192,7 +192,15 @@ describe('canvas placement carrier provenance', () => {
     })
     store.dispatch({ kind: 'edge.connect', source: 'up-img', target: 'down-gen' })
 
-    const planInPlace = buildRunPlan('node', { originNodeId: 'down-gen' }, store.getSnapshot(), 'single')
+    // #1327 普通单点 ↑ 默认向右新建衍生节点；仅显式 reuseOriginNode: true（工作流刷新）才复用自身
+    const planDerive = buildRunPlan('node', { originNodeId: 'down-gen' }, store.getSnapshot(), 'single')
+    expect(planDerive.tasks).toHaveLength(1)
+    expect(planDerive.tasks[0]?.slot.kind).toBe('new')
+
+    const planInPlace = buildRunPlan('node', { originNodeId: 'down-gen' }, store.getSnapshot(), 'single', {
+      reuseOriginNode: true,
+      excludeOriginSelfAsset: true,
+    })
     expect(planInPlace.tasks).toHaveLength(1)
     expect(planInPlace.tasks[0]?.slot).toEqual({ kind: 'reuse', nodeId: 'down-gen' })
 
@@ -388,5 +396,45 @@ describe('canvas placement carrier provenance', () => {
     expect(extraCreate?.kind).toBe('node.create')
     if (extraCreate?.kind !== 'node.create') throw new Error('expected node.create')
     expect((extraCreate.data as Record<string, unknown>).assetHistory).toBeUndefined()
+  })
+
+  it('#1327 传入 getExistingNodes 时连续两次单张生成自动避让已有右侧结果，绝不重叠', () => {
+    const platform = createMemoryPlatform()
+    const store = createCanvasStore({ platform, projectId: 'p1', debounceMs: 0 })
+    store.dispatch({
+      kind: 'node.create',
+      projectId: 'p1',
+      type: 'generation',
+      id: 'src',
+      at: { x: 0, y: 0 },
+      data: {
+        ...generationSpec.createDefaultData(),
+        prompt: '连续出图',
+        channelId: 'ch-1',
+        model: 'img-1',
+        assetHash: 'h-src',
+        count: 1,
+      },
+    })
+    const placement = createCanvasPlacement(
+      () => 'p1',
+      (id) => store.getSnapshot().nodes.find((n) => n.id === id),
+      () => store.getSnapshot().nodes,
+    )
+    const p1 = buildRunPlan('node', { originNodeId: 'src' }, store.getSnapshot(), 'single')
+    const b1 = placement.begin(p1.tasks[0]!, { isRepeat: false, slotIndex: 0, slotCount: 1 })
+    for (const cmd of b1.commands) store.dispatch(cmd)
+
+    const p2 = buildRunPlan('node', { originNodeId: 'src' }, store.getSnapshot(), 'single', {
+      reservedNodeIds: new Set([b1.targetId]),
+    })
+    const b2 = placement.begin(p2.tasks[0]!, { isRepeat: false, slotIndex: 0, slotCount: 1 })
+    for (const cmd of b2.commands) store.dispatch(cmd)
+
+    const n1 = store.getSnapshot().nodes.find((n) => n.id === b1.targetId)!
+    const n2 = store.getSnapshot().nodes.find((n) => n.id === b2.targetId)!
+    const overlap = n1.x < n2.x + n2.w && n1.x + n1.w > n2.x && n1.y < n2.y + n2.h && n1.y + n1.h > n2.y
+    expect(overlap).toBe(false)
+    expect(n2.y).toBeGreaterThan(n1.y + n1.h)
   })
 })

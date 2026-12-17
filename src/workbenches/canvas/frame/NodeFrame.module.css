@@ -5,7 +5,11 @@
   background: var(--node-fill);
   border: 1px solid var(--node-border);
   border-radius: var(--radius-node);
-  transition: box-shadow 250ms cubic-bezier(.22,1,.36,1);
+  transition:
+    width 220ms cubic-bezier(.22, 1, .36, 1),
+    height 220ms cubic-bezier(.22, 1, .36, 1),
+    opacity var(--dur-hover) var(--ease-out),
+    box-shadow 250ms cubic-bezier(.22, 1, .36, 1);
   /* 画布浮层无投影（产品文档 §3.3），层级靠描边与背景明度区分 */
   overflow: visible;
   box-sizing: border-box;
@@ -258,8 +262,20 @@
   cursor: grabbing;
 }
 
+.frame[data-resizing='true'] {
+  transition: box-shadow 250ms cubic-bezier(.22, 1, .36, 1);
+}
+
+.frame[data-workflow-dimmed='true'] {
+  opacity: 0.36;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .frame {
     transition: none;
   }
+}
+
+:global([data-motion='reduced']) .frame {
+  transition: none;
 }

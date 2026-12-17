@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { createPortal } from 'react-dom'
 import type { GenerationAssetVersion } from '../../../domain/canvas/model/node'
 import { useAssetThumb } from '../../../features/shared/assets/index'
+import { Icon, Trash2 } from '../../../ui/icon'
 import styles from './AssetHistoryMenu.module.css'
 
 const useIsoLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect
@@ -39,6 +40,7 @@ export interface AssetHistoryMenuProps {
   }
   history: readonly GenerationAssetVersion[]
   onRestore: (versionId: string) => void
+  onDelete?: (versionId: string) => void
   onClose: () => void
 }
 
@@ -51,6 +53,7 @@ export function AssetHistoryMenu({
   current,
   history,
   onRestore,
+  onDelete,
   onClose,
 }: AssetHistoryMenuProps) {
   const wrapRef = useRef<HTMLDivElement>(null)
@@ -149,27 +152,44 @@ export function AssetHistoryMenu({
         </button>
 
         {history.map((ver, index) => (
-          <button
-            key={ver.id}
-            type="button"
-            className={styles.item}
-            data-history-item={ver.id}
-            onClick={(e) => {
-              e.stopPropagation()
-              onClose()
-              onRestore(ver.id)
-            }}
-          >
-            <HistoryThumb hash={ver.hash} mime={ver.mime} />
-            <div className={styles.info}>
-              <div className={styles.row}>
-                <span className={styles.badge}>历史 #{history.length - index}</span>
-                <span className={styles.time}>{formatVersionTime(ver.createdAt)}</span>
+          <div key={ver.id} className={styles.itemRow} data-history-row={ver.id}>
+            <button
+              type="button"
+              className={styles.item}
+              data-history-item={ver.id}
+              onClick={(e) => {
+                e.stopPropagation()
+                onClose()
+                onRestore(ver.id)
+              }}
+            >
+              <HistoryThumb hash={ver.hash} mime={ver.mime} />
+              <div className={styles.info}>
+                <div className={styles.row}>
+                  <span className={styles.badge}>历史 #{history.length - index}</span>
+                  <span className={styles.time}>{formatVersionTime(ver.createdAt)}</span>
+                </div>
+                <div className={styles.prompt}>{ver.prompt || '（上游提示词驱动）'}</div>
+                {ver.model ? <div className={styles.meta}>{ver.model}</div> : null}
               </div>
-              <div className={styles.prompt}>{ver.prompt || '（上游提示词驱动）'}</div>
-              {ver.model ? <div className={styles.meta}>{ver.model}</div> : null}
-            </div>
-          </button>
+            </button>
+            {onDelete ? (
+              <button
+                type="button"
+                className={styles.deleteBtn}
+                data-history-delete={ver.id}
+                aria-label={`删除历史 #${history.length - index}`}
+                title="删除此历史版本"
+                onPointerDown={(e) => e.stopPropagation()}
+                onClick={(e) => {
+                  e.stopPropagation()
+                  onDelete(ver.id)
+                }}
+              >
+                <Icon icon={Trash2} px={13} />
+              </button>
+            ) : null}
+          </div>
         ))}
       </div>
     </div>
