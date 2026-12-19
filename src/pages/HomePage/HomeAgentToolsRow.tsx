@@ -28,10 +28,12 @@ export interface HomeAgentToolsRowProps {
   setOpenMenu: (next: HomeOpenMenuKind | ((cur: HomeOpenMenuKind) => HomeOpenMenuKind)) => void
   availableImageModels: readonly { id: string; label: string }[]
   availableVideoModels: readonly { id: string; label: string }[]
-  genMediaTab: 'image' | 'video'
-  setGenMediaTab: (next: 'image' | 'video') => void
+  availableAudioModels?: readonly { id: string; label: string }[]
+  genMediaTab: 'image' | 'video' | 'audio'
+  setGenMediaTab: (next: 'image' | 'video' | 'audio') => void
   selectedImageModel: string
   selectedVideoModel: string
+  selectedAudioModel?: string
   mentionedModels: ReadonlySet<string>
   mentionedSkillIds: ReadonlySet<string>
   webChannels: WebChannelPanelSources | null
@@ -54,7 +56,12 @@ export interface HomeAgentToolsRowProps {
 /** 首页 Agent 启动框底部参数工具条与 Portal 技能库（完全复用画布公共控件）。 */
 export function HomeAgentToolsRow(props: HomeAgentToolsRowProps) {
   const genTabs = useMemo<SourceMenuTab[]>(() => {
-    const list = props.genMediaTab === 'video' ? props.availableVideoModels : props.availableImageModels
+    const list =
+      props.genMediaTab === 'video'
+        ? props.availableVideoModels
+        : props.genMediaTab === 'audio'
+          ? (props.availableAudioModels ?? [])
+          : props.availableImageModels
     return buildSourceMenu({
       apiModels: list.map((m) => ({ name: m.id, channelId: 'api', channelName: '' })),
       workflowRows: [],
@@ -66,7 +73,7 @@ export function HomeAgentToolsRow(props: HomeAgentToolsRowProps) {
       currentModel: '',
       currentInstance: 'default',
     })
-  }, [props.availableImageModels, props.availableVideoModels, props.genMediaTab, props.webChannels])
+  }, [props.availableAudioModels, props.availableImageModels, props.availableVideoModels, props.genMediaTab, props.webChannels])
 
   const iconForSource = (item: SourceMenuIcon) =>
     item.kind === 'model'
@@ -80,8 +87,9 @@ export function HomeAgentToolsRow(props: HomeAgentToolsRowProps) {
     const out = new Set<string>()
     if (props.selectedImageModel) out.add(props.selectedImageModel)
     if (props.selectedVideoModel) out.add(props.selectedVideoModel)
+    if (props.selectedAudioModel) out.add(props.selectedAudioModel)
     return out
-  }, [props.mentionedModels, props.selectedImageModel, props.selectedVideoModel])
+  }, [props.mentionedModels, props.selectedAudioModel, props.selectedImageModel, props.selectedVideoModel])
 
   const modelCount = props.mentionedModels.size
   const skillCount = props.mentionedSkillIds.size
@@ -97,7 +105,7 @@ export function HomeAgentToolsRow(props: HomeAgentToolsRowProps) {
             preferredPlacement="below"
             tabs={genTabs}
             mediaMode={{ value: props.genMediaTab, onChange: props.setGenMediaTab }}
-            ariaLabel={modelCount > 0 ? `指定生图或生视频模型（已添加 ${modelCount} 枚）` : '指定生图或生视频模型'}
+            ariaLabel={modelCount > 0 ? `指定生图、生视频或生音频模型（已添加 ${modelCount} 枚）` : '指定生图、生视频或生音频模型'}
             source="api"
             selected={{}}
             selectedValues={selectedGenModels}

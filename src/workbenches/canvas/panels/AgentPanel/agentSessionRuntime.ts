@@ -1,6 +1,7 @@
 export interface StickyAgentMediaModels {
   image?: string
   video?: string
+  audio?: string
 }
 
 /**
@@ -25,7 +26,7 @@ export class AgentSessionRuntimeState {
 
   rememberStickyModel(
     sessionId: string,
-    kind: 'image' | 'video',
+    kind: 'image' | 'video' | 'audio',
     model: string,
   ): void {
     if (!sessionId || !model.trim()) return

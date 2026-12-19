@@ -10739,9 +10739,10 @@
         "MyAssetsDock"
       ],
       "test": [
-        "src/app/uiSevenPoints.test.ts"
+        "src/app/uiSevenPoints.test.ts",
+        "src/pages/CanvasPage/flowTemplatesUi.test.ts"
       ],
-      "budget": 170
+      "budget": 230
     },
     {
       "module": "src/pages/CanvasPage/MyAssetsDock.module.css",
@@ -17527,7 +17528,7 @@
       "test": [
         "src/pages/CanvasPage/flowTemplatesUi.test.ts"
       ],
-      "budget": 200
+      "budget": 240
     },
     {
       "module": "src/pages/CanvasPage/FlowTemplatesDock.module.css",
@@ -17984,9 +17985,10 @@
         "CanvasMcpModal"
       ],
       "test": [
-        "src/app/uiSevenPoints.test.ts"
+        "src/app/uiSevenPoints.test.ts",
+        "src/features/settings/CanvasMcpModal.test.ts"
       ],
-      "budget": 50
+      "budget": 85
     },
     {
       "module": "src/domain/canvas/layout/carrierPlacement.ts",

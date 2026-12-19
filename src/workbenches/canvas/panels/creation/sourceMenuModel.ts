@@ -151,7 +151,10 @@ function apiTab(input: SourceMenuInput): SourceMenuTab {
       ...(ready.length ? [{ label: '', rows: ready }] : []),
       ...(missing.length ? [{ label: '未配置', rows: missing }] : []),
     ],
-    empty: '还没有可用的 API 模型：先去渠道设置里配好 Key 并勾选模型。',
+    empty:
+      input.wantedCategory === 'audio'
+        ? '没有可用的音频模型：去渠道设置里勾选'
+        : '还没有可用的 API 模型：先去渠道设置里配好 Key 并勾选模型。',
     settings: { label: '渠道设置', action: 'channels' },
   }
 }

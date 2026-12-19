@@ -33,12 +33,13 @@ export interface AgentModelSelectionControllerInput {
       channelId?: string
       imageModel?: string
       videoModel?: string
+      audioModel?: string
     },
   ) => Promise<AgentSession | null>
   clearChatRoute: (sessionId: string) => void
   rememberStickyModel: (
     sessionId: string,
-    kind: 'image' | 'video',
+    kind: 'image' | 'video' | 'audio',
     model: string,
   ) => void
 }
@@ -46,9 +47,11 @@ export interface AgentModelSelectionControllerInput {
 export interface AgentModelSelectionController {
   globalImageModels: string[]
   globalVideoModels: string[]
+  globalAudioModels: string[]
   modelOptionsByKind: {
     image: readonly string[]
     video: readonly string[]
+    audio: readonly string[]
     chat: string[]
   }
   chatModelOptions: string[]
@@ -67,17 +70,18 @@ export interface AgentModelSelectionController {
     model: string,
     channels?: readonly Channel[],
   ) => string
-  selectedModelOf: (kind: 'image' | 'video') => string
+  selectedModelOf: (kind: 'image' | 'video' | 'audio') => string
   fallbackModelOptionsForChannels: (
     channels: readonly Channel[],
   ) => {
     image: string[]
     video: string[]
+    audio: string[]
     chat: string[]
   }
   pickModel: (model: string) => Promise<void>
   setModelKind: (
-    key: 'imageModel' | 'videoModel',
+    key: 'imageModel' | 'videoModel' | 'audioModel',
     model: string,
   ) => Promise<void>
 }
@@ -121,6 +125,18 @@ export function useAgentModelSelectionController(
       uncommonModelIds,
     ],
   )
+  const globalAudioModels = useMemo(
+    () =>
+      input.channels
+        .globalModelsOf('audio')
+        .map((model) => model.id),
+    [
+      input.channels,
+      input.allChannels,
+      customModels,
+      uncommonModelIds,
+    ],
+  )
   const globalChatModels = useMemo(
     () =>
       input.channels
@@ -137,9 +153,10 @@ export function useAgentModelSelectionController(
     () => ({
       image: globalImageModels,
       video: globalVideoModels,
+      audio: globalAudioModels,
       chat: globalChatModels,
     }),
-    [globalChatModels, globalImageModels, globalVideoModels],
+    [globalAudioModels, globalChatModels, globalImageModels, globalVideoModels],
   )
   const mentionedModels = useMemo(
     () =>
@@ -177,7 +194,7 @@ export function useAgentModelSelectionController(
     [input.current?.model, logicalModelOf],
   )
   const selectedModelOf = useCallback(
-    (kind: 'image' | 'video'): string => {
+    (kind: 'image' | 'video' | 'audio'): string => {
       const nodes = input.getCanvasNodes()
       for (const id of input.selection) {
         const node = nodes.find((item) => item.id === id)
@@ -190,9 +207,11 @@ export function useAgentModelSelectionController(
           resolveWebGenerationModel(model)?.category ??
           capabilityOfLogical(input.allChannels, model)?.category
         if (
-          kind === 'video'
-            ? category === 'video'
-            : category !== 'video'
+          kind === 'audio'
+            ? category === 'audio'
+            : kind === 'video'
+              ? category === 'video'
+              : category !== 'video' && category !== 'audio'
         ) {
           return model
         }
@@ -204,7 +223,7 @@ export function useAgentModelSelectionController(
   const fallbackModelOptionsForChannels = useCallback(
     (channels: readonly Channel[]) => {
       const enabled = channels.filter((item) => item.enabled)
-      const pick = (category: 'image' | 'video') =>
+      const pick = (category: 'image' | 'video' | 'audio') =>
         input.channels
           .globalModelsOf(category)
           .map((model) => model.id)
@@ -215,6 +234,7 @@ export function useAgentModelSelectionController(
       return {
         image: pick('image'),
         video: pick('video'),
+        audio: pick('audio'),
         chat: input.channels
           .globalModelsOf('chat')
           .map((model) => model.id),
@@ -256,7 +276,7 @@ export function useAgentModelSelectionController(
   )
 
   const setModelKind = useCallback(
-    (key: 'imageModel' | 'videoModel', model: string) => {
+    (key: 'imageModel' | 'videoModel' | 'audioModel', model: string) => {
       const target = input.current
       if (!target) return Promise.resolve()
       return enqueueWrite(`${target.id}:${key}`, async () => {
@@ -266,7 +286,7 @@ export function useAgentModelSelectionController(
         if (updated) {
           input.rememberStickyModel(
             target.id,
-            key === 'videoModel' ? 'video' : 'image',
+            key === 'videoModel' ? 'video' : key === 'audioModel' ? 'audio' : 'image',
             model,
           )
         }
@@ -283,6 +303,7 @@ export function useAgentModelSelectionController(
   return {
     globalImageModels,
     globalVideoModels,
+    globalAudioModels,
     modelOptionsByKind,
     chatModelOptions: modelOptionsByKind.chat,
     mentionedModels,

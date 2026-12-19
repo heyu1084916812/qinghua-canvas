@@ -125,7 +125,9 @@ export function useAgentPanelToolModel({
                 targetId,
                 kind === 'video'
                   ? { videoModel: model }
-                  : { imageModel: model },
+                  : kind === 'audio'
+                    ? { audioModel: model }
+                    : { imageModel: model },
               ),
             '保存生成模型失败',
           )

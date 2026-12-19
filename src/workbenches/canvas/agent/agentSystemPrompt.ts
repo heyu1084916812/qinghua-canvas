@@ -681,7 +681,7 @@ export interface AgentPromptExtras {
    * 所以这一段的作用是「让模型知道」而不是「让模型替我们记」：
    * 它写计划时不必再猜用哪个模型，也不会自作主张换成别的。
    */
-  mediaModels?: { image?: string; video?: string }
+  mediaModels?: { image?: string; video?: string; audio?: string }
   /**
    * 当前“现在真能发请求”的图片 / 视频渠道状态。
    *
@@ -959,7 +959,7 @@ export function buildAgentSystemPromptWithContext(
     parts.push(
       [
         '## 这次建出来的生成节点用哪个模型',
-        ...media.map(([k, v]) => `- ${k === 'image' ? '图片' : '视频'}：${String(v)}`),
+        ...media.map(([k, v]) => `- ${k === 'image' ? '图片' : k === 'video' ? '视频' : '音频'}：${String(v)}`),
         '系统会按这个配好新节点的默认模型，**你不必在计划里再写一遍**；',
         '也不要用别的模型替掉它（除非用户在这条对话里明确点了另一个）。',
       ].join('\n'),

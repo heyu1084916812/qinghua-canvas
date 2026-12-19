@@ -9,6 +9,9 @@ import { createMemoryPlatform } from '../../platform/memory'
 import { createCanvasStore } from '../../state/workbenches/canvas/store'
 import { createFlowTemplatesDockStore, FlowTemplatesDockButton } from './FlowTemplatesDock'
 import { FlowTemplatesDrawer } from './FlowTemplatesDrawer'
+import { MyAssetsDockButton } from './MyAssetsDock'
+import { createMyAssetsDockStore } from './myAssetsDockStore'
+import { syncLeftShellSlot } from './leftShellSlot'
 import { SaveFlowTemplateModal } from './SaveFlowTemplateModal'
 
 const reactActEnvironment = globalThis as typeof globalThis & {
@@ -46,6 +49,23 @@ describe('#1314 画布工作流抽屉与保存弹窗 UI', () => {
     )
     expect(btnHtml).toContain('工作流')
     expect(btnHtml).toContain('lucide-waypoints')
+
+    const myAssetsBtnHtml = renderToStaticMarkup(
+      createElement(MyAssetsDockButton, { dock: createMyAssetsDockStore(), className: 'topBtn' }),
+    )
+    expect(myAssetsBtnHtml).toContain('我的素材')
+    expect(myAssetsBtnHtml).toContain('lucide-images')
+
+    const attrs = new Map<string, string>()
+    const fakePortal = {
+      setAttribute: (k: string, v: string) => { attrs.set(k, v) },
+      removeAttribute: (k: string) => { attrs.delete(k) },
+      querySelector: () => null,
+    } as unknown as HTMLElement
+    syncLeftShellSlot(fakePortal, true)
+    expect(attrs.get('data-my-assets-shell-active')).toBe('true')
+    syncLeftShellSlot(fakePortal, false)
+    expect(attrs.has('data-my-assets-shell-active')).toBe(false)
 
     let tree!: TestRenderer.ReactTestRenderer
     act(() => {

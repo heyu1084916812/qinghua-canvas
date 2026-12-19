@@ -8,6 +8,11 @@
   background: var(--scrim);
   backdrop-filter: blur(6px);
   padding: var(--space-6);
+  animation: scrimIn var(--dur-lightbox) var(--ease-out);
+}
+.modalScrimClosing {
+  pointer-events: none;
+  animation: scrimOut 160ms var(--ease-out) forwards;
 }
 .modalShell {
   width: min(920px, calc(100vw - 48px));
@@ -18,6 +23,10 @@
   background: var(--bg-surface);
   overflow: hidden;
   display: flex;
+  animation: menuInkIn var(--dur-panel) var(--ease-panel);
+}
+.modalShellClosing {
+  animation: menuInkOut 160ms var(--ease-out) forwards;
 }
 .panel { width: 100%; height: 100%; min-width: 0; min-height: 0; display: flex; }
 .workspace {
@@ -347,4 +356,37 @@
 @media (max-width: 680px) {
   .workspace { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
   .sideNav { border-right: none; border-bottom: var(--border); max-height: 220px; }
+}
+@keyframes menuInkIn {
+  from {
+    opacity: 0;
+    filter: blur(3px);
+    transform: translateY(4px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: translateY(0) scale(1);
+  }
+}
+@keyframes scrimIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes menuInkOut {
+  from { opacity: 1; transform: translateY(0) scale(1); }
+  to { opacity: 0; transform: translateY(6px) scale(0.985); }
+}
+@keyframes scrimOut {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .modalScrim, .modalScrimClosing, .modalShell, .modalShellClosing { animation: none; }
+}
+:global([data-motion='reduced']) .modalScrim,
+:global([data-motion='reduced']) .modalScrimClosing,
+:global([data-motion='reduced']) .modalShell,
+:global([data-motion='reduced']) .modalShellClosing {
+  animation: none;
 }

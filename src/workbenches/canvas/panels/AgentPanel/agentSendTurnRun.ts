@@ -355,13 +355,20 @@ export async function runAgentSendTurn(
    * chip 同步为会话当前模型：确认按钮、下一轮“确认”或页面刷新后，
    * 落节点仍从同一份前端选择取值。只有本轮真的出现 chip 才写库。
    */
-  if (prepared.explicitMediaModels.image || prepared.explicitMediaModels.video) {
+  if (
+    prepared.explicitMediaModels.image ||
+    prepared.explicitMediaModels.video ||
+    prepared.explicitMediaModels.audio
+  ) {
     const picked = {
       ...(prepared.explicitMediaModels.image
         ? { imageModel: prepared.explicitMediaModels.image }
         : {}),
       ...(prepared.explicitMediaModels.video
         ? { videoModel: prepared.explicitMediaModels.video }
+        : {}),
+      ...(prepared.explicitMediaModels.audio
+        ? { audioModel: prepared.explicitMediaModels.audio }
         : {}),
     }
     const updatedSession = await ports.trackRun(() =>

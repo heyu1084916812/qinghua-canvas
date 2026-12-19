@@ -238,10 +238,13 @@ describe('模型菜单（内嵌来源切换）', () => {
     expect(find('data-source-media-bar')).toHaveLength(1)
     expect(find('data-source-media-mode', 'image')[0]!.props['aria-selected']).toBe(true)
     expect(find('data-source-media-mode', 'video')[0]!.props['aria-selected']).toBe(false)
+    expect(find('data-source-media-mode', 'audio')[0]!.props['aria-selected']).toBe(false)
     act(() => find('data-source-tab', 'web:doubao')[0]!.props.onClick())
     expect(find('data-source-option', 'web::doubao:seedream-5.5')[0]!.props['aria-selected']).toBe(true)
     act(() => find('data-source-media-mode', 'video')[0]!.props.onClick())
     expect(onChange).toHaveBeenCalledWith('video')
+    act(() => find('data-source-media-mode', 'audio')[0]!.props.onClick())
+    expect(onChange).toHaveBeenCalledWith('audio')
     act(() => {
       renderer.update(
         createElement(SourceModelMenu, {

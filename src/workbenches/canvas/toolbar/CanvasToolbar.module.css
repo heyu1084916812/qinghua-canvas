@@ -14,7 +14,7 @@
   position: absolute;
   bottom: 18px;
   height: 48px;
-  padding: 6px 8px;
+  padding: 6px;
   box-sizing: border-box;
   display: inline-flex;
   align-items: center;
@@ -83,8 +83,7 @@
 
 .iconBtn {
   /*
-   * 圆形按钮（用户要求不要圆角矩形）；直径与胶囊内宽一致，看着齐整。
-   * 54 = 原 36 × 1.5（取消 zoom 后的显式尺寸，见 `.bar` 的说明）。
+   * 同心圆角（外框 16px - 内距 6px = 10px），与显性/隐性工具栏底完全同心对齐。
    */
   width: 36px;
   height: 36px;
@@ -96,7 +95,7 @@
   justify-content: center;
   padding: 0;
   border: none;
-  border-radius: var(--radius-pill);
+  border-radius: 10px;
   /* 隐性按钮：常态完全透明，只有图标 */
   background: transparent;
   color: var(--text-1);

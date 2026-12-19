@@ -1,6 +1,7 @@
 export interface ExplicitMediaModels {
   image?: string
   video?: string
+  audio?: string
 }
 
 /**
@@ -17,6 +18,7 @@ export function explicitMediaModelsFromMentions(
     const category = categoryOf(mention.id)
     if (category === 'image' && !out.image) out.image = mention.id
     else if (category === 'video' && !out.video) out.video = mention.id
+    else if (category === 'audio' && !out.audio) out.audio = mention.id
   }
   return out
 }

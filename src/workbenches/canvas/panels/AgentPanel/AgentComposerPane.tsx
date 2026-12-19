@@ -71,6 +71,7 @@ export interface AgentComposerPaneProps {
   modelOptionsByKind: {
     image: readonly string[]
     video: readonly string[]
+    audio?: readonly string[]
   }
   globalImageModels: readonly string[]
   globalVideoModels: readonly string[]
@@ -108,7 +109,7 @@ export interface AgentComposerPaneProps {
   attachFiles(files: FileList | null): void
   addFromLibrary(hash: string): void
   pickModel(name: string): void
-  setModelKind(kind: 'imageModel' | 'videoModel', value: string): void
+  setModelKind(kind: 'imageModel' | 'videoModel' | 'audioModel', value: string): void
   setSkill(id: string): void
   toggleSkillFavorite(id: string): void
   openSkillLibrary(): void
@@ -209,11 +210,15 @@ export function AgentComposerPane({
     settings: { label: '渠道设置', action: 'channels' },
   }], [chatModelOptions])
 
-  const [genMediaKind, setGenMediaKind] = useState<'image' | 'video'>('image')
-  /** 生成模型双栏菜单（图片 / 视频切换 + API 与网页渠道，#1297） */
+  const [genMediaKind, setGenMediaKind] = useState<'image' | 'video' | 'audio'>('image')
+  /** 生成模型双栏菜单（图片 / 视频 / 音频切换 + API 与网页渠道，#1297 / #1328） */
   const genTabs = useMemo<SourceMenuTab[]>(() => {
     const names =
-      genMediaKind === 'video' ? modelOptionsByKind.video : modelOptionsByKind.image
+      genMediaKind === 'video'
+        ? modelOptionsByKind.video
+        : genMediaKind === 'audio'
+          ? (modelOptionsByKind.audio ?? [])
+          : modelOptionsByKind.image
     return buildSourceMenu({
       apiModels: names.map((name) => ({
         name,
@@ -229,7 +234,7 @@ export function AgentComposerPane({
       currentModel: '',
       currentInstance: 'default',
     })
-  }, [genMediaKind, modelOptionsByKind.image, modelOptionsByKind.video, webChannels])
+  }, [genMediaKind, modelOptionsByKind.audio, modelOptionsByKind.image, modelOptionsByKind.video, webChannels])
 
   const iconForSource = (item: SourceMenuIcon) =>
     item.kind === 'model'
@@ -467,7 +472,12 @@ export function AgentComposerPane({
               onToggle={() => setOpenPicker(openPicker === 'agent-model' ? null : 'agent-model')}
               onClose={() => setOpenPicker(null)}
               onPick={(row) => {
-                const kind = genMediaKind === 'video' ? 'videoModel' : 'imageModel'
+                const kind =
+                  genMediaKind === 'video'
+                    ? 'videoModel'
+                    : genMediaKind === 'audio'
+                      ? 'audioModel'
+                      : 'imageModel'
                 const modelValue = row.pick.model || row.label
                 void setModelKind(kind, modelValue)
                 if (modelValue) {

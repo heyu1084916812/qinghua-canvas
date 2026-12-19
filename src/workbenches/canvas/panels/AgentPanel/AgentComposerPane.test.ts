@@ -42,6 +42,7 @@ function renderComposer(
       modelOptionsByKind: {
         image: ['GPT Image 2'],
         video: ['视频模型'],
+        audio: ['音频模型'],
       },
       globalImageModels: ['GPT Image 2'],
       globalVideoModels: ['视频模型'],
@@ -176,6 +177,7 @@ describe('AgentComposerPane', () => {
     })
     expect(html).toContain('data-source-media-mode="image"')
     expect(html).toContain('data-source-media-mode="video"')
+    expect(html).toContain('data-source-media-mode="audio"')
     expect(html).toContain('data-source-tab="api"')
     expect(html).toContain('data-source-tab="web:doubao"')
     expect(html).toContain('data-source-option="api::GPT Image 2"')

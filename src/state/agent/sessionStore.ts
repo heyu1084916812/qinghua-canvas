@@ -153,7 +153,7 @@ export function createAgentSessionStore(
       return rows.map((row) => toSession(row)).sort((a, b) => b.updatedAt - a.updatedAt)
     },
 
-    async create({ projectId, channelId, model, title, imageModel, videoModel, skillId }) {
+    async create({ projectId, channelId, model, title, imageModel, videoModel, audioModel, skillId }) {
       await ensureSplit()
       const now = Date.now()
       const session: AgentSession = {
@@ -163,7 +163,7 @@ export function createAgentSessionStore(
         channelId,
         model,
         ...(imageModel ? { imageModel } : {}),
-        ...(videoModel ? { videoModel } : {}),
+        ...(videoModel ? { videoModel } : {}), ...(audioModel ? { audioModel } : {}),
         ...(skillId ? { skillId } : {}),
         queuedTurns: [],
         pendingSteers: [],
@@ -583,6 +583,7 @@ export function createAgentSessionStore(
             model: latest.model,
             ...(latest.imageModel ? { imageModel: latest.imageModel } : {}),
             ...(latest.videoModel ? { videoModel: latest.videoModel } : {}),
+            ...(latest.audioModel ? { audioModel: latest.audioModel } : {}),
             ...(latest.skillId ? { skillId: latest.skillId } : {}),
             ...(latest.autoRun ? { autoRun: true } : {}),
             ...(steer.imageNodeIds?.length

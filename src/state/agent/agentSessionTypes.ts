@@ -25,6 +25,7 @@ export interface AgentSession {
    */
   imageModel?: string
   videoModel?: string
+  audioModel?: string
   /**
    * 本会话启用的技能（设计文档 §14 M4）。
    *
@@ -138,6 +139,7 @@ export interface AgentSessionStore {
     /** 建生成节点时默认用的图片 / 视频模型（用户 2026-10-03 的三档选择） */
     imageModel?: string
     videoModel?: string
+    audioModel?: string
     /** 新建会话时可直接带入的技能；仍保持单技能契约 */
     skillId?: string
   }): Promise<AgentSession>

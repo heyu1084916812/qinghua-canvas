@@ -33,6 +33,7 @@ export function buildHomeAgentSubmission(input: {
   activeModelId?: string
   selectedImageModel: string
   selectedVideoModel: string
+  selectedAudioModel?: string
   contextWindow: number
   autoRun: boolean
   attachments: readonly { id: string; file: File; label: string }[]
@@ -58,6 +59,7 @@ export function buildHomeAgentSubmission(input: {
       input.activeModelId ||
       input.selectedImageModel ||
       input.selectedVideoModel ||
+      input.selectedAudioModel ||
       ctxDiff !== undefined ||
       input.autoRun,
   )
@@ -70,6 +72,7 @@ export function buildHomeAgentSubmission(input: {
           model: input.activeModelId,
           imageModel: input.selectedImageModel || undefined,
           videoModel: input.selectedVideoModel || undefined,
+          audioModel: input.selectedAudioModel || undefined,
           contextWindow: ctxDiff,
           autoRun: input.autoRun ? true : undefined,
           attachments: handoffAttachments.length > 0 ? handoffAttachments : undefined,
@@ -79,7 +82,7 @@ export function buildHomeAgentSubmission(input: {
   }
 }
 
-/** 首页 Agent 可用对话 / 生图 / 视频模型集合。 */
+/** 首页 Agent 可用对话 / 生图 / 视频 / 音频模型集合。 */
 export function useHomeComposerModels(
   selectedModelId: string | null,
   savedDefaultModel: string | null,
@@ -94,7 +97,7 @@ export function useHomeComposerModels(
     () => (channelSnapshot ? channelSnapshot.channels.filter((c) => c.enabled) : []),
     [channelSnapshot],
   )
-  const modelsOf = (cat: 'chat' | 'image' | 'video') => {
+  const modelsOf = (cat: 'chat' | 'image' | 'video' | 'audio') => {
     if (!channelCtx || !channelSnapshot) return []
     void channelSnapshot.customModels
     void channelSnapshot.uncommonModelIds
@@ -106,6 +109,7 @@ export function useHomeComposerModels(
   const availableChatModels = useMemo(() => modelsOf('chat'), [channelCtx, channelSnapshot, enabledChannels])
   const availableImageModels = useMemo(() => modelsOf('image'), [channelCtx, channelSnapshot, enabledChannels])
   const availableVideoModels = useMemo(() => modelsOf('video'), [channelCtx, channelSnapshot, enabledChannels])
+  const availableAudioModels = useMemo(() => modelsOf('audio'), [channelCtx, channelSnapshot, enabledChannels])
   const activeModel = useMemo(() => {
     if (availableChatModels.length === 0) return null
     if (selectedModelId) {
@@ -126,6 +130,7 @@ export function useHomeComposerModels(
     availableChatModels,
     availableImageModels,
     availableVideoModels,
+    availableAudioModels,
     activeModel,
   }
 }

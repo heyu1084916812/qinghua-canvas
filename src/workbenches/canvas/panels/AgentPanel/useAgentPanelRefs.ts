@@ -47,9 +47,9 @@ export function useAgentPanelRefs() {
   const planAliasesRef = useRef(new Map<string, Map<string, string>>())
   /** 自动执行路径调用的「确认最新一张卡」，由确认控制器赋值 */
   const confirmRef = useRef<() => Promise<unknown>>(() => Promise.resolve())
-  /** 本轮正文里明确 @ 的图片 / 视频模型；只约束这一次用户回合。 */
+  /** 本轮正文里明确 @ 的图片 / 视频 / 音频模型；只约束这一次用户回合。 */
   const explicitMediaModelsRef = useRef(
-    new Map<string, { image?: string; video?: string }>(),
+    new Map<string, { image?: string; video?: string; audio?: string }>(),
   )
   /** 已投递的引导，按会话分桶；收口时按它判断接力 */
   const deliveredSteersRef = useRef(new Map<string, Set<string>>())

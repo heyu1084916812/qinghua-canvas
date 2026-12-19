@@ -16,6 +16,8 @@ import { syncLeftShellSlot } from './leftShellSlot'
 import styles from './FlowTemplatesDock.module.css'
 
 const FLOW_TEMPLATES_EXIT_MS = 200
+const noopSubscribe = () => () => {}
+const falseSnapshot = () => false
 const loadFlowTemplatesDrawer = () => import('./FlowTemplatesDrawer')
 const FlowTemplatesDrawer = lazy(() =>
   loadFlowTemplatesDrawer().then((module) => ({
@@ -96,26 +98,34 @@ export function FlowTemplatesDockButton({
       }}
     >
       <Icon icon={Waypoints} px={15} />
-      工作流
+      <span>工作流</span>
     </button>
   )
 }
 
 export function FlowTemplatesDock({
   dock,
+  otherDock,
   projectId,
   store,
   onOpenSaveModal,
 }: {
   dock: FlowTemplatesDockStore
+  otherDock?: { getSnapshot(): boolean; subscribe(listener: () => void): () => void }
   projectId: string
   store: CanvasStore
   onOpenSaveModal: () => void
 }) {
   const { open, tab, highlightId } = useSyncExternalStore(dock.subscribe, dock.getSnapshot, dock.getSnapshot)
+  const otherOpen = useSyncExternalStore(
+    otherDock ? otherDock.subscribe : noopSubscribe,
+    otherDock ? otherDock.getSnapshot : falseSnapshot,
+    falseSnapshot,
+  )
   const [mounted, setMounted] = useState(open)
   const [hidden, setHidden] = useState(!open)
   const [animatedOpen, setAnimatedOpen] = useState(open)
+  const [switching, setSwitching] = useState(false)
   const [portalTarget, setPortalTarget] = useState<HTMLElement | null>(null)
   const close = useCallback(() => dock.setOpen(false), [dock])
   const setTab = useCallback((nextTab: FlowTemplateScope) => dock.setTab(nextTab), [dock])
@@ -130,16 +140,26 @@ export function FlowTemplatesDock({
 
   useLayoutEffect(() => {
     if (!portalTarget) return
-    syncLeftShellSlot(portalTarget)
+    syncLeftShellSlot(portalTarget, open || otherOpen)
+  }, [animatedOpen, open, otherOpen, portalTarget, projectId])
+
+  useLayoutEffect(() => {
     return () => {
       syncLeftShellSlot(portalTarget)
     }
-  }, [animatedOpen, portalTarget, projectId])
+  }, [portalTarget])
 
   useLayoutEffect(() => {
     if (!open) return
+    const slotAlreadyActive = portalTarget?.getAttribute('data-my-assets-shell-active') === 'true'
     setMounted(true)
     setHidden(false)
+    if (slotAlreadyActive) {
+      setSwitching(true)
+      setAnimatedOpen(true)
+      return
+    }
+    setSwitching(false)
     let firstFrame = 0
     let secondFrame = 0
     let thirdFrame = 0
@@ -153,15 +173,20 @@ export function FlowTemplatesDock({
       window.cancelAnimationFrame(secondFrame)
       window.cancelAnimationFrame(thirdFrame)
     }
-  }, [open])
+  }, [open, portalTarget])
 
   useLayoutEffect(() => {
     if (open) return
     setAnimatedOpen(false)
+    setSwitching(false)
     if (!mounted || hidden) return
+    if (otherOpen) {
+      setHidden(true)
+      return
+    }
     const timer = window.setTimeout(() => setHidden(true), FLOW_TEMPLATES_EXIT_MS)
     return () => window.clearTimeout(timer)
-  }, [hidden, mounted, open])
+  }, [hidden, mounted, open, otherOpen])
 
   if (!mounted || !portalTarget) return null
   return createPortal(
@@ -169,6 +194,7 @@ export function FlowTemplatesDock({
       className={styles.panelFrame}
       data-flow-templates-slot
       data-flow-templates-open={animatedOpen ? 'true' : 'false'}
+      data-left-drawer-switching={switching ? 'true' : undefined}
       hidden={hidden}
     >
       <Suspense fallback={<div className={styles.loading} aria-busy="true" />}>

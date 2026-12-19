@@ -110,7 +110,7 @@ export interface AgentPanelViewPropsInput {
   answerQuestionCard: (text: string) => void
   pickModel: (name: string) => Promise<unknown>
   setModelKind: (
-    key: 'imageModel' | 'videoModel',
+    key: 'imageModel' | 'videoModel' | 'audioModel',
     model: string,
   ) => Promise<unknown>
   setSkill: (id: string) => Promise<unknown>

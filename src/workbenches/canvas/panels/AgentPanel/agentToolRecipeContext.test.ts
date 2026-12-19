@@ -54,9 +54,9 @@ const genNode = (data: Record<string, unknown>) => ({ data })
 interface HarnessInit {
   sessionId?: string
   session?: AgentToolRecipeSession
-  explicit?: { image?: string; video?: string }
-  sticky?: { image?: string; video?: string }
-  selected?: { image?: string; video?: string }
+  explicit?: { image?: string; video?: string; audio?: string }
+  sticky?: { image?: string; video?: string; audio?: string }
+  selected?: { image?: string; video?: string; audio?: string }
   contextAssets?: GenerationContextAsset[]
   allChannels?: Channel[]
   enabledChannels?: Channel[]
@@ -66,9 +66,9 @@ interface HarnessInit {
 const harness = (init: HarnessInit = {}) => {
   const calls: string[] = []
   const state: {
-    explicit?: { image?: string; video?: string }
-    sticky: { image?: string; video?: string }
-    selected: { image?: string; video?: string }
+    explicit?: { image?: string; video?: string; audio?: string }
+    sticky: { image?: string; video?: string; audio?: string }
+    selected: { image?: string; video?: string; audio?: string }
     contextAssets: GenerationContextAsset[]
   } = {
     explicit: init.explicit,
@@ -108,6 +108,8 @@ const catalogChannel = (over: Partial<Channel> & { id: string }) =>
       cap('selected-img'),
       cap('explicit-video', 'video'),
       cap('session-video', 'video'),
+      cap('explicit-audio', 'audio'),
+      cap('session-audio', 'audio'),
     ],
     ...over,
   })
@@ -129,6 +131,22 @@ describe('recipeForGenerated', () => {
 
     expect(ctx.recipeForGenerated('generation', genNode({ model: 'plan-img' })))
       .toEqual({ channelId: 'ch-a', model: 'explicit-img' })
+  })
+
+  it('#1328 音频节点优先使用显式或会话音频模型', () => {
+    const { ctx } = harness({
+      session: { ...session, audioModel: 'session-audio' },
+      explicit: { audio: 'explicit-audio' },
+      enabledChannels: [catalogChannel({ id: 'ch-a' })],
+    })
+    expect(ctx.recipeForGenerated('audio', genNode({}))).toEqual({
+      channelId: 'ch-a',
+      model: 'explicit-audio',
+    })
+    expect(ctx.explicitRecipeForGenerated('audio', genNode({}))).toEqual({
+      channelId: 'ch-a',
+      model: 'explicit-audio',
+    })
   })
 
   it('视频节点用视频档的显式模型', () => {

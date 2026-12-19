@@ -68,6 +68,8 @@ describe('标签', () => {
       expect(tab.groups).toEqual([])
       expect(tab.empty.length).toBeGreaterThan(5)
     }
+    const audioApi = buildSourceMenu(input({ apiModels: [], wantedCategory: 'audio', apiOnly: true }))[0]!
+    expect(audioApi.empty).toBe('没有可用的音频模型：去渠道设置里勾选')
   })
 
   it('apiOnly（提示词节点 #1227）：只保留 API 标签，沿用同一份双栏模型清单', () => {

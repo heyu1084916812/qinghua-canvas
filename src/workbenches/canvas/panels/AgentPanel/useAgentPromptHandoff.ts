@@ -27,7 +27,7 @@ export interface AgentPromptHandoffInput {
   ) => Promise<unknown>
   setSkill: (skillId: string) => Promise<unknown>
   pickModel: (model: string) => Promise<unknown>
-  setModelKind?: (kind: 'imageModel' | 'videoModel', model: string) => Promise<unknown>
+  setModelKind?: (kind: 'imageModel' | 'videoModel' | 'audioModel', model: string) => Promise<unknown>
   patchContextWindow?: (contextWindow: number) => Promise<unknown>
   setAutoRun?: (autoRun: boolean) => Promise<unknown>
   setDraft: (updater: (previous: string) => string) => void
@@ -90,6 +90,7 @@ export function useAgentPromptHandoff({
         handoff.model ? pickModel(handoff.model) : Promise.resolve(),
         handoff.imageModel && setModelKind ? setModelKind('imageModel', handoff.imageModel) : Promise.resolve(),
         handoff.videoModel && setModelKind ? setModelKind('videoModel', handoff.videoModel) : Promise.resolve(),
+        handoff.audioModel && setModelKind ? setModelKind('audioModel', handoff.audioModel) : Promise.resolve(),
         typeof handoff.contextWindow === 'number' && patchContextWindow
           ? patchContextWindow(handoff.contextWindow)
           : Promise.resolve(),

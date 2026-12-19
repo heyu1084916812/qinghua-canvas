@@ -368,11 +368,13 @@ describe('HomePage Studio Launchpad', () => {
     ch.models = [
       { id: 'img-flux', category: 'image', inputTypes: ['text'] },
       { id: 'vid-veo', category: 'video', inputTypes: ['text'] },
+      { id: 'aud-eleven', category: 'audio', inputTypes: ['text'] },
       { id: 'chat-ds', category: 'chat', inputTypes: ['text'] },
     ]
     ch.modelMap = {
       'Nano Banana 2': 'img-flux',
       '即梦 2.5': 'vid-veo',
+      'ElevenLabs V3': 'aud-eleven',
       'Deepseek 4.1 Flash': 'chat-ds',
     }
     await platform.storage.put('channels', { ...ch })
@@ -428,6 +430,15 @@ describe('HomePage Studio Launchpad', () => {
     await act(async () => {
       root.findByProps({ 'data-source-option': 'api::即梦 2.5' }).props.onClick()
     })
+    await act(async () => {
+      root.findByProps({ 'data-param-chip': 'home-gen-model' }).props.onClick()
+    })
+    await act(async () => {
+      root.findByProps({ 'data-source-media-mode': 'audio' }).props.onClick()
+    })
+    await act(async () => {
+      root.findByProps({ 'data-source-option': 'api::ElevenLabs V3' }).props.onClick()
+    })
 
     await act(async () => {
       root.findByProps({ 'data-param-chip': 'home-ctx' }).props.onClick()
@@ -460,10 +471,11 @@ describe('HomePage Studio Launchpad', () => {
     const createdId = String(locNode.props['data-test-location']).replace('/canvas/', '')
     const handoff = takePromptAgentHandoff(createdId)
     expect(handoff).toMatchObject({
-      text: `${HOME_AUTO_EXAMPLES[0]} @[Nano Banana 2](model:Nano Banana 2) @[即梦 2.5](model:即梦 2.5)`,
+      text: `${HOME_AUTO_EXAMPLES[0]} @[Nano Banana 2](model:Nano Banana 2) @[即梦 2.5](model:即梦 2.5) @[ElevenLabs V3](model:ElevenLabs V3)`,
       model: 'Deepseek 4.1 Flash',
       imageModel: 'Nano Banana 2',
       videoModel: '即梦 2.5',
+      audioModel: 'ElevenLabs V3',
       contextWindow: 50,
       autoRun: true,
       autoSend: true,

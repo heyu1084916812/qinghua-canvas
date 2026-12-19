@@ -31,6 +31,25 @@
     transform var(--dur-shell) var(--ease-panel);
 }
 
+.panelFrame[data-left-drawer-switching="true"] > :global([data-my-assets-drawer]) {
+  animation: drawerCrossFade 160ms var(--ease-out);
+  transition: none;
+}
+
+@keyframes drawerCrossFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panelFrame > :global([data-my-assets-drawer]),
+  .panelFrame[data-my-assets-open="true"] > :global([data-my-assets-drawer]),
+  .panelFrame[data-left-drawer-switching="true"] > :global([data-my-assets-drawer]) {
+    animation: none;
+    transition: none;
+  }
+}
+
 .loading {
   flex: 1 0 100%;
   width: 100%;

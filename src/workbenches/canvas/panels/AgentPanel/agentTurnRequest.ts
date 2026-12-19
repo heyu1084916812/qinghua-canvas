@@ -759,6 +759,9 @@ export async function prepareAgentTurnRequest(
     ...(input.session.videoModel
       ? { video: input.session.videoModel }
       : {}),
+    ...(input.session.audioModel
+      ? { audio: input.session.audioModel }
+      : {}),
     ...explicitMediaModels,
   }
   const perImage = expectsPerImageFlows(

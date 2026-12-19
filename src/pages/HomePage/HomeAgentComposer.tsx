@@ -63,11 +63,13 @@ export function HomeAgentComposer({ scrollContainerRef }: HomeAgentComposerProps
     availableChatModels,
     availableImageModels,
     availableVideoModels,
+    availableAudioModels,
     activeModel,
   } = useHomeComposerModels(selectedModelId, savedDefaultModel)
   const [selectedImageModel, setSelectedImageModel] = useState('')
   const [selectedVideoModel, setSelectedVideoModel] = useState('')
-  const [genMediaTab, setGenMediaTab] = useState<'image' | 'video'>('image')
+  const [selectedAudioModel, setSelectedAudioModel] = useState('')
+  const [genMediaTab, setGenMediaTab] = useState<'image' | 'video' | 'audio'>('image')
   const [contextWindow, setContextWindow] = useState<number>(AGENT_CONTEXT_WINDOW)
   const [autoRun, setAutoRun] = useState(false)
   const [openMenu, setOpenMenu] = useState<HomeOpenMenuKind>(null)
@@ -117,7 +119,7 @@ export function HomeAgentComposer({ scrollContainerRef }: HomeAgentComposerProps
   const exampleState = useHomeComposerExample(hasContent)
 
   const webChannels = useWebChannelPanelSources(
-    openMenu === 'genModel' || Boolean(selectedImageModel) || Boolean(selectedVideoModel) || mentionedModels.size > 0,
+    openMenu === 'genModel' || Boolean(selectedImageModel) || Boolean(selectedVideoModel) || Boolean(selectedAudioModel) || mentionedModels.size > 0,
   )
 
   useEffect(() => {
@@ -222,6 +224,7 @@ export function HomeAgentComposer({ scrollContainerRef }: HomeAgentComposerProps
         activeModelId: activeModel?.id,
         selectedImageModel,
         selectedVideoModel,
+        selectedAudioModel,
         contextWindow,
         autoRun,
         attachments: visibleAttachments,
@@ -363,16 +366,19 @@ export function HomeAgentComposer({ scrollContainerRef }: HomeAgentComposerProps
           setOpenMenu={(next) => { setMentionOpen(false); setOpenMenu(next) }}
           availableImageModels={availableImageModels}
           availableVideoModels={availableVideoModels}
+          availableAudioModels={availableAudioModels}
           genMediaTab={genMediaTab}
           setGenMediaTab={setGenMediaTab}
           selectedImageModel={selectedImageModel}
           selectedVideoModel={selectedVideoModel}
+          selectedAudioModel={selectedAudioModel}
           mentionedModels={mentionedModels}
           mentionedSkillIds={mentionedSkillIds}
           webChannels={webChannels ?? null}
           globalModelOf={channelCtx?.globalModelOf}
           onPickGenModel={(value, label, siteLabel) => {
             if (genMediaTab === 'video') setSelectedVideoModel(value)
+            else if (genMediaTab === 'audio') setSelectedAudioModel(value)
             else setSelectedImageModel(value)
             if (value) {
               const mentionLabel = siteLabel ? `${siteLabel} · ${label}` : label

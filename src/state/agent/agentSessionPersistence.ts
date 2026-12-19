@@ -108,11 +108,10 @@ export const toSession = (
   model: String(row.model ?? ''),
   ...(typeof row.imageModel === 'string' && row.imageModel ? { imageModel: row.imageModel } : {}),
   ...(typeof row.videoModel === 'string' && row.videoModel ? { videoModel: row.videoModel } : {}),
+  ...(typeof row.audioModel === 'string' && row.audioModel ? { audioModel: row.audioModel } : {}),
   ...(typeof row.skillId === 'string' && row.skillId ? { skillId: row.skillId } : {}),
   ...(row.autoRun === true ? { autoRun: true } : {}),
-  ...(typeof row.contextWindow === 'number' && row.contextWindow > 0
-    ? { contextWindow: row.contextWindow }
-    : {}),
+  ...(typeof row.contextWindow === 'number' && row.contextWindow > 0 ? { contextWindow: row.contextWindow } : {}),
   ...(Array.isArray(row.pendingAssetIds) && row.pendingAssetIds.length > 0
     ? { pendingAssetIds: row.pendingAssetIds.filter((x): x is string => typeof x === 'string') }
     : {}),

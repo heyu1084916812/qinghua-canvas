@@ -51,7 +51,7 @@ import {
 } from './FlowTemplatesDock'
 import { CanvasFlowTemplatesHost } from './CanvasFlowTemplatesHost'
 import { CanvasSkillLibraryHost } from './CanvasSkillLibraryHost'
-import { Icon, Plug } from '../../ui/icon'
+import { Globe, Icon, Plug } from '../../ui/icon'
 import styles from './CanvasPage.module.css'
 
 const loadLightboxLayer = () => import('../../workbenches/canvas/lightbox/LightboxLayer')
@@ -80,8 +80,9 @@ const CanvasBrowserLayer = lazy(() =>
     default: module.CanvasBrowserLayer,
   })),
 )
+const loadCanvasMcpModal = () => import('../../features/settings/CanvasMcpModal')
 const CanvasMcpModal = lazy(() =>
-  import('../../features/settings/CanvasMcpModal').then((module) => ({
+  loadCanvasMcpModal().then((module) => ({
     default: module.CanvasMcpModal,
   })),
 )
@@ -505,6 +506,7 @@ function CanvasProject({ projectId }: { projectId: string }) {
         >
           <MyAssetsDock
             dock={myAssetsDock}
+            otherDock={flowTemplatesDock}
             projectId={projectId}
             store={store}
             onOpenKitEditor={openContextKitsDialog}
@@ -553,23 +555,14 @@ function CanvasProject({ projectId }: { projectId: string }) {
             <button
               type="button"
               className={styles.topBtn}
-              data-canvas-defaults
-              aria-label="新建节点默认值"
-              title="新建节点默认值"
-              onClick={() => openGlobalSettings('defaults')}
-            >
-              默认值
-            </button>
-            <button
-              type="button"
-              className={styles.topBtn}
               data-canvas-browser-open
               aria-pressed={browserState.open}
               aria-label="打开项目浏览器"
               title="打开项目浏览器"
               onClick={() => (browserState.open ? closeProjectBrowser() : openProjectBrowser())}
             >
-              浏览器
+              <Icon icon={Globe} px={15} />
+              <span>浏览器</span>
             </button>
             <button
               type="button"
@@ -578,13 +571,16 @@ function CanvasProject({ projectId }: { projectId: string }) {
               aria-pressed={mcpModalOpen}
               aria-label="连接 Agent"
               title="连接 Agent"
+              onPointerEnter={() => void loadCanvasMcpModal()}
+              onFocus={() => void loadCanvasMcpModal()}
               onClick={() => {
+                void loadCanvasMcpModal()
                 myAssetsDock.setOpen(false)
                 flowTemplatesDock.setOpen(false)
                 setMcpModalOpen(true)
               }}
             >
-              <Icon icon={Plug} size="sm" />
+              <Icon icon={Plug} px={15} />
               <span>连接 Agent</span>
             </button>
           </div>

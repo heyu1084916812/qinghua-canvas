@@ -15,15 +15,18 @@ describe('explicitMediaModelsFromMentions', () => {
           { kind: 'model', id: 'Nano Banana 2.1' },
           { kind: 'model', id: 'Seedance 2.5' },
           { kind: 'model', id: 'Video Model B' },
+          { kind: 'model', id: 'ElevenLabs v3' },
         ],
         (model) =>
           model === 'GPT Image 2' || model === 'Nano Banana 2.1'
             ? 'image'
             : model.includes('Video') || model === 'Seedance 2.5'
               ? 'video'
-              : 'chat',
+              : model.includes('ElevenLabs')
+                ? 'audio'
+                : 'chat',
       ),
-    ).toEqual({ image: 'GPT Image 2', video: 'Seedance 2.5' })
+    ).toEqual({ image: 'GPT Image 2', video: 'Seedance 2.5', audio: 'ElevenLabs v3' })
   })
 
   it('ignores chat and unknown models', () => {

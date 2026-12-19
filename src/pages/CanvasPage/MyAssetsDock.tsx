@@ -10,11 +10,14 @@ import {
 } from 'react'
 import { createPortal } from 'react-dom'
 import type { CanvasStore } from '../../state/workbenches/canvas/store'
+import { Icon, Images } from '../../ui/icon'
 import type { MyAssetsDockStore } from './myAssetsDockStore'
 import { syncLeftShellSlot } from './leftShellSlot'
 import styles from './MyAssetsDock.module.css'
 
 const MY_ASSETS_EXIT_MS = 200
+const noopSubscribe = () => () => {}
+const falseSnapshot = () => false
 const loadMyAssetsDrawer = () => import('./MyAssetsDrawer')
 const MyAssetsDrawer = lazy(() =>
   loadMyAssetsDrawer().then((module) => ({
@@ -50,28 +53,37 @@ export function MyAssetsDockButton({
         dock.toggle()
       }}
     >
-      我的素材
+      <Icon icon={Images} px={15} />
+      <span>我的素材</span>
     </button>
   )
 }
 
 export function MyAssetsDock({
   dock,
+  otherDock,
   projectId,
   store,
   onOpenKitEditor,
   onOpenBrowser,
 }: {
   dock: MyAssetsDockStore
+  otherDock?: { getSnapshot(): { open: boolean }; subscribe(listener: () => void): () => void }
   projectId: string
   store: CanvasStore
   onOpenKitEditor: () => void
   onOpenBrowser?: (url: string) => void
 }) {
   const open = useSyncExternalStore(dock.subscribe, dock.getSnapshot, dock.getSnapshot)
+  const otherOpen = useSyncExternalStore(
+    otherDock ? otherDock.subscribe : noopSubscribe,
+    otherDock ? () => otherDock.getSnapshot().open : falseSnapshot,
+    falseSnapshot,
+  )
   const [mounted, setMounted] = useState(open)
   const [hidden, setHidden] = useState(!open)
   const [animatedOpen, setAnimatedOpen] = useState(open)
+  const [switching, setSwitching] = useState(false)
   const [portalTarget, setPortalTarget] = useState<HTMLElement | null>(null)
   const close = useCallback(() => dock.setOpen(false), [dock])
   const openKitEditor = useCallback(() => {
@@ -105,16 +117,26 @@ export function MyAssetsDock({
 
   useLayoutEffect(() => {
     if (!portalTarget) return
-    syncLeftShellSlot(portalTarget)
+    syncLeftShellSlot(portalTarget, open || otherOpen)
+  }, [animatedOpen, open, otherOpen, portalTarget])
+
+  useLayoutEffect(() => {
     return () => {
       syncLeftShellSlot(portalTarget)
     }
-  }, [animatedOpen, portalTarget])
+  }, [portalTarget])
 
   useLayoutEffect(() => {
     if (!open) return
+    const slotAlreadyActive = portalTarget?.getAttribute('data-my-assets-shell-active') === 'true'
     setMounted(true)
     setHidden(false)
+    if (slotAlreadyActive) {
+      setSwitching(true)
+      setAnimatedOpen(true)
+      return
+    }
+    setSwitching(false)
     let firstFrame = 0
     let secondFrame = 0
     let thirdFrame = 0
@@ -128,15 +150,20 @@ export function MyAssetsDock({
       window.cancelAnimationFrame(secondFrame)
       window.cancelAnimationFrame(thirdFrame)
     }
-  }, [open])
+  }, [open, portalTarget])
 
   useLayoutEffect(() => {
     if (open) return
     setAnimatedOpen(false)
+    setSwitching(false)
     if (!mounted || hidden) return
+    if (otherOpen) {
+      setHidden(true)
+      return
+    }
     const timer = window.setTimeout(() => setHidden(true), MY_ASSETS_EXIT_MS)
     return () => window.clearTimeout(timer)
-  }, [hidden, mounted, open])
+  }, [hidden, mounted, open, otherOpen])
 
   if (!mounted || !portalTarget) return null
   return createPortal(
@@ -144,6 +171,7 @@ export function MyAssetsDock({
       className={styles.panelFrame}
       data-my-assets-slot
       data-my-assets-open={animatedOpen ? 'true' : 'false'}
+      data-left-drawer-switching={switching ? 'true' : undefined}
       hidden={hidden}
     >
       <Suspense

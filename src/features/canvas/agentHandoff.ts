@@ -214,6 +214,7 @@ export interface AgentPromptHandoff {
   model?: string
   imageModel?: string
   videoModel?: string
+  audioModel?: string
   contextWindow?: number
   autoRun?: boolean
   files?: readonly File[]
@@ -244,6 +245,7 @@ export function sendPromptToAgent(
   const model = handoff.model?.trim() || undefined
   const imageModel = handoff.imageModel?.trim() || undefined
   const videoModel = handoff.videoModel?.trim() || undefined
+  const audioModel = handoff.audioModel?.trim() || undefined
   const contextWindow =
     typeof handoff.contextWindow === 'number' &&
     Number.isFinite(handoff.contextWindow) &&
@@ -260,6 +262,7 @@ export function sendPromptToAgent(
       !model &&
       !imageModel &&
       !videoModel &&
+      !audioModel &&
       contextWindow === undefined &&
       autoRun === undefined)
   ) {
@@ -271,6 +274,7 @@ export function sendPromptToAgent(
     ...(model ? { model } : {}),
     ...(imageModel ? { imageModel } : {}),
     ...(videoModel ? { videoModel } : {}),
+    ...(audioModel ? { audioModel } : {}),
     ...(contextWindow !== undefined ? { contextWindow } : {}),
     ...(autoRun !== undefined ? { autoRun } : {}),
     ...(files ? { files } : {}),

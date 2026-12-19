@@ -23,6 +23,7 @@ export interface AgentToolRecipeSession {
   channelId: string
   imageModel?: string
   videoModel?: string
+  audioModel?: string
 }
 
 export interface AgentToolRecipeContextInput {
@@ -30,10 +31,10 @@ export interface AgentToolRecipeContextInput {
   session?: AgentToolRecipeSession
   webChannels?: WebChannelPreflightSources | null
   getExplicitMediaModels: () =>
-    | { image?: string; video?: string }
+    | { image?: string; video?: string; audio?: string }
     | undefined
-  getStickyModels: () => { image?: string; video?: string }
-  selectedModelOf: (kind: 'image' | 'video') => string
+  getStickyModels: () => { image?: string; video?: string; audio?: string }
+  selectedModelOf: (kind: 'image' | 'video' | 'audio') => string
   allChannels: readonly Channel[]
   enabledChannels: readonly Channel[]
   getContextAssets: () => readonly (
@@ -41,12 +42,12 @@ export interface AgentToolRecipeContextInput {
   )[]
   rememberStickyModel: (
     sessionId: string,
-    kind: 'image' | 'video',
+    kind: 'image' | 'video' | 'audio',
     model: string,
   ) => void
   persistStickyModel: (
     sessionId: string,
-    kind: 'image' | 'video',
+    kind: 'image' | 'video' | 'audio',
     model: string,
   ) => void
 }
@@ -75,17 +76,24 @@ export function createAgentToolRecipeContext(
 ): AgentToolRecipeContext {
   return {
     recipeForGenerated: (type, node) => {
-      if (type !== 'generation') return undefined
-      const kind = node.data.mode === 'video' ? 'video' : 'image'
+      if (type !== 'generation' && type !== 'audio') return undefined
+      const kind =
+        type === 'audio'
+          ? 'audio'
+          : node.data.mode === 'video'
+            ? 'video'
+            : 'image'
       const planned =
         typeof node.data.model === 'string'
           ? node.data.model.trim()
           : ''
       const explicit = input.getExplicitMediaModels()?.[kind]
       const sessionPicked =
-        kind === 'video'
-          ? input.session?.videoModel
-          : input.session?.imageModel
+        kind === 'audio'
+          ? input.session?.audioModel
+          : kind === 'video'
+            ? input.session?.videoModel
+            : input.session?.imageModel
       const stored = input.getStickyModels()[kind]
       const candidates = [
         allowedAgentModel(explicit),
@@ -119,8 +127,13 @@ export function createAgentToolRecipeContext(
       return undefined
     },
     explicitRecipeForGenerated: (type, node) => {
-      if (type !== 'generation') return undefined
-      const kind = node.data.mode === 'video' ? 'video' : 'image'
+      if (type !== 'generation' && type !== 'audio') return undefined
+      const kind =
+        type === 'audio'
+          ? 'audio'
+          : node.data.mode === 'video'
+            ? 'video'
+            : 'image'
       const model = allowedAgentModel(input.getExplicitMediaModels()?.[kind])
       if (!model) return undefined
       const web = resolveWebGenerationModel(model, input.webChannels)

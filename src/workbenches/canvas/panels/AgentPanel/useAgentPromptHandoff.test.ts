@@ -290,7 +290,7 @@ describe('useAgentPromptHandoff & prompt agentHandoff', () => {
       const pickModel = vi.fn(async (model: string) => {
         liveSession = { ...liveSession, model }
       })
-      const setModelKind = vi.fn(async (kind: 'imageModel' | 'videoModel', model: string) => {
+      const setModelKind = vi.fn(async (kind: 'imageModel' | 'videoModel' | 'audioModel', model: string) => {
         liveSession = { ...liveSession, [kind]: model }
       })
       const patchContextWindow = vi.fn(async (contextWindow: number) => {
@@ -310,6 +310,7 @@ describe('useAgentPromptHandoff & prompt agentHandoff', () => {
         model: 'Deepseek 4.1 Flash',
         imageModel: 'Nano Banana 3',
         videoModel: 'Veo 3.1',
+        audioModel: 'ElevenLabs v3',
         contextWindow: 50,
         autoRun: true,
         attachments: [
@@ -357,6 +358,7 @@ describe('useAgentPromptHandoff & prompt agentHandoff', () => {
         model: 'Deepseek 4.1 Flash',
         imageModel: 'Nano Banana 3',
         videoModel: 'Veo 3.1',
+        audioModel: 'ElevenLabs v3',
         contextWindow: 50,
         autoRun: true,
       })

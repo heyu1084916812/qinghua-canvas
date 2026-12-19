@@ -12,6 +12,7 @@ export interface QueuedAgentTurn {
   model: string
   imageModel?: string
   videoModel?: string
+  audioModel?: string
   skillId?: string
   autoRun?: boolean
   pendingAssetIds?: string[]
@@ -38,6 +39,7 @@ export function normalizeQueuedTurns(value: unknown): QueuedAgentTurn[] {
     const channelId = typeof row.channelId === 'string' ? row.channelId : ''
     const imageModel = nonEmptyString(row.imageModel)
     const videoModel = nonEmptyString(row.videoModel)
+    const audioModel = nonEmptyString(row.audioModel)
     const skillId = nonEmptyString(row.skillId)
     const pendingAssetIds = Array.isArray(row.pendingAssetIds)
       ? [...new Set(row.pendingAssetIds.filter((id): id is string => typeof id === 'string' && id.trim() !== ''))]
@@ -52,6 +54,7 @@ export function normalizeQueuedTurns(value: unknown): QueuedAgentTurn[] {
       model,
       ...(imageModel ? { imageModel } : {}),
       ...(videoModel ? { videoModel } : {}),
+      ...(audioModel ? { audioModel } : {}),
       ...(skillId ? { skillId } : {}),
       ...(row.autoRun === true ? { autoRun: true } : {}),
       ...(pendingAssetIds.length > 0 ? { pendingAssetIds } : {}),
@@ -109,6 +112,7 @@ export function sessionForQueuedTurn<T extends {
   model: string
   imageModel?: string
   videoModel?: string
+  audioModel?: string
   skillId?: string
   autoRun?: boolean
   pendingAssetIds?: string[]
@@ -119,6 +123,7 @@ export function sessionForQueuedTurn<T extends {
     model: turn.model,
     ...(turn.imageModel ? { imageModel: turn.imageModel } : { imageModel: undefined }),
     ...(turn.videoModel ? { videoModel: turn.videoModel } : { videoModel: undefined }),
+    ...(turn.audioModel ? { audioModel: turn.audioModel } : { audioModel: undefined }),
     ...(turn.skillId ? { skillId: turn.skillId } : { skillId: undefined }),
     ...(turn.autoRun === true ? { autoRun: true } : { autoRun: false }),
     ...(turn.pendingAssetIds?.length

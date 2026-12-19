@@ -72,7 +72,7 @@ describe('seven UI placement fixes', () => {
     const icons = read('workbenches/canvas/toolbar/icons.tsx')
     const flow = read('workbenches/canvas/flow/FlowSurface.tsx')
     const nav = read('app/nav.ts')
-    expect(canvas).toContain('data-canvas-defaults')
+    expect(canvas).not.toContain('data-canvas-defaults')
     expect(canvas).toContain('<MyAssetsDock')
     expect(canvas).toContain('<MyAssetsDockButton')
     expect(canvas).not.toContain('setMyAssetsOpen')

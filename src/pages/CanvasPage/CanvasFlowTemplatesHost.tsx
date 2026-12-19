@@ -31,8 +31,8 @@ export function CanvasFlowTemplatesHost({
       if (req.kind === 'openSaveModal') {
         openSaveModal()
       } else if (req.kind === 'openDrawer') {
-        myAssetsDock.setOpen(false)
         dock.setOpen(true, { tab: req.tab, highlightId: req.highlightId })
+        myAssetsDock.setOpen(false)
       }
     })
   }, [dock, myAssetsDock, openSaveModal])
@@ -48,6 +48,7 @@ export function CanvasFlowTemplatesHost({
     <>
       <FlowTemplatesDock
         dock={dock}
+        otherDock={myAssetsDock}
         projectId={projectId}
         store={store}
         onOpenSaveModal={openSaveModal}
@@ -58,8 +59,8 @@ export function CanvasFlowTemplatesHost({
           onClose={() => setSaveOpen(false)}
           onSaved={(savedId) => {
             setSaveOpen(false)
-            myAssetsDock.setOpen(false)
             dock.setOpen(true, { tab: 'mine', highlightId: savedId })
+            myAssetsDock.setOpen(false)
           }}
         />
       ) : null}

@@ -29,8 +29,9 @@ export interface SourceModelMenuProps {
   selected: Partial<Record<GenerationSource, string>>
   selectedValues?: ReadonlySet<string>
   mediaMode?: {
-    value: 'image' | 'video'
-    onChange: (next: 'image' | 'video') => void
+    value: 'image' | 'video' | 'audio'
+    onChange: (next: 'image' | 'video' | 'audio') => void
+    modes?: readonly ('image' | 'video' | 'audio')[]
   }
   label: string
   icon?: ReactNode
@@ -218,7 +219,9 @@ export function SourceModelMenu(props: SourceModelMenuProps) {
   const body = props.mediaMode ? (
     <div className={styles.menuRoot}>
       <div className={styles.modeBar} role="tablist" aria-label="生成类型" data-source-media-bar>
-        {([['image', '图片'], ['video', '视频']] as const).map(([mode, text]) => {
+        {([['image', '图片'], ['video', '视频'], ['audio', '音频']] as const)
+          .filter(([mode]) => !props.mediaMode!.modes || props.mediaMode!.modes.includes(mode))
+          .map(([mode, text]) => {
           const on = props.mediaMode!.value === mode
           return (
             <button key={mode} type="button" role="tab" aria-selected={on} data-source-media-mode={mode}
