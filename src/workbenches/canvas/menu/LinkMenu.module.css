@@ -1,85 +1,30 @@
-/* 空白松手的可连接菜单（§6.14）：与右键菜单同一套极简规范，只是多出分区标题 */
-.menu {
-  position: absolute;
-  z-index: 40;
-  min-width: 168px;
-  max-height: 320px;
+/* 空白松手的可连接菜单（§6.14）：复刻右键菜单卡片排布（262px / 16px 圆角 / 34×34 图标徽章 / 悬停说明浮现），保留分区小标题与退出动效 */
+.menuViewport {
+  max-height: calc(100vh - 16px);
   overflow-y: auto;
-  background: var(--bg-surface);
-  border: var(--border);
-  border-radius: var(--radius-control);
-  padding: var(--space-1);
-  box-shadow: var(--shadow-float);
-  user-select: none;
-  font-family: var(--font-sans);
-  font-size: var(--fs-label);
-  color: var(--text-1);
-  animation: menuInkIn var(--dur-menu) var(--ease-panel);
+}
+
+.sectionList {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 
 .sectionTitle {
-  padding: 6px 10px 2px;
-  font-size: var(--fs-chip);
-  color: var(--text-2);
-}
-
-.item {
-  /* 图标 + 文案一行：与右键菜单、工具栏节点面板同一套排布 */
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  width: 100%;
-  text-align: left;
-  padding: 6px 10px;
-  border: none;
-  background: transparent;
-  border-radius: 6px;
-  font: inherit;
-  color: var(--text-1);
-  cursor: pointer;
-  line-height: 1.4;
-  white-space: nowrap;
-}
-
-.item:hover,
-.item:focus-visible {
-  background: var(--bg-hover);
-  outline: none;
-}
-
-.item:active {
-  background: var(--bg-subtle);
-}
-
-.itemIcon {
-  width: 16px;
-  flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  padding: 4px 10px 4px;
+  font-size: 11px;
+  font-weight: 600;
   color: var(--text-2);
 }
 
 .sep {
   display: block;
   height: 1px;
-  margin: var(--space-1) 6px;
+  margin: 4px 8px;
   background: var(--stroke);
+  flex: none;
 }
 
-/* 入场动画（#1161）：CSS Modules 会给 animation-name 加哈希，故必须在本模块定义同名 keyframes。 */
-@keyframes menuInkIn {
-  from {
-    opacity: 0;
-    filter: blur(3px);
-    transform: translateY(4px) scale(0.985);
-  }
-  to {
-    opacity: 1;
-    filter: blur(0);
-    transform: translateY(0) scale(1);
-  }
-}
 .menuClosing {
   animation: menuInkOut 120ms var(--ease-panel) forwards;
   pointer-events: none;
@@ -99,9 +44,11 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .menu,
   .menuClosing {
     animation: none;
   }
 }
 
+:global([data-motion='reduced']) .menuClosing {
+  animation: none;
+}

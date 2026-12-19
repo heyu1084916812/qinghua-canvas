@@ -283,3 +283,29 @@ describe('resolvePopupPlacement（弹层上下方向与剩余高度，#1238）',
     expect(html).toContain('data-param-placement="below"')
   })
 })
+
+describe('resolvePopupBounds（#1329 首页工作区边界优先级与左缘防遮挡）', async () => {
+  const { resolvePopupBounds, popupShiftIntoBounds } = await import('./ParamPicker')
+
+  it('Agent 面板优先取 [data-agent-panel]，首页等工作区场景回落到 [data-app-workspace] / main', () => {
+    const agentBounds = { left: 1040, right: 1440 }
+    const mainBounds = { left: 68, right: 1024 }
+    const fakeAgentChild = {
+      closest: (sel: string) =>
+        sel === '[data-agent-panel]' ? { getBoundingClientRect: () => agentBounds } : null,
+    }
+    expect(resolvePopupBounds(fakeAgentChild as never)).toEqual(agentBounds)
+
+    const fakeHomeChild = {
+      closest: (sel: string) =>
+        sel === '[data-app-workspace], main' ? { getBoundingClientRect: () => mainBounds } : null,
+    }
+    const resolvedHome = resolvePopupBounds(fakeHomeChild as never)!
+    expect(resolvedHome).toEqual(mainBounds)
+
+    // 1024×700 首页左侧「生成模型」浮层宽 458 居中时左缘探入侧栏 (-77)，修正后贴回 main.left + 8
+    const shift = popupShiftIntoBounds({ left: -77, right: 381 }, resolvedHome)
+    expect(-77 + shift).toBe(68 + 8)
+    expect(-77 + shift).toBeGreaterThanOrEqual(mainBounds.left + 4)
+  })
+})

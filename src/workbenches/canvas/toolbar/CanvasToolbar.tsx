@@ -11,6 +11,7 @@ import { Slice } from '../../../ui/icon'
 import { toggleKnifePinned } from '../../../features/canvas/knifeMode'
 import { useKnifeOn } from '../../../features/canvas/useKnifeMode'
 import styles from './CanvasToolbar.module.css'
+import cardStyles from '../menu/cardMenu.module.css'
 import {
   IconColumnArrange,
   IconGridArrange,
@@ -60,10 +61,11 @@ const ICON_SIZE = 18
  * 分组仍照常渲染、照常收纳。领域侧同一口径见 `domain/canvas/menu/contextMenu.ts`
  * 的 `CREATABLE_TYPES`（右键菜单与拖线菜单共用它）。
  */
-const NODE_MENU: readonly { type: NodeType; label: string; icon: ReactNode }[] =
+const NODE_MENU: readonly { type: NodeType; label: string; description: string; icon: ReactNode }[] =
   CREATABLE_TYPES.map((t) => ({
     type: t.type,
     label: t.label,
+    description: t.description,
     icon: nodeTypeIcon(t.type, ICON_SIZE),
   }))
 
@@ -328,7 +330,7 @@ export function CanvasToolbar({
 
         {open && t.menu === 'add' && (
           <div
-            className={styles.menu}
+            className={`${cardStyles.cardMenu} ${styles.createMenu}`}
             role="menu"
             data-toolbar-menu
             /** 指针在浮层里时持续取消关闭；离开浮层才开始倒计时 */
@@ -338,7 +340,8 @@ export function CanvasToolbar({
             {NODE_MENU.map((item) => (
               <button
                 key={item.type}
-                className={styles.menuItem}
+                type="button"
+                className={`${cardStyles.cardItem} ${cardStyles.cardItemHasDesc}`}
                 role="menuitem"
                 data-toolbar-menu-item={item.type}
                 onClick={() => {
@@ -347,10 +350,17 @@ export function CanvasToolbar({
                 }}
                 {...keepCanvasFocus}
               >
-                <span className={styles.menuIcon} aria-hidden="true">
+                <span className={cardStyles.cardItemIconBox} aria-hidden="true">
                   {item.icon}
                 </span>
-                {item.label}
+                <span className={cardStyles.cardItemCopy}>
+                  <span className={cardStyles.cardItemTitle} data-toolbar-menu-title>
+                    {item.label}
+                  </span>
+                  <span className={cardStyles.cardItemDesc} data-toolbar-menu-desc>
+                    {item.description}
+                  </span>
+                </span>
               </button>
             ))}
           </div>

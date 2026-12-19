@@ -226,6 +226,19 @@ export function popupShiftIntoBounds(
   return 0
 }
 
+export function resolvePopupBounds(
+  wrap: Pick<HTMLElement, 'closest'>,
+): { left: number; right: number } | undefined {
+  const el =
+    wrap.closest?.('[data-agent-panel]') ??
+    wrap.closest?.('[data-app-workspace], main')
+  if (el) return el.getBoundingClientRect()
+  if (typeof window !== 'undefined' && Number.isFinite(window.innerWidth)) {
+    return { left: 0, right: window.innerWidth }
+  }
+  return undefined
+}
+
 /** 计算浮层上下展开方向与视口剩余高度上限（屏幕像素输入，面板内单位输出）。 */
 export function resolvePopupPlacement(input: {
   anchorTop: number
@@ -496,7 +509,7 @@ export function ParamPicker(props: ParamPickerProps) {
     })
     setBelow(placement.below)
     setMaxHeight(placement.maxHeight)
-    const bounds = wrap.closest('[data-agent-panel]')?.getBoundingClientRect()
+    const bounds = resolvePopupBounds(wrap)
     if (bounds) {
       const rect = pop.getBoundingClientRect()
       const applied = shiftXRef.current * (scale || 1)

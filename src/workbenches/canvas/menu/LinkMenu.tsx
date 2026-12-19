@@ -10,6 +10,7 @@ import { applyDefaults, resolveDefaults } from '../../../features/canvas/createN
 import { wireAll } from '../../../features/canvas/useEdgeDrag'
 import { IconLink, nodeTypeIcon } from '../toolbar/icons'
 import styles from './LinkMenu.module.css'
+import cardStyles from './cardMenu.module.css'
 import { useOverlayExit } from '../overlay/useOverlayExit'
 
 /**
@@ -18,7 +19,7 @@ import { useOverlayExit } from '../overlay/useOverlayExit'
  * 「新建并连接」的项按**要建的节点类型**取图标——与工具栏节点面板逐字同形，
  * 用户不必在两处各认一遍。
  */
-const MENU_ICON_SIZE = 16
+const MENU_ICON_SIZE = 18
 
 function iconOf(item: LinkMenuItem) {
   return nodeTypeIcon(item.action.type, MENU_ICON_SIZE) ?? <IconLink size={MENU_ICON_SIZE} />
@@ -50,7 +51,7 @@ export function LinkMenu() {
   const ref = useRef<HTMLDivElement>(null)
   /** 已经"把焦点收进去"的那一次打开（对象身份会随 setState 变，用它挡住重复收焦） */
   const openedRef = useRef<unknown>(null)
-  const [size, setSize] = useState({ w: 180, h: 0 })
+  const [size, setSize] = useState({ w: 262, h: 0 })
   const activeMenu = useSyncExternalStore(store.subscribe, store.getLinkMenu, store.getLinkMenu)
   const menuExit = useOverlayExit(activeMenu, true, 120)
   const menu = menuExit.value
@@ -130,10 +131,13 @@ export function LinkMenu() {
   const surface = document.querySelector<HTMLElement>('[data-canvas-surface]')
   const vw = surface?.clientWidth ?? window.innerWidth
   const vh = surface?.clientHeight ?? window.innerHeight
+  const totalItems = sections.reduce((sum, s) => sum + s.items.length, 0)
+  const estW = size.w || 262
+  const estH = size.h || Math.min(vh - MARGIN * 2, totalItems * 48 + 44)
   let left = menu.x + POINTER_GAP
   let top = menu.y
-  if (left + size.w > vw - MARGIN) left = Math.max(MARGIN, menu.x - size.w - POINTER_GAP)
-  top = Math.max(MARGIN, Math.min(top, vh - MARGIN - size.h))
+  if (left + estW > vw - MARGIN) left = Math.max(MARGIN, menu.x - estW - POINTER_GAP)
+  top = Math.max(MARGIN, Math.min(top, vh - MARGIN - estH))
 
   /** 松手处的世界坐标：新建节点就落在这儿（§6.14「新建节点后按当前方向自动建立连接」） */
   const dropWorld = () => {
@@ -210,7 +214,7 @@ export function LinkMenu() {
   return (
     <div
       ref={ref}
-      className={`${styles.menu} ${menuExit.closing ? styles.menuClosing : ""}`}
+      className={`${cardStyles.cardMenu} ${styles.menuViewport} ${menuExit.closing ? styles.menuClosing : ''}`}
       role="menu"
       data-link-menu
       data-link-menu-side={menu.side}
@@ -220,23 +224,32 @@ export function LinkMenu() {
       onContextMenu={(e) => e.preventDefault()}
     >
       {sections.map((s, i) => (
-        <div key={s.id} data-link-menu-section={s.id}>
+        <div key={s.id} className={styles.sectionList} data-link-menu-section={s.id}>
           {i > 0 && <span className={styles.sep} />}
           <div className={styles.sectionTitle}>{s.title}</div>
           {s.items.map((item) => (
             <button
               key={item.id}
               type="button"
-              className={styles.item}
+              className={`${cardStyles.cardItem} ${item.description ? cardStyles.cardItemHasDesc : ''}`}
               role="menuitem"
               data-link-menu-item={item.id}
               onClick={() => runItem(item)}
               onMouseDown={(e) => e.preventDefault()}
             >
-              <span className={styles.itemIcon} aria-hidden="true">
+              <span className={cardStyles.cardItemIconBox} aria-hidden="true">
                 {iconOf(item)}
               </span>
-              {item.label}
+              <span className={cardStyles.cardItemCopy}>
+                <span className={cardStyles.cardItemTitle} data-link-menu-title>
+                  {item.label}
+                </span>
+                {item.description && (
+                  <span className={cardStyles.cardItemDesc} data-link-menu-desc>
+                    {item.description}
+                  </span>
+                )}
+              </span>
             </button>
           ))}
         </div>

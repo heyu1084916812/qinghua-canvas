@@ -18125,6 +18125,38 @@
         "src/workbenches/canvas/panels/panelEventActions.test.ts"
       ],
       "budget": 450
+    },
+    {
+      "module": "src/workbenches/canvas/menu/cardMenu.module.css",
+      "owner": "canvas-context-menu",
+      "responsibility": "画布拖线菜单与底部工具栏新建菜单共用的大圆角卡片排布、34×34 图标徽章与悬停说明浮现样式。",
+      "owns": [
+        "CSS_MODULE:画布卡片菜单公共视觉令牌样式（cardMenu / cardItem / cardItemIconBox / cardItemCopy）",
+        "CSS_CLASS:cardMenu",
+        "CSS_CLASS:cardItem",
+        "CSS_CLASS:cardItemHasDesc",
+        "CSS_CLASS:cardItemIconBox",
+        "CSS_CLASS:cardItemCopy",
+        "CSS_CLASS:cardItemTitle",
+        "CSS_CLASS:cardItemDesc"
+      ],
+      "doesNotOwn": [
+        "右键二级工作流子菜单与工具栏排列菜单行为"
+      ],
+      "publicApi": [
+        "CSS_MODULE:画布卡片菜单公共视觉令牌样式（cardMenu / cardItem / cardItemIconBox / cardItemCopy）",
+        "CSS_CLASS:cardMenu",
+        "CSS_CLASS:cardItem",
+        "CSS_CLASS:cardItemHasDesc",
+        "CSS_CLASS:cardItemIconBox",
+        "CSS_CLASS:cardItemCopy",
+        "CSS_CLASS:cardItemTitle",
+        "CSS_CLASS:cardItemDesc"
+      ],
+      "test": [
+        "src/workbenches/canvas/menu/nodeMenuIcons.test.ts"
+      ],
+      "budget": 200
     }
   ]
 }

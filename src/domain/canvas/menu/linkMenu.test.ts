@@ -145,4 +145,14 @@ describe('linkMenuSections / 空白松手菜单（§6.14）', () => {
     }
   })
 
+  it('#1329 拖线菜单每一项都透传 CREATABLE_TYPES 的中文说明用于卡片悬停浮现', () => {
+    const g = graphOf([node('g', 'generation')])
+    const items = linkMenuSections({ nodeId: 'g', side: 'input', graph: g }).flatMap((s) => s.items)
+    expect(items.length).toBeGreaterThan(0)
+    for (const item of items) {
+      expect(typeof item.description).toBe('string')
+      expect(item.description!.length).toBeGreaterThan(0)
+    }
+  })
+
 })

@@ -146,6 +146,10 @@ describe('#1308 音频节点菜单图标与顺序统一（右键 / 工具栏 / �
     ])
     const audioBtn = buttons.find((b) => b.props['data-link-menu-item'] === 'create:audio')!
     expect(audioBtn.findAllByType('svg').length).toBeGreaterThan(0)
+    for (const btn of buttons) {
+      expect(btn.findAll((n) => n.props['data-link-menu-title'] !== undefined).length).toBe(1)
+      expect(btn.findAll((n) => n.props['data-link-menu-desc'] !== undefined).length).toBe(1)
+    }
   })
 
   it('CanvasToolbar ＋ 新建菜单：提示词节点 → 音频节点(含 svg) → 生成节点', () => {
@@ -184,6 +188,10 @@ describe('#1308 音频节点菜单图标与顺序统一（右键 / 工具栏 / �
     expect(labels[1]).toContain('音频节点')
     expect(labels[2]).toContain('生成节点')
     expect(items[1]!.findAllByType('svg').length).toBeGreaterThan(0)
+    for (const btn of items) {
+      expect(btn.findAll((n) => n.props['data-toolbar-menu-title'] !== undefined).length).toBe(1)
+      expect(btn.findAll((n) => n.props['data-toolbar-menu-desc'] !== undefined).length).toBe(1)
+    }
   })
 
   it('#1313 IconDownstream 使用 Waypoints 且有下游连线的节点右键菜单显示「向下运行」', () => {

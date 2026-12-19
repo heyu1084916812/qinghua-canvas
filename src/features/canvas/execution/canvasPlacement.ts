@@ -58,7 +58,11 @@ export function createCanvasPlacement(
     const rects: CarrierRect[] = []
     const seenIds = new Set<string>()
     for (const node of nodes) {
-      if ((node.parentId ?? null) !== hostId) continue
+      if ((node.parentId ?? null) !== hostId) {
+        if (getExistingNodes) placedRects.delete(node.id)
+        continue
+      }
+      if (getExistingNodes) placedRects.delete(node.id)
       seenIds.add(node.id)
       const override = overrides?.get(node.id)
       rects.push(override ?? { x: node.x, y: node.y, w: node.w, h: node.h })
@@ -78,6 +82,9 @@ export function createCanvasPlacement(
 
   return {
     begin(task, ctx) {
+      if (getExistingNodes && ctx.slotIndex === 0) {
+        placedRects.clear()
+      }
       const { isRepeat } = ctx
       if (task.slot.kind === 'reuse' && !isRepeat) {
         return { targetId: task.slot.nodeId, commands: [] }
@@ -323,7 +330,7 @@ export function createCanvasPlacement(
               transient: true,
             }
           : null
-      return [
+      const cmds: Command[] = [
         ...stored,
         ...rename,
         {
@@ -340,12 +347,15 @@ export function createCanvasPlacement(
         ...(childPreview ? [childPreview] : []),
         ...(batchPreview ? [batchPreview] : []),
       ]
+      if (getExistingNodes) placedRects.delete(targetId)
+      return cmds
     },
 
     /** 生图成功才入结果组；N=1 的生成节点自己显示产物（§6.16） */
     shouldCollect,
 
     record(_task, targetId, record) {
+      if (getExistingNodes) placedRects.delete(targetId)
       /**
        * 记录挂到**真正收到产物的节点**上，而不是触发节点。
        *

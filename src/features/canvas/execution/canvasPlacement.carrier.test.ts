@@ -437,4 +437,55 @@ describe('canvas placement carrier provenance', () => {
     expect(overlap).toBe(false)
     expect(n2.y).toBeGreaterThan(n1.y + n1.h)
   })
+
+  it('#1329 删掉刚生成或生成中的新节点再点生成，新节点直接回到第 1 次原位而不是继续避让下移', () => {
+    const platform = createMemoryPlatform()
+    const store = createCanvasStore({ platform, projectId: 'p1', debounceMs: 0 })
+    store.dispatch({
+      kind: 'node.create',
+      projectId: 'p1',
+      type: 'generation',
+      id: 'src',
+      at: { x: 0, y: 0 },
+      data: {
+        ...generationSpec.createDefaultData(),
+        prompt: '删除后重出图',
+        channelId: 'ch-1',
+        model: 'img-1',
+        assetHash: 'h-src',
+        count: 1,
+      },
+    })
+    const placement = createCanvasPlacement(
+      () => 'p1',
+      (id) => store.getSnapshot().nodes.find((n) => n.id === id),
+      () => store.getSnapshot().nodes,
+    )
+
+    // 1. 完整落库并 commit 后删除该新节点 → 再次 begin 必须回到第 1 次原坐标
+    const p1 = buildRunPlan('node', { originNodeId: 'src' }, store.getSnapshot(), 'single')
+    const b1 = placement.begin(p1.tasks[0]!, { isRepeat: false, slotIndex: 0, slotCount: 1 })
+    for (const cmd of b1.commands) store.dispatch(cmd)
+    const firstNode = store.getSnapshot().nodes.find((n) => n.id === b1.targetId)!
+    const firstRect = { x: firstNode.x, y: firstNode.y, w: firstNode.w, h: firstNode.h }
+    const commits = placement.commit(p1.tasks[0]!, b1.targetId, [
+      { hash: 'h-out-1', mime: 'image/png', bytes: new Uint8Array([1]), width: 1024, height: 1024 },
+    ])
+    for (const cmd of commits) store.dispatch(cmd)
+    store.dispatch({ kind: 'node.delete', ids: [b1.targetId] })
+
+    const p2 = buildRunPlan('node', { originNodeId: 'src' }, store.getSnapshot(), 'single')
+    const b2 = placement.begin(p2.tasks[0]!, { isRepeat: false, slotIndex: 0, slotCount: 1 })
+    for (const cmd of b2.commands) store.dispatch(cmd)
+    const secondNode = store.getSnapshot().nodes.find((n) => n.id === b2.targetId)!
+    expect({ x: secondNode.x, y: secondNode.y, w: secondNode.w, h: secondNode.h }).toEqual(firstRect)
+
+    // 2. 生成中（未 commit）即被删除 → 再次 begin 也必须回到第 1 次原坐标
+    store.dispatch({ kind: 'node.delete', ids: [b2.targetId] })
+    const p3 = buildRunPlan('node', { originNodeId: 'src' }, store.getSnapshot(), 'single')
+    const b3 = placement.begin(p3.tasks[0]!, { isRepeat: false, slotIndex: 0, slotCount: 1 })
+    for (const cmd of b3.commands) store.dispatch(cmd)
+    const thirdNode = store.getSnapshot().nodes.find((n) => n.id === b3.targetId)!
+    expect({ x: thirdNode.x, y: thirdNode.y, w: thirdNode.w, h: thirdNode.h }).toEqual(firstRect)
+  })
 })

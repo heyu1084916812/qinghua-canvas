@@ -30,6 +30,7 @@ export type LinkMenuAction = { kind: 'create'; type: NodeType }
 export interface LinkMenuItem {
   id: string
   label: string
+  description?: string
   action: LinkMenuAction
 }
 
@@ -157,7 +158,12 @@ export function linkMenuSections(input: {
     const withProbe: GraphSnapshot = { ...graph, nodes: [...graph.nodes, probe] }
     const [source, target] = orient(side, dragged, probe)
     if (!canConnect(source, target, withProbe, portsFor(probe)).ok) continue
-    createItems.push({ id: `create:${t.type}`, label: t.label, action: { kind: 'create', type: t.type } })
+    createItems.push({
+      id: `create:${t.type}`,
+      label: t.label,
+      description: t.description,
+      action: { kind: 'create', type: t.type },
+    })
   }
 
   const sections: LinkMenuSection[] = []

@@ -290,6 +290,14 @@
 }
 
 /* 新建 / 排列浮层：在按钮上方展开（§6.5 ①②） */
+.createMenu {
+  left: 0;
+  bottom: calc(100% + var(--space-2));
+  z-index: 16;
+  max-height: calc(100vh - 104px);
+  overflow-y: auto;
+}
+
 .menu {
   position: absolute;
   left: 0;

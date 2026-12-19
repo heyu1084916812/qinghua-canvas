@@ -1,0 +1,168 @@
+/* 画布卡片浮层菜单公共样式（右键菜单同款：262px 宽、16px 圆角、34×34 图标徽章、悬停名称上移说明浮现，全语义令牌） */
+.cardMenu {
+  box-sizing: border-box;
+  position: absolute;
+  z-index: 40;
+  width: 262px;
+  padding: 8px;
+  border-radius: 16px;
+  background: var(--bg-surface);
+  border: var(--border);
+  box-shadow: var(--shadow-float);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  user-select: none;
+  font-family: var(--font-sans);
+  font-size: var(--fs-body);
+  color: var(--text-1);
+  animation: cardMenuInkIn var(--dur-menu) var(--ease-panel);
+}
+
+.cardItem {
+  position: relative;
+  width: 100%;
+  height: 46px;
+  padding: 0 10px 0 8px;
+  border: 0;
+  border-radius: 11px;
+  background: transparent;
+  color: var(--text-1);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  cursor: pointer;
+  font-family: inherit;
+  flex-shrink: 0;
+  transition: background-color var(--dur-hover) var(--ease-panel);
+}
+
+.cardItem:hover,
+.cardItem:focus-visible {
+  background: var(--bg-hover);
+  outline: none;
+}
+
+.cardItem:active {
+  background: var(--bg-selected);
+}
+
+.cardItemIconBox {
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--bg-hover) 72%, var(--bg-surface));
+  color: var(--text-1);
+  display: grid;
+  place-items: center;
+  transition:
+    background-color var(--dur-hover) var(--ease-panel),
+    transform var(--dur-menu) var(--ease-panel);
+}
+
+.cardItem:hover .cardItemIconBox,
+.cardItem:focus-visible .cardItemIconBox {
+  background: var(--bg-selected);
+}
+
+.cardItem:active .cardItemIconBox {
+  transform: scale(0.95);
+}
+
+.cardItemCopy {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 36px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.cardItemTitle {
+  font-size: 14px;
+  font-weight: var(--fw-title);
+  line-height: 19px;
+  color: var(--text-1);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: transform var(--dur-panel) var(--ease-panel), font-weight var(--dur-hover);
+}
+
+.cardItemHasDesc .cardItemTitle {
+  transform: translateY(8px);
+}
+
+.cardItemDesc {
+  font-size: 11.5px;
+  font-weight: 400;
+  line-height: 16px;
+  color: var(--text-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  opacity: 0;
+  transform: translateY(6px);
+  transition:
+    opacity var(--dur-menu) var(--ease-panel),
+    transform var(--dur-panel) var(--ease-panel);
+  pointer-events: none;
+}
+
+.cardItem:hover .cardItemTitle,
+.cardItem:focus-visible .cardItemTitle {
+  transform: translateY(0);
+  font-weight: 600;
+}
+
+.cardItem:hover .cardItemDesc,
+.cardItem:focus-visible .cardItemDesc {
+  opacity: 1;
+  transform: translateY(1px);
+}
+
+@keyframes cardMenuInkIn {
+  from {
+    opacity: 0;
+    filter: blur(3px);
+    transform: translateY(4px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (max-height: 620px) {
+  .cardItem {
+    height: 40px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cardMenu {
+    animation: none;
+  }
+  .cardItem,
+  .cardItemIconBox,
+  .cardItemTitle,
+  .cardItemDesc {
+    transition: none;
+  }
+}
+
+:global([data-motion='reduced']) .cardMenu {
+  animation: none;
+}
+
+:global([data-motion='reduced']) .cardItem,
+:global([data-motion='reduced']) .cardItemIconBox,
+:global([data-motion='reduced']) .cardItemTitle,
+:global([data-motion='reduced']) .cardItemDesc {
+  transition: none;
+}

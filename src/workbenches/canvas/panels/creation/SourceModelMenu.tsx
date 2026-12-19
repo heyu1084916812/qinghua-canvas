@@ -239,7 +239,7 @@ export function SourceModelMenu(props: SourceModelMenuProps) {
   return (
     <ParamPicker
       name={props.name ?? 'model'} size={props.size} ariaLabel={props.ariaLabel ?? '模型与来源'}
-      label={props.label} triggerIcon={props.icon} body={body} open={open}
+      label={props.label} triggerIcon={props.icon} body={body} bodyKey={props.mediaMode?.value} open={open}
       onToggle={props.onToggle} onClose={props.onClose} disabled={props.disabled === true}
       preferredPlacement={props.preferredPlacement}
     />
