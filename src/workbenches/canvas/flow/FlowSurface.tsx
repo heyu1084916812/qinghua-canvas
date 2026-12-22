@@ -41,7 +41,6 @@ import { FlowNodeHeaderLayer } from './FlowNodeHeaderLayer'
 import { FlowDraftLayer } from './FlowDraftLayer'
 import { FlowHoverPreviewLayer } from './FlowHoverPreviewLayer'
 import { FlowSnapLayer } from './FlowSnapLayer'
-import { EmptyCanvasGuide } from '../surface/EmptyCanvasGuide'
 import { MultiSelectBar } from '../toolbar/MultiSelectBar'
 import { flowViewportToStore, storeViewportToFlow, type FlowViewport } from './viewportBridge'
 import { usePlatform } from '../../../app/providers/PlatformProvider'
@@ -1129,8 +1128,6 @@ function FlowSurfaceInner({
       <FlowNodeHeaderLayer />
       <FlowHoverPreviewLayer />
       <Hud count={graph.nodes.length} ids={nodes.map((n) => n.id)} />
-      {/* 空画布 + 还没看过新手引导时，给三个模板直达（对账 #388 / E7） */}
-      <EmptyCanvasGuide />
       {/*
        * 工作区浮层：**直接复用老表面那一套**（它们都自成一体、只读 store），
        * 换引擎不该把创作面板、跟随栏、右键菜单、提示与撤销条重写一遍。

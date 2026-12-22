@@ -12,17 +12,17 @@ const vp = { x: 100, y: 50, zoom: 2 }
 const surface = { x: 10, y: 20, w: 800, h: 600 }
 
 describe('FlowSurface 指针与框选几何', () => {
-  it('豁免名单包含创作面板、小地图、端点命中和空画布引导', () => {
+  it('豁免名单包含创作面板、小地图和端点命中', () => {
     for (const selector of [
       '[data-creation-panel]',
       '[data-audio-subpanel]',
       '[data-minimap]',
       '[data-flow-port-hit]',
-      '[data-empty-canvas-guide]',
     ]) {
       expect(FLOATING_SELECTORS).toContain(selector)
     }
-    expect(FLOATING_SELECTORS.split(', ')).toHaveLength(18)
+    expect(FLOATING_SELECTORS).not.toContain('[data-empty-canvas-guide]')
+    expect(FLOATING_SELECTORS.split(', ')).toHaveLength(17)
   })
 
   it('屏幕坐标按 surface 与 store 视口换算为世界坐标', () => {

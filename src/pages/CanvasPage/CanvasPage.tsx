@@ -30,7 +30,6 @@ import { useCanvasStyle } from '../../app/providers/CanvasStyleProvider'
 import { nodeDensityFactor } from '../../domain/project/canvasStyle'
 import { createAssetNode, importAssetFile, isImportableMedia } from '../../features/canvas/importAsset'
 import { importDroppedFiles } from '../../features/canvas/dropImport'
-import { insertFlowTemplateIntoCanvas } from '../../features/canvas/flowTemplates'
 import { seedTemplate } from '../../state/project/templates'
 import type { NodeSnapshot, NodeType } from '../../domain/canvas/model/node'
 import type { Edge } from '../../domain/canvas/model/edge'
@@ -245,10 +244,12 @@ function CanvasProject({ projectId }: { projectId: string }) {
       const hasSeed = Boolean(
         template ||
           launchState?.seedNodeType ||
-          launchState?.flowTemplate ||
           launchState?.pendingFiles?.length,
       )
-      if (hasSeed && !seededRef.current && n.length === 0 && e.length === 0) {
+      const openFlowTemplates = Boolean(launchState?.openFlowTemplates)
+      const openContextMenuAt = launchState?.openContextMenuAt
+      const hasLaunchAction = hasSeed || openFlowTemplates || Boolean(openContextMenuAt)
+      if (hasLaunchAction && !seededRef.current) {
         seededRef.current = true
         if (typeof window !== 'undefined' && window.history?.replaceState) {
           const cur = window.history.state
@@ -257,49 +258,68 @@ function CanvasProject({ projectId }: { projectId: string }) {
           }
         }
         navigate(`${location.pathname}${location.search}`, { replace: true, state: null })
-        if (template) {
-          seedTemplate(store, template)
-          // 模板节点落在世界原点，而底部工具栏是**悬浮**浮层——不适配视图的话
-          // 第一排节点会连同它浮在节点外的标题一起被浮层压住。等一帧（画布挂载 + 节点落位）再适配。
-          // 带 `?focus=` 时不适配"全部"：两件事会互相盖掉，而聚焦是用户明确要的那件。
-          if (!focusId) requestAnimationFrame(() => requestAnimationFrame(() => fitCanvasView(store)))
-        } else if (launchState?.flowTemplate) {
-          insertFlowTemplateIntoCanvas(store, launchState.flowTemplate)
-          if (!focusId) requestAnimationFrame(() => requestAnimationFrame(() => fitCanvasView(store)))
-        } else if (launchState?.seedNodeType) {
-          const type = launchState.seedNodeType
-          const min = NODE_MINIMUMS[type]
-          const createdId = await createNodeWithDefaults({
-            store,
-            channels,
-            projectId,
-            type,
-            at: { x: Math.round(-min.w / 2), y: Math.round(-min.h / 2) },
-          })
-          if (!cancelled && createdId && !focusId) {
-            requestAnimationFrame(() => requestAnimationFrame(() => focusCanvasNode(store, createdId)))
-          }
-        } else if (launchState?.pendingFiles?.length) {
-          const res = await importDroppedFiles(
-            { platform, store, projectId },
-            launchState.pendingFiles,
-            { x: 0, y: 0 },
-          )
-          if (cancelled) return
-          if (res.ids.length > 0) {
-            store.setSelection(res.ids)
-            store.showUndoBar(`已导入 ${res.ids.length} 个素材`)
+        if (hasSeed && n.length === 0 && e.length === 0) {
+          if (template) {
+            seedTemplate(store, template)
+            // 模板节点落在世界原点，而底部工具栏是**悬浮**浮层——不适配视图的话
+            // 第一排节点会连同它浮在节点外的标题一起被浮层压住。等一帧（画布挂载 + 节点落位）再适配。
+            // 带 `?focus=` 时不适配"全部"：两件事会互相盖掉，而聚焦是用户明确要的那件。
             if (!focusId) requestAnimationFrame(() => requestAnimationFrame(() => fitCanvasView(store)))
-          } else if (res.rejected > 0) {
-            store.notify('只支持图片 / 视频 / 音频素材', 'error')
+          } else if (launchState?.seedNodeType) {
+            const type = launchState.seedNodeType
+            const min = NODE_MINIMUMS[type]
+            const createdId = await createNodeWithDefaults({
+              store,
+              channels,
+              projectId,
+              type,
+              at: { x: Math.round(-min.w / 2), y: Math.round(-min.h / 2) },
+            })
+            if (!cancelled && createdId && !focusId) {
+              requestAnimationFrame(() => requestAnimationFrame(() => focusCanvasNode(store, createdId)))
+            }
+          } else if (launchState?.pendingFiles?.length) {
+            const res = await importDroppedFiles(
+              { platform, store, projectId },
+              launchState.pendingFiles,
+              { x: 0, y: 0 },
+            )
+            if (cancelled) return
+            if (res.ids.length > 0) {
+              store.setSelection(res.ids)
+              store.showUndoBar(`已导入 ${res.ids.length} 个素材`)
+              if (!focusId) requestAnimationFrame(() => requestAnimationFrame(() => fitCanvasView(store)))
+            } else if (res.rejected > 0) {
+              store.notify('只支持图片 / 视频 / 音频素材', 'error')
+            }
           }
+        }
+        if (!cancelled && openFlowTemplates) {
+          myAssetsDock.setOpen(false)
+          flowTemplatesDock.setOpen(true)
+        }
+        if (!cancelled && openContextMenuAt) {
+          requestAnimationFrame(() => {
+            if (cancelled) return
+            requestAnimationFrame(() => {
+              if (cancelled) return
+              const surface = document.querySelector<HTMLElement>('[data-canvas-surface]')
+              if (!surface) return
+              const rect = surface.getBoundingClientRect()
+              const maxX = Math.max(24, rect.width - 24)
+              const maxY = Math.max(24, rect.height - 24)
+              const x = Math.min(maxX, Math.max(24, Math.round(openContextMenuAt.clientX - rect.left)))
+              const y = Math.min(maxY, Math.max(24, Math.round(openContextMenuAt.clientY - rect.top)))
+              store.setMenu(x, y, { kind: 'canvas' })
+            })
+          })
         }
       }
     })()
     return () => {
       cancelled = true
     }
-  }, [platform, projectId, store, template, cached])
+  }, [platform, projectId, store, template, cached, myAssetsDock, flowTemplatesDock])
 
   /**
    * 聚焦到某个节点（对账 #424）：电商某张结果 / 漫剧某一镜点「在画布里改这一张」跳过来时

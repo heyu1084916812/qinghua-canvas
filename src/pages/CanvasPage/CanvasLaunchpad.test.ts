@@ -3,8 +3,6 @@ import { MemoryRouter, useLocation } from 'react-router-dom'
 import TestRenderer, { act } from 'react-test-renderer'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { PlatformProvider } from '../../app/providers/PlatformProvider'
-import { BUILTIN_FLOW_TEMPLATES } from '../../domain/canvas/flowTemplates/builtins'
-import { clearAgentHandoff, takePromptAgentHandoff } from '../../features/canvas/agentHandoff'
 import { createMemoryPlatform } from '../../platform/memory'
 import { createProjectRepository } from '../../state/project/repository'
 import { CanvasLaunchpad } from './CanvasLaunchpad'
@@ -51,7 +49,13 @@ function renderLaunchpad(platform = createMemoryPlatform()) {
   return { tree, platform }
 }
 
-describe('CanvasLaunchpad 无限画布启动页 (#1330)', () => {
+function textOf(node: TestRenderer.ReactTestInstance): string {
+  return node.children
+    .map((child) => (typeof child === 'string' ? child : textOf(child)))
+    .join('')
+}
+
+describe('CanvasLaunchpad 无限画布启动页 (#1330 / #1334)', () => {
   const installedWin = { done: false }
 
   beforeEach(() => {
@@ -68,6 +72,25 @@ describe('CanvasLaunchpad 无限画布启动页 (#1330)', () => {
       delete (globalThis as { window?: unknown }).window
       installedWin.done = false
     }
+  })
+
+  it('无 Agent 胶囊、无内联工作流抽屉，顶部与四卡文案精简到位', async () => {
+    const { tree } = renderLaunchpad()
+    await flush()
+
+    expect(tree.root.findAllByProps({ 'data-canvas-launch-agent-form': true })).toHaveLength(0)
+    expect(tree.root.findAllByProps({ 'data-canvas-launch-workflows': true })).toHaveLength(0)
+
+    const allText = textOf(tree.root.findByProps({ 'data-canvas-empty-page': true }))
+    expect(allText).toContain('右键打开菜单创建节点')
+    expect(allText).toContain('上传图片、视频或音频')
+    expect(allText).toContain('选用内置或我的工作流')
+    expect(allText).toContain('新建图片或视频节点')
+    expect(allText).toContain('新建配音或音乐节点')
+
+    await act(async () => {
+      tree.unmount()
+    })
   })
 
   it('取消素材选择不建空项目；选定本地媒体才建画布并携带 pendingFiles', async () => {
@@ -106,7 +129,7 @@ describe('CanvasLaunchpad 无限画布启动页 (#1330)', () => {
     })
   })
 
-  it('点击「从工作流开始」先展开真实内置模板列表，不建空项目；选中模板后建画布并带出 flowTemplate', async () => {
+  it('点击「从工作流开始」直接建画布并携带 openFlowTemplates: true，不展开内联抽屉', async () => {
     const platform = createMemoryPlatform()
     const repo = createProjectRepository(platform.storage)
     const { tree } = renderLaunchpad(platform)
@@ -114,25 +137,15 @@ describe('CanvasLaunchpad 无限画布启动页 (#1330)', () => {
 
     const wfCard = tree.root.findByProps({ 'data-canvas-launch-card': 'workflow' })
     await act(async () => {
-      wfCard.props.onClick()
-    })
-    await flush()
-
-    expect(await repo.list()).toHaveLength(0)
-    const drawer = tree.root.findByProps({ 'data-canvas-launch-workflows': true })
-    expect(drawer).toBeTruthy()
-
-    const firstBuiltin = BUILTIN_FLOW_TEMPLATES[0]!
-    const item = tree.root.findByProps({ 'data-canvas-launch-workflow': firstBuiltin.id })
-    await act(async () => {
-      await item.props.onClick()
+      await wfCard.props.onClick()
     })
     await flush()
 
     const projects = await repo.list()
     expect(projects).toHaveLength(1)
     const probe = tree.root.findByProps({ 'data-test-location': `/canvas/${projects[0]!.id}` })
-    expect(JSON.parse(probe.props['data-test-state']).flowTemplate.id).toBe(firstBuiltin.id)
+    expect(JSON.parse(probe.props['data-test-state'])).toEqual({ openFlowTemplates: true })
+    expect(tree.root.findAllByProps({ 'data-canvas-launch-workflows': true })).toHaveLength(0)
 
     await act(async () => {
       tree.unmount()
@@ -176,34 +189,43 @@ describe('CanvasLaunchpad 无限画布启动页 (#1330)', () => {
     })
   })
 
-  it('Agent 一句话开画胶囊空提交禁用；有文案提交建画布并写入 handoff（autoSend: true）', async () => {
+  it('右键空白处阻止默认菜单并建画布携带 openContextMenuAt；卡片内右键不触发建画布', async () => {
     const platform = createMemoryPlatform()
     const repo = createProjectRepository(platform.storage)
     const { tree } = renderLaunchpad(platform)
     await flush()
 
-    const sendBtn = tree.root.findByProps({ 'data-canvas-launch-agent-send': true })
-    expect(sendBtn.props.disabled).toBe(true)
-
-    const input = tree.root.findByProps({ 'data-canvas-launch-agent-input': true })
+    const stage = tree.root.findByProps({ 'data-canvas-empty-page': true })
+    const preventCard = vi.fn()
     await act(async () => {
-      input.props.onChange({ target: { value: '生成一组极简咖啡品牌主视觉' } })
+      stage.props.onContextMenu({
+        target: { closest: () => ({}) },
+        preventDefault: preventCard,
+        clientX: 300,
+        clientY: 200,
+      })
     })
-    expect(tree.root.findByProps({ 'data-canvas-launch-agent-send': true }).props.disabled).toBe(false)
+    expect(preventCard).not.toHaveBeenCalled()
+    expect(await repo.list()).toHaveLength(0)
 
-    const form = tree.root.findByProps({ 'data-canvas-launch-agent-form': true })
+    const preventBlank = vi.fn()
     await act(async () => {
-      await form.props.onSubmit({ preventDefault: () => {} })
+      stage.props.onContextMenu({
+        target: { closest: () => null },
+        preventDefault: preventBlank,
+        clientX: 480,
+        clientY: 320,
+      })
     })
     await flush()
 
+    expect(preventBlank).toHaveBeenCalledTimes(1)
     const projects = await repo.list()
     expect(projects).toHaveLength(1)
-    expect(takePromptAgentHandoff(projects[0]!.id)).toMatchObject({
-      text: '生成一组极简咖啡品牌主视觉',
-      autoSend: true,
+    const probe = tree.root.findByProps({ 'data-test-location': `/canvas/${projects[0]!.id}` })
+    expect(JSON.parse(probe.props['data-test-state'])).toEqual({
+      openContextMenuAt: { clientX: 480, clientY: 320 },
     })
-    clearAgentHandoff(projects[0]!.id)
 
     await act(async () => {
       tree.unmount()

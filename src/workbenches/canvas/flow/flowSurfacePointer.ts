@@ -22,7 +22,6 @@ export const FLOATING_SELECTORS = [
   '.react-flow__edge',
   '.react-flow__handle',
   '[data-flow-port-hit]',
-  '[data-empty-canvas-guide]',
 ].join(', ')
 
 export const CLICK_SLOP_PX = 4

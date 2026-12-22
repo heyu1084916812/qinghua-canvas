@@ -544,7 +544,9 @@
     "src/workbenches/canvas/flow/FlowCoarseEdgeLayer.module.css",
     "src/workbenches/canvas/flow/FlowCoarseNode.module.css",
     "src/workbenches/canvas/flow/coarseEdges.ts",
-    "src/workbenches/canvas/flow/detailMode.ts"
+    "src/workbenches/canvas/flow/detailMode.ts",
+    "src/workbenches/canvas/surface/EmptyCanvasGuide.tsx",
+    "src/workbenches/canvas/surface/EmptyCanvasGuide.module.css"
   ],
   "moduleMoves": [],
   "modules": [
@@ -18189,7 +18191,7 @@
     {
       "module": "src/pages/CanvasPage/CanvasLaunchpad.tsx",
       "owner": "canvas-launchpad-ui",
-      "responsibility": "无限画布无项目入口启动页：双击或点击创建空白画布、拖入/选择素材、选择工作流模板、一键起手生成节点及 Agent 一句话开画胶囊。",
+      "responsibility": "无限画布无项目入口启动页：右键/双击或点击创建空白画布、拖入/选择素材、直达工作流侧栏、一键起手生成与音频节点。",
       "owns": [
         "CanvasLaunchpad",
         "CanvasLaunchState"
@@ -18204,18 +18206,16 @@
       "test": [
         "src/pages/CanvasPage/CanvasLaunchpad.test.ts"
       ],
-      "budget": 350
+      "budget": 280
     },
     {
       "module": "src/pages/CanvasPage/CanvasLaunchpad.module.css",
       "owner": "canvas-launchpad-style",
-      "responsibility": "无限画布启动页点阵微光背景、4 张起手卡、Agent 胶囊与内置/我的工作流折叠抽屉样式（全语义令牌）。",
+      "responsibility": "无限画布启动页点阵微光背景与放大后的 4 张起手卡样式（全语义令牌）。",
       "owns": [
         "CSS_MODULE:CanvasLaunchpad 启动页视觉令牌样式域",
         "CSS_CLASS:stage",
-        "CSS_CLASS:cards",
-        "CSS_CLASS:capsule",
-        "CSS_CLASS:tplDrawer"
+        "CSS_CLASS:cards"
       ],
       "doesNotOwn": [
         "画布工作台内部工具条与抽屉样式"
@@ -18223,14 +18223,12 @@
       "publicApi": [
         "CSS_MODULE:CanvasLaunchpad 启动页视觉令牌样式域",
         "CSS_CLASS:stage",
-        "CSS_CLASS:cards",
-        "CSS_CLASS:capsule",
-        "CSS_CLASS:tplDrawer"
+        "CSS_CLASS:cards"
       ],
       "test": [
         "src/pages/CanvasPage/CanvasLaunchpad.test.ts"
       ],
-      "budget": 480
+      "budget": 280
     },
     {
       "module": "src/pages/EcommercePage/ecommerceLaunchpadState.ts",
