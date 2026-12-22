@@ -17,10 +17,8 @@ import {
 } from '../../agent/agentContextPolicy'
 import { buildAgentSystemPromptWithContext } from '../../agent/agentSystemPrompt'
 import type { WebChannelPreflightSources } from '../../agent/runPreflight'
-import {
-  AGENT_CONTEXT_WINDOW,
-  modelMessageWindow,
-} from '../../../../domain/agent/modelMessageWindow'
+import { modelMessageWindow } from '../../../../domain/agent/modelMessageWindow'
+import { getAgentContextWindow } from '../../../../state/ui/agentContextWindow'
 
 export interface AgentUserTurnInput {
   content: string
@@ -79,7 +77,7 @@ export async function persistAgentUserTurnBeforeRequest(
     sameIds(previous.imageNodeIds ?? [], input.imageNodeIds)
       ? fullHistory.slice(0, -1)
       : fullHistory
-  const windowSize = input.contextWindow ?? AGENT_CONTEXT_WINDOW
+  const windowSize = input.contextWindow ?? getAgentContextWindow()
   const modelWindow = modelMessageWindow(history, windowSize)
   const userMessage: ChatMessage = {
     role: 'user',
@@ -193,7 +191,7 @@ function sameMessageAnchor(left: ChatMessage | undefined, right: ChatMessage | u
 export function prepareBoundedModelHistory(
   fullMessages: readonly ChatMessage[],
   systemPrompt?: string,
-  contextWindow = AGENT_CONTEXT_WINDOW,
+  contextWindow: number = getAgentContextWindow(),
 ): BoundedModelHistory {
   const fullHistory = fullMessages.filter((message) => message.role !== 'system')
   const windowed = modelMessageWindow(fullHistory, contextWindow).map(

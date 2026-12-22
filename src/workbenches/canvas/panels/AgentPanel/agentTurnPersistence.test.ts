@@ -8,6 +8,10 @@ import {
   persistAgentUserTurnBeforeRoute,
   persistAgentUserTurnForSession,
 } from './agentTurnPersistence'
+import {
+  __resetAgentContextWindowForTest,
+  setAgentContextWindow,
+} from '../../../../state/ui/agentContextWindow'
 import { modelMessageWindow } from '../../../../domain/agent/modelMessageWindow'
 
 describe('persistAgentUserTurnBeforeRequest', () => {
@@ -368,5 +372,32 @@ describe('persistAgentUserTurnBeforeRequest', () => {
     expect((await sessions.get(session.id))?.messages).toEqual(
       retried.historyMessages,
     )
+  })
+
+  it('#1330 会话未显式指定 contextWindow 时读取全局默认上下文记忆档位', async () => {
+    const sessions = createAgentSessionStore(createMemoryPlatform().storage)
+    const session = await sessions.create({
+      projectId: 'p1',
+      channelId: 'c1',
+      model: 'm1',
+    })
+    const history = Array.from({ length: 30 }, (_, idx) => ({
+      role: idx % 2 === 0 ? ('user' as const) : ('assistant' as const),
+      content: `msg-${idx}`,
+    }))
+    try {
+      setAgentContextWindow(10)
+      const persisted = await persistAgentUserTurnBeforeRequest(sessions, session.id, {
+        history,
+        content: '最新提问',
+        display: '最新提问',
+        imageNodeIds: [],
+        now: 100,
+      })
+      expect(persisted.modelWindow).toHaveLength(10)
+      expect(persisted.historyMessages).toHaveLength(31)
+    } finally {
+      __resetAgentContextWindowForTest()
+    }
   })
 })

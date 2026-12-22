@@ -42,6 +42,12 @@ import {
   setAgentCanvasReview,
   subscribeAgentCanvasReview,
 } from '../../state/ui/agentCanvasReview'
+import {
+  getAgentContextWindow,
+  setAgentContextWindow,
+  subscribeAgentContextWindow,
+  type AgentContextWindowOption,
+} from '../../state/ui/agentContextWindow'
 import { AgentMemoryPanel } from './AgentMemoryPanel'
 import { AgentWebSearchSettings } from './AgentWebSearchSettings'
 import { ChoicePicker } from '../shared/choicePicker/ChoicePicker'
@@ -219,6 +225,57 @@ function DeliverySettings() {
   )
 }
 
+function ContextMemorySettings() {
+  const value = useSyncExternalStore(
+    subscribeAgentContextWindow,
+    getAgentContextWindow,
+    getAgentContextWindow,
+  )
+  const options: readonly {
+    value: AgentContextWindowOption
+    label: string
+    desc: string
+  }[] = [
+    { value: 10, label: '精简 · 10 条', desc: '更省 Token，适合短平快改图' },
+    { value: 20, label: '均衡 · 20 条（推荐）', desc: '默认平衡，兼顾连贯与成本' },
+    { value: 50, label: '长记忆 · 50 条', desc: '适合超长多轮复杂讨论' },
+    { value: 100, label: '超长 · 100 条', desc: '保留更多早期讨论细节' },
+  ]
+
+  return (
+    <section
+      className={styles.section}
+      data-agent-context-window-setting
+      data-agent-context-window-value={String(value)}
+    >
+      <div className={styles.sectionHead}>
+        <h3>默认上下文记忆</h3>
+        <p>
+          画布节点始终实时读取，此处仅控制历史聊天条数；切换新任务可直接点 Agent 顶栏「+ 新建对话」。
+        </p>
+      </div>
+      <div className={styles.tierGrid}>
+        {options.map((item) => {
+          const active = value === item.value
+          return (
+            <button
+              key={item.value}
+              type="button"
+              className={active ? `${styles.tierCard} ${styles.tierCardOn}` : styles.tierCard}
+              data-agent-context-window-option={String(item.value)}
+              aria-pressed={active}
+              onClick={() => setAgentContextWindow(item.value)}
+            >
+              <strong className={styles.tierTitle}>{item.label}</strong>
+              <span className={styles.tierDesc}>{item.desc}</span>
+            </button>
+          )
+        })}
+      </div>
+    </section>
+  )
+}
+
 function ReviewModelSettings() {
   const platform = usePlatform()
   const channels = useChannels()
@@ -391,7 +448,12 @@ export function AgentSettingsPanel({
         aria-labelledby={`agent-settings-tab-${tab}`}
         tabIndex={0}
       >
-        {tab === 'basic' ? <DeliverySettings /> : null}
+        {tab === 'basic' ? (
+          <div className={styles.basicStack}>
+            <DeliverySettings />
+            <ContextMemorySettings />
+          </div>
+        ) : null}
 
         {tab === 'model' ? (
           <section className={styles.section} data-agent-settings-model>

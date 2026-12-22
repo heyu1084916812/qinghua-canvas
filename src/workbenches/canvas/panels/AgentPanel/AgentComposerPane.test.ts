@@ -135,14 +135,15 @@ describe('AgentComposerPane', () => {
     expect(html).not.toContain('data-agent-send-idle')
   })
 
-  it('投递模式与自动生成状态由会话字段呈现', () => {
+  it('投递模式与自动生成状态由会话字段呈现，一级底栏不再挂回读窗口选择器', () => {
     const html = renderComposer({
       deliveryMode: 'queue',
       current: { ...session, autoRun: true, contextWindow: 20 },
     })
 
     expect(html).toContain('data-agent-delivery-mode="queue"')
-    expect(html).toContain('回读 20 条')
+    expect(html).not.toContain('data-param-chip="agent-context"')
+    expect(html).not.toContain('回读 20 条')
     expect(html).toContain('自动生成：计划需你确认，之后自动执行')
 
     const expanded = renderComposer({

@@ -11,7 +11,6 @@ import type { SkillEntity } from '../../../../domain/prompt/skill'
 import type { PresetVendor } from '../../../../domain/project/modelPresets'
 import { openGlobalSettings } from '../../../../state/ui/globalSettings'
 import type { AgentSession } from '../../../../state/agent/sessionStore'
-import { AGENT_CONTEXT_WINDOW } from '../../../../state/agent/sessionStore'
 import {
   AGENT_COMPOSER_HEIGHT_MIN,
   agentComposerMaxHeight,
@@ -29,7 +28,6 @@ import {
   IconManual,
   IconModelCube,
   IconPlus,
-  IconSettings,
   IconSkill,
 } from '../../toolbar/icons'
 import { AssetMenu } from '../AssetMenu'
@@ -162,7 +160,6 @@ export function AgentComposerPane({
   setModelKind,
   openSkillLibrary,
   importSkills,
-  patchSession,
   setAutoRun,
   insertMention,
   setOpenPicker,
@@ -540,31 +537,6 @@ export function AgentComposerPane({
                 }}
               />
             </span>
-
-            {/*
-              回读轮数（用户 2026-10-14 参考产品图二）：发给模型的**上下文窗口**。
-              只影响「这一次给模型看多少」—— 更早的历史仍全量留在库里与界面上，
-              省掉的那段在结果回来时拼回去（见 `sendText` 的 `hidden`）。
-            */}
-            <ParamPicker
-              name="agent-context"
-              ariaLabel={`回读 ${current?.contextWindow ?? AGENT_CONTEXT_WINDOW} 条`}
-              label=""
-              triggerIcon={<IconSettings size={16} />}
-              size="compact"
-              variant="list"
-              options={[3, 5, 10, 20, 50, 100, 150, 200].map((n) => ({
-                value: String(n),
-                label: `回读 ${n} 条`,
-              }))}
-              value={String(current?.contextWindow ?? AGENT_CONTEXT_WINDOW)}
-              open={openPicker === 'agent-context'}
-              onToggle={() =>
-                setOpenPicker(openPicker === 'agent-context' ? null : 'agent-context')
-              }
-              onClose={() => setOpenPicker(null)}
-              onSelect={(v) => void patchSession({ contextWindow: Number(v) })}
-            />
 
             {/*
               手动 / 自动生成（参考产品图一那一档）：两个候选各带一句后果说明。

@@ -9,9 +9,9 @@ import {
   updateAgentTurnText,
 } from '../../domain/agent/queuedTurn'
 import {
-  AGENT_CONTEXT_WINDOW,
   modelMessageWindow,
 } from '../../domain/agent/modelMessageWindow'
+import { getAgentContextWindow } from '../ui/agentContextWindow'
 import {
   enqueueAgentSteer,
   normalizeAgentSteers,
@@ -762,7 +762,7 @@ export function createAgentSessionStore(
       )
     },
 
-    async contextFor(id, window = AGENT_CONTEXT_WINDOW) {
+    async contextFor(id, window = getAgentContextWindow()) {
       await ensureSplit()
       const sessions = await storage.query('agentSessions', { id })
       if (!sessions[0]) return []

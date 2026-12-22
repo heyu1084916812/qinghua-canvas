@@ -34,7 +34,7 @@ export function buildHomeAgentSubmission(input: {
   selectedImageModel: string
   selectedVideoModel: string
   selectedAudioModel?: string
-  contextWindow: number
+  contextWindow?: number
   autoRun: boolean
   attachments: readonly { id: string; file: File; label: string }[]
 }): { projectName: string | undefined; handoff: Parameters<typeof sendPromptToAgent>[1] | null } {
@@ -43,7 +43,9 @@ export function buildHomeAgentSubmission(input: {
     ? deriveProjectTitle(cleanTitleText || input.cleanText)
     : undefined
   const ctxDiff =
-    input.contextWindow !== AGENT_CONTEXT_WINDOW ? input.contextWindow : undefined
+    input.contextWindow !== undefined && input.contextWindow !== AGENT_CONTEXT_WINDOW
+      ? input.contextWindow
+      : undefined
   const handoffAttachments = input.attachments.map((item) => ({
     draftId: item.id,
     file: item.file,

@@ -362,6 +362,63 @@
   background: var(--bg-subtle);
 }
 
+.basicStack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.tierGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.tierCard {
+  box-sizing: border-box;
+  padding: var(--space-3);
+  border: 1px solid var(--stroke);
+  border-radius: var(--radius-control);
+  background: var(--bg-subtle);
+  color: var(--text-1);
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  transition:
+    border-color var(--dur-hover) var(--ease-out),
+    background-color var(--dur-hover) var(--ease-out);
+}
+
+.tierCard:hover:not(.tierCardOn) {
+  background: var(--bg-hover);
+  border-color: var(--stroke-strong);
+}
+
+.tierCard:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.tierCard.tierCardOn {
+  border-color: var(--success);
+  background: var(--success-soft);
+}
+
+.tierTitle {
+  font-size: var(--fs-label);
+  font-weight: 600;
+  color: var(--text-1);
+}
+
+.tierDesc {
+  font-size: var(--fs-chip);
+  color: var(--text-2);
+  line-height: 1.45;
+}
+
 @media (max-width: 720px) {
   .facts > div {
     grid-template-columns: 1fr;
@@ -371,10 +428,20 @@
     align-items: flex-start;
     flex-direction: column;
   }
+
+  .tierGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .knob {
+  .knob,
+  .tierCard {
     transition: none;
   }
+}
+
+:global([data-motion='reduced']) .knob,
+:global([data-motion='reduced']) .tierCard {
+  transition: none;
 }

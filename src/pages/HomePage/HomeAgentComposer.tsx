@@ -5,7 +5,6 @@ import {
 import { useNavigate } from 'react-router-dom'
 import { usePlatform } from '../../app/providers/PlatformProvider'
 import { useSkillsOptional } from '../../app/providers/SkillStoreContext'
-import { AGENT_CONTEXT_WINDOW } from '../../domain/agent/modelMessageWindow'
 import { channelIdForLogical } from '../../domain/project/modelCatalog'
 import { sendPromptToAgent } from '../../features/canvas/agentHandoff'
 import { mentionToken, parseMentions } from '../../shared/mentionTokens'
@@ -70,7 +69,6 @@ export function HomeAgentComposer({ scrollContainerRef }: HomeAgentComposerProps
   const [selectedVideoModel, setSelectedVideoModel] = useState('')
   const [selectedAudioModel, setSelectedAudioModel] = useState('')
   const [genMediaTab, setGenMediaTab] = useState<'image' | 'video' | 'audio'>('image')
-  const [contextWindow, setContextWindow] = useState<number>(AGENT_CONTEXT_WINDOW)
   const [autoRun, setAutoRun] = useState(false)
   const [openMenu, setOpenMenu] = useState<HomeOpenMenuKind>(null)
   const [mentionOpen, setMentionOpen] = useState(false)
@@ -225,7 +223,6 @@ export function HomeAgentComposer({ scrollContainerRef }: HomeAgentComposerProps
         selectedImageModel,
         selectedVideoModel,
         selectedAudioModel,
-        contextWindow,
         autoRun,
         attachments: visibleAttachments,
       })
@@ -397,8 +394,6 @@ export function HomeAgentComposer({ scrollContainerRef }: HomeAgentComposerProps
             }
           }}
           onOpenSkillsPage={() => { setSkillModalOpen(false); navigate('/skills') }}
-          contextWindow={contextWindow}
-          onChangeContextWindow={setContextWindow}
           autoRun={autoRun}
           onChangeAutoRun={setAutoRun}
           submitting={submitting}

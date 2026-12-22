@@ -29,16 +29,17 @@ import { useChannels } from '../../app/providers/ChannelStoreProvider'
 import { useCanvasStyle } from '../../app/providers/CanvasStyleProvider'
 import { nodeDensityFactor } from '../../domain/project/canvasStyle'
 import { createAssetNode, importAssetFile, isImportableMedia } from '../../features/canvas/importAsset'
-import { seedTemplate, type TemplateId } from '../../state/project/templates'
+import { importDroppedFiles } from '../../features/canvas/dropImport'
+import { insertFlowTemplateIntoCanvas } from '../../features/canvas/flowTemplates'
+import { seedTemplate } from '../../state/project/templates'
 import type { NodeSnapshot, NodeType } from '../../domain/canvas/model/node'
 import type { Edge } from '../../domain/canvas/model/edge'
 import { migrateLegacyGeneratedTitles } from '../../domain/canvas/naming/autoTitle'
 import { rememberActiveCanvas } from '../../state/project/activeCanvas'
-import { createProjectRepository } from '../../state/project/repository'
-import { projectRoute } from '../../domain/shared/workbench'
 import {
   openContextKitsDialog,
 } from '../../state/ui/contextKitsDialog'
+import { CanvasLaunchpad, type CanvasLaunchState } from './CanvasLaunchpad'
 import { MyAssetsDock, MyAssetsDockButton } from './MyAssetsDock'
 import {
   createMyAssetsDockStore,
@@ -103,59 +104,17 @@ const CanvasMcpModal = lazy(() =>
  */
 export function CanvasPage() {
   const { projectId } = useParams<{ projectId?: string }>()
-  if (!projectId) return <CanvasEmpty />
+  if (!projectId) return <CanvasLaunchpad />
   // 用 projectId 作 key，确保切换项目时整棵画布子树重新挂载（store 重建）
   return <CanvasProject key={projectId} projectId={projectId} />
-}
-
-/** 没有画布项目时的入口页：与电商 / 漫剧保持同一套“先新建再进入”路径。 */
-function CanvasEmpty() {
-  const platform = usePlatform()
-  const navigate = useNavigate()
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
-
-  const create = async () => {
-    setBusy(true)
-    setError('')
-    try {
-      const repo = createProjectRepository(platform.storage)
-      const project = await repo.create({ name: '未命名项目', workbench: 'canvas' })
-      navigate(projectRoute('canvas', project.id))
-    } catch {
-      setError('新建项目失败，稍后再试')
-      setBusy(false)
-    }
-  }
-
-  return (
-    <div className={styles.emptyWrap} data-canvas-empty-page>
-      <h1 className={styles.emptyTitle}>无限画布</h1>
-      <p className={styles.emptyText}>
-        从素材、提示词与模型节点开始，在一块可以无限延展的工作区里完成生图、生视频和后续修改。
-      </p>
-      <button
-        type="button"
-        className={styles.primary}
-        disabled={busy}
-        data-canvas-create
-        onClick={() => void create()}
-      >
-        {busy ? '正在新建…' : '新建画布项目'}
-      </button>
-      {error ? <p className={styles.error}>{error}</p> : null}
-      <p className={styles.emptyHint}>
-        也可以从「项目」页新建，在类型菜单中选择画布。
-      </p>
-    </div>
-  )
 }
 
 function CanvasProject({ projectId }: { projectId: string }) {
   const platform = usePlatform()
   const location = useLocation()
   const navigate = useNavigate()
-  const template = (location.state as { template?: TemplateId } | null)?.template
+  const launchState = location.state as CanvasLaunchState | null
+  const template = launchState?.template
   const seededRef = useRef(false)
   const [externalEdit, setExternalEdit] = useState(false)
   const [logOpen, setLogOpen] = useState(false)
@@ -283,13 +242,58 @@ function CanvasProject({ projectId }: { projectId: string }) {
       //   刷新后 `template` 依然在（history.state.usr.template 跨 reload 存活），
       //   而 seededRef 已随页面重建归零 —— 只靠 ref 会让每次刷新都把整套模板再套一遍，
       //   节点成倍增长且全部落库。以「库里已有节点」为准才是持久化的判据。
-      if (template && !seededRef.current && n.length === 0 && e.length === 0) {
+      const hasSeed = Boolean(
+        template ||
+          launchState?.seedNodeType ||
+          launchState?.flowTemplate ||
+          launchState?.pendingFiles?.length,
+      )
+      if (hasSeed && !seededRef.current && n.length === 0 && e.length === 0) {
         seededRef.current = true
-        seedTemplate(store, template)
-        // 模板节点落在世界原点，而底部工具栏是**悬浮**浮层——不适配视图的话
-        // 第一排节点会连同它浮在节点外的标题一起被浮层压住。等一帧（画布挂载 + 节点落位）再适配。
-        // 带 `?focus=` 时不适配"全部"：两件事会互相盖掉，而聚焦是用户明确要的那件。
-        if (!focusId) requestAnimationFrame(() => requestAnimationFrame(() => fitCanvasView(store)))
+        if (typeof window !== 'undefined' && window.history?.replaceState) {
+          const cur = window.history.state
+          if (cur && typeof cur === 'object' && 'usr' in cur && cur.usr) {
+            window.history.replaceState({ ...cur, usr: null }, '')
+          }
+        }
+        navigate(`${location.pathname}${location.search}`, { replace: true, state: null })
+        if (template) {
+          seedTemplate(store, template)
+          // 模板节点落在世界原点，而底部工具栏是**悬浮**浮层——不适配视图的话
+          // 第一排节点会连同它浮在节点外的标题一起被浮层压住。等一帧（画布挂载 + 节点落位）再适配。
+          // 带 `?focus=` 时不适配"全部"：两件事会互相盖掉，而聚焦是用户明确要的那件。
+          if (!focusId) requestAnimationFrame(() => requestAnimationFrame(() => fitCanvasView(store)))
+        } else if (launchState?.flowTemplate) {
+          insertFlowTemplateIntoCanvas(store, launchState.flowTemplate)
+          if (!focusId) requestAnimationFrame(() => requestAnimationFrame(() => fitCanvasView(store)))
+        } else if (launchState?.seedNodeType) {
+          const type = launchState.seedNodeType
+          const min = NODE_MINIMUMS[type]
+          const createdId = await createNodeWithDefaults({
+            store,
+            channels,
+            projectId,
+            type,
+            at: { x: Math.round(-min.w / 2), y: Math.round(-min.h / 2) },
+          })
+          if (!cancelled && createdId && !focusId) {
+            requestAnimationFrame(() => requestAnimationFrame(() => focusCanvasNode(store, createdId)))
+          }
+        } else if (launchState?.pendingFiles?.length) {
+          const res = await importDroppedFiles(
+            { platform, store, projectId },
+            launchState.pendingFiles,
+            { x: 0, y: 0 },
+          )
+          if (cancelled) return
+          if (res.ids.length > 0) {
+            store.setSelection(res.ids)
+            store.showUndoBar(`已导入 ${res.ids.length} 个素材`)
+            if (!focusId) requestAnimationFrame(() => requestAnimationFrame(() => fitCanvasView(store)))
+          } else if (res.rejected > 0) {
+            store.notify('只支持图片 / 视频 / 音频素材', 'error')
+          }
+        }
       }
     })()
     return () => {

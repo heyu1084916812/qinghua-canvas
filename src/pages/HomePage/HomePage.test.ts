@@ -354,7 +354,7 @@ describe('HomePage Studio Launchpad', () => {
     })
   })
 
-  it('支持 Tab 填入自动示例、画布完整参数（生图/视频模型、回读轮数、自动生成、联网）与参数透传', async () => {
+  it('支持 Tab 填入自动示例、画布完整参数（生图/视频/音频模型、自动生成、联网）与参数透传，且底栏移除回读入口', async () => {
     __resetAgentWebResearchForTest()
     const platform = createMemoryPlatform()
     const channelStore = createChannelStore(platform, { seedBuiltins: false })
@@ -402,6 +402,8 @@ describe('HomePage Studio Launchpad', () => {
     await flush()
 
     const root = tree.root
+    expect(root.findAllByProps({ 'data-param-chip': 'home-ctx' })).toHaveLength(0)
+
     const textarea = root.findByProps({ 'data-home-agent-input': 'true' })
     await act(async () => {
       textarea.props.onKeyDown({
@@ -441,13 +443,6 @@ describe('HomePage Studio Launchpad', () => {
     })
 
     await act(async () => {
-      root.findByProps({ 'data-param-chip': 'home-ctx' }).props.onClick()
-    })
-    await act(async () => {
-      root.findByProps({ 'data-param-option': '50' }).props.onClick()
-    })
-
-    await act(async () => {
       root.findByProps({ 'data-param-chip': 'home-autorun' }).props.onClick()
     })
     await act(async () => {
@@ -476,10 +471,10 @@ describe('HomePage Studio Launchpad', () => {
       imageModel: 'Nano Banana 2',
       videoModel: '即梦 2.5',
       audioModel: 'ElevenLabs V3',
-      contextWindow: 50,
       autoRun: true,
       autoSend: true,
     })
+    expect(handoff?.contextWindow).toBeUndefined()
     clearAgentHandoff(createdId)
     __resetAgentWebResearchForTest()
 

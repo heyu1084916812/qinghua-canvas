@@ -17,11 +17,11 @@ import {
   type SourceSettingsAction,
 } from '../../workbenches/canvas/panels/creation/sourceMenuModel'
 import type { WebChannelPanelSources } from '../../workbenches/canvas/panels/creation/sourceMenuModel'
-import { IconAuto, IconManual, IconModelCube, IconSettings } from '../../workbenches/canvas/toolbar/icons'
+import { IconAuto, IconManual, IconModelCube } from '../../workbenches/canvas/toolbar/icons'
 import { SkillLibraryOverlay } from '../SkillsPage/SkillLibraryOverlay'
 import styles from './HomeAgentComposer.module.css'
 
-export type HomeOpenMenuKind = 'genModel' | 'ctx' | 'autorun' | null
+export type HomeOpenMenuKind = 'genModel' | 'autorun' | null
 
 export interface HomeAgentToolsRowProps {
   openMenu: HomeOpenMenuKind
@@ -45,8 +45,6 @@ export interface HomeAgentToolsRowProps {
   setSkillModalOpen: (next: boolean) => void
   onSelectSkill: (skillId: string) => void
   onOpenSkillsPage: () => void
-  contextWindow: number
-  onChangeContextWindow: (value: number) => void
   autoRun: boolean
   onChangeAutoRun: (next: boolean) => void
   submitting: boolean
@@ -140,22 +138,6 @@ export function HomeAgentToolsRow(props: HomeAgentToolsRowProps) {
             <Icon icon={BookOpen} size="md" />
             <span>{skillCount > 0 ? `技能 · ${skillCount}` : '技能'}</span>
           </button>
-
-          <ParamPicker
-            name="home-ctx"
-            ariaLabel={`回读 ${props.contextWindow} 条`}
-            label={`回读 ${props.contextWindow} 条`}
-            triggerIcon={<IconSettings size={16} />}
-            size="compact"
-            variant="list"
-            preferredPlacement="below"
-            options={[3, 5, 10, 20, 50, 100, 150, 200].map((n) => ({ value: String(n), label: `回读 ${n} 条` }))}
-            value={String(props.contextWindow)}
-            open={props.openMenu === 'ctx'}
-            onToggle={() => props.setOpenMenu((m) => (m === 'ctx' ? null : 'ctx'))}
-            onClose={() => props.setOpenMenu(null)}
-            onSelect={(v) => props.onChangeContextWindow(Number(v))}
-          />
 
           <ParamPicker
             name="home-autorun"
