@@ -18335,6 +18335,112 @@
         "src/pages/EcommercePage/EcommerceLaunchpad.test.ts"
       ],
       "budget": 560
+    },
+    {
+      "module": "src/pages/StoryboardPage/storyboardLaunchHandoff.ts",
+      "owner": "storyboard-launchpad-state",
+      "responsibility": "提供漫剧场记板启动页的剧本文件名去后缀、大小格式化、splitSource 集数预估、split/single 初始文档拼装及一次性自动拆集 handoff 读写与清理。",
+      "owns": [
+        "StoryboardLaunchMode",
+        "StoryboardLaunchHandoff",
+        "StoryboardLaunchStats",
+        "stripScriptExtension",
+        "formatScriptFileSize",
+        "estimateStoryboardLaunchStats",
+        "buildStoryboardLaunchDoc",
+        "consumeStoryboardLaunchHandoff",
+        "clearWindowStoryboardHandoffState"
+      ],
+      "doesNotOwn": [
+        "项目建库、UI 渲染与拆集模型请求执行"
+      ],
+      "publicApi": [
+        "StoryboardLaunchMode",
+        "StoryboardLaunchHandoff",
+        "StoryboardLaunchStats",
+        "stripScriptExtension",
+        "formatScriptFileSize",
+        "estimateStoryboardLaunchStats",
+        "buildStoryboardLaunchDoc",
+        "consumeStoryboardLaunchHandoff",
+        "clearWindowStoryboardHandoffState"
+      ],
+      "test": [
+        "src/pages/StoryboardPage/StoryboardLaunchpad.test.ts"
+      ],
+      "budget": 180
+    },
+    {
+      "module": "src/pages/StoryboardPage/StoryboardLaunchpad.tsx",
+      "owner": "storyboard-launchpad-page",
+      "responsibility": "渲染漫剧方案 2 场记板聚焦投递台：支持 .txt/.md 上传或粘贴、拆成多集/单集模式切换、实时字数与章回预估、建项落库并交接自动拆集。",
+      "owns": [
+        "StoryboardLaunchpad"
+      ],
+      "doesNotOwn": [
+        "内容页三阶段分镜编辑与领域层 splitSource 算法实现"
+      ],
+      "publicApi": [
+        "StoryboardLaunchpad"
+      ],
+      "test": [
+        "src/pages/StoryboardPage/StoryboardLaunchpad.test.ts"
+      ],
+      "budget": 380
+    },
+    {
+      "module": "src/pages/StoryboardPage/StoryboardLaunchpad.module.css",
+      "owner": "storyboard-launchpad-style",
+      "responsibility": "定义漫剧场记板聚焦投递台微点阵画布、斜纹顶条、剧本文件投递区与底部操作栏样式（全语义令牌，零字面量颜色）。",
+      "owns": [
+        "CSS_MODULE:StoryboardLaunchpad 场记板样式域",
+        "CSS_CLASS:slate",
+        "CSS_CLASS:slateStrip",
+        "CSS_CLASS:dropZone",
+        "CSS_CLASS:slateFoot"
+      ],
+      "doesNotOwn": [
+        "漫剧三阶段内容页布局样式"
+      ],
+      "publicApi": [
+        "CSS_MODULE:StoryboardLaunchpad 场记板样式域",
+        "CSS_CLASS:slate",
+        "CSS_CLASS:slateStrip",
+        "CSS_CLASS:dropZone",
+        "CSS_CLASS:slateFoot"
+      ],
+      "test": [
+        "src/pages/StoryboardPage/StoryboardLaunchpad.test.ts"
+      ],
+      "budget": 240
+    },
+    {
+      "module": "src/pages/StoryboardPage/StoryboardStages.module.css",
+      "owner": "storyboard-stages-style",
+      "responsibility": "定义漫剧三阶段内容页顶栏 Tab、导出分体菜单、双栏原文与剧本、响应式资产网格、纯分集栏与三分组工具条样式（全语义令牌）。",
+      "owns": [
+        "CSS_MODULE:StoryboardStages 三阶段样式域",
+        "CSS_CLASS:topBar",
+        "CSS_CLASS:scriptGrid",
+        "CSS_CLASS:castGrid",
+        "CSS_CLASS:shotsLayout",
+        "CSS_CLASS:groupedToolbar"
+      ],
+      "doesNotOwn": [
+        "单张分镜卡/资产行内部控件样式与漫剧启动页样式"
+      ],
+      "publicApi": [
+        "CSS_MODULE:StoryboardStages 三阶段样式域",
+        "CSS_CLASS:topBar",
+        "CSS_CLASS:scriptGrid",
+        "CSS_CLASS:castGrid",
+        "CSS_CLASS:shotsLayout",
+        "CSS_CLASS:groupedToolbar"
+      ],
+      "test": [
+        "src/pages/StoryboardPage/StoryboardEditorView.test.ts"
+      ],
+      "budget": 520
     }
   ]
 }
