@@ -174,7 +174,7 @@ describe('parseInspirationCases', () => {
     })
   })
 
-  it('★ 水仙分片：相对图片路径按 shuixian-unified 基址解析', () => {
+  it('★ 水仙分片：相对图片路径按 R2 图床基址解析', () => {
     const out = parseInspirationCases(
       [
         {
@@ -189,12 +189,10 @@ describe('parseInspirationCases', () => {
       {
         ...SOURCE,
         id: 'shuixian',
-        imageBase: 'https://cdn.jsdelivr.net/gh/BaYue-SYJ/shuixian-prompts@main/shuixian-unified/',
+        imageBase: 'https://r2.qqsrc.com/',
       },
     )
-    expect(out[0]!.imageUrl).toBe(
-      'https://cdn.jsdelivr.net/gh/BaYue-SYJ/shuixian-prompts@main/shuixian-unified/images/originals/14347.jpg',
-    )
+    expect(out[0]!.imageUrl).toBe('https://r2.qqsrc.com/images/originals/14347.jpg')
     expect(out[0]!.tags).toEqual(['人像', '胶片'])
   })
 

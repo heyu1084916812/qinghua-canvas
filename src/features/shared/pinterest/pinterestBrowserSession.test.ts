@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { AgentBrowserPort } from '../../../platform/agentBrowser'
 import {
+  PINTEREST_BOARDS_EXTRACT_SCRIPT,
   loadPinterestBrowserOverview,
   loadSelectedPinterestBrowserPins,
   parsePinterestBrowserBoardDetail,
@@ -8,6 +9,7 @@ import {
   parsePinterestBrowserPins,
   parsePinterestBrowserSaved,
 } from './pinterestBrowserSession'
+import { mergePinterestBoards, parsePinterestResourceOverview } from './pinterestBrowserApi'
 
 describe('pinterestBrowserSession', () => {
   it('未登录时返回 loggedIn=false 并清空收藏列表', () => {
@@ -141,5 +143,76 @@ describe('pinterestBrowserSession', () => {
     ]
     const pins = await loadSelectedPinterestBrowserPins(browser, boards, new Set(['/cat/ui/']))
     expect(pins.map((p) => p.id)).toEqual(['1', '2'])
+  })
+
+  it('runAsync 可用时合并 BoardsResource 多板（含协作板/中文名/分层）与 DOM 独有板并去重', async () => {
+    const browser: AgentBrowserPort = {
+      load: vi
+        .fn()
+        .mockResolvedValueOnce(
+          JSON.stringify({
+            loggedIn: true,
+            username: 'cat',
+            boards: [{ id: '/cat/ui/', name: 'UI DOM', pinCount: 10 }],
+          }),
+        )
+        .mockResolvedValueOnce(
+          JSON.stringify({ loggedIn: true, sections: [], pins: [] }),
+        )
+        .mockResolvedValueOnce(
+          JSON.stringify({ loggedIn: true, pins: [] }),
+        ),
+      runAsync: vi.fn().mockResolvedValueOnce(
+        JSON.stringify({
+          ok: true,
+          loggedIn: true,
+          username: 'cat',
+          boards: [
+            { id: '/cat/ui/', name: 'UI 设计', pinCount: 12 },
+            { id: '/partner/team-pack/', name: '协作包装板', pinCount: 38 },
+          ],
+          sections: [
+            { id: '/cat/ui/cards/', name: '↳ UI 设计 / 卡片', kind: 'section', parentBoardId: '/cat/ui/', pinCount: 5 },
+          ],
+        }),
+      ),
+      snapshot: vi.fn(),
+      show: vi.fn(),
+      hide: vi.fn(),
+      close: vi.fn(),
+      subscribe: () => () => undefined,
+    }
+    const overview = await loadPinterestBrowserOverview(browser)
+    expect(overview.boards.map((b) => [b.kind, b.id, b.name])).toEqual([
+      ['pins', '/cat/_pins/', '全部 Pin 图（Pin 图页）'],
+      ['board', '/cat/ui/', 'UI 设计'],
+      ['section', '/cat/ui/cards/', '↳ UI 设计 / 卡片'],
+      ['board', '/partner/team-pack/', '协作包装板'],
+    ])
+    expect(browser.runAsync).toHaveBeenCalledTimes(1)
+  })
+
+  it('DOM 提取脚本兼容绝对链接/JSON 脱水图板，且 API 合并按小写路径去重', () => {
+    expect(PINTEREST_BOARDS_EXTRACT_SCRIPT).toContain('new URL(href, location.origin).pathname')
+    expect(PINTEREST_BOARDS_EXTRACT_SCRIPT).toContain('__PWS_INITIAL_PROPS__')
+    expect(PINTEREST_BOARDS_EXTRACT_SCRIPT).toContain('inBoardCard')
+
+    const parsed = parsePinterestResourceOverview(
+      JSON.stringify({
+        ok: true,
+        loggedIn: true,
+        username: 'cat',
+        boards: [{ id: '/Cat/Pack', name: '包装', pinCount: 9 }],
+        sections: [],
+      }),
+    )
+    const merged = mergePinterestBoards(parsed.boards, [
+      { id: '/cat/pack/', name: '重复小写', kind: 'board' },
+      { id: '/cat/poster/', name: '海报', kind: 'board' },
+    ])
+    expect(merged.map((b) => [b.id, b.name])).toEqual([
+      ['/Cat/Pack/', '包装'],
+      ['/cat/poster/', '海报'],
+    ])
   })
 })

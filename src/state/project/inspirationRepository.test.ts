@@ -132,4 +132,41 @@ describe('灵感来源聚合刷新', () => {
     const second = await repo.refresh(source, new AbortController().signal)
     expect(second.cases.map((item) => item.title)).toEqual(['可读分片 1', '可读分片 2'])
   })
+
+  it('★ 读取旧缓存时自动把失效的水仙 jsDelivr / raw 前缀热重写为 R2 图床', async () => {
+    const storage = fakeStorage()
+    await storage.put('inspirationCache', {
+      id: 'shuixian-prompts',
+      sourceId: 'shuixian-prompts',
+      fetchedAt: 123,
+      cases: [
+        {
+          id: 'shuixian-prompts:1',
+          sourceId: 'shuixian-prompts',
+          title: '旧 jsDelivr',
+          prompt: 'p1',
+          imageUrl:
+            'https://cdn.jsdelivr.net/gh/BaYue-SYJ/shuixian-prompts@main/shuixian-unified/images/originals/14347.jpg',
+          tags: [],
+          pageUrl: '',
+        },
+        {
+          id: 'shuixian-prompts:2',
+          sourceId: 'shuixian-prompts',
+          title: '旧 raw',
+          prompt: 'p2',
+          imageUrl:
+            'https://raw.githubusercontent.com/BaYue-SYJ/shuixian-prompts/main/shuixian-unified/images/originals/14348.jpg',
+          tags: [],
+          pageUrl: '',
+        },
+      ],
+    })
+    const repo = createInspirationRepository(storage, {} as NetworkPort)
+    const row = await repo.read('shuixian-prompts')
+    expect(row?.cases.map((c) => c.imageUrl)).toEqual([
+      'https://r2.qqsrc.com/images/originals/14347.jpg',
+      'https://r2.qqsrc.com/images/originals/14348.jpg',
+    ])
+  })
 })

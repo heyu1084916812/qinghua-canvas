@@ -513,9 +513,9 @@
   align-items: center;
   justify-content: center;
   padding: var(--space-6);
-  /** 用 `--overlay-scrim`（0.72）而不是 `--scrim`（浅色下只有 0.18）——
-   *  灯箱要让底下的卡片明显退到后面去。 */
-  background: var(--overlay-scrim);
+  background: var(--scrim);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
 }
 
 .detail {
@@ -696,7 +696,9 @@
   align-items: center;
   justify-content: center;
   padding: var(--space-6);
-  background: var(--overlay-scrim);
+  background: var(--scrim);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
 }
 
 .sourcePanel {

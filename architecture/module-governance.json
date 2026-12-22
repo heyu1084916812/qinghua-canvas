@@ -14907,7 +14907,30 @@
       "test": [
         "src/features/shared/pinterest/pinterestBrowserSession.test.ts"
       ],
-      "budget": 350
+      "budget": 370
+    },
+    {
+      "module": "src/features/shared/pinterest/pinterestBrowserApi.ts",
+      "owner": "pinterest-browser-api",
+      "responsibility": "提供 Pinterest 同源 BoardsResource/BoardSectionsResource 分页拉取脚本、结果解析与图板/分层归一化去重合并。",
+      "owns": [
+        "PINTEREST_RESOURCE_BOARDS_SCRIPT 同源接口脚本",
+        "图板与分层归一化合并纯函数"
+      ],
+      "doesNotOwn": [
+        "DOM 提取脚本与浏览器导航编排"
+      ],
+      "publicApi": [
+        "PinterestResourceOverview",
+        "PINTEREST_RESOURCE_BOARDS_SCRIPT",
+        "parsePinterestResourceOverview",
+        "mergePinterestBoards",
+        "mergePinterestSections"
+      ],
+      "test": [
+        "src/features/shared/pinterest/pinterestBrowserSession.test.ts"
+      ],
+      "budget": 240
     },
     {
       "module": "src/domain/shared/doubaoPrompt.ts",

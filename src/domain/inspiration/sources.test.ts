@@ -52,6 +52,7 @@ describe('灵感来源 · GitHub 仓库直解析', () => {
       kind: 'image',
       format: 'json',
       modelCategory: '即梦',
+      imageBase: 'https://r2.qqsrc.com/',
     })
     expect(
       DEFAULT_INSPIRATION_SOURCES.find((source) => source.id === 'shuixian-prompts')?.dataUrls,

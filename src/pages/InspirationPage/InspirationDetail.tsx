@@ -137,7 +137,7 @@ export function InspirationDetail({
               data-inspiration-detail-video
             />
           ) : imageSrc ? (
-            <img src={imageSrc} alt={item.title} data-inspiration-detail-image />
+            <img src={imageSrc} alt={item.title} referrerPolicy="no-referrer" data-inspiration-detail-image />
           ) : (
             <span className={styles.shotEmpty}>这个案例没有预览图</span>
           )}

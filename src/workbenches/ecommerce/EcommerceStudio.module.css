@@ -88,8 +88,7 @@
 
 .formScroll > .block,
 .formScroll > [data-param-section] {
-  padding-bottom: 14px;
-  border-bottom: var(--border);
+  padding-bottom: 0;
 }
 
 .formScroll > [data-param-section='product'] { order: 1; }
@@ -137,8 +136,7 @@
   gap: 6px;
   min-width: 0;
   overflow-x: auto;
-  padding: 2px 2px 8px;
-  border-bottom: var(--border);
+  padding: 2px 2px 4px;
 }
 
 .modeButton {

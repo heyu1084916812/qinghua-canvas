@@ -81,6 +81,7 @@ function InspirationShot({
         src={imageSrc}
         alt={item.title}
         loading="lazy"
+        referrerPolicy="no-referrer"
         data-inspiration-open
         data-inspiration-cached={item.imageHash ? 'true' : undefined}
         onClick={onOpen}

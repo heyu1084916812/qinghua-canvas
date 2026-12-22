@@ -21,6 +21,9 @@ export interface PinterestImportViewProps {
 }
 
 export function PinterestImportView(props: PinterestImportViewProps) {
+  const selectableIds = props.pins.filter((pin) => pin.imageUrl).map((pin) => pin.id)
+  const allSelected =
+    selectableIds.length > 0 && selectableIds.every((id) => props.selectedPins.has(id))
   return (
     <>
       <div className={styles.toolbar}>
@@ -84,18 +87,10 @@ export function PinterestImportView(props: PinterestImportViewProps) {
             <button
               type="button"
               className={styles.secondary}
-              disabled={Boolean(props.busy)}
-              onClick={() =>
-                props.onPins(
-                  new Set(
-                    props.pins
-                      .filter((pin) => pin.imageUrl)
-                      .map((pin) => pin.id),
-                  ),
-                )
-              }
+              disabled={Boolean(props.busy) || selectableIds.length === 0}
+              onClick={() => props.onPins(allSelected ? new Set() : new Set(selectableIds))}
             >
-              全选
+              {allSelected ? '取消全选' : '全选'}
             </button>
             <button
               type="button"

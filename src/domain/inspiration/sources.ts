@@ -167,8 +167,7 @@ export const DEFAULT_INSPIRATION_SOURCES: readonly InspirationSource[] = [
       'https://raw.githubusercontent.com/BaYue-SYJ/shuixian-prompts/main/shuixian-unified/data/prompts.part2.json',
       'https://raw.githubusercontent.com/BaYue-SYJ/shuixian-prompts/main/shuixian-unified/data/prompts.part3.json',
     ],
-    imageBase:
-      'https://cdn.jsdelivr.net/gh/BaYue-SYJ/shuixian-prompts@main/shuixian-unified/',
+    imageBase: 'https://r2.qqsrc.com/',
     note: '5,000+ 中文图片提示词，覆盖即梦、可灵、Seedream、Midjourney 等模型',
     format: 'json',
     modelCategory: '即梦',

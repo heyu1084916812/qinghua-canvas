@@ -61,7 +61,7 @@ export function PinterestPanel({
 
   const applyPins = useCallback((next: PinterestPin[]) => {
     setPins(next)
-    setSelectedPins(new Set(next.filter((pin) => pin.imageUrl).map((pin) => pin.id)))
+    setSelectedPins(new Set())
   }, [])
 
   const loadBrowserSaved = useCallback(async (silent = false) => {
@@ -344,7 +344,15 @@ export function PinterestPanel({
   )
 
   return (
-    <div className={styles.scrim} role="dialog" aria-modal="true" aria-label="Pinterest 收藏">
+    <div
+      className={styles.scrim}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Pinterest 收藏"
+      onPointerDown={(e) => {
+        if (e.target === e.currentTarget) onClose()
+      }}
+    >
       <section className={styles.panel} data-pinterest-panel>
         <header className={styles.head}>
           <div>

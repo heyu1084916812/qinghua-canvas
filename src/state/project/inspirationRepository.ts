@@ -50,6 +50,23 @@ const write = (
 
 const imageCacheJobs = new Map<string, Promise<string | null>>()
 
+const SHUIXIAN_R2_BASE = 'https://r2.qqsrc.com/'
+const STALE_SHUIXIAN_IMAGE_BASES = [
+  'https://cdn.jsdelivr.net/gh/BaYue-SYJ/shuixian-prompts@main/shuixian-unified/',
+  'https://raw.githubusercontent.com/BaYue-SYJ/shuixian-prompts/main/shuixian-unified/',
+] as const
+
+function migrateStaleImageUrl(item: InspirationCase): InspirationCase {
+  const url = item.imageUrl
+  if (!url) return item
+  for (const prefix of STALE_SHUIXIAN_IMAGE_BASES) {
+    if (url.startsWith(prefix)) {
+      return { ...item, imageUrl: `${SHUIXIAN_R2_BASE}${url.slice(prefix.length)}` }
+    }
+  }
+  return item
+}
+
 export function createInspirationRepository(
   storage: StoragePort,
   network: NetworkPort,
@@ -61,10 +78,12 @@ export function createInspirationRepository(
     return {
       sourceId,
       /**
-       * 缓存里可能是**修 id 去重之前**存下来的重复数据；读的时候再兜一次，
-       * 否则用户不点「刷新案例」就仍然会踩到 React key 冲突（切来源卡片不换）。
+       * 缓存里可能是**修 id 去重之前**存下来的重复数据或已失效水仙图床前缀；
+       * 读的时候再兜一次，用户不点「刷新案例」也能立刻恢复正常显示。
        */
-      cases: Array.isArray(row.cases) ? dedupeIds(row.cases as InspirationCase[]) : [],
+      cases: Array.isArray(row.cases)
+        ? dedupeIds(row.cases as InspirationCase[]).map(migrateStaleImageUrl)
+        : [],
       fetchedAt: typeof row.fetchedAt === 'number' ? row.fetchedAt : 0,
     }
   }
