@@ -315,12 +315,17 @@ check(
   hadOnboarding ? '出现过并已关掉' : '本次没出现',
 )
 
-// ③ 迁移过来的真库真能用：项目页能开、卡片数从库里数出来
+// ③ 迁移过来的真库真能用：项目区已并入首页（若存在旧侧栏项则先点开），卡片数从库里数出来
 let projectsHeading = false
 let projectCards = 0
 try {
-  await page.locator('[data-sidebar-item="/projects"]').click({ timeout: 10000 })
-  await page.locator('[data-projects-heading]').waitFor({ timeout: 15000 })
+  const projectsNav = page.locator('[data-sidebar-item="/projects"]')
+  if ((await projectsNav.count()) > 0) {
+    await projectsNav.first().click({ timeout: 10000 })
+  }
+  const heading = page.locator('[data-projects-heading]').first()
+  await heading.waitFor({ timeout: 15000 })
+  await heading.scrollIntoViewIfNeeded().catch(() => {})
   projectsHeading = true
   await sleep(800)
   projectCards = await page.locator('[data-project-card]').count()
