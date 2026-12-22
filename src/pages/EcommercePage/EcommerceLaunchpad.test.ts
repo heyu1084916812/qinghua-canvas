@@ -198,6 +198,45 @@ describe('ecommerceLaunchpadState', () => {
     expect(html).toContain('data-ecommerce-launch-reference-drop')
     expect(html).toContain('data-ecommerce-launch-note')
     expect(html).toContain('data-ecommerce-launch-platform')
+    expect(html).toContain('放入商品原图')
+    expect(html).toContain('目标平台与语言')
     expect(html).toContain('必填')
+  })
+
+  it('renders hero preview and filmstrip when product images are selected', () => {
+    const mode = resolveLaunchMode('product-set')
+    const modeStates = initialLaunchpadModeStates()
+    const html = renderToStaticMarkup(
+      createElement(EcommerceLaunchpadFields, {
+        mode,
+        formState: modeStates[mode.id]!,
+        modeOptions: { setStrategy: 'smart' },
+        visibility: ecommerceLaunchpadVisibility(mode),
+        productFiles: [
+          { id: 'p1', file: new File(['a'], 'speaker-1.png', { type: 'image/png' }), url: 'blob:p1' },
+          { id: 'p2', file: new File(['b'], 'speaker-2.png', { type: 'image/png' }), url: 'blob:p2' },
+        ],
+        referenceFiles: [],
+        dragTarget: null,
+        orderedPlatforms: [{ id: 'amazon', name: '亚马逊', group: 'cross-border', ratios: ['1:1'], languages: ['en'], countHint: '', rules: '', updatedAt: '', sourceNote: '' }],
+        resolutionChoices: [{ value: 'auto', label: '自动' }, { value: '2K', label: '2K' }],
+        chatModels: ['Deepseek 4.1 Flash'],
+        resolvedIntentModel: 'Deepseek 4.1 Flash',
+        imageModels: ['Nano Banana 3'],
+        videoModels: [],
+        activeModel: '',
+        onSetDragTarget: vi.fn(),
+        onAppendFiles: vi.fn(),
+        onRemoveFile: vi.fn(),
+        onUpdateForm: vi.fn(),
+        onSetModeOption: vi.fn(),
+        onIntentModelChange: vi.fn(),
+        onGenerateModelChange: vi.fn(),
+      }),
+    )
+    expect(html).toContain('原图 1 / 2')
+    expect(html).toContain('data-ecommerce-launch-product-item')
+    expect(html).toContain('预览第 2 张商品图')
+    expect(html).toContain('data-ecommerce-launch-strategy')
   })
 })

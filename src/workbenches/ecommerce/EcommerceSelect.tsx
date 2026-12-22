@@ -28,6 +28,7 @@ interface EcommerceSelectProps {
   disabled?: boolean
   placeholder?: string
   menuMinWidth?: number
+  variant?: 'default' | 'bare'
   dataAttributes?: Record<string, string | number | boolean | undefined>
 }
 
@@ -52,6 +53,7 @@ export function EcommerceSelect({
   disabled = false,
   placeholder = '',
   menuMinWidth = 220,
+  variant = 'default',
   dataAttributes,
 }: EcommerceSelectProps) {
   const [open, setOpen] = useState(false)
@@ -254,13 +256,18 @@ export function EcommerceSelect({
       </div>
     ) : null
 
+  const isBare = variant === 'bare'
+
   return (
-    <span className={styles.wrap} data-ecommerce-select={name}>
+    <span
+      className={isBare ? `${styles.wrap} ${styles.wrapBare}` : styles.wrap}
+      data-ecommerce-select={name}
+    >
       <button
         ref={triggerRef}
         type="button"
         role="combobox"
-        className={styles.trigger}
+        className={isBare ? `${styles.trigger} ${styles.triggerBare}` : styles.trigger}
         aria-label={ariaLabel}
         aria-haspopup="listbox"
         aria-controls={listboxId}

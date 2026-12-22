@@ -18275,7 +18275,7 @@
     {
       "module": "src/pages/EcommercePage/EcommerceLaunchpadFields.tsx",
       "owner": "ecommerce-launchpad-ui",
-      "responsibility": "渲染电商启动开单页的商品原图拖放区、参考图槽位、卖点输入与平台/语言/比例/模型核心参数选择器。",
+      "responsibility": "渲染电商启动引导页（方案 4 无框暗房双栏）的左侧取景器商品图/参考图投递画框与右侧无框发丝线参数行。",
       "owns": [
         "EcommerceLaunchpadFields",
         "PickedLaunchFile"
@@ -18290,7 +18290,7 @@
       "test": [
         "src/pages/EcommercePage/EcommerceLaunchpad.test.ts"
       ],
-      "budget": 390
+      "budget": 445
     },
     {
       "module": "src/pages/EcommercePage/EcommerceLaunchpad.tsx",
@@ -18313,12 +18313,12 @@
     {
       "module": "src/pages/EcommercePage/EcommerceLaunchpad.module.css",
       "owner": "ecommerce-launchpad-style",
-      "responsibility": "定义电商启动开单页居中表单卡、品类模式胶囊栏、拖放上传区、参考图卡片、参数网格与贴底动作栏样式（全语义令牌）。",
+      "responsibility": "定义电商启动引导页（方案 4 无框暗房双栏）微点阵画布、取景器画框、胶片缩略条、参考图细条、发丝线参数行与动作栏样式（全语义令牌）。",
       "owns": [
         "CSS_MODULE:EcommerceLaunchpad 启动开单页样式域",
-        "CSS_CLASS:sheet",
-        "CSS_CLASS:catBar",
-        "CSS_CLASS:dropZone",
+        "CSS_CLASS:atelier",
+        "CSS_CLASS:viewfinder",
+        "CSS_CLASS:hairlineList",
         "CSS_CLASS:foot"
       ],
       "doesNotOwn": [
@@ -18326,9 +18326,9 @@
       ],
       "publicApi": [
         "CSS_MODULE:EcommerceLaunchpad 启动开单页样式域",
-        "CSS_CLASS:sheet",
-        "CSS_CLASS:catBar",
-        "CSS_CLASS:dropZone",
+        "CSS_CLASS:atelier",
+        "CSS_CLASS:viewfinder",
+        "CSS_CLASS:hairlineList",
         "CSS_CLASS:foot"
       ],
       "test": [

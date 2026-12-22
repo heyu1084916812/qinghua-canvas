@@ -16,8 +16,11 @@ import { importEcommerceAsset } from '../../features/ecommerce/importEcommerceAs
 import { createProjectRepository } from '../../state/project/repository'
 import { saveEcommerceDraft } from '../../state/project/ecommerceDraft'
 import { ArrowRight, Icon } from '../../ui/icon'
-import type { EcommerceUpload, StudioCategory, StudioMode } from '../../workbenches/ecommerce/studio/studioContracts'
-import { CategoryGlyph } from '../../workbenches/ecommerce/studio/studioSharedViews'
+import type {
+  EcommerceUpload,
+  StudioCategory,
+  StudioMode,
+} from '../../workbenches/ecommerce/studio/studioContracts'
 import {
   nextModeFormAfterModelChange,
   orderedStudioPlatforms,
@@ -314,116 +317,118 @@ export function EcommerceLaunchpad() {
     }
   }
 
+  const headerSlot = (
+    <header className={styles.head}>
+      <div className={styles.eyebrowRow}>
+        <span className={styles.eyebrow}>ATELIER · ECOMMERCE</span>
+        <span className={styles.summaryMeta} data-ecommerce-launch-summary>
+          {summaryText}
+        </span>
+      </div>
+      <h1 className={styles.title}>新建电商视觉任务</h1>
+      <div className={styles.catTabs} data-ecommerce-launch-categories>
+        {categories.map((cat) => {
+          const active = cat.id === category
+          return (
+            <button
+              key={cat.id}
+              type="button"
+              className={active ? `${styles.catTab} ${styles.catTabOn}` : styles.catTab}
+              data-ecommerce-launch-cat={cat.id}
+              aria-pressed={active}
+              onClick={() => selectCategory(cat.id)}
+            >
+              <span>{cat.label}</span>
+              <span className={styles.catCount}>{cat.count}</span>
+            </button>
+          )
+        })}
+      </div>
+      <div className={styles.modeRow} data-ecommerce-launch-modes>
+        {categoryModes.map((item) => {
+          const active = item.id === mode.id
+          return (
+            <button
+              key={item.id}
+              type="button"
+              className={active ? `${styles.modeBtn} ${styles.modeBtnOn}` : styles.modeBtn}
+              data-ecommerce-launch-mode={item.id}
+              aria-pressed={active}
+              onClick={() => selectMode(item)}
+            >
+              {item.label}
+            </button>
+          )
+        })}
+      </div>
+    </header>
+  )
+
+  const footerSlot = (
+    <div className={styles.bottomStack}>
+      {error ? (
+        <p className={styles.error} role="alert" data-ecommerce-launch-error>
+          {error}
+        </p>
+      ) : null}
+      <footer className={styles.foot}>
+        <button
+          type="button"
+          className={styles.ghostLink}
+          disabled={busy !== null}
+          data-ecommerce-create
+          onClick={() => void enterBlankWorkbench()}
+        >
+          {busy === 'blank' ? '正在进入…' : '跳过，进空白工作台'}
+        </button>
+        <button
+          type="button"
+          className={styles.ctaBtn}
+          disabled={busy !== null}
+          data-ecommerce-launch-run
+          onClick={() => void createAndGenerate()}
+        >
+          <span>{busy === 'run' ? '正在创建并启动…' : '创建并同步生成'}</span>
+          <Icon icon={ArrowRight} px={15} />
+        </button>
+      </footer>
+    </div>
+  )
+
   return (
     <div className={styles.viewport} data-ecommerce-empty-page data-ecommerce-launchpad>
-      <div className={styles.sheet}>
-        <header className={styles.head}>
-          <div>
-            <h1 className={styles.title}>开启一组电商视觉任务</h1>
-            <p className={styles.sub}>
-              选模式、上传商品原图并填好参数，确认后自动新建项目、进入无限结果画布并同步开跑。
-            </p>
-          </div>
-          <span className={styles.modeSummary} data-ecommerce-launch-summary>
-            {summaryText}
-          </span>
-        </header>
-
-        <div className={styles.catBar} data-ecommerce-launch-categories>
-          {categories.map((cat) => {
-            const active = cat.id === category
-            return (
-              <button
-                key={cat.id}
-                type="button"
-                className={active ? `${styles.catTab} ${styles.catTabOn}` : styles.catTab}
-                data-ecommerce-launch-cat={cat.id}
-                aria-pressed={active}
-                onClick={() => selectCategory(cat.id)}
-              >
-                <CategoryGlyph category={cat.id} />
-                <span>{cat.label}（{cat.count} 项）</span>
-              </button>
-            )
-          })}
-          <div className={styles.modePills} data-ecommerce-launch-modes>
-            {categoryModes.map((item) => {
-              const active = item.id === mode.id
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  className={active ? `${styles.modePill} ${styles.modePillOn}` : styles.modePill}
-                  data-ecommerce-launch-mode={item.id}
-                  aria-pressed={active}
-                  onClick={() => selectMode(item)}
-                >
-                  {item.label}
-                </button>
-              )
-            })}
-          </div>
-        </div>
-
-        <EcommerceLaunchpadFields
-          mode={mode}
-          formState={formState}
-          modeOptions={modeOptions}
-          visibility={visibility}
-          productFiles={productFiles}
-          referenceFiles={referenceFiles}
-          dragTarget={dragTarget}
-          orderedPlatforms={orderedPlatforms}
-          resolutionChoices={resolutionChoices}
-          chatModels={chatModels}
-          resolvedIntentModel={resolvedIntentModel}
-          imageModels={imageModels}
-          videoModels={videoModels}
-          activeModel={activeModel}
-          onSetDragTarget={setDragTarget}
-          onAppendFiles={appendFiles}
-          onRemoveFile={removePickedFile}
-          onUpdateForm={updateForm}
-          onSetModeOption={setModeOption}
-          onIntentModelChange={setIntentModel}
-          onGenerateModelChange={(value) => {
-            if (mode.mediaKind === 'video') {
-              setVideoModel(value)
-            } else {
-              setImageModel(value)
-              updateForm(nextModeFormAfterModelChange(imageParamOptionsByModel, value, formState))
-            }
-          }}
-        />
-
-        {error ? (
-          <p className={styles.error} role="alert" data-ecommerce-launch-error>
-            {error}
-          </p>
-        ) : null}
-
-        <footer className={styles.foot}>
-          <button
-            type="button"
-            className={styles.secondaryBtn}
-            disabled={busy !== null}
-            data-ecommerce-create
-            onClick={() => void enterBlankWorkbench()}
-          >
-            {busy === 'blank' ? '正在进入…' : '直接进入空白电商工作台'}
-          </button>
-          <button
-            type="button"
-            className={styles.primaryBtn}
-            disabled={busy !== null}
-            data-ecommerce-launch-run
-            onClick={() => void createAndGenerate()}
-          >
-            <span>{busy === 'run' ? '正在创建并启动…' : '创建项目并开始生成'}</span>
-            <Icon icon={ArrowRight} px={15} />
-          </button>
-        </footer>
-      </div>
+      <EcommerceLaunchpadFields
+        mode={mode}
+        formState={formState}
+        modeOptions={modeOptions}
+        visibility={visibility}
+        productFiles={productFiles}
+        referenceFiles={referenceFiles}
+        dragTarget={dragTarget}
+        orderedPlatforms={orderedPlatforms}
+        resolutionChoices={resolutionChoices}
+        chatModels={chatModels}
+        resolvedIntentModel={resolvedIntentModel}
+        imageModels={imageModels}
+        videoModels={videoModels}
+        activeModel={activeModel}
+        headerSlot={headerSlot}
+        footerSlot={footerSlot}
+        onSetDragTarget={setDragTarget}
+        onAppendFiles={appendFiles}
+        onRemoveFile={removePickedFile}
+        onUpdateForm={updateForm}
+        onSetModeOption={setModeOption}
+        onIntentModelChange={setIntentModel}
+        onGenerateModelChange={(value) => {
+          if (mode.mediaKind === 'video') {
+            setVideoModel(value)
+          } else {
+            setImageModel(value)
+            updateForm(nextModeFormAfterModelChange(imageParamOptionsByModel, value, formState))
+          }
+        }}
+      />
     </div>
   )
 }
