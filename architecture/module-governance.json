@@ -18211,7 +18211,7 @@
     {
       "module": "src/pages/CanvasPage/CanvasLaunchpad.module.css",
       "owner": "canvas-launchpad-style",
-      "responsibility": "无限画布启动页点阵微光背景与放大后的 4 张起手卡样式（全语义令牌）。",
+      "responsibility": "无限画布启动页轻画原生纯单色暗房四卡样式（点阵微光、标题/右键胶囊、编号箭头切换与反色悬停，全中性语义令牌）。",
       "owns": [
         "CSS_MODULE:CanvasLaunchpad 启动页视觉令牌样式域",
         "CSS_CLASS:stage",
@@ -18228,7 +18228,7 @@
       "test": [
         "src/pages/CanvasPage/CanvasLaunchpad.test.ts"
       ],
-      "budget": 280
+      "budget": 330
     },
     {
       "module": "src/pages/EcommercePage/ecommerceLaunchpadState.ts",

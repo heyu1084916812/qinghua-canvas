@@ -39,6 +39,8 @@ const ICON_KEEP = [
   // Key 分组文件夹标签的几何层：路径按标签真实像素宽高生成（斜边 + 圆角 + 底部基线），
   // 是形状而不是图标，换图标库也不会改变它。
   'src/pages/SettingsPage/settingsPage/FolderTabShape.tsx',
+  // 无限画布启动页「右键高亮鼠标」指示图形（用户拍板原型 #n1 指定形状，#1335）
+  'src/pages/CanvasPage/CanvasLaunchpad.tsx',
 ]
 
 

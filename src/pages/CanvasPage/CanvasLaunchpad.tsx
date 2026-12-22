@@ -14,7 +14,7 @@ import { draggedFiles, hasDraggedFiles } from '../../features/canvas/dropImport'
 import { IMPORT_ACCEPT, isImportableMedia } from '../../features/canvas/importAsset'
 import { createProjectRepository } from '../../state/project/repository'
 import type { TemplateId } from '../../state/project/templates'
-import { Icon, ImageUp, MousePointer2, Music, Sparkles, Waypoints } from '../../ui/icon'
+import { ArrowRight, Icon, ImageUp, Music, Sparkles, Waypoints } from '../../ui/icon'
 import styles from './CanvasLaunchpad.module.css'
 
 export interface CanvasLaunchState {
@@ -38,7 +38,17 @@ function prefersReducedMotion(): boolean {
   )
 }
 
-/** 无限画布无项目入口启动台：点阵微光舞台 + 4 张直达起手卡 + 右键直接进画布开菜单。 */
+function RightClickGlyph() {
+  return (
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+      <rect x="6" y="3" width="12" height="18" rx="6" />
+      <line x1="12" y1="3" x2="12" y2="10" />
+      <path d="M12 3a6 6 0 0 1 6 6v1h-6V3z" fill="currentColor" opacity="0.88" />
+    </svg>
+  )
+}
+
+/** 无限画布无项目入口启动台：轻画原生纯单色四卡 + 右键直接进画布开菜单。 */
 export function CanvasLaunchpad() {
   const platform = usePlatform()
   const navigate = useNavigate()
@@ -147,6 +157,41 @@ export function CanvasLaunchpad() {
     stageRef.current?.style.setProperty('--spot-opacity', '0')
   }
 
+  const cards = [
+    {
+      key: 'asset',
+      num: '01',
+      icon: ImageUp,
+      title: '从素材开始',
+      desc: '上传图片、视频或音频',
+      onClick: () => void handlePickAsset(),
+    },
+    {
+      key: 'workflow',
+      num: '02',
+      icon: Waypoints,
+      title: '从工作流开始',
+      desc: '选用内置或我的工作流',
+      onClick: () => void createAndOpen('未命名项目', { openFlowTemplates: true }),
+    },
+    {
+      key: 'generation',
+      num: '03',
+      icon: Sparkles,
+      title: '生成图片 / 视频',
+      desc: '新建图片或视频节点',
+      onClick: () => void createAndOpen('未命名项目', { seedNodeType: 'generation' }),
+    },
+    {
+      key: 'audio',
+      num: '04',
+      icon: Music,
+      title: '生成音频',
+      desc: '新建配音或音乐节点',
+      onClick: () => void createAndOpen('未命名项目', { seedNodeType: 'audio' }),
+    },
+  ] as const
+
   return (
     <div
       ref={stageRef}
@@ -168,86 +213,53 @@ export function CanvasLaunchpad() {
       </div>
 
       <div className={styles.inner}>
-        <div className={styles.topHint}>
+        <div className={styles.head}>
+          <div className={styles.eyebrow}>ATELIER · INFINITE CANVAS</div>
+          <h1 className={styles.title}>展开一块无限画布</h1>
           <button
             type="button"
-            className={styles.dblBadge}
+            className={styles.cue}
             data-canvas-create
             disabled={busy}
-            aria-label="创建空白画布"
+            aria-label="右键打开菜单创建节点"
             title="点击创建空白画布，或右键空白处打开菜单"
             onClick={() => void createAndOpen('未命名项目')}
           >
-            <Icon icon={MousePointer2} px={18} />
+            <RightClickGlyph />
+            <span>右键打开菜单创建节点</span>
           </button>
-          <span>右键打开菜单创建节点</span>
         </div>
 
         <div className={styles.cards} data-canvas-launch-cards>
-          <button
-            type="button"
-            className={styles.card}
-            data-canvas-launch-card="asset"
-            disabled={busy}
-            onClick={() => void handlePickAsset()}
-          >
-            <span className={`${styles.cardIcon} ${styles.icBlue}`} aria-hidden="true">
-              <Icon icon={ImageUp} px={26} />
-            </span>
-            <span className={styles.cardCopy}>
-              <span className={styles.cardTitle}>从素材开始</span>
-              <span className={styles.cardDesc}>上传图片、视频或音频</span>
-            </span>
-          </button>
-
-          <button
-            type="button"
-            className={styles.card}
-            data-canvas-launch-card="workflow"
-            disabled={busy}
-            onClick={() => void createAndOpen('未命名项目', { openFlowTemplates: true })}
-          >
-            <span className={`${styles.cardIcon} ${styles.icGreen}`} aria-hidden="true">
-              <Icon icon={Waypoints} px={26} />
-            </span>
-            <span className={styles.cardCopy}>
-              <span className={styles.cardTitle}>从工作流开始</span>
-              <span className={styles.cardDesc}>选用内置或我的工作流</span>
-            </span>
-          </button>
-
-          <button
-            type="button"
-            className={styles.card}
-            data-canvas-launch-card="generation"
-            disabled={busy}
-            onClick={() => void createAndOpen('未命名项目', { seedNodeType: 'generation' })}
-          >
-            <span className={`${styles.cardIcon} ${styles.icPurple}`} aria-hidden="true">
-              <Icon icon={Sparkles} px={26} />
-            </span>
-            <span className={styles.cardCopy}>
-              <span className={styles.cardTitle}>生成图片 / 视频</span>
-              <span className={styles.cardDesc}>新建图片或视频节点</span>
-            </span>
-          </button>
-
-          <button
-            type="button"
-            className={styles.card}
-            data-canvas-launch-card="audio"
-            disabled={busy}
-            onClick={() => void createAndOpen('未命名项目', { seedNodeType: 'audio' })}
-          >
-            <span className={`${styles.cardIcon} ${styles.icWarn}`} aria-hidden="true">
-              <Icon icon={Music} px={26} />
-            </span>
-            <span className={styles.cardCopy}>
-              <span className={styles.cardTitle}>生成音频</span>
-              <span className={styles.cardDesc}>新建配音或音乐节点</span>
-            </span>
-          </button>
+          {cards.map((card) => (
+            <button
+              key={card.key}
+              type="button"
+              className={styles.card}
+              data-canvas-launch-card={card.key}
+              disabled={busy}
+              onClick={card.onClick}
+            >
+              <span className={styles.cardTop}>
+                <span className={styles.cardIcon} aria-hidden="true">
+                  <Icon icon={card.icon} px={20} />
+                </span>
+                <span className={styles.numWrap} aria-hidden="true">
+                  <span className={styles.num}>{card.num}</span>
+                  <span className={styles.arrow}>
+                    <Icon icon={ArrowRight} px={15} />
+                  </span>
+                </span>
+              </span>
+              <span className={styles.cardCopy}>
+                <span className={styles.cardTitle}>{card.title}</span>
+                <span className={styles.cardDesc}>{card.desc}</span>
+              </span>
+            </button>
+          ))}
         </div>
+
+        <p className={styles.footHint}>也支持直接将本地图片、视频或音频拖入此处开画</p>
 
         {error ? (
           <p className={styles.error} role="alert" data-canvas-launch-error>

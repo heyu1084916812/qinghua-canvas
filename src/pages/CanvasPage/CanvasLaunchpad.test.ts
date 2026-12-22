@@ -6,6 +6,7 @@ import { PlatformProvider } from '../../app/providers/PlatformProvider'
 import { createMemoryPlatform } from '../../platform/memory'
 import { createProjectRepository } from '../../state/project/repository'
 import { CanvasLaunchpad } from './CanvasLaunchpad'
+import launchpadCss from './CanvasLaunchpad.module.css?inline'
 
 function LocationProbe() {
   const loc = useLocation()
@@ -74,7 +75,7 @@ describe('CanvasLaunchpad 无限画布启动页 (#1330 / #1334)', () => {
     }
   })
 
-  it('无 Agent 胶囊、无内联工作流抽屉，顶部与四卡文案精简到位', async () => {
+  it('纯单色四卡结构到位：眉标、主标题、01–04 编号、底部拖入提示且无四色彩块类', async () => {
     const { tree } = renderLaunchpad()
     await flush()
 
@@ -82,11 +83,22 @@ describe('CanvasLaunchpad 无限画布启动页 (#1330 / #1334)', () => {
     expect(tree.root.findAllByProps({ 'data-canvas-launch-workflows': true })).toHaveLength(0)
 
     const allText = textOf(tree.root.findByProps({ 'data-canvas-empty-page': true }))
+    expect(allText).toContain('ATELIER · INFINITE CANVAS')
+    expect(allText).toContain('展开一块无限画布')
     expect(allText).toContain('右键打开菜单创建节点')
+    expect(allText).toContain('01')
+    expect(allText).toContain('02')
+    expect(allText).toContain('03')
+    expect(allText).toContain('04')
     expect(allText).toContain('上传图片、视频或音频')
     expect(allText).toContain('选用内置或我的工作流')
     expect(allText).toContain('新建图片或视频节点')
     expect(allText).toContain('新建配音或音乐节点')
+    expect(allText).toContain('也支持直接将本地图片、视频或音频拖入此处开画')
+
+    for (const colorCls of ['.icBlue', '.icGreen', '.icPurple', '.icWarn']) {
+      expect(launchpadCss).not.toContain(colorCls)
+    }
 
     await act(async () => {
       tree.unmount()
