@@ -288,3 +288,34 @@ export function WorkbenchResultPlaceholder({
     </div>
   )
 }
+
+const WORKBENCH_GUIDE_STEPS = [
+  { step: '01', title: '上传原图', hint: '右侧放入 1–3 张商品图或参考图' },
+  { step: '02', title: '选模式与卖点', hint: '定好平台规格与模型点底部生成' },
+  { step: '03', title: '画布排布结果', hint: '支持单张精修、超清与拼长图' },
+] as const
+
+export function WorkbenchEmptyGuide() {
+  return (
+    <div className={styles.empty} data-ecommerce-workbench-empty>
+      <div className={styles.emptyGuide}>
+        <span className={styles.emptyBadge}>无限结果画布</span>
+        <strong className={styles.emptyTitle}>生成结果会按批次落位在这里</strong>
+        <div className={styles.emptySteps}>
+          {WORKBENCH_GUIDE_STEPS.map((item) => (
+            <div key={item.step} className={styles.emptyStep}>
+              <span className={styles.emptyStepNo}>{item.step}</span>
+              <span className={styles.emptyStepCopy}>
+                <b>{item.title}</b>
+                <small>{item.hint}</small>
+              </span>
+            </div>
+          ))}
+        </div>
+        <small className={styles.emptyShortcuts}>
+          滚轮缩放 · 左键拖空白平移 · Ctrl+拖动框选 · 右键/点击结果精修
+        </small>
+      </div>
+    </div>
+  )
+}

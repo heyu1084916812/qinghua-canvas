@@ -665,17 +665,89 @@
   inset: 0;
   display: grid;
   place-content: center;
-  gap: 6px;
-  text-align: center;
+  padding: var(--space-4);
   pointer-events: none;
 }
 
-.empty span {
-  color: var(--text-2);
-  font-size: var(--fs-body);
+.emptyGuide {
+  max-width: min(620px, 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 20px 24px;
+  box-sizing: border-box;
+  border: var(--border);
+  border-radius: var(--radius-node);
+  background: color-mix(in srgb, var(--bg-surface) 88%, transparent);
+  box-shadow: var(--shadow-float);
+  text-align: center;
 }
 
-.empty small {
+.emptyBadge {
+  padding: 2px 10px;
+  border: var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--bg-subtle);
+  color: var(--text-2);
+  font-size: var(--fs-chip);
+}
+
+.emptyTitle {
+  color: var(--text-1);
+  font-size: var(--fs-panel-title);
+  font-weight: var(--fw-panel-title);
+}
+
+.emptySteps {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  text-align: left;
+}
+
+.emptyStep {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px;
+  border: var(--border);
+  border-radius: var(--radius-control);
+  background: var(--bg-canvas);
+}
+
+.emptyStepNo {
+  flex: 0 0 auto;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--bg-subtle);
+  color: var(--text-2);
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.emptyStepCopy {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.emptyStepCopy b {
+  color: var(--text-1);
+  font-size: var(--fs-chip);
+  font-weight: 600;
+}
+
+.emptyStepCopy small {
+  color: var(--text-3);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.emptyShortcuts {
   color: var(--text-3);
   font-size: var(--fs-chip);
 }

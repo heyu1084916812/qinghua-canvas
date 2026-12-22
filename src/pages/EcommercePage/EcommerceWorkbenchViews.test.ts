@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import {
   ToolIcon,
+  WorkbenchEmptyGuide,
   WorkbenchResultPlaceholder,
   elapsedLabel,
 } from './EcommerceWorkbenchViews'
@@ -45,5 +46,9 @@ describe('ecommerce workbench views', () => {
     expect(renderToStaticMarkup(createElement(ToolIcon, { name: 'save' }))).toContain('svg')
     expect(elapsedLabel({ createdAt: 0, updatedAt: 999 } as never)).toBe('<1s')
     expect(elapsedLabel({ createdAt: 0, updatedAt: 2500 } as never)).toBe('3s')
+    const guideHtml = renderToStaticMarkup(createElement(WorkbenchEmptyGuide))
+    expect(guideHtml).toContain('data-ecommerce-workbench-empty')
+    expect(guideHtml).toContain('无限结果画布')
+    expect(guideHtml).toContain('上传原图')
   })
 })

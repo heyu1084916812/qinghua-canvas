@@ -3343,12 +3343,13 @@
         "ToolIcon",
         "WorkbenchMedia",
         "elapsedLabel",
-        "WorkbenchResultPlaceholder"
+        "WorkbenchResultPlaceholder",
+        "WorkbenchEmptyGuide"
       ],
       "test": [
         "src/pages/EcommercePage/ecommercePagePublicApi.test.ts"
       ],
-      "budget": 313
+      "budget": 340
     },
     {
       "module": "src/pages/EcommercePage/workbenchGeometry.ts",
@@ -5557,7 +5558,7 @@
       "test": [
         "src/workbenches/ecommerce/studio/ecommerceStudioCssArchitecture.test.ts"
       ],
-      "budget": 153
+      "budget": 170
     },
     {
       "module": "src/workbenches/ecommerce/studio/EcommerceStudioFormsPerson.module.css",
@@ -5798,12 +5799,13 @@
       ],
       "publicApi": [
         "ResultStatusOverlay",
-        "GenerationStageView"
+        "GenerationStageView",
+        "EcommerceStudioFormFooter"
       ],
       "test": [
         "src/workbenches/ecommerce/studio/studioModuleCoverage.test.ts"
       ],
-      "budget": 128
+      "budget": 150
     },
     {
       "module": "src/workbenches/ecommerce/studio/studioContracts.ts",
@@ -18229,6 +18231,110 @@
         "src/pages/CanvasPage/CanvasLaunchpad.test.ts"
       ],
       "budget": 480
+    },
+    {
+      "module": "src/pages/EcommercePage/ecommerceLaunchpadState.ts",
+      "owner": "ecommerce-launchpad-state",
+      "responsibility": "提供电商启动开单页的 3 类 12 模式汇总、校验规则、草稿请求拼装及一次性自动生图 handoff 读写与清理。",
+      "owns": [
+        "ecommerceLaunchCategories",
+        "validateLaunchpadSubmission",
+        "buildLaunchRequestAndDraft",
+        "consumeEcommerceLaunchHandoff",
+        "clearWindowLaunchHandoffState"
+      ],
+      "doesNotOwn": [
+        "React 组件状态、DOM 与仓储 IO"
+      ],
+      "publicApi": [
+        "ECOMMERCE_LAUNCH_MAX_PRODUCTS",
+        "ECOMMERCE_LAUNCH_MAX_REFERENCES",
+        "EcommerceLaunchHandoff",
+        "EcommerceCategorySummary",
+        "ecommerceLaunchCategories",
+        "ecommerceLaunchModesForCategory",
+        "resolveLaunchMode",
+        "ecommerceLaunchpadVisibility",
+        "ecommerceLaunchPreviewCount",
+        "ecommerceLaunchSummaryText",
+        "buildLaunchProjectName",
+        "buildLaunchRequestAndDraft",
+        "validateLaunchpadSubmission",
+        "initialLaunchpadModeStates",
+        "initialLaunchpadModeOptions",
+        "referenceModeHint",
+        "withAutoModelSourceOption",
+        "consumeEcommerceLaunchHandoff",
+        "clearWindowLaunchHandoffState"
+      ],
+      "test": [
+        "src/pages/EcommercePage/EcommerceLaunchpad.test.ts"
+      ],
+      "budget": 260
+    },
+    {
+      "module": "src/pages/EcommercePage/EcommerceLaunchpadFields.tsx",
+      "owner": "ecommerce-launchpad-ui",
+      "responsibility": "渲染电商启动开单页的商品原图拖放区、参考图槽位、卖点输入与平台/语言/比例/模型核心参数选择器。",
+      "owns": [
+        "EcommerceLaunchpadFields",
+        "PickedLaunchFile"
+      ],
+      "doesNotOwn": [
+        "项目建库、图片落库与路由跳转"
+      ],
+      "publicApi": [
+        "PickedLaunchFile",
+        "EcommerceLaunchpadFields"
+      ],
+      "test": [
+        "src/pages/EcommercePage/EcommerceLaunchpad.test.ts"
+      ],
+      "budget": 390
+    },
+    {
+      "module": "src/pages/EcommercePage/EcommerceLaunchpad.tsx",
+      "owner": "ecommerce-launchpad-page",
+      "responsibility": "装配电商工作台启动开单页：3 大类 12 模式切换、商品图导入落库、保存完整草稿并跳转至内容页同步发起生成。",
+      "owns": [
+        "EcommerceLaunchpad"
+      ],
+      "doesNotOwn": [
+        "内容页无限画布结果渲染与任务历史查询"
+      ],
+      "publicApi": [
+        "EcommerceLaunchpad"
+      ],
+      "test": [
+        "src/pages/EcommercePage/EcommerceLaunchpad.test.ts"
+      ],
+      "budget": 440
+    },
+    {
+      "module": "src/pages/EcommercePage/EcommerceLaunchpad.module.css",
+      "owner": "ecommerce-launchpad-style",
+      "responsibility": "定义电商启动开单页居中表单卡、品类模式胶囊栏、拖放上传区、参考图卡片、参数网格与贴底动作栏样式（全语义令牌）。",
+      "owns": [
+        "CSS_MODULE:EcommerceLaunchpad 启动开单页样式域",
+        "CSS_CLASS:sheet",
+        "CSS_CLASS:catBar",
+        "CSS_CLASS:dropZone",
+        "CSS_CLASS:foot"
+      ],
+      "doesNotOwn": [
+        "电商内容页工作台样式与无限画布结果样式"
+      ],
+      "publicApi": [
+        "CSS_MODULE:EcommerceLaunchpad 启动开单页样式域",
+        "CSS_CLASS:sheet",
+        "CSS_CLASS:catBar",
+        "CSS_CLASS:dropZone",
+        "CSS_CLASS:foot"
+      ],
+      "test": [
+        "src/pages/EcommercePage/EcommerceLaunchpad.test.ts"
+      ],
+      "budget": 560
     }
   ]
 }
