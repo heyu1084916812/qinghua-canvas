@@ -32,19 +32,69 @@ export interface EcommerceTextRequestPorts {
     messages: { role: 'system' | 'user'; content: string }[]
     inputs?: readonly Extract<NodeInput, { kind: 'asset' }>[]
     signal: AbortSignal
+    timeoutMs?: number
     trace: DirectRunTraceInput
     onRecordWarning(warning: string): void
   }): Promise<{ text: string }>
   directTextTrace: typeof directTextTrace
   onRecordWarning(warning: string): void
-  abortSignal(): AbortSignal
+  abortSignal(timeoutMs?: number): AbortSignal
   clearTimer(): void
+}
+
+export function ecommerceShotPassTimeoutMs(count: number): number {
+  const safeCount = Math.max(1, Math.floor(Number.isFinite(count) ? count : 1))
+  return Math.min(300_000, Math.max(120_000, 72_000 + safeCount * 12_000))
 }
 
 function semanticError(error: unknown, aborted: boolean, timeoutMessage: string, fallback: string): string {
   if (aborted) return timeoutMessage
   const appError = asAppError(error)
   return appError ? describeError(appError) : fallback
+}
+
+async function runEcommerceTextCall(
+  ports: EcommerceTextRequestPorts,
+  input: {
+    system: string
+    user: string
+    subjectId: string
+    purpose: 'ecommerce-intent' | 'ecommerce-selling-points' | 'ecommerce-shots' | 'ecommerce-review'
+    prompt: string
+    params: Record<string, unknown>
+    inputs?: readonly Extract<NodeInput, { kind: 'asset' }>[]
+    signal: AbortSignal
+    timeoutMs?: number
+  },
+): Promise<string> {
+  const result = await ports.completeWithTools({
+    channelId: ports.chatTarget.channelId,
+    model: ports.chatTarget.upstreamModel,
+    modelIsUpstream: true,
+    tools: [],
+    ...(input.inputs ? { inputs: input.inputs } : {}),
+    messages: [
+      { role: 'system', content: input.system },
+      { role: 'user', content: input.user },
+    ],
+    signal: input.signal,
+    ...(input.timeoutMs !== undefined ? { timeoutMs: input.timeoutMs } : {}),
+    trace: ports.directTextTrace({
+      projectId: ports.projectId,
+      workbench: 'ecommerce',
+      subjectId: input.subjectId,
+      scopeId: `session:${ports.operationId}`,
+      operationId: ports.operationId,
+      purpose: input.purpose,
+      channelId: ports.chatTarget.channelId,
+      model: ports.chatTarget.upstreamModel,
+      prompt: input.prompt,
+      ...(input.inputs ? { inputs: [...input.inputs] } : {}),
+      params: input.params,
+    }),
+    onRecordWarning: ports.onRecordWarning,
+  })
+  return result.text
 }
 
 /** Parse one short intent text with a 30-second caller-owned timeout and warning sink. */
@@ -62,31 +112,16 @@ export async function requestEcommerceIntent(
 ): Promise<{ ok: true; draft: EcommerceIntentDraft } | { ok: false; error: string }> {
   const signal = ports.abortSignal()
   try {
-    const result = await ports.completeWithTools({
-      channelId: ports.chatTarget.channelId,
-      model: ports.chatTarget.upstreamModel,
-      modelIsUpstream: true,
-      tools: [],
-      messages: [
-        { role: 'system', content: input.buildSystem() },
-        { role: 'user', content: input.buildUser(input.text, input.platforms) },
-      ],
+    const text = await runEcommerceTextCall(ports, {
+      system: input.buildSystem(),
+      user: input.buildUser(input.text, input.platforms),
+      subjectId: `project:${ports.projectId}:intent`,
+      purpose: 'ecommerce-intent',
+      prompt: input.text,
+      params: { messageCount: 2 },
       signal,
-      trace: ports.directTextTrace({
-        projectId: ports.projectId,
-        workbench: 'ecommerce',
-        subjectId: `project:${ports.projectId}:intent`,
-        scopeId: `session:${ports.operationId}`,
-        operationId: ports.operationId,
-        purpose: 'ecommerce-intent',
-        channelId: ports.chatTarget.channelId,
-        model: ports.chatTarget.upstreamModel,
-        prompt: input.text,
-        params: { messageCount: 2 },
-      }),
-      onRecordWarning: ports.onRecordWarning,
     })
-    return input.parse(result.text, { platforms: input.platforms, fallbackNote: input.text })
+    return input.parse(text, { platforms: input.platforms, fallbackNote: input.text })
   } catch (error) {
     return {
       ok: false,
@@ -123,34 +158,19 @@ export async function requestEcommerceSellingPoints(
     `专属配置：${input.request.modePrompt?.trim() || '无'}`,
   ].join('\n')
   try {
-    const result = await ports.completeWithTools({
-      channelId: ports.chatTarget.channelId,
-      model: ports.chatTarget.upstreamModel,
-      modelIsUpstream: true,
-      tools: [],
-      messages: [
-        { role: 'system', content: input.systemPrompt },
-        { role: 'user', content: userText },
-      ],
+    const raw = await runEcommerceTextCall(ports, {
+      system: input.systemPrompt,
+      user: userText,
+      subjectId:
+        input.request.productNodeId ||
+        input.request.productNodeIds?.[0] ||
+        `project:${ports.projectId}:selling-points`,
+      purpose: 'ecommerce-selling-points',
+      prompt: userText,
+      params: { messageCount: 2, mode: input.request.modeLabel ?? '' },
       signal,
-      trace: ports.directTextTrace({
-        projectId: ports.projectId,
-        workbench: 'ecommerce',
-        subjectId:
-          input.request.productNodeId ||
-          input.request.productNodeIds?.[0] ||
-          `project:${ports.projectId}:selling-points`,
-        scopeId: `session:${ports.operationId}`,
-        operationId: ports.operationId,
-        purpose: 'ecommerce-selling-points',
-        channelId: ports.chatTarget.channelId,
-        model: ports.chatTarget.upstreamModel,
-        prompt: userText,
-        params: { messageCount: 2, mode: input.request.modeLabel ?? '' },
-      }),
-      onRecordWarning: ports.onRecordWarning,
     })
-    const text = result.text.trim().replace(/^```(?:text)?\s*|\s*```$/g, '').trim()
+    const text = raw.trim().replace(/^```(?:text)?\s*|\s*```$/g, '').trim()
     if (!text) throw new Error('模型没有返回可用的卖点文案')
     return text.slice(0, 500)
   } catch (error) {
@@ -168,12 +188,14 @@ export interface EcommerceShotRequestPorts extends EcommerceTextRequestPorts {
   setStage(stage: EcommerceGenerationStage): void
 }
 
-/** Two-pass shot planning: each pass must return a full valid schema; any failure stops before paid generation. */
+/** Two-pass shot planning: each pass must return a full valid schema; pass-2 timeout falls back to valid draft. */
 export async function requestEcommerceShots(
   ports: EcommerceShotRequestPorts,
   request: EcommerceRequest,
 ): Promise<ShotPlanResult> {
   const subjectId = ports.visualInputs[0]?.nodeId || `project:${ports.projectId}:shot-plan`
+  const timeoutMs = ecommerceShotPassTimeoutMs(request.count)
+  const timeoutSec = Math.round(timeoutMs / 1000)
   ports.setStage({
     phase: 'analyze',
     label: '正在分析商品原图与需求',
@@ -184,43 +206,25 @@ export async function requestEcommerceShots(
     user: string,
     timeoutMessage: string,
     purpose: 'ecommerce-shots' | 'ecommerce-review',
-  ): Promise<{ ok: true; text: string } | { ok: false; error: string }> => {
-    const signal = ports.abortSignal()
+  ): Promise<{ ok: true; text: string } | { ok: false; error: string; timedOut: boolean }> => {
+    const signal = ports.abortSignal(timeoutMs)
     try {
-      const result = await ports.completeWithTools({
-        channelId: ports.chatTarget.channelId,
-        model: ports.chatTarget.upstreamModel,
-        modelIsUpstream: true,
-        tools: [],
+      const text = await runEcommerceTextCall(ports, {
+        system,
+        user,
+        subjectId,
+        purpose,
+        prompt: user,
         inputs: ports.visualInputs,
-        messages: [
-          { role: 'system', content: system },
-          { role: 'user', content: user },
-        ],
+        params: { messageCount: 2, count: request.count, mode: request.modeLabel ?? '' },
         signal,
-        trace: ports.directTextTrace({
-          projectId: ports.projectId,
-          workbench: 'ecommerce',
-          subjectId,
-          scopeId: `session:${ports.operationId}`,
-          operationId: ports.operationId,
-          purpose,
-          channelId: ports.chatTarget.channelId,
-          model: ports.chatTarget.upstreamModel,
-          prompt: user,
-          inputs: [...ports.visualInputs],
-          params: {
-            messageCount: 2,
-            count: request.count,
-            mode: request.modeLabel ?? '',
-          },
-        }),
-        onRecordWarning: ports.onRecordWarning,
+        timeoutMs,
       })
-      return { ok: true, text: result.text }
+      return { ok: true, text }
     } catch (error) {
       return {
         ok: false,
+        timedOut: signal.aborted,
         error: semanticError(error, signal.aborted, timeoutMessage, '对话模型请求失败。'),
       }
     } finally {
@@ -230,14 +234,11 @@ export async function requestEcommerceShots(
   const draftPass = await runPass(
     buildShotsSystem(),
     buildShotsText(request, ports.platforms, ports.visualInputs.length),
-    '商品分析与提示词请求超时（60 秒没回）。',
+    `商品分析与提示词请求超时（${timeoutSec} 秒没回）。`,
     'ecommerce-shots',
   )
-  if (!draftPass.ok) return draftPass
-  const draft = parseShotsReply(draftPass.text, request.count, {
-    usage: request.usage,
-    ratio: request.ratio,
-  })
+  if (!draftPass.ok) return { ok: false, error: draftPass.error }
+  const draft = parseShotsReply(draftPass.text, request.count, { usage: request.usage, ratio: request.ratio })
   if (!draft.ok) return draft
 
   ports.setStage({
@@ -264,24 +265,19 @@ export async function requestEcommerceShots(
       ports.platforms,
       ports.visualInputs.length,
     ),
-    'AI 自审方案超时（60 秒没回）。',
+    `AI 自审方案超时（${timeoutSec} 秒没回）。`,
     'ecommerce-review',
   )
-  if (!reviewPass.ok) return { ok: false, error: `AI 自审失败：${reviewPass.error}` }
-  const reviewed = parseShotsReply(reviewPass.text, request.count, {
-    usage: request.usage,
-    ratio: request.ratio,
-  })
-  if (!reviewed.ok) return { ok: false, error: `AI 自审后的方案不合格：${reviewed.error}` }
-  ports.setStage({
-    phase: 'prompts',
-    label: '逐张提示词已通过自审',
-    detail: reviewed.analysis,
-  })
-  return {
-    ok: true,
-    shots: reviewed.shots,
-    analysis: reviewed.analysis,
-    designSystem: reviewed.designSystem,
+  if (!reviewPass.ok) {
+    if (reviewPass.timedOut) {
+      ports.onRecordWarning(`AI 自审超过 ${timeoutSec} 秒未返回，已沿用首轮通过校验的 ${request.count} 张方案继续生图。`)
+      ports.setStage({ phase: 'prompts', label: '已沿用首轮通过校验的逐张提示词', detail: draft.analysis })
+      return { ok: true, shots: draft.shots, analysis: draft.analysis, designSystem: draft.designSystem }
+    }
+    return { ok: false, error: `AI 自审失败：${reviewPass.error}` }
   }
+  const reviewed = parseShotsReply(reviewPass.text, request.count, { usage: request.usage, ratio: request.ratio })
+  if (!reviewed.ok) return { ok: false, error: `AI 自审后的方案不合格：${reviewed.error}` }
+  ports.setStage({ phase: 'prompts', label: '逐张提示词已通过自审', detail: reviewed.analysis })
+  return { ok: true, shots: reviewed.shots, analysis: reviewed.analysis, designSystem: reviewed.designSystem }
 }

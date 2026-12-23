@@ -28,6 +28,7 @@ import {
   type LegacyGenerationNode,
 } from '../ecommercePageSupport'
 import {
+  ecommerceShotPassTimeoutMs,
   requestEcommerceIntent,
   requestEcommerceSellingPoints,
   requestEcommerceShots,
@@ -109,10 +110,7 @@ export interface PagePlanningActionCoordinator {
 const timedSignal = (milliseconds: number) => {
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), milliseconds)
-  return {
-    signal: controller.signal,
-    clear: () => clearTimeout(timer),
-  }
+  return { signal: controller.signal, clear: () => clearTimeout(timer) }
 }
 
 export function createPagePlanningActionCoordinator(
@@ -300,9 +298,9 @@ export function createPagePlanningActionCoordinator(
         completeWithTools: ports.completeWithTools,
         directTextTrace: trace,
         onRecordWarning: ports.onTextRecordWarning,
-        abortSignal: () => {
+        abortSignal: (timeoutMs = ecommerceShotPassTimeoutMs(request.count)) => {
           const controller = new AbortController()
-          const timer = setTimeout(() => controller.abort(), 60_000)
+          const timer = setTimeout(() => controller.abort(), timeoutMs)
           timers.add(timer)
           return controller.signal
         },
