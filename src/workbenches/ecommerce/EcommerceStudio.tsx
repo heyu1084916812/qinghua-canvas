@@ -5,13 +5,8 @@ import {
   type DragEvent as ReactDragEvent,
 } from 'react'
 import { ECOMMERCE_PLATFORMS } from '../../domain/ecommerce/platforms'
-import {
-  ecommerceLanguageOptionLabel,
-  type EcommerceLanguage,
-  type EcommerceModeOptions,
-  type EcommerceRequest,
-  type EcommerceUsage,
-} from '../../domain/ecommerce/types'
+import { defaultEcommerceRatioForPlatform, platformDetailLabel } from '../../domain/ecommerce/platformSpecs'
+import { ecommerceLanguageOptionLabel, ecommerceRatioOptions, type EcommerceLanguage, type EcommerceModeOptions, type EcommerceRequest, type EcommerceUsage } from '../../domain/ecommerce/types'
 import type {
   EcommerceUpscaleProfile,
   EcommerceUpscaleScale,
@@ -230,7 +225,11 @@ export function EcommerceStudio({
   const updateModeFormState = (patch: Partial<EcommerceModeFormState>) => {
     setModeStates((current) => applyModeFormPatch(current, mode, patch))
   }
-  const setPlatformId = (value: string) => updateModeFormState({ platformId: value })
+  const setPlatformId = (value: string) => {
+    const allowed = ecommerceRatioOptions(mode.usage, mode.mediaKind, value).map((o) => o.value)
+    const nextRatio = mode.mediaKind !== 'video' && !allowed.includes(ratio) ? defaultEcommerceRatioForPlatform(mode.usage, mode.mediaKind, value) : ratio
+    updateModeFormState(nextRatio === ratio ? { platformId: value } : { platformId: value, ratio: nextRatio })
+  }
   const setLanguage = (value: EcommerceLanguage) => updateModeFormState({ language: value })
   const setRatio = (value: string) => updateModeFormState({ ratio: value })
   const setResolution = (value: string) => updateModeFormState({ resolution: value })
@@ -617,7 +616,7 @@ export function EcommerceStudio({
               ? '生成中…'
               : mode.mediaKind === 'video'
                 ? `生成视频（1 条）`
-                : `生成${mode.label}（${batchOutputCount} 张）`
+                : `生成${mode.id === 'product-detail' ? platformDetailLabel(platformId) : mode.label}（${batchOutputCount} 张）`
           }
           generationStage={generationStage}
           textRecordWarning={textRecordWarning}

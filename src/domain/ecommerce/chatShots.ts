@@ -4,6 +4,7 @@ import {
   EDITORIAL_REVIEW_CHECKLIST,
 } from './editorialDirection'
 import { ECOMMERCE_PLATFORMS, platformRuleSummary, type EcommercePlatform } from './platforms'
+import { platformSpecOf } from './platformSpecs'
 import type { EcommerceShot } from './prompt'
 import {
   ECOMMERCE_BASE_RATIOS,
@@ -173,12 +174,7 @@ export function buildShotsText(
   visualCount = 0,
 ): string {
   const platform = platforms.find((p) => p.id === request.platformId) ?? null
-  const platformPreset =
-    platform?.id === 'tiktok-shop' || platform?.id === 'douyin'
-      ? '高节奏内容电商：强第一眼主体、短标题、留出安全区，避免把短视频界面元素烘焙进图'
-      : platform?.group === 'china'
-        ? '高信息密度但层级克制：卖点分区清楚、标题醒目、商品与参数信息都可快速扫读'
-        : '干净商业编辑风：产品主体优先、留白有秩序、文字少而准、避免促销贴纸堆叠'
+  const spec = platformSpecOf(platform?.id)
   const languagePreset =
     request.language === 'ar'
       ? '阿拉伯语必须从右向左排版，标题与辅助文案的阅读顺序、标点和留白都服从 RTL'
@@ -191,10 +187,11 @@ export function buildShotsText(
     `功能：${request.modeLabel?.trim() || usageLabel(request.usage)}`,
     `用途：${usageLabel(request.usage)}`,
     `目标平台：${platformRuleSummary(platform)}`,
+    `平台尺寸与安全区口径：${spec.sizeSpecSummary}`,
     `平台常用比例：${platform?.ratios.join(' / ') ?? '未指定'}`,
     `平台张数建议：${platform?.countHint ?? '未指定'}`,
     `文案语言：${languageLabel(request.language)}`,
-    `平台视觉预设：${platformPreset}`,
+    `平台视觉预设：${spec.visualPreset}`,
     `语言排版预设：${languagePreset}`,
     `要求张数：${request.count}`,
     `比例参数：${
@@ -202,7 +199,15 @@ export function buildShotsText(
         ? `智能比例（逐张策划，只能使用 ${ECOMMERCE_BASE_RATIOS.join(' / ')}）`
         : request.ratio === 'aplus-premium-web'
           ? '固定 21:9（亚马逊高级A+ Web端超宽横幅，按 21:9 电影感编辑风组织左右非对称分栏、三栏局部特写与大留白）'
-          : `固定 ${request.ratio}（每条 shot.ratio 都必须与它一致）`
+          : request.ratio === 'detail-banner-21x9'
+            ? '固定 21:9（品牌超宽横幅，按 21:9 编辑风组织左右非对称图文与大留白）'
+            : request.ratio === 'detail-pc-16x9'
+              ? '固定 16:9（宽屏详情，按 16:9 横幅视觉组织核心卖点与场景分区）'
+              : request.ratio === 'detail-mobile-9x16'
+                ? '固定 9:16（无线长屏详情，按 9:16 竖屏阅读节奏组织上下分层信息）'
+                : request.ratio === 'detail-mobile-3x4'
+                  ? '固定 3:4（无线详情竖屏，按 3:4 竖屏阅读节奏组织主体与卖点层级）'
+                  : `固定 ${request.ratio}（每条 shot.ratio 都必须与它一致）`
     }`,
     `专属配置：${request.modePrompt?.trim() || '无'}`,
     '创作边界：只统一视觉风格、排版语言、字体气质和文案体系。具体镜头、景别、背景与构图由你根据商品和用途决定，不要套用固定镜头顺序。',

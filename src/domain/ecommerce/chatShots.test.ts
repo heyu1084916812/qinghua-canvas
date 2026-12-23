@@ -313,10 +313,15 @@ describe('提示词与逐张拼装', () => {
     expect(text).not.toContain('默认镜头脚本')
   })
 
-  it('平台与语言会提供不同的视觉 / 排版预设，而不是只换一句语言名', () => {
+  it('平台与语言会提供不同的尺寸口径、视觉 / 排版预设，而不是只换一句语言名', () => {
     const amazon = buildShotsText(requestOf())
     expect(amazon).toContain('平台视觉预设：干净商业编辑风')
     expect(amazon).toContain('语言排版预设：拉丁文字')
+    expect(amazon).toContain('1464×600')
+
+    const taobao = buildShotsText(requestOf({ platformId: 'taobao', ratio: 'detail-mobile-3x4' }))
+    expect(taobao).toContain('750px/790px')
+    expect(taobao).toContain('固定 3:4')
 
     const arabic = buildShotsText(requestOf({ language: 'ar', platformId: 'tiktok-shop' }))
     expect(arabic).toContain('高节奏内容电商')

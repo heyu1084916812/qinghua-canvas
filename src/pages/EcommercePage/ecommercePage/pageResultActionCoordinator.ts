@@ -23,7 +23,7 @@ export interface PageResultActionLineage {
 export interface PageResultActionView {
   nodeId: string
   resultId?: string
-  status: 'running' | 'done' | 'failed'
+  status: 'queued' | 'running' | 'done' | 'failed'
   imageHash?: string
 }
 

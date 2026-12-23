@@ -37,7 +37,10 @@ import {
 } from './pageDataCoordinator'
 import { runStoredResultRerun } from './pageResultActionCoordinator'
 import { prescribeEcommerceShots } from './pageResultProjection'
-import { executeAnchoredEcommercePlan } from './anchoredRunPlan'
+import {
+  executeAnchoredEcommercePlan,
+  splitAnchoredRunPlan,
+} from './anchoredRunPlan'
 import type { EcommerceChatTarget } from './pageAiRequests'
 import type { ShotPlanResult } from '../../../domain/ecommerce/chatShots'
 import type { EcommerceTaskRepository } from '../../../state/project/ecommerceTaskRepository'
@@ -228,6 +231,9 @@ export function createPageGenerationActionCoordinator(
     void (async () => {
       const total = plan.tasks.length
       const startedAt = now()
+      const useAnchor = splitAnchoredRunPlan(plan, task.request) !== null
+      let lastSig = ''
+      let lastDoneKey = ''
       try {
         void executeAnchoredEcommercePlan({
           projectId: ports.projectId,
@@ -250,15 +256,20 @@ export function createPageGenerationActionCoordinator(
           await ports.reconcile(ports.projectId)
           const rows = await ports.taskRepo.results(task.id)
           const completed = terminalResultCount(rows)
+          const sig = rows.map((r) => `${r.id}:${r.status}:${r.assetHash ?? ''}:${r.updatedAt}`).join('|')
+          if (sig !== lastSig) {
+            lastSig = sig
+            ports.state.setResultRows(rows)
+            const doneKey = rows.filter((r) => r.status === 'done' || r.assetHash).map((r) => `${r.id}:${r.assetHash ?? ''}`).join('|')
+            if (doneKey !== lastDoneKey) {
+              lastDoneKey = doneKey
+              await ports.canvasRepo.sync(ports.projectId, typeof window === 'undefined' ? 1024 : Math.max(760, Math.round(window.innerWidth * 0.72)))
+              await ports.refresh.workbench()
+            }
+          }
+          const label = useAnchor && completed === 0 ? `正在生成首图锚点 (0/${total})` : `正在生成 ${completed}/${total}`
           ports.state.setGenerationStage((current) =>
-            current?.phase === 'done'
-              ? current
-              : {
-                  phase: 'generate',
-                  label: `正在生成 ${completed}/${total}`,
-                  current: completed,
-                  total,
-                },
+            current?.phase === 'done' ? current : { phase: 'generate', label, current: completed, total },
           )
           if (completed >= total) break
           await wait(250)
@@ -268,9 +279,7 @@ export function createPageGenerationActionCoordinator(
         await ports.refresh.workbench()
         setStage('done', `本批已结束 ${total}/${total}`, { current: total, total })
       } catch (error) {
-        ports.state.setGenerationFailed(
-          error instanceof Error ? error.message : '生成失败',
-        )
+        ports.state.setGenerationFailed(error instanceof Error ? error.message : '生成失败')
       } finally {
         releaseEcommerceTaskLease(task.id)
       }
@@ -317,12 +326,7 @@ export function createPageGenerationActionCoordinator(
           ports.state.setPreparingShots(false)
         }
       } else {
-        setStage(
-          'prompts',
-          request.usage === 'white-bg'
-            ? '正在准备白底图抽卡提示词'
-            : '正在准备编辑提示词',
-        )
+        setStage('prompts', request.usage === 'white-bg' ? '正在准备白底图抽卡提示词' : '正在准备编辑提示词')
       }
 
       const recipe = await ports.channelStore.defaultForNewNode({}, mediaKind)
@@ -336,13 +340,11 @@ export function createPageGenerationActionCoordinator(
         recipe,
       })
       if (!target) {
-        throw new Error(
-          request.model
-            ? `所选模型「${request.model}」没有可用的真实${mediaKind === 'video' ? '视频' : '生图'}渠道`
-            : mediaKind === 'video'
-              ? '还没有可用的视频模型服务 —— 先去「全局设置 → 模型服务」添加一条并勾上视频模型'
-              : '还没有可用的生图模型服务 —— 先去「全局设置 → 模型服务」添加一条并勾上模型',
-        )
+        throw new Error(request.model
+          ? `所选模型「${request.model}」没有可用的真实${mediaKind === 'video' ? '视频' : '生图'}渠道`
+          : mediaKind === 'video'
+            ? '还没有可用的视频模型服务 —— 先去「全局设置 → 模型服务」添加一条并勾上视频模型'
+            : '还没有可用的生图模型服务 —— 先去「全局设置 → 模型服务」添加一条并勾上模型')
       }
 
       const prescribed = prescribeEcommerceShots({
@@ -387,12 +389,8 @@ export function createPageGenerationActionCoordinator(
           channelId: target.channelId,
           model: target.upstreamModel,
           logicalModel: target.logicalModel,
-          ...(target.credentialGroupId
-            ? { credentialGroupId: target.credentialGroupId }
-            : {}),
-          ...(target.credentialGroupIds?.length
-            ? { credentialGroupIds: target.credentialGroupIds }
-            : {}),
+          ...(target.credentialGroupId ? { credentialGroupId: target.credentialGroupId } : {}),
+          ...(target.credentialGroupIds?.length ? { credentialGroupIds: target.credentialGroupIds } : {}),
           inputs: await ports.visualInputsFor(request, ports.nodes),
           contextInputs,
           shots: createdTask.results.map((row, index) => {

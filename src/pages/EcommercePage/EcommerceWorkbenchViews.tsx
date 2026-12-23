@@ -218,25 +218,45 @@ export function elapsedLabel(task: EcommerceTaskRecord): string {
 export function WorkbenchResultPlaceholder({
   result,
   status,
+  queuedLabel,
   errorText,
   onRetry,
   onRemove,
 }: {
   result: EcommerceResultRecord
   status: EcommerceDisplayResultStatus
+  queuedLabel?: string
   errorText: string
   onRetry?: () => void
   onRemove?: () => void
 }) {
-  const [seconds, setSeconds] = useState(0)
+  const startedAt = Math.max(result.updatedAt || 0, result.createdAt || 0)
+  const [seconds, setSeconds] = useState(() =>
+    status === 'running' && startedAt > 0
+      ? Math.max(0, Math.floor((Date.now() - startedAt) / 1000))
+      : 0,
+  )
   useEffect(() => {
     if (status !== 'running') return
-    const started = result.createdAt || Date.now()
+    const started = startedAt || Date.now()
+    setSeconds(Math.max(0, Math.floor((Date.now() - started) / 1000)))
     const timer = window.setInterval(() => {
       setSeconds(Math.max(0, Math.floor((Date.now() - started) / 1000)))
     }, 500)
     return () => window.clearInterval(timer)
-  }, [result.createdAt, status])
+  }, [startedAt, status])
+  if (status === 'queued') {
+    return (
+      <div
+        className={styles.resultQueued}
+        data-ecommerce-result-overlay="queued"
+        aria-live="polite"
+      >
+        <span className={styles.queuedDot} aria-hidden />
+        <span>{queuedLabel || '排队等待中'}</span>
+      </div>
+    )
+  }
   if (status === 'failed') {
     return (
       <div

@@ -343,7 +343,7 @@ export function EcommerceLaunchpadFields({
                 variant="bare"
                 value={formState.ratio}
                 onChange={(value) => onUpdateForm({ ratio: value })}
-                options={ecommerceRatioOptions(mode.usage, mode.mediaKind)}
+                options={ecommerceRatioOptions(mode.usage, mode.mediaKind, formState.platformId)}
                 dataAttributes={{ 'data-ecommerce-launch-ratio': true }}
               />
               {mode.mediaKind === 'image' ? (

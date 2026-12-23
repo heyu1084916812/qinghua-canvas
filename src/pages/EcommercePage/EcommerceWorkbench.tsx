@@ -9,13 +9,10 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from 'react'
 import type { EcommerceCanvasItem } from '../../domain/ecommerce/canvasItem'
-import type {
-  EcommerceDisplayResultStatus,
-  EcommerceResultRecord,
-} from '../../domain/ecommerce/tasks'
+import type { EcommerceDisplayResultStatus, EcommerceResultRecord } from '../../domain/ecommerce/tasks'
 import styles from './EcommerceWorkbench.module.css'
 import { pixelSummaryOf, routeAttemptSummaryOf } from '../../domain/shared/execution/runRecord'
-import { projectWorkbenchResults } from './workbenchResultProjection'
+import { projectWorkbenchResults, workbenchQueuedLabelOf } from './workbenchResultProjection'
 import {
   clamp,
   createWorkbenchTextItem,
@@ -573,6 +570,11 @@ export function EcommerceWorkbench({
           const status = activeResult ? displayStatusOf(activeResult) : null
           const task = activeResult ? taskById.get(activeResult.taskId) : null
           const run = activeResult ? latestRunByNode.get(activeResult.nodeId) : null
+          const resolvedAssetHash = activeResult?.assetHash ?? item.assetHash
+          const queuedLabel = workbenchQueuedLabelOf(activeResult, status, task, latestResultById, displayStatusOf)
+          const mediaItem = resolvedAssetHash && resolvedAssetHash !== item.assetHash
+            ? { ...item, assetHash: resolvedAssetHash, ...(activeResult?.mime ? { mime: activeResult.mime } : {}) }
+            : item
           const errorText =
             run?.errorText ??
             activeResult?.errorText ??
@@ -613,10 +615,11 @@ export function EcommerceWorkbench({
                 else setSelectedIds(new Set([item.id]))
               }}
             >
-              {activeResult && status && status !== 'done' ? (
+              {activeResult && status && (status !== 'done' || !resolvedAssetHash) ? (
                 <WorkbenchResultPlaceholder
                   result={activeResult}
-                  status={status}
+                  status={status === 'done' ? 'running' : status}
+                  queuedLabel={queuedLabel}
                   errorText={errorText}
                   onRetry={
                     status === 'failed' && activeResult
@@ -661,7 +664,7 @@ export function EcommerceWorkbench({
                 )
               ) : (
                 <WorkbenchMedia
-                  item={item}
+                  item={mediaItem}
                   original={selectedItem || !item.resultId}
                 />
               )}

@@ -118,7 +118,7 @@ export function EcommerceStudioCommonParameters({
               name="ratio"
               value={ratio}
               onChange={setRatio}
-              options={ecommerceRatioOptions(mode.usage, mode.mediaKind)}
+              options={ecommerceRatioOptions(mode.usage, mode.mediaKind, platformId)}
               dataAttributes={{ 'data-ecommerce-ratio': true }}
             />
           </div>

@@ -228,6 +228,14 @@ describe('ecommerce page result projection', () => {
     expect(workbenchDisplayStatusOf(row({ status: 'done', assetHash: undefined }), {
       run: { createdAt: 9, status: 'succeeded' },
     })).toBe('failed')
+    expect(workbenchDisplayStatusOf(row({ status: 'running', assetHash: undefined }), {
+      run: { createdAt: 9, status: 'succeeded' },
+      task: task({ status: 'running' }),
+    })).toBe('running')
+    expect(workbenchDisplayStatusOf(row({ status: 'pending', assetHash: undefined }), {
+      run: { createdAt: 9, status: 'succeeded' },
+      task: task({ status: 'running' }),
+    })).toBe('queued')
     expect(workbenchDisplayStatusOf(row({ status: 'pending', assetHash: 'hash' }), {
       task: task({ status: 'canceled' }),
     })).toBe('done')

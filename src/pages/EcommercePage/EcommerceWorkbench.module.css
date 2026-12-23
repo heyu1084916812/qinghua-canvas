@@ -359,6 +359,7 @@
   cursor: default;
 }
 
+.resultQueued,
 .resultRunning,
 .resultFailure {
   position: absolute;
@@ -370,6 +371,26 @@
   gap: 8px;
   box-sizing: border-box;
   padding: 16px;
+  color: var(--text-2);
+  font-size: calc(12px * var(--wb-inv-scale, 1));
+  text-align: center;
+}
+
+.resultQueued {
+  background: var(--bg-subtle);
+  color: var(--text-3);
+}
+
+.queuedDot {
+  width: calc(8px * var(--wb-inv-scale, 1));
+  height: calc(8px * var(--wb-inv-scale, 1));
+  border-radius: 50%;
+  background: var(--text-3);
+  opacity: 0.72;
+  animation: workbenchPulse 2s ease-in-out infinite;
+}
+
+.resultRunning {
   background:
     linear-gradient(
       110deg,
@@ -379,9 +400,6 @@
     ),
     var(--bg-subtle);
   background-size: 230% 100%, auto;
-  color: var(--text-2);
-  font-size: calc(12px * var(--wb-inv-scale, 1));
-  text-align: center;
   animation: workbenchShimmer 2.4s ease-in-out infinite;
 }
 
@@ -444,7 +462,13 @@
   50% { background-position: -30% 0, 0 0; }
 }
 
+@keyframes workbenchPulse {
+  0%, 100% { opacity: 0.4; transform: scale(0.92); }
+  50% { opacity: 0.9; transform: scale(1.08); }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .queuedDot,
   .runningOrbit,
   .resultRunning {
     animation: none;

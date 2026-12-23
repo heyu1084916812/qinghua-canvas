@@ -29,7 +29,7 @@ export interface EcommerceImageParamOptions {
 export interface EcommerceResultItem {
   nodeId: string
   resultId?: string
-  status: 'running' | 'done' | 'failed'
+  status: 'queued' | 'running' | 'done' | 'failed'
   recovery?: 'retry-save'
   mime?: string
   error?: string

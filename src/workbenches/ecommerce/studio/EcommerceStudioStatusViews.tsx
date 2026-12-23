@@ -20,6 +20,17 @@ export function ResultStatusOverlay({ item }: { item: EcommerceResultItem }) {
     return () => window.clearInterval(timer)
   }, [running])
 
+  if (item.status === 'queued') {
+    return (
+      <div className={styles.resultOverlay} data-ecommerce-result-overlay="queued">
+        <span className={styles.resultQueued}>
+          <span className={styles.resultQueuedDot} aria-hidden="true" />
+          <span className={styles.resultRunningText}>排队等待中</span>
+        </span>
+      </div>
+    )
+  }
+
   if (item.status === 'failed') {
     const retrySave = item.recovery === 'retry-save'
     return (

@@ -365,7 +365,7 @@ export function nextWorkbenchObjectPosition(
 }
 
 export function selectedWorkbenchActions(
-  status: 'running' | 'done' | 'failed' | null,
+  status: 'queued' | 'running' | 'done' | 'failed' | null,
   assetHash: string | undefined,
   result: Pick<EcommerceResultRecord, 'recovery'> | null,
 ): readonly (readonly [WorkbenchAction, string])[] {

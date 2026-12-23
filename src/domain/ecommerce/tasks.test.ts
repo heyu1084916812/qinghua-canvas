@@ -33,23 +33,23 @@ describe('电商任务 / 结果状态纯函数', () => {
     expect(statusOfResult('canceled')).toBe('canceled')
   })
 
-  it('实时运行态优先于旧产物 hash：重跑已有结果仍显示生成中，没有等待态', () => {
+  it('实时运行态优先于旧产物 hash：queued 与 running 分明，没有伪装生成中', () => {
     expect(
       resultDisplayStatus({ stored: 'done', live: 'running', hasAsset: true }),
     ).toBe('running')
     expect(
       resultDisplayStatus({ stored: 'failed', live: 'queued', hasAsset: true }),
-    ).toBe('running')
+    ).toBe('queued')
     expect(
       resultDisplayStatus({ stored: 'done', live: 'failed', hasAsset: true }),
     ).toBe('failed')
   })
 
-  it('没有实时状态时按结果行与产物如实收口', () => {
+  it('没有实时状态时按结果行与产物如实收口（pending → queued）', () => {
     expect(resultDisplayStatus({ stored: 'done', hasAsset: true })).toBe('done')
     expect(resultDisplayStatus({ stored: 'running', hasAsset: true })).toBe('running')
     expect(resultDisplayStatus({ stored: 'canceled', hasAsset: false })).toBe('failed')
-    expect(resultDisplayStatus({ stored: 'pending', hasAsset: false })).toBe('running')
+    expect(resultDisplayStatus({ stored: 'pending', hasAsset: false })).toBe('queued')
   })
 
   it('数据库结果与内存结果按 updatedAt 取新，旧 running 不能覆盖已完成', () => {

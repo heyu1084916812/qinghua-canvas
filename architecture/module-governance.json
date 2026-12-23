@@ -18513,6 +18513,36 @@
         "src/pages/EcommercePage/ecommercePage/anchoredRunPlan.test.ts"
       ],
       "budget": 200
+    },
+    {
+      "module": "src/domain/ecommerce/platformSpecs.ts",
+      "owner": "domain-ecommerce-platform-specs",
+      "responsibility": "作为全仓 19 个电商平台的单一视觉规范与比例预设真相源，提供详情页/主图比例选项、默认推荐、详情页文案、尺寸口径摘要与平台视觉编辑风预设。",
+      "owns": [
+        "ECOMMERCE_DETAIL_RATIO_PRESETS 与全平台 ECOMMERCE_PLATFORM_SPECS",
+        "详情页展示名（亚马逊 A+ 详情页 vs 非亚马逊 详情页）",
+        "按平台解析比例选项列表与默认比例的纯函数"
+      ],
+      "doesNotOwn": [
+        "平台合规规则文本与来源元数据（platforms.ts）",
+        "执行计划调度、任务存储与 React 视图"
+      ],
+      "publicApi": [
+        "EcommerceRatioPresetMeta",
+        "ECOMMERCE_DETAIL_RATIO_PRESETS",
+        "ECOMMERCE_DETAIL_PRESET_VALUES",
+        "detailPresetMetaOf",
+        "EcommercePlatformSpec",
+        "ECOMMERCE_PLATFORM_SPECS",
+        "platformSpecOf",
+        "platformDetailLabel",
+        "platformRatioValuesFor",
+        "defaultEcommerceRatioForPlatform"
+      ],
+      "test": [
+        "src/domain/ecommerce/platformSpecs.test.ts"
+      ],
+      "budget": 360
     }
   ]
 }

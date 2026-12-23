@@ -922,7 +922,11 @@ function StudioHost({ projectId }: { projectId: string }) {
           projectId={projectId}
           items={canvasItems}
           results={workbenchResults}
-          tasks={taskHistory}
+          tasks={
+            activeTask && !taskHistory.some((item) => item.id === activeTask.id)
+              ? [activeTask, ...taskHistory]
+              : taskHistory
+          }
           runs={workbenchRuns}
           activeResults={resultRows}
           running={exec.isRunning}

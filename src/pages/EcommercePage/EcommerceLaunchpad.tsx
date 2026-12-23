@@ -10,6 +10,8 @@ import { useChannels } from '../../app/providers/ChannelStoreProvider'
 import { usePlatform } from '../../app/providers/PlatformProvider'
 import { resolveRoutedChatTarget } from '../../domain/shared/chatTarget'
 import { projectRoute } from '../../domain/shared/workbench'
+import { defaultEcommerceRatioForPlatform } from '../../domain/ecommerce/platformSpecs'
+import { ecommerceRatioOptions } from '../../domain/ecommerce/types'
 import { ECOMMERCE_PLATFORMS } from '../../domain/ecommerce/platforms'
 import { normalizeEcommerceModeOptions } from '../../domain/ecommerce/modeOptions'
 import { importEcommerceAsset } from '../../features/ecommerce/importEcommerceAsset'
@@ -152,10 +154,12 @@ export function EcommerceLaunchpad() {
   )
 
   const updateForm = (patch: Partial<typeof formState>) => {
-    setModeStates((current) => ({
-      ...current,
-      [mode.id]: { ...current[mode.id]!, ...patch },
-    }))
+    const nextPatch = { ...patch }
+    if (patch.platformId !== undefined && mode.mediaKind !== 'video') {
+      const allowed = ecommerceRatioOptions(mode.usage, mode.mediaKind, patch.platformId).map((o) => o.value)
+      if (!allowed.includes(formState.ratio)) nextPatch.ratio = defaultEcommerceRatioForPlatform(mode.usage, mode.mediaKind, patch.platformId)
+    }
+    setModeStates((current) => ({ ...current, [mode.id]: { ...current[mode.id]!, ...nextPatch } }))
   }
 
   const setModeOption = (key: string, value: string) => {

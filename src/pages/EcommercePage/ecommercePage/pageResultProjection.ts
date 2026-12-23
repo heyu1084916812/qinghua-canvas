@@ -86,7 +86,7 @@ export function projectEcommerceResults(context: EcommerceResultViewContext): Ec
       ...(liveState?.kind ? { live: liveState.kind } : {}),
       hasAsset: !!hash,
     })
-    const rerunnable = status !== 'running'
+    const rerunnable = status !== 'running' && status !== 'queued'
     const rerun = async (inPlace = false) => {
       await context.runStoredResult(row, { inPlace })
     }
@@ -173,7 +173,7 @@ export function generationStageOfTerminalResults(
   results: readonly EcommerceResultItem[],
 ): EcommerceGenerationStage | null {
   if (results.length === 0) return current
-  const terminal = results.filter((result) => result.status !== 'running').length
+  const terminal = results.filter((result) => result.status !== 'running' && result.status !== 'queued').length
   if (terminal === 0) return current
   if (terminal >= results.length) {
     const label = `本批已结束 ${results.length}/${results.length}`
@@ -365,15 +365,13 @@ export function workbenchDisplayStatusOf(
 ): EcommerceDisplayResultStatus {
   if (result.status === 'running' && (!args.run || result.updatedAt >= args.run.createdAt)) return 'running'
   if (args.run?.status === 'failed' || args.run?.status === 'canceled') return 'failed'
-  if (args.run?.status === 'succeeded') return result.assetHash ? 'done' : 'failed'
   const terminal = args.task && (
-    args.task.status === 'done' ||
-    args.task.status === 'partial' ||
-    args.task.status === 'failed' ||
-    args.task.status === 'canceled'
+    args.task.status === 'done' || args.task.status === 'partial' || args.task.status === 'failed' || args.task.status === 'canceled'
   )
-  if (terminal && (result.status === 'pending' || result.status === 'running')) {
-    return result.assetHash ? 'done' : 'failed'
+  if (args.run?.status === 'succeeded') {
+    if (result.assetHash) return 'done'
+    return args.task?.status === 'running' ? (result.status === 'pending' ? 'queued' : 'running') : 'failed'
   }
+  if (terminal && (result.status === 'pending' || result.status === 'running')) return result.assetHash ? 'done' : 'failed'
   return resultDisplayStatus({ stored: result.status, hasAsset: Boolean(result.assetHash) })
 }

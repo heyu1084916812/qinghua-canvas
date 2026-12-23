@@ -1,4 +1,9 @@
 import {
+  heroStyleAnchorIndexOf,
+  isWhiteBgShotTitle,
+  shouldUseHeroStyleAnchor,
+} from '../../domain/ecommerce/editorialDirection'
+import {
   freshestResultsById,
   resultDisplayStatus,
   type EcommerceDisplayResultStatus,
@@ -42,4 +47,25 @@ export function workbenchDisplayStatusOf(
     hasAsset: !!result.assetHash,
     ...(run ? { live: run.status as EcommerceResultLiveState } : {}),
   })
+}
+
+export function workbenchQueuedLabelOf(
+  result: EcommerceResultRecord | null,
+  status: EcommerceDisplayResultStatus | null,
+  task: EcommerceTaskRecord | null | undefined,
+  latestResultById: Map<string, EcommerceResultRecord>,
+  displayStatusOf: (row: EcommerceResultRecord) => EcommerceDisplayResultStatus,
+): string | undefined {
+  if (status !== 'queued' || !result || !task || isWhiteBgShotTitle(result.shotTitle)) return undefined
+  const taskRows = [...latestResultById.values()]
+    .filter((row) => row.taskId === task.id)
+    .sort((a, b) => a.position - b.position)
+  if (!shouldUseHeroStyleAnchor({ mediaKind: task.request.mediaKind, usage: task.request.usage, shotCount: taskRows.length })) {
+    return undefined
+  }
+  const anchorIdx = heroStyleAnchorIndexOf(taskRows.map((row) => ({ title: row.shotTitle })))
+  const anchorRow = anchorIdx >= 0 ? taskRows[anchorIdx] : undefined
+  if (!anchorRow || anchorRow.id === result.id) return undefined
+  const anchorStatus = displayStatusOf(anchorRow)
+  return anchorStatus !== 'done' && anchorStatus !== 'failed' ? '等待首图定风格' : undefined
 }

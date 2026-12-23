@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createChannel } from '../../../domain/project/channel'
+import { ECOMMERCE_PLATFORMS } from '../../../domain/ecommerce/platforms'
 import { BUILTIN_CATALOG } from '../../../domain/project/protocol'
 import type { EcommerceTaskRecord, EcommerceResultRecord } from '../../../domain/ecommerce/tasks'
 import type { EcommerceGenerationStage } from '../../../domain/ecommerce/progress'
@@ -458,7 +459,7 @@ describe('ecommerce page generation action coordinator', () => {
     expect(h.lease.release).toHaveBeenCalledWith('task-1')
   })
 
-  it('polls until a terminal result and updates stages from 0/N to done', async () => {
+  it('polls until a terminal result, syncs each newly completed item, and updates stages from 0/N to done', async () => {
     let results = 0
     const h = harness({
       taskRepo: taskRepoOf({
@@ -468,7 +469,7 @@ describe('ecommerce page generation action coordinator', () => {
         })),
         results: vi.fn(async () => {
           results += 1
-          return [rowOf(results > 1 ? 'done' : 'pending')]
+          return [rowOf(results > 1 ? 'done' : 'pending', results > 1 ? { assetHash: 'hash-1' } : {})]
         }),
       }),
       reconcile: vi.fn(async () => undefined),
@@ -479,6 +480,8 @@ describe('ecommerce page generation action coordinator', () => {
     await vi.advanceTimersByTimeAsync(250)
 
     expect(h.ports.reconcile).toHaveBeenCalledTimes(2)
+    expect(h.ports.canvasRepo.sync).toHaveBeenCalledTimes(1)
+    expect(h.ports.state.setResultRows).toHaveBeenCalledTimes(4)
     expect(h.stages).toContainEqual({
       phase: 'generate',
       label: '正在生成 0/1',
@@ -493,8 +496,82 @@ describe('ecommerce page generation action coordinator', () => {
     })
     expect(h.ports.taskRepo.updateTask).toHaveBeenCalledTimes(1)
     expect(h.ports.refresh.history).toHaveBeenCalledTimes(1)
-    expect(h.ports.refresh.workbench).toHaveBeenCalledTimes(2)
+    expect(h.ports.refresh.workbench).toHaveBeenCalledTimes(3)
     expect(h.lease.release).toHaveBeenCalledWith('task-1')
+  })
+
+  it('incrementally refreshes workbench as each shot completes in a multi-shot anchored batch', async () => {
+    const request = requestOf({ usage: 'detail', count: 2, ratio: 'detail-mobile-3x4', platformId: 'taobao' })
+    let stage: 'anchor-running' | 'anchor-done' | 'all-done' = 'anchor-running'
+    const h = harness({
+      platforms: ECOMMERCE_PLATFORMS,
+      chatTarget: { channelId: 'c1', logicalModel: 'Chat Model', upstreamModel: 'chat-up' },
+      taskRepo: taskRepoOf({
+        create: vi.fn(async () => ({
+          task: taskOf(request),
+          results: [
+            rowOf('pending', { id: 'r1', nodeId: 'n1', position: 0, shotTitle: '首图' }),
+            rowOf('pending', { id: 'r2', nodeId: 'n2', position: 1, shotTitle: '细节' }),
+          ],
+        })),
+        results: vi.fn(async () => {
+          if (stage === 'anchor-running') {
+            return [
+              rowOf('running', { id: 'r1', nodeId: 'n1', position: 0, updatedAt: 10, shotTitle: '首图' }),
+              rowOf('pending', { id: 'r2', nodeId: 'n2', position: 1, updatedAt: 1, shotTitle: '细节' }),
+            ]
+          }
+          if (stage === 'anchor-done') {
+            return [
+              rowOf('done', { id: 'r1', nodeId: 'n1', position: 0, updatedAt: 20, assetHash: 'h1', shotTitle: '首图' }),
+              rowOf('pending', { id: 'r2', nodeId: 'n2', position: 1, updatedAt: 1, shotTitle: '细节' }),
+            ]
+          }
+          return [
+            rowOf('done', { id: 'r1', nodeId: 'n1', position: 0, updatedAt: 20, assetHash: 'h1', shotTitle: '首图' }),
+            rowOf('done', { id: 'r2', nodeId: 'n2', position: 1, updatedAt: 30, assetHash: 'h2', shotTitle: '细节' }),
+          ]
+        }),
+      }),
+      requestShots: vi.fn(async () => ({
+        ok: true as const,
+        analysis: 'ok',
+        designSystem: {
+          name: '默认',
+          palette: ['白'],
+          typography: '无衬线',
+          lighting: '柔光',
+          composition: '留白',
+          imageTreatment: '真实',
+        },
+        shots: [
+          { title: '首图', brief: '一', prompt: '首图提示词' },
+          { title: '细节', brief: '二', prompt: '细节提示词' },
+        ],
+      })),
+    })
+
+    await h.coordinator.onGenerate(request)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(h.stages).toContainEqual({
+      phase: 'generate',
+      label: '正在生成首图锚点 (0/2)',
+      current: 0,
+      total: 2,
+    })
+    expect(h.ports.canvasRepo.sync).toHaveBeenCalledTimes(0)
+    stage = 'anchor-done'
+    await vi.advanceTimersByTimeAsync(250)
+    expect(h.ports.canvasRepo.sync).toHaveBeenCalledTimes(1)
+    expect(h.stages).toContainEqual({
+      phase: 'generate',
+      label: '正在生成 1/2',
+      current: 1,
+      total: 2,
+    })
+    stage = 'all-done'
+    await vi.advanceTimersByTimeAsync(250)
+    expect(h.ports.canvasRepo.sync).toHaveBeenCalledTimes(2)
   })
 
   it('stops polling at the ten-minute bound and still settles the task', async () => {

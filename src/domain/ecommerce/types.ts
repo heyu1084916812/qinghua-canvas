@@ -6,6 +6,11 @@
  * （上传动作仍走既有的 `importAssetFile` + `createAssetNode`）。
  */
 
+import {
+  ECOMMERCE_DETAIL_PRESET_VALUES,
+  detailPresetMetaOf,
+  platformRatioValuesFor,
+} from './platformSpecs'
 import type { EcommerceUpscaleScale } from './upscale'
 
 /**
@@ -165,11 +170,11 @@ export const ECOMMERCE_BASE_RATIOS: readonly string[] = [
   '9:16',
 ]
 
-/** 通用比例档（平台的 ratios 是它的子集；表单在没选平台时用这一份） */
+/** 通用比例档（平台的 ratios 是它的子集；包含全部详情页预设兼容历史数据） */
 export const ECOMMERCE_RATIOS: readonly string[] = [
   ECOMMERCE_SMART_RATIO,
   ...ECOMMERCE_BASE_RATIOS,
-  ...ECOMMERCE_A_PLUS_RATIOS.filter((ratio) => !ECOMMERCE_BASE_RATIOS.includes(ratio)),
+  ...ECOMMERCE_DETAIL_PRESET_VALUES.filter((ratio) => !ECOMMERCE_BASE_RATIOS.includes(ratio)),
 ]
 
 /**
@@ -250,34 +255,22 @@ export function ecommerceLanguageOptions(usage: EcommerceUsage): Array<{
 export function ecommerceRatioOptions(
   usage: EcommerceUsage,
   mediaKind: 'image' | 'video' = 'image',
+  platformId?: string | null,
 ): Array<{
   value: string
   label: string
 }> {
-  const values =
-    mediaKind === 'video'
-      ? ['9:16', '16:9', '1:1']
-      : usage === 'detail'
-      ? ECOMMERCE_A_PLUS_RATIOS
-      : usage === 'set'
-        ? [ECOMMERCE_SMART_RATIO, ...ECOMMERCE_BASE_RATIOS]
-        : ECOMMERCE_BASE_RATIOS
+  const values = platformRatioValuesFor(usage, mediaKind, platformId)
   return values.map((value) => ({ value, label: ecommerceRatioLabel(value) }))
 }
 
 export function ecommerceRatioLabel(ratio: string): string {
   if (ratio === ECOMMERCE_SMART_RATIO) return '智能比例（逐张策划）'
-  if (ratio === 'aplus-premium-web') return '高级A+（Web端）'
-  if (ratio === 'aplus-premium-mobile') return '高级A+（移动端）'
-  if (ratio === 'aplus-standard') return '普通A+'
-  return ratio
+  return detailPresetMetaOf(ratio)?.label ?? ratio
 }
 
-/** A+ 版面需要落到模型能理解的宽高比；普通比例原样返回 */
+/** 详情页/A+ 预设需要落到模型能理解的宽高比；普通比例原样返回 */
 export function ecommerceAspectRatio(ratio: string): string {
   if (ratio === ECOMMERCE_SMART_RATIO) return '1:1'
-  if (ratio === 'aplus-premium-web') return '21:9'
-  if (ratio === 'aplus-premium-mobile') return '9:16'
-  if (ratio === 'aplus-standard') return '4:3'
-  return ratio
+  return detailPresetMetaOf(ratio)?.aspectRatio ?? ratio
 }

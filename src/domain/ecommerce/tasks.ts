@@ -25,8 +25,8 @@ export type EcommerceResultStatus = 'pending' | 'running' | 'done' | 'failed' | 
  */
 export type EcommerceResultRecovery = 'retry-save'
 
-/** 电商结果卡真正展示的三种状态（取消归到失败；不存在等待态）。 */
-export type EcommerceDisplayResultStatus = 'running' | 'done' | 'failed'
+/** 电商结果卡真正展示的四种状态（取消归到失败；pending 为排队态）。 */
+export type EcommerceDisplayResultStatus = 'queued' | 'running' | 'done' | 'failed'
 
 /** 执行宿主暴露的实时状态；这里只取 kind，避免领域层反向依赖执行层类型。 */
 export type EcommerceResultLiveState =
@@ -49,11 +49,12 @@ export function resultDisplayStatus(args: {
 }): EcommerceDisplayResultStatus {
   const { stored, live, hasAsset } = args
   if (live === 'failed' || live === 'canceled') return 'failed'
-  if (live === 'queued' || live === 'running') return 'running'
+  if (live === 'running') return 'running'
+  if (live === 'queued') return 'queued'
   if (stored === 'failed' || stored === 'canceled') return 'failed'
   if (stored === 'running') return 'running'
   if (live === 'succeeded' || stored === 'done' || hasAsset) return 'done'
-  return 'running'
+  return 'queued'
 }
 
 /**

@@ -39,6 +39,34 @@ describe('ecommerce workbench views', () => {
     }))
     expect(running).toContain('data-ecommerce-result-overlay="running"')
     expect(running).toContain('aria-live="polite"')
+
+    const queued = renderToStaticMarkup(createElement(WorkbenchResultPlaceholder, {
+      result,
+      status: 'queued',
+      errorText: '',
+    }))
+    expect(queued).toContain('data-ecommerce-result-overlay="queued"')
+    expect(queued).toContain('排队等待中')
+    expect(queued).not.toContain('data-ecommerce-result-orbit')
+    expect(queued).not.toContain('data-ecommerce-result-elapsed')
+
+    const anchorWait = renderToStaticMarkup(createElement(WorkbenchResultPlaceholder, {
+      result,
+      status: 'queued',
+      queuedLabel: '等待首图定风格',
+      errorText: '',
+    }))
+    expect(anchorWait).toContain('等待首图定风格')
+    expect(anchorWait).not.toContain('data-ecommerce-result-orbit')
+
+    const now = Date.now()
+    const freshRunning = renderToStaticMarkup(createElement(WorkbenchResultPlaceholder, {
+      result: { ...(result as object), createdAt: now - 60_000, updatedAt: now - 5_000 } as never,
+      status: 'running',
+      errorText: '',
+    }))
+    expect(freshRunning).toMatch(/data-ecommerce-result-elapsed="[456]"/)
+    expect(freshRunning).not.toContain('60s')
   })
 
   it('keeps tool glyphs and elapsed-time labels', () => {

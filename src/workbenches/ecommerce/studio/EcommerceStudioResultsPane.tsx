@@ -104,7 +104,7 @@ export function EcommerceStudioResultsPane({
                     <span className={styles.cellState}>已完成</span>
                   ) : null
                 )}
-                {result.status === 'running' || result.status === 'failed' ? (
+                {result.status === 'queued' || result.status === 'running' || result.status === 'failed' ? (
                   <ResultStatusOverlay item={result} />
                 ) : null}
               </div>

@@ -1,7 +1,5 @@
-import {
-  ecommerceRatioLabel,
-  usageLabel,
-} from '../../../domain/ecommerce/types'
+import { platformDetailLabel } from '../../../domain/ecommerce/platformSpecs'
+import { ecommerceRatioLabel, usageLabel } from '../../../domain/ecommerce/types'
 import type { EcommerceUsage } from '../../../domain/ecommerce/types'
 import type { EcommercePlatform } from '../../../domain/ecommerce/platforms'
 import { styles } from './studioStyles'
@@ -36,7 +34,7 @@ export function EcommerceStudioGenerateConfirmDialog({
         <p className={styles.confirmText}>
           将生成 <b>{mode.mediaKind === 'video' ? 1 : batchOutputCount}</b>{' '}
           {mode.mediaKind === 'video' ? '条' : '张'}
-          {mode.mediaKind === 'video' ? mode.label : usageLabel(usage)}，比例{' '}
+          {mode.mediaKind === 'video' ? mode.label : mode.id === 'product-detail' ? platformDetailLabel(platform?.id) : usageLabel(usage)}，比例{' '}
           {ecommerceRatioLabel(ratio)}
           {platform ? `，面向 ${platform.name}` : ''}。会调用你的渠道，产生真实用量。
         </p>

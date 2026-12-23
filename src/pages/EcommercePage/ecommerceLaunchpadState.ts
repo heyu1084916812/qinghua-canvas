@@ -1,6 +1,7 @@
 import { defaultEcommerceModeOptions } from '../../domain/ecommerce/modeOptions'
 import { shouldExpandShots } from '../../domain/ecommerce/chatShots'
 import type { EcommerceFormDraft, EcommerceModeFormState } from '../../domain/ecommerce/draft'
+import { platformDetailLabel } from '../../domain/ecommerce/platformSpecs'
 import { ecommerceRatioLabel, type EcommerceModeOptions, type EcommerceRequest } from '../../domain/ecommerce/types'
 import {
   DEFAULT_MODE_FORM_STATE,
@@ -75,7 +76,8 @@ export function ecommerceLaunchSummaryText(
   const count = ecommerceLaunchPreviewCount(mode, modeOptions)
   const unit = mode.mediaKind === 'video' ? '条视频' : '张'
   const ratio = ecommerceRatioLabel(form.ratio)
-  return `将新建「${mode.label}」项目，生成 ${count} ${unit}（${ratio}）`
+  const displayLabel = mode.id === 'product-detail' ? platformDetailLabel(form.platformId) : mode.label
+  return `将新建「${displayLabel}」项目，生成 ${count} ${unit}（${ratio}）`
 }
 
 export function buildLaunchProjectName(mode: StudioMode, note: string): string {
