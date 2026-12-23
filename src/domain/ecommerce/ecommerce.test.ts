@@ -121,7 +121,7 @@ describe('工具独立选项', () => {
       { value: '16:9', label: '16:9' },
       { value: '9:16', label: '9:16' },
     ])
-    expect(ecommerceAspectRatio('aplus-premium-web')).toBe('16:9')
+    expect(ecommerceAspectRatio('aplus-premium-web')).toBe('21:9')
     expect(ecommerceAspectRatio('aplus-premium-mobile')).toBe('9:16')
     expect(ecommerceAspectRatio('aplus-standard')).toBe('4:3')
     expect(ecommerceAspectRatio('3:4')).toBe('3:4')

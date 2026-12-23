@@ -5,27 +5,51 @@ const english =
   'Editorial studio-lifestyle product photograph with soft daylight, sage green padding and clean oak surface.'
 
 describe('image prompt profiles', () => {
-  it('routes GPT Image、Nano Banana、Midjourney 与 Seedream', () => {
+  it('routes GPT Image、GTP Image 2.6、Nano Banana、Midjourney 与 Seedream', () => {
     expect(imagePromptFamilyOf('GPT Image 2.5 Sunburst')).toBe('gpt-image')
+    expect(imagePromptFamilyOf('GTP Image 2.6 pro')).toBe('gpt-image')
     expect(imagePromptFamilyOf('Nano Banana 2')).toBe('nano-banana')
     expect(imagePromptFamilyOf('Midjourney v8')).toBe('midjourney')
     expect(imagePromptFamilyOf('Seedream 5.0')).toBe('seedream')
     expect(imagePromptFamilyOf('全能图片X')).toBe('generic')
   })
 
-  it('GPT Image 英文正文只追加英文分段，不混入中文约束', () => {
+  it('GPT Image 英文正文只追加英文分段与共享视觉系统，不混入中文约束', () => {
     const out = imagePromptForModel({
       prompt: english,
       model: 'GPT Image 2.5 Sunburst',
       ratio: '3:4',
       headline: '360° CUSHIONED SUPPORT',
       subheadline: 'Plush Raised Bolsters & Removable Inner Pad',
+      visualSystem: 'Warm Coastal Editorial; Palette: soft sand / ocean slate',
     })
     expect(out).not.toContain('Image goal:')
     expect(out).toContain('Aspect ratio: 3:4')
+    expect(out).toContain('Shared visual system')
+    expect(out).toContain('Warm Coastal Editorial')
     expect(out).not.toContain('product fully visible')
     expect(out).toContain('"360° CUSHIONED SUPPORT"')
     expect(out).not.toMatch(/[\u3400-\u9fff]/)
+  })
+
+  it('未知模型名（generic）与中英混语言兜底都能稳定工作', () => {
+    const generic = imagePromptForModel({
+      prompt: english,
+      model: '全能图片X',
+      headline: 'PURE COMFORT',
+      visualSystem: 'Minimal Studio; Palette: warm alabaster / matte charcoal',
+    })
+    expect(generic).toContain('Shared visual system')
+    expect(generic).toContain('"PURE COMFORT"')
+
+    const guardMixed = imagePromptForModel({
+      prompt: english,
+      model: 'GTP Image 2.6 pro',
+      ratio: 'aplus-premium-web',
+      visualSystem: '清爽户外；字体：无衬线',
+    })
+    expect(guardMixed).toContain('Aspect ratio: 21:9')
+    expect(guardMixed).not.toMatch(/[\u3400-\u9fff]/)
   })
 
   it('Nano Banana 保持叙述式段落，不切成关键词清单', () => {

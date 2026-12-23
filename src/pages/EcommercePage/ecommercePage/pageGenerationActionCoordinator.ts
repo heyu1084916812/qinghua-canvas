@@ -37,6 +37,7 @@ import {
 } from './pageDataCoordinator'
 import { runStoredResultRerun } from './pageResultActionCoordinator'
 import { prescribeEcommerceShots } from './pageResultProjection'
+import { executeAnchoredEcommercePlan } from './anchoredRunPlan'
 import type { EcommerceChatTarget } from './pageAiRequests'
 import type { ShotPlanResult } from '../../../domain/ecommerce/chatShots'
 import type { EcommerceTaskRepository } from '../../../state/project/ecommerceTaskRepository'
@@ -109,7 +110,7 @@ export interface PageGenerationActionPorts {
   }
   contextInputs(request: EcommerceRequest): Promise<readonly NodeInput[]>
   execution: {
-    run(plan: RunPlan<EcommerceRunTask>): Promise<{ warnings: readonly string[] }>
+    run(plan: RunPlan<EcommerceRunTask>): Promise<{ warnings: readonly string[]; summary?: { canceled: number } }>
   }
   logger: {
     log(level: string, message: string, details?: unknown): void
@@ -192,19 +193,9 @@ export function createPageGenerationActionCoordinator(
       execution: ports.execution,
       assets: ports.assets,
       logger: ports.logger,
-      lease: {
-        acquire: acquireEcommerceTaskLease,
-        release: releaseEcommerceTaskLease,
-      },
-      refresh: {
-        task: refreshTask,
-        history: ports.refresh.history,
-        workbench: ports.refresh.workbench,
-      },
-      state: {
-        setActiveTask: ports.state.setActiveTask,
-        setResultRows: ports.state.setResultRows,
-      },
+      lease: { acquire: acquireEcommerceTaskLease, release: releaseEcommerceTaskLease },
+      refresh: { task: refreshTask, history: ports.refresh.history, workbench: ports.refresh.workbench },
+      state: { setActiveTask: ports.state.setActiveTask, setResultRows: ports.state.setResultRows },
       visualInputsFor: ports.visualInputsFor,
       contextInputs: ports.contextInputs,
       subjectId: ecommerceSubjectId,
@@ -238,18 +229,22 @@ export function createPageGenerationActionCoordinator(
       const total = plan.tasks.length
       const startedAt = now()
       try {
-        const execution = ports.execution.run(plan)
-        void execution
-          .then((outcome) => {
-            for (const warning of outcome.warnings) {
-              ports.logger.log('warn', '[ecommerce] 结果落库 / 投影警告', { warning })
-            }
+        void executeAnchoredEcommercePlan({
+          projectId: ports.projectId,
+          taskId: task.id,
+          request: task.request,
+          plan,
+          run: ports.execution.run,
+          reconcile: ports.reconcile,
+          results: ports.taskRepo.results,
+          updateResult: ports.taskRepo.updateResult,
+          now,
+          logWarn: (message, details) => ports.logger.log('warn', message, details),
+        }).catch((error: unknown) => {
+          ports.logger.log('warn', '[ecommerce] 执行失败', {
+            error: error instanceof Error ? error.message : String(error),
           })
-          .catch((error: unknown) => {
-            ports.logger.log('warn', '[ecommerce] 执行失败', {
-              error: error instanceof Error ? error.message : String(error),
-            })
-          })
+        })
         await Promise.resolve()
         while (now() - startedAt < 10 * 60_000) {
           await ports.reconcile(ports.projectId)

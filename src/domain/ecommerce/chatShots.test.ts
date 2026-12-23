@@ -333,8 +333,41 @@ describe('提示词与逐张拼装', () => {
     expect(system).toContain('designSystem')
     expect(system).toContain('不要写百分比、像素、固定网格列数、字号倍率、坐标')
     expect(system).toContain('一到两段自然的商业视觉描述')
-    expect(system).toContain('不要机械复用同一模板')
+    expect(system).toContain('不要连续多张摆拍同一角度的整件商品')
+    expect(system).toContain('高级商业编辑风与跨图一致性纪律')
     expect(system).toContain('白底主图必须把两项写成空字符串')
+  })
+
+  it('英文 designSystem 输出纯英文 visualSystemSummary，且高级 A+ Web 指定 21:9 宽幅编辑风', () => {
+    const enReply = JSON.stringify({
+      productAnalysis: { summary: 'Red and blue car-shaped toddler pool float with attached water squirt gun.' },
+      designSystem: {
+        name: 'Coastal Summer Editorial',
+        palette: ['warm sunlit sand', 'crisp pool aqua', 'coral accent'],
+        typography: 'Clean geometric upright sans-serif, bold title and regular subtitle',
+        lighting: 'Soft natural morning sunlight with gentle water caustics',
+        composition: 'Generous negative space and balanced asymmetric editorial splits',
+        imageTreatment: 'True-to-life photography with crisp matte vinyl sheen',
+      },
+      shots: [
+        {
+          title: 'Hero Visual',
+          brief: 'Establish brand summer atmosphere',
+          ratio: '21:9',
+          headline: 'SUMMER POOL FUN',
+          subheadline: 'Car-shaped water seat ring with built-in squirt gun',
+          prompt: 'Editorial widescreen sunlit pool photograph showcasing the car-shaped float with clean left-aligned negative space.',
+        },
+      ],
+    })
+    const parsed = parseShotsReply(enReply, 1, { usage: 'detail', ratio: 'aplus-premium-web' })
+    expect(parsed.ok).toBe(true)
+    if (!parsed.ok) return
+    expect(parsed.shots[0]?.visualSystem).toContain('Palette:')
+    expect(parsed.shots[0]?.visualSystem).not.toMatch(/[\u3400-\u9fff]/)
+
+    const aplusText = buildShotsText(requestOf({ ratio: 'aplus-premium-web' }), ECOMMERCE_PLATFORMS, 3)
+    expect(aplusText).toContain('固定 21:9')
   })
 
   it('★★ 传了分镜就逐张用它 —— 第 i 张的提示词里是第 i 条 brief', () => {

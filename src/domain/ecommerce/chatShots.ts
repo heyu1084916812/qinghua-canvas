@@ -1,4 +1,8 @@
 import { extractJsonBlock } from '../shared/jsonBlock'
+import {
+  EDITORIAL_ART_DIRECTION_RULES,
+  EDITORIAL_REVIEW_CHECKLIST,
+} from './editorialDirection'
 import { ECOMMERCE_PLATFORMS, platformRuleSummary, type EcommercePlatform } from './platforms'
 import type { EcommerceShot } from './prompt'
 import {
@@ -115,16 +119,18 @@ ${ECOMMERCE_SHOTS_MARKER}输出契约（必须严格遵守）
 2. 结构固定为：
 {"productAnalysis":{"summary":"对商品原图的实际观察摘要","visibleFacts":["可见外观事实"]},"designSystem":{"name":"整套方案名","palette":["主色/辅助色"],"typography":"字体家族、字重层级与排版规则","lighting":"统一光线方向、色温和明暗关系","composition":"统一构图与留白规则","imageTreatment":"统一材质、色彩与后期质感"},"shots":[{"title":"短名","brief":"这一张的内部策划意图","ratio":"4:3","headline":"实际主文案","subheadline":"实际辅助文案","prompt":"可直接交给你生图模型的最终视觉提示词"}]}
 3. 必须先基于附图写 productAnalysis：只写图中确实看得见的主体、颜色、材质、结构、包装与使用线索；看不清的不要猜，也不要编造功效、参数或认证。
-4. designSystem 只定义整批共享的高层原则：视觉气质、色彩关系、字体气质与层级、光线方向、图文关系和后期质感。不要写百分比、像素、固定网格列数、字号倍率、坐标，也不要要求每张使用同一机位；排版只需足够统一，不追求机械一致。
+4. designSystem 定义整批严格共享的商业艺术指导：视觉气质、克制色板（主色/辅助中性色/点缀色）、直体字体家族与字重层级、统一光线方向与色温、版式留白秩序和真实摄影后期质感；**designSystem 所有字段必须与画面文案/prompt 使用同一种语言**（英文文案用全英文 designSystem，中文文案用全中文 designSystem）。不要写百分比、像素、固定网格列数、字号倍率、坐标，也不要要求每张使用同一机位；排版只需足够统一，不追求机械一致。
 5. **shots 条数必须等于要求的张数**：一条不多、一条不少，顺序就是出图顺序（第 1 条 = 第 1 张）。
 6. title 不超过 10 个字；brief 一句话，内部说明这一张的表达任务，不要把它当最终提示词。
 7. ratio 必须写真实宽高比。用户选智能比例时，按这一张的角色从 1:1 / 3:4 / 4:3 / 16:9 / 21:9 / 9:16 中选择；用户选固定比例时，每条都填写该固定比例，不得擅自更改。
 8. headline 与 subheadline 必须是可直接画进图片的真实文案，使用用户指定语言；不得出现 Lorem ipsum、占位符、乱码或无法核实的功效。白底主图必须把两项写成空字符串，不叠字；套图中的卖点、场景、对比、使用建议等画面必须有主文案。
-9. prompt 写成一到两段自然的商业视觉描述，重点让模型画出好看的画面：主体、场景、镜头、构图、光线、色彩、材质与氛围。排版和文字只需自然描述最关键的位置、层级和统一方式，不要逐条复述 designSystem，也不要堆砌“必须 / 禁止”清单。
+9. prompt 写成一到两段自然的商业视觉描述，重点让模型画出高级、真实的商业画面：主体、场景、镜头、构图、留白版式、光线、色彩、材质与氛围。整套共享的 designSystem 会由执行层自动注入，无需逐条机械复述，也不要堆砌“必须 / 禁止”清单。
 10. prompt 的主语言必须与画面文案语言一致；英文文案配英文提示词，中文文案配中文提示词。不要在同一个最终 prompt 中混用中英文说明。
-11. **任意两条 prompt 不许相同或只是换词重复**；整套图共享视觉系统和排版语言，但每张可以自由选择景别、机位、背景和构图，不要机械复用同一模板。
+11. **任意两条 prompt 不许相同或只是换词重复**；整套图共享视觉系统和排版语言，但每张必须明确变化景别、机位、背景和版式结构，不要连续多张摆拍同一角度的整件商品。
 12. 商品外观严格以附图为准；**不许编造材质、参数、认证、功效、价格、品牌或图中不存在的结构**。
-13. 用户补充要求优先级最高；平台规则用于约束构图与文字策略，不把规则原文抄进 prompt。`
+13. 用户补充要求优先级最高；平台规则用于约束构图与文字策略，不把规则原文抄进 prompt。
+
+${EDITORIAL_ART_DIRECTION_RULES}`
 }
 
 /**
@@ -148,6 +154,7 @@ export function buildShotsReviewSystem(): string {
 7. 文案是否可直接排版、语言正确、没有占位符、乱码或策划字段；统一文案口吻与字体气质，但不扩写卖点。
 8. shots 数量必须完全等于要求张数。
 9. 修正后的 prompt 应该更自然、更凝练，不能比第一版更长或塞进更多规则。
+${EDITORIAL_REVIEW_CHECKLIST}
 
 发现问题就直接修正，并输出**修正后的完整 JSON**；不要输出审查说明、问题清单或 Markdown 解释。
 如果原方案已经合格，也输出同一结构的完整 JSON。`
@@ -193,7 +200,9 @@ export function buildShotsText(
     `比例参数：${
       request.ratio === ECOMMERCE_SMART_RATIO
         ? `智能比例（逐张策划，只能使用 ${ECOMMERCE_BASE_RATIOS.join(' / ')}）`
-        : `固定 ${request.ratio}（每条 shot.ratio 都必须与它一致）`
+        : request.ratio === 'aplus-premium-web'
+          ? '固定 21:9（亚马逊高级A+ Web端超宽横幅，按 21:9 电影感编辑风组织左右非对称分栏、三栏局部特写与大留白）'
+          : `固定 ${request.ratio}（每条 shot.ratio 都必须与它一致）`
     }`,
     `专属配置：${request.modePrompt?.trim() || '无'}`,
     '创作边界：只统一视觉风格、排版语言、字体气质和文案体系。具体镜头、景别、背景与构图由你根据商品和用途决定，不要套用固定镜头顺序。',
@@ -284,14 +293,32 @@ function designSystemOf(json: unknown): EcommerceDesignSystem | null {
 }
 
 export function visualSystemSummary(system: EcommerceDesignSystem): string {
+  const joined = [
+    system.name,
+    ...system.palette,
+    system.typography,
+    system.lighting,
+    system.composition,
+    system.imageTreatment,
+  ].join(' ')
+  if (/[\u3400-\u9fff]/.test(joined)) {
+    return [
+      system.name,
+      `色彩：${system.palette.join(' / ')}`,
+      `字体：${system.typography}`,
+      `光线：${system.lighting}`,
+      `构图：${system.composition}`,
+      `质感：${system.imageTreatment}`,
+    ].join('；')
+  }
   return [
     system.name,
-    `色彩：${system.palette.join(' / ')}`,
-    `字体：${system.typography}`,
-    `光线：${system.lighting}`,
-    `构图：${system.composition}`,
-    `质感：${system.imageTreatment}`,
-  ].join('；')
+    `Palette: ${system.palette.join(' / ')}`,
+    `Typography: ${system.typography}`,
+    `Lighting: ${system.lighting}`,
+    `Composition: ${system.composition}`,
+    `Finish: ${system.imageTreatment}`,
+  ].join('; ')
 }
 
 /**

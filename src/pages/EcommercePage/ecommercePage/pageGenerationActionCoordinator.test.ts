@@ -312,7 +312,10 @@ describe('ecommerce page generation action coordinator', () => {
         }),
         results: vi.fn(async () => {
           trace.push('results')
-          return [rowOf('done', { id: 'result-a' }), rowOf('done', { id: 'result-b' })]
+          return [
+            rowOf('done', { id: 'result-a', nodeId: 'subject-a', assetHash: 'hero-anchor-hash', mime: 'image/png' }),
+            rowOf('done', { id: 'result-b', nodeId: 'subject-b', assetHash: 'detail-hash', mime: 'image/png' }),
+          ]
         }),
         updateTask: vi.fn(async () => {
           trace.push('refresh-task')
@@ -356,8 +359,8 @@ describe('ecommerce page generation action coordinator', () => {
           imageTreatment: '真实',
         },
         shots: [
-          { title: '主图', brief: '第一张', prompt: '第一张商品图。' },
-          { title: '细节', brief: '第二张', prompt: '第二张商品细节。' },
+          { title: '主图', brief: '第一张', prompt: '第一张商品图。', visualSystem: '默认；字体：无衬线' },
+          { title: '细节', brief: '第二张', prompt: '第二张商品细节。', visualSystem: '默认；字体：无衬线' },
         ],
       })),
     })
@@ -375,9 +378,13 @@ describe('ecommerce page generation action coordinator', () => {
       nodeIds: [expect.any(String), expect.any(String)],
       metadata: expect.any(Array),
     }))
-    const plan = vi.mocked(h.ports.execution.run).mock.calls[0]?.[0] as RunPlan<EcommerceRunTask>
-    expect(plan.tasks).toHaveLength(2)
-    expect(plan.tasks[0]?.request).toMatchObject({
+    // #1338：多张套图走「首图锚点 + 其余镜头附带首图风格参考」两阶段执行
+    expect(h.ports.execution.run).toHaveBeenCalledTimes(2)
+    const stage1 = vi.mocked(h.ports.execution.run).mock.calls[0]?.[0] as RunPlan<EcommerceRunTask>
+    const stage2 = vi.mocked(h.ports.execution.run).mock.calls[1]?.[0] as RunPlan<EcommerceRunTask>
+    expect(stage1.tasks).toHaveLength(1)
+    expect(stage1.tasks[0]?.resultId).toBe('result-a')
+    expect(stage1.tasks[0]?.request).toMatchObject({
       kind: 'image',
       channelId: 'channel-1',
       model: 'upstream-image',
@@ -389,28 +396,21 @@ describe('ecommerce page generation action coordinator', () => {
         mime: 'image/png',
       }],
     })
-    expect(plan.tasks[0]?.resultId).toBe('result-a')
-    expect(plan.tasks[1]?.resultId).toBe('result-b')
+    expect(stage1.tasks[0]?.request.prompt).toContain('整套共享视觉系统')
+    expect(stage2.tasks).toHaveLength(1)
+    expect(stage2.tasks[0]?.resultId).toBe('result-b')
+    expect(stage2.tasks[0]?.request.inputs).toEqual([
+      { kind: 'asset', nodeId: 'product-node', assetHash: 'product-hash', mime: 'image/png' },
+      { kind: 'asset', nodeId: 'style-anchor:subject-a', assetHash: 'hero-anchor-hash', mime: 'image/png' },
+    ])
+    expect(stage2.tasks[0]?.request.prompt).toContain('风格锚点：')
     expect(trace.indexOf('warning:warning-1')).toBeGreaterThan(
       trace.indexOf('exec-run'),
     )
-    expect(trace.indexOf('warning:warning-1')).toBeLessThan(
-      trace.indexOf('reconcile'),
-    )
-    expect(trace).toEqual([
-      'task-create',
-      'acquire',
-      'refresh-workbench',
-      'exec-run',
-      'warning:warning-1',
-      'reconcile',
-      'results',
-      'results',
-      'refresh-task',
-      'refresh-history',
-      'refresh-workbench',
-      'release',
-    ])
+    expect(trace[0]).toBe('task-create')
+    expect(trace[1]).toBe('acquire')
+    expect(trace[2]).toBe('refresh-workbench')
+    expect(trace.at(-1)).toBe('release')
   })
 
   it('appends kit assets to final media requests before creating a paid task', async () => {

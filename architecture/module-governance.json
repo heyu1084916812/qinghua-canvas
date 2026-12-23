@@ -18462,6 +18462,57 @@
         "src/pages/StoryboardPage/StoryboardEditorView.test.ts"
       ],
       "budget": 520
+    },
+    {
+      "module": "src/domain/ecommerce/editorialDirection.ts",
+      "owner": "domain-ecommerce-editorial",
+      "responsibility": "定义电商套图与 A+ 详情页的高级商业编辑风排版纪律、首图锚点判定与跨图风格对齐指令。",
+      "owns": [
+        "高级商业美学与反廉价排版纪律常量",
+        "白底图识别、首图视觉锚点索引与两阶段启用条件",
+        "多模型语言一致的风格锚点指令拼装"
+      ],
+      "doesNotOwn": [
+        "对话分镜 JSON 解析与模型请求",
+        "执行计划调度、任务存储与 React 视图"
+      ],
+      "publicApi": [
+        "EDITORIAL_ART_DIRECTION_RULES",
+        "EDITORIAL_REVIEW_CHECKLIST",
+        "isWhiteBgShotTitle",
+        "heroStyleAnchorIndexOf",
+        "shouldUseHeroStyleAnchor",
+        "appendStyleAnchorInstruction"
+      ],
+      "test": [
+        "src/domain/ecommerce/editorialDirection.test.ts"
+      ],
+      "budget": 120
+    },
+    {
+      "module": "src/pages/EcommercePage/ecommercePage/anchoredRunPlan.ts",
+      "owner": "pages-ecommerce-anchored-execution",
+      "responsibility": "把多张电商套图与详情页执行计划拆分为首图视觉锚点与其余镜头并发两阶段，并自动注入首图参考与降级收口。",
+      "owns": [
+        "两阶段首图锚点计划拆分与后续镜头输入/提示词增强",
+        "首图失败降级续跑与首图取消后剩余结果收口"
+      ],
+      "doesNotOwn": [
+        "底层 RunEngine 调度与渠道鉴权",
+        "React 组件状态、DOM 与页面样式"
+      ],
+      "publicApi": [
+        "AnchoredRunSplit",
+        "HeroAnchorAsset",
+        "splitAnchoredRunPlan",
+        "buildAnchoredFollowUpPlan",
+        "AnchoredExecutionPorts",
+        "executeAnchoredEcommercePlan"
+      ],
+      "test": [
+        "src/pages/EcommercePage/ecommercePage/anchoredRunPlan.test.ts"
+      ],
+      "budget": 200
     }
   ]
 }

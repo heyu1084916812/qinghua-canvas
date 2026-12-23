@@ -185,7 +185,7 @@ describe('ecommerce page result projection', () => {
       mediaKind: 'image',
       request: { resolution: '2K', quality: 'high' },
       model: 'GPT Image 2',
-      imagePromptForModel: ({ prompt, ratio }) => `${prompt}|${ratio}`,
+      imagePromptForModel: ({ prompt, ratio, visualSystem }) => `${prompt}|${ratio}${visualSystem ? `|${visualSystem}` : ''}`,
       aspectRatioOf: (ratio) => `aspect:${ratio}`,
     })
     expect(shots).toHaveLength(2)
@@ -194,6 +194,7 @@ describe('ecommerce page result projection', () => {
       params: { mode: 'image', ratio: 'aspect:4:3', count: 1, resolution: '2K', quality: 'high' },
       metadata: { shotTitle: '首图', ratio: '4:3', headline: '主文案' },
     })
+    expect(shots[1]?.prompt).toBe('p1|1:1|微距')
     expect(shots[1]?.metadata.visualSystem).toBe('微距')
   })
 

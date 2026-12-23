@@ -276,7 +276,7 @@ export function ecommerceRatioLabel(ratio: string): string {
 /** A+ 版面需要落到模型能理解的宽高比；普通比例原样返回 */
 export function ecommerceAspectRatio(ratio: string): string {
   if (ratio === ECOMMERCE_SMART_RATIO) return '1:1'
-  if (ratio === 'aplus-premium-web') return '16:9'
+  if (ratio === 'aplus-premium-web') return '21:9'
   if (ratio === 'aplus-premium-mobile') return '9:16'
   if (ratio === 'aplus-standard') return '4:3'
   return ratio

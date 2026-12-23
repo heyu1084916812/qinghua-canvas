@@ -20,12 +20,13 @@ export interface ImagePromptProfileInput {
   ratio?: string
   headline?: string
   subheadline?: string
+  visualSystem?: string
 }
 
 export function imagePromptFamilyOf(model: string | undefined): ImagePromptFamily {
   const value = (model ?? '').trim()
   if (!value) return 'generic'
-  if (/(?:gpt\s*image|gpt[\s-]*2(?:\.5)?|sunburst|flare|image-2)/i.test(value)) {
+  if (/(?:g(?:pt|tp)[\s-]*image|g(?:pt|tp)[\s-]*2(?:\.\d+)?|sunburst|flare|image[\s-]*2(?:\.\d+)?)/i.test(value)) {
     return 'gpt-image'
   }
   if (/(?:nano[\s-]*banana|gemini[\s-]*(?:pro[\s-]*)?image|banana)/i.test(value)) {
@@ -62,6 +63,17 @@ function exactCopyLine(input: ImagePromptProfileInput, chinese: boolean): string
     .join(' ')
 }
 
+function visualSystemLine(input: ImagePromptProfileInput, chinese: boolean): string | null {
+  const visualSystem = input.visualSystem?.trim()
+  if (!visualSystem) return null
+  // 英文正文不混入中文视觉系统字段（策划层已要求同语言，此处做兜底防线）。
+  if (!chinese && /[\u3400-\u9fff]/.test(visualSystem)) return null
+  if (input.prompt.includes(visualSystem)) return null
+  return chinese
+    ? `整套共享视觉系统（全套严格统一）：${visualSystem}。`
+    : `Shared visual system (keep strictly consistent across the entire set): ${visualSystem}.`
+}
+
 function ratioOf(input: ImagePromptProfileInput): string | null {
   if (!input.ratio || input.ratio === ECOMMERCE_SMART_RATIO) return null
   const ratio = ecommerceAspectRatio(input.ratio)
@@ -78,10 +90,12 @@ export function imagePromptForModel(input: ImagePromptProfileInput): string {
   const chinese = promptUsesChinese(prompt)
   const ratio = ratioOf(input)
   const copy = exactCopyLine(input, chinese)
+  const visual = visualSystemLine(input, chinese)
 
   if (family === 'midjourney') {
     return [
       prompt.replace(/\s+/g, ' ').trim(),
+      visual ? visual.replace(/\s+/g, ' ').trim() : '',
       ratio ? `--ar ${ratio}` : '',
       '--raw',
       '--no watermark, extra text, unrelated logo',
@@ -94,17 +108,19 @@ export function imagePromptForModel(input: ImagePromptProfileInput): string {
     return chinese
       ? [
           prompt,
+          visual ?? '',
           ratio ? `画幅：${ratio}。` : '',
           copy ?? '',
-          '限制：严格保留输入商品的外观、颜色、材质与结构；不编造参数、认证、功效或价格；不出现水印和无关 Logo。',
+          '限制：严格保留输入商品的外观、颜色、材质与结构；画面保持干净克制的商业编辑风排版，禁用斜体渐变艺术字、粗描边和杂乱贴纸；不编造参数、认证、功效或价格；不出现水印和无关 Logo。',
         ]
           .filter(Boolean)
           .join('\n')
       : [
           prompt,
+          visual ?? '',
           ratio ? `Aspect ratio: ${ratio}.` : '',
           copy ?? '',
-          'Constraints: Preserve the exact visible product shape, color, material, and structure from the input image. No fabricated specifications, certifications, claims, prices, watermarks, or unrelated logos.',
+          'Constraints: Preserve the exact visible product shape, color, material, and structure from the input image. Keep clean editorial commercial typography and balanced negative space with no italic word-art, heavy outlines, or clutter. No fabricated specifications, certifications, claims, prices, watermarks, or unrelated logos.',
         ]
           .filter(Boolean)
           .join('\n')
@@ -114,19 +130,21 @@ export function imagePromptForModel(input: ImagePromptProfileInput): string {
     return chinese
       ? [
           `${prompt} 画面采用${ratio ? ` ${ratio} ` : '当前'}画幅。`,
+          visual ?? '',
           copy ?? '',
-          '严格保留输入商品的外观、颜色、材质和结构；不添加水印、无关 Logo、错误文字或无法核实的信息。',
+          '严格保留输入商品的外观、颜色、材质和结构；保持整套商业编辑风排版与留白，不添加水印、无关 Logo、错误文字或无法核实的信息。',
         ]
           .filter(Boolean)
           .join(' ')
       : [
           `${prompt} Frame the final image in ${ratio ? `${ratio} aspect ratio` : 'the requested aspect ratio'}.`,
+          visual ?? '',
           copy ?? '',
-          'Preserve the product shape, color, material, and structure exactly. No watermark, unrelated logo, misspelled text, or unverifiable claims.',
+          'Preserve the product shape, color, material, and structure exactly, with cohesive editorial layout and clean negative space. No watermark, unrelated logo, misspelled text, or unverifiable claims.',
         ]
           .filter(Boolean)
           .join(' ')
   }
 
-  return prompt
+  return [prompt, visual ?? '', copy ?? ''].filter(Boolean).join('\n')
 }

@@ -37,10 +37,7 @@ export interface EcommerceResultViewContext {
 
 function naturalSizeOf(value: unknown): { width: number; height: number } | null {
   const size = value as { width?: unknown; height?: unknown } | undefined
-  if (
-    typeof size?.width !== 'number' || size.width <= 0 ||
-    typeof size?.height !== 'number' || size.height <= 0
-  ) return null
+  if (typeof size?.width !== 'number' || size.width <= 0 || typeof size?.height !== 'number' || size.height <= 0) return null
   return { width: size.width, height: size.height }
 }
 
@@ -277,6 +274,7 @@ export function prescribeEcommerceShots(input: {
     ratio: string
     headline?: string
     subheadline?: string
+    visualSystem?: string
   }): string
   aspectRatioOf(ratio: string): string
 }): EcommercePrescribedShot[] {
@@ -297,6 +295,7 @@ export function prescribeEcommerceShots(input: {
       ratio: shot?.ratio ?? input.ratio,
       headline: shot?.headline,
       subheadline: shot?.subheadline,
+      ...(shot?.visualSystem ? { visualSystem: shot.visualSystem } : {}),
     })
     const params: Record<string, unknown> = {
       mode: input.mediaKind,
