@@ -70,6 +70,7 @@ Thumbs.db
 
 # 日志
 *.log
+.runlogs/
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
