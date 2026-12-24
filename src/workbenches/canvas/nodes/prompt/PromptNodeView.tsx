@@ -189,7 +189,15 @@ export function PromptNodeView(props: NodeViewProps) {
   }
 
   return (
-    <div ref={bodyRootRef} className={styles.body} data-prompt-body>
+    <div
+      ref={bodyRootRef}
+      className={editing ? `${styles.body} nodrag` : styles.body}
+      data-prompt-body
+      data-prompt-editing={editing ? 'true' : undefined}
+      onPointerDown={(e) => {
+        if (editing) e.stopPropagation()
+      }}
+    >
       {/* §6.7：上游连了提示词节点时，文本区上方出现胶囊——它是「上游文本不会自动带进来」
           这件事唯一的界面说明（数量由 画布表面 注入，视图层不读图，架构 §4.7） */}
       {(props.upstreamPromptCount ?? 0) > 0 && (
@@ -206,13 +214,14 @@ export function PromptNodeView(props: NodeViewProps) {
       {editing ? (
         <textarea
           ref={editRef}
-          className={styles.editArea}
+          className={`${styles.editArea} nodrag`}
           data-prompt-inline-input
           data-prompt-scroll
           value={data.text}
           placeholder="输入提示词…"
           onChange={(e) => props.emit({ type: 'updateData', patch: { text: e.target.value } })}
           onPointerDown={(e) => e.stopPropagation()}
+          onMouseDown={(e) => e.stopPropagation()}
           onBlur={() => setEditing(false)}
           onDoubleClick={onBodyDoubleClick}
           onKeyDown={(e) => {

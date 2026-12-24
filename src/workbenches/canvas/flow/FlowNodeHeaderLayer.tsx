@@ -20,6 +20,7 @@ import {
   nodeHeaderOcclusions,
   type NodeHeaderOcclusion,
 } from './nodeHeaderOcclusion'
+import { useNodeTitleDoubleClickGuard } from './useNodeTitleDoubleClickGuard'
 import styles from './FlowNodeHeaderLayer.module.css'
 export function FlowNodeHeaderLayer() {
   const graph = useGraph()
@@ -125,6 +126,11 @@ const HeaderLabel = memo(function HeaderLabel({
   const [draft, setDraft] = useState(label.title)
   const inputRef = useRef<HTMLInputElement>(null)
   const cancelled = useRef(false)
+  const { onTitlePointerDown, onTitleDoubleClick } = useNodeTitleDoubleClickGuard(
+    store,
+    label.id,
+    editing,
+  )
 
   useEffect(() => setDraft(label.title), [label.title])
   useEffect(() => {
@@ -136,15 +142,14 @@ const HeaderLabel = memo(function HeaderLabel({
 
   const select = (event: ReactPointerEvent<HTMLElement>) => {
     event.stopPropagation()
-    const selection = store.getSelection()
-    const additive = event.shiftKey || event.ctrlKey || event.metaKey
-    const next = additive
-      ? selection.includes(label.id)
-        ? selection.filter((id) => id !== label.id)
-        : [...selection, label.id]
-      : [label.id]
-    if (additive) store.setSelectionAsMulti(next)
-    else store.setSelection(next)
+    onTitlePointerDown({
+      button: event.button,
+      shiftKey: event.shiftKey,
+      ctrlKey: event.ctrlKey,
+      metaKey: event.metaKey,
+      clientX: event.clientX,
+      clientY: event.clientY,
+    })
   }
 
   const commit = () => {
@@ -187,6 +192,7 @@ const HeaderLabel = memo(function HeaderLabel({
           onChange={(event) => setDraft(event.target.value)}
           onBlur={commit}
           onPointerDown={(event) => event.stopPropagation()}
+          onClick={(event) => event.stopPropagation()}
           onKeyDown={(event) => {
             if (event.key === 'Enter') commit()
             else if (event.key === 'Escape') cancel()
@@ -198,9 +204,10 @@ const HeaderLabel = memo(function HeaderLabel({
           className={styles.title}
           data-node-title
           onPointerDown={select}
+          onClick={(event) => event.stopPropagation()}
           onDoubleClick={(event) => {
             event.stopPropagation()
-            store.beginRename(label.id)
+            onTitleDoubleClick()
           }}
         >
           {label.title}

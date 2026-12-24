@@ -1,8 +1,9 @@
 import { createElement } from 'react'
 import { renderToString } from 'react-dom/server'
+import TestRenderer, { act } from 'react-test-renderer'
 // @ts-expect-error -- tests read CSS source without adding Node types
 import fs from 'node:fs'
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { createMemoryPlatform } from '../../../../platform/memory'
 import { createCanvasStore } from '../../../../state/workbenches/canvas/store'
 import { CanvasStoreProvider } from '../../storeContext'
@@ -128,5 +129,91 @@ describe('PromptNodeView · 小倍率滚轮交还画布', () => {
     expect(html).not.toContain('反推')
     expect(css).toMatch(/\.body\s*\{[^}]*border-radius:\s*var\(--radius-node-inner\);[^}]*overflow:\s*hidden;/s)
     expect(css).toMatch(/\.countRunning\s*\{[^}]*white-space:\s*nowrap;/s)
+  })
+
+  it('进入编辑态后节点主体与 textarea 均带 nodrag 且拦截 pointerdown/mousedown，拖动选取文字不拖走节点', async () => {
+    vi.stubGlobal('window', {
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      requestAnimationFrame: (cb: () => void) => { cb(); return 1 },
+      cancelAnimationFrame: vi.fn(),
+    })
+    try {
+      const props = {
+        node: {
+          id: 'n1',
+          type: 'prompt',
+          x: 0,
+          y: 0,
+          w: 240,
+          h: 160,
+          parentId: null,
+          data: { text: '输入产品已有参数', upstreamPromptLinked: false },
+        },
+        size: { w: 240, h: 160 },
+        scale: 1,
+        selected: true,
+        running: false,
+        globalRunning: false,
+        runMode: undefined,
+        error: null,
+        emit: () => {},
+      } as unknown as NodeViewProps
+      const canvasStore = createCanvasStore({
+        platform: createMemoryPlatform(),
+        projectId: 'p1',
+        debounceMs: 0,
+      })
+      let tree!: TestRenderer.ReactTestRenderer
+      await act(async () => {
+        tree = TestRenderer.create(
+          createElement(
+            PlatformProvider,
+            { runtime: 'memory' as const },
+            createElement(
+              ChannelStoreProvider,
+              null,
+              createElement(
+                CanvasStoreProvider,
+                { store: canvasStore } as never,
+                createElement(CanvasExecutionProvider, null, createElement(PromptNodeView, props)),
+              ),
+            ),
+          ),
+        )
+      })
+
+      const bodyBefore = tree.root.find((el) => el.props['data-prompt-body'] === true)
+      const textLayer = tree.root.find((el) => el.props['data-prompt-scroll'] === true)
+      expect(String(bodyBefore.props.className)).not.toContain('nodrag')
+      expect(bodyBefore.props['data-prompt-editing']).toBeUndefined()
+
+      await act(async () => {
+        textLayer.props.onDoubleClick()
+      })
+
+      const bodyAfter = tree.root.find((el) => el.props['data-prompt-body'] === true)
+      const ta = tree.root.find((el) => el.props['data-prompt-inline-input'] === true)
+      expect(String(bodyAfter.props.className)).toContain('nodrag')
+      expect(bodyAfter.props['data-prompt-editing']).toBe('true')
+      expect(String(ta.props.className)).toContain('nodrag')
+
+      const stopBodyPtr = vi.fn()
+      bodyAfter.props.onPointerDown({ stopPropagation: stopBodyPtr })
+      expect(stopBodyPtr).toHaveBeenCalledTimes(1)
+
+      const stopTaPtr = vi.fn()
+      const stopTaMouse = vi.fn()
+      ta.props.onPointerDown({ stopPropagation: stopTaPtr })
+      ta.props.onMouseDown({ stopPropagation: stopTaMouse })
+      expect(stopTaPtr).toHaveBeenCalledTimes(1)
+      expect(stopTaMouse).toHaveBeenCalledTimes(1)
+
+      await act(async () => {
+        tree.unmount()
+      })
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 })

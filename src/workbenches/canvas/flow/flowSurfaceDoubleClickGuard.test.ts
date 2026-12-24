@@ -14,6 +14,7 @@ import {
   isLightboxDoubleClickNode,
 } from './flowSurfaceDoubleClickGuard'
 import { useFlowDoubleClickHudGuard } from './useFlowDoubleClickHudGuard'
+import { useNodeTitleDoubleClickGuard } from './useNodeTitleDoubleClickGuard'
 
 function makeNode(
   id: string,
@@ -177,6 +178,63 @@ describe('useFlowDoubleClickHudGuard', () => {
     expect(store.isPanelDismissed()).toBe(true)
     store.closeLightbox()
     expect(store.isPanelDismissed()).toBe(true)
+
+    await act(async () => {
+      tree.unmount()
+    })
+  })
+
+  it('useNodeTitleDoubleClickGuard：单击标题延时 220ms 揭幕且不回弹；双击标题取消计时直接重命名且零闪出', async () => {
+    const platform = createMemoryPlatform()
+    const store = createCanvasStore({ platform, projectId: 'p1', debounceMs: 0 })
+    store.dispatch({
+      kind: 'node.create',
+      projectId: 'p1',
+      id: 'g-title',
+      type: 'generation',
+      at: { x: 0, y: 0 },
+      data: { mode: 'image', prompt: '' } as never,
+    })
+
+    let api!: ReturnType<typeof useNodeTitleDoubleClickGuard>
+    function Harness({ editing = false }: { editing?: boolean }) {
+      api = useNodeTitleDoubleClickGuard(store, 'g-title', editing)
+      return null
+    }
+    let tree!: TestRenderer.ReactTestRenderer
+    await act(async () => {
+      tree = TestRenderer.create(createElement(Harness, { editing: false }))
+    })
+
+    // 1. 单击标题：立即选中但先隐藏面板，220ms 后自动揭幕且稳定保持打开
+    api.onTitlePointerDown({ button: 0, shiftKey: false, ctrlKey: false, metaKey: false, clientX: 60, clientY: 20 })
+    expect(store.getSelection()).toEqual(['g-title'])
+    expect(store.isPanelDismissed()).toBe(true)
+
+    vi.advanceTimersByTime(DOUBLE_CLICK_HUD_DELAY_MS - 20)
+    expect(store.isPanelDismissed()).toBe(true)
+    vi.advanceTimersByTime(25)
+    expect(store.isPanelDismissed()).toBe(false)
+
+    // 已打开状态下再次单击标题，不闪烁也不收回
+    vi.advanceTimersByTime(500)
+    api.onTitlePointerDown({ button: 0, shiftKey: false, ctrlKey: false, metaKey: false, clientX: 60, clientY: 20 })
+    expect(store.isPanelDismissed()).toBe(false)
+
+    // 2. 双击标题重命名：第 1 下隐藏，第 2 下取消计时并 beginRename，面板全程保持隐藏
+    store.setSelection([])
+    vi.advanceTimersByTime(500)
+    api.onTitlePointerDown({ button: 0, shiftKey: false, ctrlKey: false, metaKey: false, clientX: 60, clientY: 20 })
+    expect(store.isPanelDismissed()).toBe(true)
+    vi.advanceTimersByTime(70)
+    api.onTitlePointerDown({ button: 0, shiftKey: false, ctrlKey: false, metaKey: false, clientX: 60, clientY: 20 })
+    api.onTitleDoubleClick()
+    expect(store.getRenamingId()).toBe('g-title')
+    expect(store.isPanelDismissed()).toBe(true)
+
+    vi.advanceTimersByTime(400)
+    expect(store.isPanelDismissed()).toBe(true)
+    expect(store.getRenamingId()).toBe('g-title')
 
     await act(async () => {
       tree.unmount()

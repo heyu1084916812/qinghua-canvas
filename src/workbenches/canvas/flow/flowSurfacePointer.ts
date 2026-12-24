@@ -18,6 +18,7 @@ export const FLOATING_SELECTORS = [
   '[data-minimap]',
   '[data-flow-hud]',
   '[data-canvas-toolbar]',
+  '[data-flow-node-header]',
   '[data-edge]',
   '.react-flow__edge',
   '.react-flow__handle',

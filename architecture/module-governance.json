@@ -17876,6 +17876,24 @@
       "budget": 170
     },
     {
+      "module": "src/workbenches/canvas/flow/useNodeTitleDoubleClickGuard.ts",
+      "owner": "canvas-flow-ui",
+      "responsibility": "为节点外置标题协调单击 220ms 延时揭幕与双击直接重命名时的零闪出抑制。",
+      "owns": [
+        "useNodeTitleDoubleClickGuard"
+      ],
+      "doesNotOwn": [
+        "节点标题视图渲染与提交重命名"
+      ],
+      "publicApi": [
+        "useNodeTitleDoubleClickGuard"
+      ],
+      "test": [
+        "src/workbenches/canvas/flow/flowSurfaceDoubleClickGuard.test.ts"
+      ],
+      "budget": 120
+    },
+    {
       "module": "src/state/settings/canvasMcpSettings.ts",
       "owner": "settings-canvas-mcp",
       "responsibility": "持久化并跨标签页实时同步 Canvas MCP 的「允许生成与编辑」权限开关。",
