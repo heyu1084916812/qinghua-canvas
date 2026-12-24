@@ -154,6 +154,10 @@ describe('网页站点驱动（webSites/*）', () => {
     expect(flowScript).toContain('sidebar-footer-btn-text')
     expect(flowScript).toContain('clearStaleFlowChips')
     expect(flowScript).toContain('const dailyState = { readyUrl: \'\' }')
+    expect(flowScript).toContain('projects-grid-new-project-button')
+    expect(flowScript).toContain('home-tabs-bar')
+    expect(flowScript).toContain('.duration-slider-value')
+    expect(flowScript).toContain('mat-mdc-menu-item-disabled')
   })
 
   it('Flow 完整脚本：先改名成功但后续步骤抛错时仍回传 dailySessionUrl', async () => {

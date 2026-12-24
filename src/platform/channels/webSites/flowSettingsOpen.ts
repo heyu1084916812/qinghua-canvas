@@ -1,6 +1,6 @@
 /** Google Flow 智能体开关关闭后等待普通设置芯片就绪，以及带清场重试的设置面板展开。 */
 export const FLOW_SETTINGS_OPEN = String.raw`
-  const findFlowAgentSwitch = () => [...document.querySelectorAll('flow-agent-mode-switch button[aria-label="Flow 智能体"], flow-agent-mode-switch button')]
+  const findFlowAgentSwitch = () => [...document.querySelectorAll('flow-agent-mode-switch button[aria-label="Flow 智能体"], flow-agent-mode-switch button[aria-label*="Flow Agent" i], flow-agent-mode-switch button')]
     .find((el) => visible(el));
   const disableFlowAgentMode = async () => {
     const btn = findFlowAgentSwitch();

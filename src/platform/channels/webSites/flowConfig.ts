@@ -33,7 +33,13 @@ export const FLOW_CONFIG = String.raw`
     const spans = [...el.querySelectorAll('.toggle-text, .mdc-list-item__primary-text, .mat-mdc-select-value-text, span')]
       .filter((s) => !s.matches(FLOW_ICON_SEL)).map((s) => flowVisibleLabel(s) || normText(s));
     const raw = [flowVisibleLabel(el), ...spans, el.getAttribute('aria-label'), el.title, normText(el)];
-    return [...new Set(raw.map((s) => String(s || '').normalize('NFKC').trim().toLowerCase()).filter(Boolean))];
+    const expanded = raw.flatMap((s) => {
+      const n = String(s || '').normalize('NFKC').trim().toLowerCase();
+      if (!n) return [];
+      const stripped = n.replace(/^[\p{Extended_Pictographic}\uFE0F\s]+/u, '').trim();
+      return stripped && stripped !== n ? [n, stripped] : [n];
+    });
+    return [...new Set(expanded)];
   };
   const flowIsOn = (el) => Boolean(el) && (
     isOn(el)
@@ -71,7 +77,7 @@ export const FLOW_CONFIG = String.raw`
   };
   const ratioControls = 'button, [role="button"], [role="radio"], [role="option"], [role="tab"], [role="menuitem"], [role="menuitemradio"], [data-value], [tabindex], label';
   const flowRatioOf = (el) => {
-    const nodes = [el.querySelector('.toggle-text'), ...[...el.querySelectorAll('span')].filter((s) => !s.matches(FLOW_ICON_SEL)), el, ...el.querySelectorAll('[aria-label], [title], [data-value], svg title, i')];
+    const nodes = [el.querySelector('.toggle-text'), ...[...el.querySelectorAll('span')].filter((s) => !s.matches(FLOW_ICON_SEL)), el, ...el.querySelectorAll('[aria-label], [title], [data-value], svg title, mat-icon, i')];
     for (const node of nodes.filter(Boolean)) {
       for (const value of [node.getAttribute('aria-label'), node.getAttribute('title'), node.getAttribute('data-value'), normText(node)]) {
         const text = (value || '').normalize('NFKC');
@@ -118,8 +124,13 @@ export const FLOW_CONFIG = String.raw`
     return hit;
   };
   const flowReadSliderValue = (slider) => {
+    const valEl = slider.closest('flow-duration-slider, .duration-slider-section')?.querySelector('.duration-slider-value');
+    if (valEl) {
+      const m = normText(valEl).match(/([0-9]+)\s*(?:秒|s\b)/i);
+      if (m) return Number(m[1]);
+    }
     let row = slider.parentElement;
-    for (let i = 0; i < 3 && row; i += 1, row = row.parentElement) {
+    for (let i = 0; i < 4 && row; i += 1, row = row.parentElement) {
       const txt = normText(row);
       if (/时长|duration/i.test(txt) && !/360p|720p|x[1-4]/i.test(txt)) {
         const m = txt.match(/([0-9]+)\s*(?:秒|s\b)/i);

@@ -364,4 +364,28 @@ describe('Flow 发送前参数回读', () => {
     await expect(runApply(2)).resolves.toMatchObject({ modelLabel: 'Nano Banana 3', ratio: '21:9' })
     await expect(runApply(99)).rejects.toThrow('未能打开 Google Flow 参数设置面板')
   })
+
+  it('改版视频时长滑块（索引值 value=5 对应 .duration-slider-value 8 秒、无 aria-valuenow）与收起芯片 <mat-icon>crop_16_9</mat-icon> 回读通过', async () => {
+    const { document, verify } = load(`
+      <flow-prompt-box><button data-flow-chip class="settings-trigger-button">视频 · 720p · 8 秒 <mat-icon>crop_16_9</mat-icon> x2</button></flow-prompt-box>
+      <flow-prompt-box-settings>
+        <mat-button-toggle class="mat-button-toggle-checked"><button><mat-icon>videocam</mat-icon><span>视频</span></button></mat-button-toggle>
+        <mat-button-toggle class="mat-button-toggle-checked"><button><mat-icon>extension</mat-icon><span>素材</span></button></mat-button-toggle>
+        <mat-button-toggle class="mat-button-toggle-checked"><button><mat-icon>crop_16_9</mat-icon><span>16:9</span></button></mat-button-toggle>
+        <button aria-haspopup="menu">Omni 1.2 Flash</button>
+        <mat-button-toggle class="mat-button-toggle-checked"><button><span>720p</span></button></mat-button-toggle>
+        <flow-duration-slider>
+          <div class="duration-slider-section">
+            <div class="duration-slider-header"><span>时长</span><span class="duration-slider-value">8 秒</span></div>
+            <div class="duration-slider-track"><input type="range" min="0" max="12" value="5"></div>
+          </div>
+        </flow-duration-slider>
+        <button class="selected">x2</button>
+      </flow-prompt-box-settings>
+      <div contenteditable="true"></div>`, { withConfigHelpers: true })
+    await expect(verify(
+      { kind: 'video', modelLabel: 'Omni 1.2 Flash', videoMode: 'ingredients', ratio: '16:9', size: '720p', durationSec: 8, count: 2 },
+      document.querySelector('[contenteditable]')!,
+    )).resolves.toBeUndefined()
+  })
 })

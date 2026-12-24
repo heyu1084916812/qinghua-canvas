@@ -1034,4 +1034,72 @@ describe('按账号、当地日期查找网页会话', () => {
     expect(await rt2.prepare()).toBeNull()
     expect(clicks2).toEqual([])
   })
+
+  it('Flow 改版首页默认停在「快速流程」且带落地编辑器时，自动切到「项目」标签并识别 Open project 卡片或新建项目', async () => {
+    // 1) 命中今日项目：首页初始只有快速流程编辑器，点击「项目」标签后才挂载 flow-projects-grid
+    const homeQuickHtml = `
+      <main>
+        <div class="home-tabs-bar" role="tablist">
+          <button id="tab-quick" class="home-tab-pill" role="tab" aria-selected="true">spark 快速流程</button>
+          <button id="tab-projects" class="home-tab-pill" role="tab" aria-selected="false">grid_view 项目</button>
+        </div>
+        <div id="home-stage"><div class="ProseMirror" role="textbox" contenteditable="true" aria-label="制作广告、短片、情绪板"></div></div>
+      </main>`
+    const fReuse = fixture('flow', homeQuickHtml)
+    const clickedReuse: string[] = []
+    const runFlow = (f: ReturnType<typeof fixture>, onClick: (el: HTMLElement) => Promise<void>) =>
+      new Function('cfg', 'document', 'location', 'localStorage', 'tClick', 'complete', `
+        const sleep = async () => {};
+        const visible = el => !el.hidden && !el.closest('[hidden]');
+        const pickEditor = () => document.querySelector('.ProseMirror, textarea');
+        const tMove = async () => {};
+        const tTypeInto = async (el, text) => { el.value = text; };
+        const tKey = async () => {};
+        ${buildDailySessionRuntime('flow')}
+        return { prepare: prepareDailySession };
+      `)({ siteId: 'flow', dailyName: name, dailyAccount: 'profile-2', dailyPage: { action: 'index', url: home }, prompt },
+        f.document, f.location,
+        { getItem: (k: string) => f.stored.get(k), setItem: (k: string, v: string) => f.stored.set(k, v), removeItem: (k: string) => f.stored.delete(k) },
+        onClick, vi.fn())
+    const rtReuse = runFlow(fReuse, async (el) => {
+      clickedReuse.push(el.id || el.className)
+      if (el.id === 'tab-projects') {
+        el.setAttribute('aria-selected', 'true')
+        fReuse.document.querySelector('#tab-quick')?.setAttribute('aria-selected', 'false')
+        fReuse.document.querySelector('#home-stage')!.innerHTML = `
+          <flow-projects-grid>
+            <button class="projects-grid-new-project-button">add新建项目</button>
+            <flow-project-card><a href="/project/today-1" aria-label="Open project: ${name}"><span class="project-title-text">${name}</span></a></flow-project-card>
+          </flow-projects-grid>`
+      }
+    })
+    expect(await rtReuse.prepare()).toEqual({ status: 'daily-navigation', action: 'open', url: home + 'project/today-1' })
+    expect(clickedReuse).toEqual(['tab-projects'])
+
+    // 2) 今日无项目：切到「项目」后点 projects-grid-new-project-button 并立刻先改名
+    const fNew = fixture('flow', homeQuickHtml)
+    const clickedNew: string[] = []
+    const rtNew = runFlow(fNew, async (el) => {
+      clickedNew.push(el.id || el.className)
+      if (el.id === 'tab-projects') {
+        el.setAttribute('aria-selected', 'true')
+        fNew.document.querySelector('#home-stage')!.innerHTML = `
+          <flow-projects-grid>
+            <button id="grid-new" class="projects-grid-new-project-button">add新建项目</button>
+            <flow-project-card><a href="/project/old-1" aria-label="Open project: 昨天"><span class="project-title-text">昨天</span></a></flow-project-card>
+          </flow-projects-grid>`
+        return
+      }
+      if (el.id === 'grid-new') {
+        fNew.location.pathname = '/project/created-today'
+        fNew.document.body.innerHTML = '<flow-tile-view-header><flow-navigation-header><nav class="nav-header"><flow-editable-text><input class="editable-text-input" aria-label="可编辑文本" value="未命名项目" /></flow-editable-text></nav></flow-navigation-header></flow-tile-view-header>'
+        const inp = fNew.document.querySelector('input.editable-text-input') as HTMLInputElement
+        inp.getBoundingClientRect = () => ({ left: 80, top: 20, right: 320, bottom: 52, width: 240, height: 32 }) as DOMRect
+      }
+    })
+    expect(await rtNew.prepare()).toBeNull()
+    expect(clickedNew).toContain('tab-projects')
+    expect(clickedNew).toContain('grid-new')
+    expect((fNew.document.querySelector('input.editable-text-input') as HTMLInputElement).value).toBe(name)
+  })
 })

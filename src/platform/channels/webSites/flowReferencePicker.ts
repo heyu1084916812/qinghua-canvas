@@ -45,7 +45,10 @@ export const FLOW_REFERENCE_PICKER = `
       for (let n = 0; n < 32 && visible(picker) && picker.isConnected; n++) {
         if (hasFlowRef(flowAttachments(editor), ref)) break;
         const detail = picker.querySelector('flow-add-menu-detail-pane') || picker;
-        const confirm = detail?.querySelector('button.detail-add-to-prompt-btn');
+        const confirm = detail?.querySelector('button.detail-add-to-prompt-btn')
+          || (detail !== picker
+            ? [...detail.querySelectorAll('button')].find((b) => visible(b) && /^(?:添加到提示|add to prompt)$/i.test(normText(b)))
+            : null);
         const checked = [...picker.querySelectorAll(selected)];
         if (checked.some((el) => el !== option && !option.contains(el) && !el.contains(option))) throw new Error('Flow 选择器同时选中了其他素材，已停止提交');
         const optionChecked = checked.some((el) => el === option || option.contains(el) || el.contains(option));

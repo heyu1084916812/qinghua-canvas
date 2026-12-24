@@ -20,24 +20,28 @@ const FLOW_PROBE = `
   if (host.includes('accounts.google') || path.includes('servicelogin')) {
     return { loggedIn: false, reason: '当前停留在 Google 登录页，请先登录 Google 账号。' };
   }
+  if (path === '/about' || path.startsWith('/about/')) {
+    return { loggedIn: false, reason: 'Google Flow 尚未登录，请点「在项目浏览器中打开」登录后重试。' };
+  }
   const signInBtn = [...document.querySelectorAll('a, button')].find((el) => visibleEl(el) && /^(sign in|登录)$/i.test((el.textContent || '').trim()));
   if (signInBtn) {
     return { loggedIn: false, reason: 'Google Flow 尚未登录，请点「在项目浏览器中打开」登录后重试。' };
   }
   const discoveredModels = discover(['Nano Banana 3', 'Nano Banana 2 Lite', 'Nano Banana 2.1', 'Omni 1.2 Flash', 'Veo 3.1 - Lite', 'Veo 3.1']);
-  const hasProject = [...document.querySelectorAll('a[href*="/project/"],flow-project-card,[data-testid*="project-card"],button')].some((el) => visibleEl(el) && (el.matches('a[href*="/project/"],flow-project-card,[data-testid*="project-card"]') || /^(?:add(?:_2)?\\s*|新建\\s*)?(?:new project|create project|start a project|新建项目|新项目|创建项目)$/i.test((el.textContent || '').trim())));
-  const hasGoogleAvatar = Boolean(document.querySelector('[aria-label*="Google Account" i],[aria-label*="Google 帐号"],[aria-label*="Google 账号"],header button[aria-label*="个人资料"],header img[src*="googleusercontent.com"]'));
-  const loggedIn = !hasPw && (hasEditor || hasProject || path.includes('/project/') || hasGoogleAvatar);
+  const hasProject = [...document.querySelectorAll('a[href*="/project/"],flow-project-card,flow-projects-grid,div.home-tabs-bar,button.projects-grid-new-project-button,[data-testid*="project-card"],button')].some((el) => visibleEl(el) && (el.matches('a[href*="/project/"],flow-project-card,flow-projects-grid,div.home-tabs-bar,button.projects-grid-new-project-button,[data-testid*="project-card"]') || /^(?:add(?:_2)?\\s*|新建\\s*)?(?:new project|create project|start a project|新建项目|新项目|创建项目)$/i.test((el.textContent || '').trim())));
+  const hasGoogleAvatar = Boolean(document.querySelector('[aria-label*="Google Account" i],[aria-label*="Google 帐号"],[aria-label*="Google 账号"],flow-header-user-icon a,button[aria-label="账号详情"],button[aria-label*="Account details" i],header button[aria-label*="个人资料"],header img[src*="googleusercontent.com"]'));
+  const hasProjectEditor = path.includes('/project/') && hasEditor;
+  const loggedIn = !hasPw && (hasProjectEditor || hasProject || path.includes('/project/') || hasGoogleAvatar);
   return {
     loggedIn,
     discoveredModels,
-    ...(loggedIn && !hasEditor ? { reason: '已登录 Google Flow，请在打开的标签页进入或新建一个项目以便生图。' } : {}),
+    ...(loggedIn && !hasProjectEditor ? { reason: '已登录 Google Flow，请在打开的标签页进入或新建一个项目以便生图。' } : {}),
   };
 `
 const FLOW_RUNTIME = `
   const FLOW_FAIL_RE = /我们发现了一些异常活动|unusual activity|本次生成不计费|won't be charged|not charged/i;
   const FLOW_UNUSUAL_RE = /异常活动|unusual activity|扩展程序|browser extension/i;
-  const FLOW_EDITOR_HINT = /您希望创作什么|想创作什么|What do you want to create|Describe your/i;
+  const FLOW_EDITOR_HINT = /您希望创作什么|想创作什么|描述目标|What do you want to create|Describe (?:your )?(?:goal|image|video|scene|prompt)|Describe your/i;
   const listFlowFailCards = () => [...document.querySelectorAll('div, section, article')].filter((el) => {
     if (!visible(el)) return false;
     const r = el.getBoundingClientRect();
@@ -62,11 +66,13 @@ const FLOW_RUNTIME = `
       const r = el.getBoundingClientRect();
       return r.width > 80 && r.height > 14 && el.getAttribute('aria-hidden') !== 'true';
     });
+    const inPromptBox = cands.filter((el) => Boolean(el.closest('flow-base-prompt-box, flow-prompt-box')));
+    const pool = inPromptBox.length ? inPromptBox : cands;
     const hintOf = (el) => {
       const ph = el.querySelector('[data-placeholder]');
       return [el.getAttribute('placeholder'), el.getAttribute('aria-label'), el.getAttribute('data-placeholder'), ph && ph.getAttribute('data-placeholder')].filter(Boolean).join(' ');
     };
-    return cands.find((el) => FLOW_EDITOR_HINT.test(hintOf(el))) || pickEditor();
+    return pool.find((el) => FLOW_EDITOR_HINT.test(hintOf(el))) || inPromptBox[0] || pickEditor();
   };
 
   const ensureFlowProjectEditor = async () => {
@@ -94,7 +100,7 @@ const FLOW_RUNTIME = `
     await tMove(mediaEl);
     await sleep(300);
     const tile = mediaEl.closest('flow-image-tile, flow-tile-container');
-    let more = tile && [...tile.querySelectorAll('button[aria-label="更多选项"]')].find(visible) || null;
+    let more = tile && [...tile.querySelectorAll('button[aria-label="更多选项"], button[aria-label="More options" i]')].find(visible) || null;
     let card = mediaEl.parentElement;
     for (let i = 0; !more && i < 6 && card && card !== document.body; i += 1) {
       const cr = card.getBoundingClientRect();
@@ -146,7 +152,7 @@ const FLOW_RUNTIME = `
     let opt = findTierOpt();
     if (!opt && dlTrigger) { await tClick(dlTrigger); await sleep(380); opt = findTierOpt(); }
     if (!opt) { await flowCloseLayers(null); throw new Error('未能打开 Google Flow 的 ' + tierValue + ' 下载菜单，请在项目浏览器标签页确认界面布局'); }
-    if (/升级|Upgrade/i.test(normText(opt)) || opt.getAttribute('aria-disabled') === 'true' || opt.disabled) {
+    if (/升级|Upgrade/i.test(normText(opt)) || opt.getAttribute('aria-disabled') === 'true' || opt.disabled || opt.classList.contains('mat-mdc-menu-item-disabled')) {
       await flowCloseLayers(null);
       throw new Error('当前 Google Flow 账号未解锁 ' + tierValue + ' 高清重塑下载（需升级会员），请切换至 2K / 720p 或 1K');
     }

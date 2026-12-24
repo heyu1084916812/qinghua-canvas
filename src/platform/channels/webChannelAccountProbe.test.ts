@@ -47,4 +47,26 @@ describe('webChannelAccountProbe', () => {
       status: 'logged-in',
     })
   })
+
+  it('Google Flow 改版 /about 判定为未登录，首页「快速流程」带落地编辑器时判定已登录但提示进项目', () => {
+    const script = new Function('document', 'location', 'return ' + webChannelProbeScript('flow', 'https://flow.google.com/'))
+    const about = context('<main><button>创建</button></main>')
+    expect(parseWebChannelProbe(script(about.document, { hostname: 'flow.google.com', pathname: '/about' }))).toMatchObject({
+      loggedIn: false,
+      status: 'logged-out',
+    })
+
+    const home = context(`
+      <flow-header-user-icon><a aria-label="Google 账号"></a></flow-header-user-icon>
+      <div class="home-tabs-bar" role="tablist"><button role="tab" aria-selected="true">快速流程</button></div>
+      <div class="ProseMirror" contenteditable="true"></div>`)
+    for (const el of home.document.querySelectorAll('flow-header-user-icon a, .home-tabs-bar, .ProseMirror')) {
+      el.getBoundingClientRect = () => ({ width: 120, height: 36, top: 20, left: 20, right: 140, bottom: 56 }) as DOMRect
+    }
+    expect(parseWebChannelProbe(script(home.document, { hostname: 'flow.google.com', pathname: '/' }))).toMatchObject({
+      loggedIn: true,
+      status: 'logged-in',
+      reason: '已登录 Google Flow，请在打开的标签页进入或新建一个项目以便生图。',
+    })
+  })
 })
