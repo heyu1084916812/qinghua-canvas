@@ -16,7 +16,7 @@ describe('insertFlowTemplateIntoCanvas', () => {
   it('单步事务放入内置工作流、选中顶层节点，且 Ctrl+Z 一步撤销整套节点与连线', () => {
     const platform = createMemoryPlatform()
     const store = createCanvasStore({ platform, projectId: 'p1', debounceMs: 0 })
-    const tpl = BUILTIN_FLOW_TEMPLATES[0]! // 电商详情页全案：4 节点 + 4 连线
+    const tpl = BUILTIN_FLOW_TEMPLATES[0]! // 电商全案详情页（循环版）：12 节点 + 18 连线
 
     const createdIds = insertFlowTemplateIntoCanvas(store, tpl, { x: 200, y: 300 })
     expect(createdIds).toHaveLength(tpl.nodes.length)
@@ -24,7 +24,8 @@ describe('insertFlowTemplateIntoCanvas', () => {
     const snap = store.getSnapshot()
     expect(snap.nodes).toHaveLength(tpl.nodes.length)
     expect(snap.edges).toHaveLength(tpl.edges.length)
-    expect(store.getSelection()).toEqual(createdIds)
+    const expectedTopLevelIds = snap.nodes.filter((n) => n.parentId === null).map((n) => n.id)
+    expect(store.getSelection()).toEqual(expectedTopLevelIds)
     expect(snap.nodes.every((n) => (n.data as GenerationData).assetHash === undefined)).toBe(true)
 
     // 一步撤销：整套模板（4 节点 + 4 连线）全部清零

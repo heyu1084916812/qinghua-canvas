@@ -1,0 +1,350 @@
+{
+  "nodes": [
+    {
+      "id": "n1",
+      "type": "generation",
+      "parentId": null,
+      "x": 7,
+      "y": 0.0,
+      "w": 240,
+      "h": 192,
+      "title": "参考素材",
+      "data": {
+        "channelId": "ch_builtin_soonstudio",
+        "count": 1,
+        "linkedPromptNodeIds": [],
+        "mode": "image",
+        "model": "Nano Banana 2.1",
+        "prompt": "",
+        "quality": "high",
+        "ratio": "3:4",
+        "resolution": "2k",
+        "source": "api",
+        "thumbOrder": [],
+        "upstreamHidden": []
+      }
+    },
+    {
+      "id": "n2",
+      "type": "group",
+      "parentId": null,
+      "x": 7,
+      "y": 219.2,
+      "w": 551,
+      "h": 473,
+      "title": "上传产品图",
+      "data": {
+        "channelId": "",
+        "childIds": [
+          "n10",
+          "n9",
+          "n11",
+          "n12"
+        ],
+        "hiddenIds": [],
+        "hiddenPromptIds": [],
+        "linkedPromptNodeIds": [],
+        "mode": "image",
+        "model": "",
+        "prompt": "",
+        "thumbOrder": [],
+        "upstreamHidden": []
+      }
+    },
+    {
+      "id": "n3",
+      "type": "prompt",
+      "parentId": null,
+      "x": 610.94,
+      "y": 219.2,
+      "w": 588.83,
+      "h": 465.67,
+      "title": "全案策划提示词",
+      "data": {
+        "channelId": "ch_8671e9ae-57f6-4111-adbc-798997305d50",
+        "draft": "图一是参考图，图二是产品图",
+        "model": "Deepseek 4.1 Flash",
+        "skillId": "builtin:universal-detail-page-plan",
+        "text": "",
+        "upstreamPromptLinked": false
+      }
+    },
+    {
+      "id": "n4",
+      "type": "generation",
+      "parentId": null,
+      "x": 1239.37,
+      "y": 641.73,
+      "w": 320,
+      "h": 320,
+      "title": "生成",
+      "data": {
+        "channelId": "ch_builtin_soonstudio",
+        "count": 1,
+        "linkedPromptNodeIds": [],
+        "mode": "image",
+        "model": "Nano Banana 2.1",
+        "prompt": "",
+        "quality": "high",
+        "ratio": "1:1",
+        "resolution": "2k",
+        "source": "api",
+        "thumbOrder": [],
+        "upstreamHidden": []
+      }
+    },
+    {
+      "id": "n5",
+      "type": "loop",
+      "parentId": null,
+      "x": 619.94,
+      "y": 709.2,
+      "w": 569.82,
+      "h": 295,
+      "title": "循环节点",
+      "data": {
+        "batch": 1,
+        "count": 5,
+        "loopStart": 1,
+        "mode": "parallel",
+        "prompts": [
+          "现在生成第[计数]张主图"
+        ],
+        "useImageInput": false,
+        "usePrompt": true
+      }
+    },
+    {
+      "id": "n6",
+      "type": "prompt",
+      "parentId": null,
+      "x": 0,
+      "y": 716.2,
+      "w": 565.0,
+      "h": 626.0,
+      "title": "输入产品已有参数",
+      "data": {
+        "channelId": "ch_8671e9ae-57f6-4111-adbc-798997305d50",
+        "draft": "",
+        "model": "Deepseek 4.1 Flash",
+        "text": "【基础信息】\n- 产品名称：防侧翻婴童充气腋下泳圈（带可拆卸遮阳棚）\n- 适用范围：6个月-3岁婴幼儿（建议体重 7-18kg）\n- 主推配色：奶油黄 / 浅薄荷绿（柔和莫兰迪色系，表面带简约小熊印花）\n\n【外观与材质】\n- 材质细节：0.35mm 加厚环保 PVC，不含 BPA、无异味；哑光亲肤质感，接缝平滑不磨宝宝皮肤\n- 结构特征：双独立气囊 + 加宽防后翻尾翼 + 底部柔软防滑托裆 + 可拆卸 UPF50+ 透气网纱遮阳棚\n- 参考尺寸：外径约 52cm，内径约 16cm\n\n【核心卖点】\n1. 科学防侧翻：重心稳定设计配加长防后翻尾翼，减少宝宝呛水与倾倒风险。\n2. 双气囊防漏：双独立气室 + 隐藏式按压防漏气嘴，安全承托更安心。\n3. 室内外通用：配可拆卸 UPF50+ 遮阳棚，户外戏水也能防晒。\n4. 穿脱省心：五点式防误开安全卡扣，贴合身形不勒腋下。\n\n【场景与视觉风格】\n- 推荐场景：夏日户外度假泳池、庭院/阳台充气小水池、室内婴儿游泳馆\n- 画面调性：明亮通透、韩系/ins风亲子感、自然阳光与清澈水波、治愈温馨\n\n【约束与避坑】\n- 视觉：保持泳圈外观结构、颜色与配件一致，避免水花大面积遮挡产品细节。\n- 文案：严禁出现“绝对安全”“100%不翻”等极限违禁词，侧重科学防护与舒适体验。\n",
+        "upstreamPromptLinked": false
+      }
+    },
+    {
+      "id": "n7",
+      "type": "generation",
+      "parentId": null,
+      "x": 1239.37,
+      "y": 1003.2,
+      "w": 240,
+      "h": 320,
+      "title": "生成",
+      "data": {
+        "channelId": "ch_builtin_soonstudio",
+        "count": 1,
+        "linkedPromptNodeIds": [],
+        "mode": "image",
+        "model": "Nano Banana 2.1",
+        "prompt": "",
+        "quality": "high",
+        "ratio": "3:4",
+        "resolution": "2k",
+        "source": "api",
+        "thumbOrder": [],
+        "upstreamHidden": []
+      }
+    },
+    {
+      "id": "n8",
+      "type": "loop",
+      "parentId": null,
+      "x": 619.94,
+      "y": 1028.2,
+      "w": 569.82,
+      "h": 295,
+      "title": "循环节点",
+      "data": {
+        "batch": 1,
+        "count": 8,
+        "loopStart": 1,
+        "mode": "parallel",
+        "prompts": [
+          "现在生成第[计数]张详情页"
+        ],
+        "useImageInput": false,
+        "usePrompt": true
+      }
+    },
+    {
+      "id": "n9",
+      "type": "generation",
+      "parentId": "n2",
+      "x": 289.87,
+      "y": 44,
+      "w": 240,
+      "h": 192,
+      "title": "生成",
+      "data": {
+        "channelId": "ch_builtin_soonstudio",
+        "count": 1,
+        "linkedPromptNodeIds": [],
+        "mode": "image",
+        "model": "Nano Banana 2.1",
+        "prompt": "",
+        "quality": "high",
+        "ratio": "9:16",
+        "resolution": "2k",
+        "source": "api",
+        "thumbOrder": [],
+        "upstreamHidden": []
+      }
+    },
+    {
+      "id": "n10",
+      "type": "generation",
+      "parentId": "n2",
+      "x": 24.35,
+      "y": 47.48,
+      "w": 240,
+      "h": 192,
+      "title": "生成",
+      "data": {
+        "channelId": "ch_builtin_soonstudio",
+        "count": 1,
+        "linkedPromptNodeIds": [],
+        "mode": "image",
+        "model": "Nano Banana 2.1",
+        "prompt": "",
+        "quality": "high",
+        "ratio": "9:16",
+        "resolution": "2k",
+        "source": "api",
+        "thumbOrder": [],
+        "upstreamHidden": []
+      }
+    },
+    {
+      "id": "n11",
+      "type": "generation",
+      "parentId": "n2",
+      "x": 20,
+      "y": 258.16,
+      "w": 240,
+      "h": 192,
+      "title": "生成",
+      "data": {
+        "channelId": "ch_builtin_soonstudio",
+        "count": 1,
+        "linkedPromptNodeIds": [],
+        "mode": "image",
+        "model": "Nano Banana 2.1",
+        "prompt": "",
+        "quality": "high",
+        "ratio": "9:16",
+        "resolution": "2k",
+        "source": "api",
+        "thumbOrder": [],
+        "upstreamHidden": []
+      }
+    },
+    {
+      "id": "n12",
+      "type": "generation",
+      "parentId": "n2",
+      "x": 289.87,
+      "y": 260.77,
+      "w": 240,
+      "h": 192,
+      "title": "生成",
+      "data": {
+        "channelId": "ch_builtin_soonstudio",
+        "count": 1,
+        "linkedPromptNodeIds": [],
+        "mode": "image",
+        "model": "Nano Banana 2.1",
+        "prompt": "",
+        "quality": "high",
+        "ratio": "9:16",
+        "resolution": "2k",
+        "source": "api",
+        "thumbOrder": [],
+        "upstreamHidden": []
+      }
+    }
+  ],
+  "edges": [
+    {
+      "source": "n10",
+      "target": "n3"
+    },
+    {
+      "source": "n9",
+      "target": "n3"
+    },
+    {
+      "source": "n11",
+      "target": "n3"
+    },
+    {
+      "source": "n12",
+      "target": "n3"
+    },
+    {
+      "source": "n6",
+      "target": "n3"
+    },
+    {
+      "source": "n1",
+      "target": "n3"
+    },
+    {
+      "source": "n8",
+      "target": "n7"
+    },
+    {
+      "source": "n3",
+      "target": "n8"
+    },
+    {
+      "source": "n5",
+      "target": "n4"
+    },
+    {
+      "source": "n3",
+      "target": "n5"
+    },
+    {
+      "source": "n10",
+      "target": "n4"
+    },
+    {
+      "source": "n9",
+      "target": "n4"
+    },
+    {
+      "source": "n11",
+      "target": "n4"
+    },
+    {
+      "source": "n12",
+      "target": "n4"
+    },
+    {
+      "source": "n10",
+      "target": "n7"
+    },
+    {
+      "source": "n9",
+      "target": "n7"
+    },
+    {
+      "source": "n11",
+      "target": "n7"
+    },
+    {
+      "source": "n12",
+      "target": "n7"
+    }
+  ]
+}

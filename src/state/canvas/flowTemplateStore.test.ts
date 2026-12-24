@@ -11,7 +11,7 @@ describe('flowTemplateStore', () => {
 
     const initial = await store.load()
     expect(initial.loaded).toBe(true)
-    expect(initial.builtins).toHaveLength(4)
+    expect(initial.builtins).toHaveLength(2)
     expect(initial.mine).toHaveLength(0)
 
     // 写入用户模板（含故意夹带的 assetHash），验证落库与防御性剥离
@@ -57,14 +57,14 @@ describe('flowTemplateStore', () => {
     expect(reloaded.mine[0]!.pinned).toBe(true)
 
     // 切换内置与自定义置顶，并持久化验证
-    const voicePinned = await reloadedStore.togglePinned('builtin-voice-mv')
-    expect(voicePinned).toBe(true)
+    const splitPinned = await reloadedStore.togglePinned('builtin-ecom-full-split')
+    expect(splitPinned).toBe(false)
     const minePinned = await reloadedStore.togglePinned(saved.id)
     expect(minePinned).toBe(false)
 
     const thirdStore = createFlowTemplateStore(platform.storage)
     const afterPin = await thirdStore.load()
-    expect(afterPin.builtins.find((b) => b.id === 'builtin-voice-mv')!.pinned).toBe(true)
+    expect(afterPin.builtins.find((b) => b.id === 'builtin-ecom-full-split')!.pinned).toBe(false)
     expect(afterPin.mine[0]!.pinned).toBe(false)
 
     // 删除「我的工作流」

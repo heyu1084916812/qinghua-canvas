@@ -109,8 +109,12 @@ describe('instantiateFlowTemplate', () => {
     expect(connects).toEqual([{ kind: 'edge.connect', source: 'new-2', target: 'new-3' }])
   })
 
-  it('4 套内置工作流均可正常实例化且零素材、无碰撞 ID', () => {
-    expect(BUILTIN_FLOW_TEMPLATES).toHaveLength(4)
+  it('2 套内置电商全案工作流（循环版 / 拆分版）均可正常实例化，绑定内置技能且零素材、无碰撞 ID', () => {
+    expect(BUILTIN_FLOW_TEMPLATES).toHaveLength(2)
+    expect(BUILTIN_FLOW_TEMPLATES.map((t) => [t.id, t.name, t.nodes.length, t.edges.length])).toEqual([
+      ['builtin-ecom-full-loop', '电商全案详情页（循环版）', 12, 18],
+      ['builtin-ecom-full-split', '电商全案详情页（拆分版）', 33, 77],
+    ])
     for (const tpl of BUILTIN_FLOW_TEMPLATES) {
       const res = buildInstantiateFlowTemplateCommands({
         template: tpl,
@@ -120,8 +124,16 @@ describe('instantiateFlowTemplate', () => {
       const creates = res.commands.filter((c) => c.kind === 'node.create')
       expect(creates).toHaveLength(tpl.nodes.length)
       expect(new Set(res.createdNodeIds).size).toBe(tpl.nodes.length)
+      const planner = creates.find((c) => c.title === '全案策划提示词')
+      expect((planner?.data as { skillId?: string } | undefined)?.skillId).toBe(
+        'builtin:universal-detail-page-plan',
+      )
       for (const c of creates) {
         expect((c.data as GenerationData).assetHash).toBeUndefined()
+        if (c.type === 'group') {
+          const expectedChildren = creates.filter((k) => k.parentId === c.id).map((k) => k.id)
+          expect(new Set((c.data as GroupData).childIds)).toEqual(new Set(expectedChildren))
+        }
       }
       const connects = res.commands.filter((c) => c.kind === 'edge.connect')
       expect(connects).toHaveLength(tpl.edges.length)

@@ -17439,7 +17439,7 @@
     {
       "module": "src/domain/canvas/flowTemplates/builtins.ts",
       "owner": "canvas-flow-templates",
-      "responsibility": "预置 4 套纯提示词/参数的画布开箱即用内置工作流模板。",
+      "responsibility": "预置 2 套电商全案详情页（循环版 / 拆分版）纯提示词与参数画布内置工作流模板。",
       "owns": [
         "BUILTIN_FLOW_TEMPLATES 预置数据"
       ],

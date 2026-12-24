@@ -39,7 +39,7 @@ describe('#1314 画布工作流抽屉与保存弹窗 UI', () => {
     vi.unstubAllGlobals()
   })
 
-  it('FlowTemplatesDockButton 与 FlowTemplatesDrawer 渲染 4 套内置模板且支持 Tab/搜索/放入画布', () => {
+  it('FlowTemplatesDockButton 与 FlowTemplatesDrawer 渲染 2 套内置模板且支持 Tab/搜索/放入画布', () => {
     const platform = createMemoryPlatform()
     const store = createCanvasStore({ platform, projectId: 'p-wf-ui' })
     const dock = createFlowTemplatesDockStore()
@@ -86,16 +86,16 @@ describe('#1314 画布工作流抽屉与保存弹窗 UI', () => {
     })
 
     const cards = tree.root.findAll((n) => n.type === 'article' && n.props['data-wf-id'] !== undefined)
-    expect(cards).toHaveLength(4)
+    expect(cards).toHaveLength(2)
 
     const insertBtn = tree.root.find(
-      (n) => n.type === 'button' && n.props['data-wf-insert'] === 'builtin-5-lighting',
+      (n) => n.type === 'button' && n.props['data-wf-insert'] === 'builtin-ecom-full-loop',
     )
     act(() => {
       insertBtn.props.onClick()
     })
-    expect(store.getSnapshot().nodes).toHaveLength(3)
-    expect(store.getSnapshot().edges).toHaveLength(2)
+    expect(store.getSnapshot().nodes).toHaveLength(12)
+    expect(store.getSnapshot().edges).toHaveLength(18)
   })
 
   it('SaveFlowTemplateModal 显示已保留节点连线与剥离素材统计，并支持保存', async () => {
