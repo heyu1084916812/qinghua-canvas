@@ -5,7 +5,7 @@ import { promptSpec } from '../../../../domain/canvas/nodeSpecs/prompt'
 import { createMemoryPlatform } from '../../../../platform/memory'
 import { createCanvasStore } from '../../../../state/workbenches/canvas/store'
 import { createCanvasPlacement } from '../../../../features/canvas/execution/canvasPlacement'
-import { runCanvasWorkflow, type WorkflowRunProgress } from './workflowRun'
+import { runCanvasWorkflow, trackWorkflowRun, type WorkflowRunProgress } from './workflowRun'
 
 beforeEach(() => registerAllSpecs())
 
@@ -322,5 +322,98 @@ describe('workflowRun 多阶段波次工作流集成 (#1311)', () => {
 
     expect(outcome).toEqual({ ok: true, executedCount: 1, failedCount: 0 })
     expect(seenAssets).toEqual(['h-upstream'])
+  })
+
+  it('#1355 多分组并发 trackWorkflowRun 互不取消，且单独取消 A 组不影响 B 组继续完成', async () => {
+    const platform = createMemoryPlatform()
+    const store = createCanvasStore({ platform, projectId: 'p1', debounceMs: 0 })
+    store.dispatch({
+      kind: 'node.create',
+      projectId: 'p1',
+      type: 'generation',
+      id: 'ga-1',
+      parentId: 'grp-a',
+      at: { x: 0, y: 0 },
+      data: { ...generationSpec.createDefaultData(), prompt: 'A', channelId: 'c1', model: 'm1' },
+    })
+    store.dispatch({
+      kind: 'node.create',
+      projectId: 'p1',
+      type: 'generation',
+      id: 'gb-1',
+      parentId: 'grp-b',
+      at: { x: 400, y: 0 },
+      data: { ...generationSpec.createDefaultData(), prompt: 'B', channelId: 'c1', model: 'm1' },
+    })
+
+    const controllers = new Map<string, AbortController>()
+    const signals = new Map<string, AbortSignal>()
+    let resolveA!: () => void
+    let resolveB!: () => void
+    const startedA = new Promise<void>((r) => { resolveA = r })
+    const startedB = new Promise<void>((r) => { resolveB = r })
+    let finishB!: () => void
+    const waitB = new Promise<void>((r) => { finishB = r })
+
+    const makePorts = () => ({
+      getSnapshot: () => store.getSnapshot(),
+      notify: vi.fn(),
+      flush: async () => {},
+      activeRunNodeIds: () => new Set<string>(),
+      updateRunStates: vi.fn(),
+      runPromptNode: async () => 'none' as const,
+      runLoopNode: async () => ({ ok: true as const, planId: 'l', executedNodeIds: [] }),
+      runFusionNode: async () => true,
+      launchPlan: async (plan: { id: string }, originId: string, sig: AbortSignal) => {
+        signals.set(originId, sig)
+        if (originId === 'ga-1') {
+          resolveA()
+          await new Promise<void>((resolve) => {
+            sig.addEventListener('abort', () => resolve(), { once: true })
+          })
+          return { ok: false as const, canceled: true as const, failures: [] }
+        }
+        resolveB()
+        await waitB
+        return { ok: true as const, planId: plan.id, executedNodeIds: [originId] }
+      },
+    })
+
+    const engineAc = new AbortController()
+    const runA = trackWorkflowRun({
+      entry: { kind: 'group', memberIds: ['ga-1'] },
+      entryId: 'grp-a',
+      engineSignal: engineAc.signal,
+      controllers,
+      track: (fn) => fn(),
+      ports: makePorts(),
+    })
+    await startedA
+
+    const runB = trackWorkflowRun({
+      entry: { kind: 'group', memberIds: ['gb-1'] },
+      entryId: 'grp-b',
+      engineSignal: engineAc.signal,
+      controllers,
+      track: (fn) => fn(),
+      ports: makePorts(),
+    })
+    await startedB
+
+    // 启动 B 组绝不取消 A 组
+    expect(signals.get('ga-1')?.aborted).toBe(false)
+    expect(signals.get('gb-1')?.aborted).toBe(false)
+    expect(controllers.size).toBe(2)
+
+    // 单独取消 A 组，B 组不受影响并正常完成
+    controllers.get('grp-a')?.abort()
+    expect(signals.get('ga-1')?.aborted).toBe(true)
+    expect(signals.get('gb-1')?.aborted).toBe(false)
+
+    finishB()
+    const [outA, outB] = await Promise.all([runA, runB])
+    expect(outA).toMatchObject({ ok: false, canceled: true })
+    expect(outB).toEqual({ ok: true, executedCount: 1, failedCount: 0 })
+    expect(controllers.size).toBe(0)
   })
 })

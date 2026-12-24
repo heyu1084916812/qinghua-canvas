@@ -7405,13 +7405,14 @@
         "FlowNodeProjectionInput",
         "flowNodesFor",
         "FlowEdgeProjectionInput",
+        "flowingEdgeIdsOf",
         "flowEdgesFor",
         "flowMeasurementKey"
       ],
       "test": [
         "src/workbenches/canvas/flow/flowSurfaceRenderModel.test.ts"
       ],
-      "budget": 260
+      "budget": 290
     },
     {
       "module": "src/workbenches/ecommerce/studio/EcommerceStudioCategoryRail.tsx",

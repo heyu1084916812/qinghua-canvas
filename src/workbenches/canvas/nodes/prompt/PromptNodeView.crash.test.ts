@@ -10,7 +10,7 @@ import { CanvasStoreProvider } from '../../storeContext'
 import { PlatformProvider } from '../../../../app/providers/PlatformProvider'
 import { ChannelStoreProvider } from '../../../../app/providers/ChannelStoreProvider'
 import { registerAllSpecs } from '../../../../domain/canvas/nodeSpecs'
-import { PromptNodeView, promptOwnsWheel } from './PromptNodeView'
+import { PromptNodeView, promptOwnsWheel, promptSkeletonRowsFor } from './PromptNodeView'
 import { CanvasExecutionProvider } from '../../execution/CanvasExecutionProvider'
 import type { NodeViewProps } from '../registry'
 import type { PromptData } from '../../../../domain/canvas/model/node'
@@ -215,5 +215,15 @@ describe('PromptNodeView · 小倍率滚轮交还画布', () => {
     } finally {
       vi.unstubAllGlobals()
     }
+  })
+
+  it('#1351 提示词长节点生成态骨架行数随高度自适应并包含分段间隔', () => {
+    const shortRows = promptSkeletonRowsFor(160)
+    const tallRows = promptSkeletonRowsFor(640)
+    expect(shortRows.length).toBeGreaterThanOrEqual(4)
+    expect(tallRows.length).toBeGreaterThan(shortRows.length * 3)
+    expect(tallRows.some((r) => r.paraBreak)).toBe(true)
+    expect(tallRows.at(-1)?.isLast).toBe(true)
+    expect(tallRows.filter((r) => r.isLast)).toHaveLength(1)
   })
 })

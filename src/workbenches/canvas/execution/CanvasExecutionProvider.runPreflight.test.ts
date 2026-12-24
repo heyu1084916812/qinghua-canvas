@@ -549,4 +549,38 @@ describe('CanvasExecutionProvider run preflight behavior', () => {
     expect(state?.kind).toBe('failed')
     expect(state?.kind === 'failed' ? describeError(state.error) : '').toContain('HEADER_API_KEY_NOT_FOUND')
   })
+
+  it('#1353 提示词节点已有正文且含草稿指令时点发送，仅覆写本节点正文，绝不误触发下游生图', async () => {
+    const { store, channels } = setup()
+    const promptId = createNode(store, 'prompt', {
+      text: '旧的260字提示词正文',
+      draft: '把第一页主图方案提取出来',
+      channelId: 'ch-valid',
+      model: 'chat-model',
+    })
+    const genId = createNode(store, 'generation', {
+      mode: 'image',
+      prompt: '',
+      assetHash: 'h-existing',
+      channelId: 'ch-valid',
+      model: 'image-model',
+    })
+    store.dispatch({ kind: 'edge.connect', source: promptId, target: genId })
+
+    generationMocks.completeText.mockResolvedValue({ text: '第一页主图提取结果' })
+    const generateImage = vi.fn()
+    generationMocks.resolve.mockResolvedValue({ adapter: { generateImage } })
+
+    const getApi = await mountProvider({ store, channels })
+    const beforeCount = store.getSnapshot().nodes.length
+    await act(async () => {
+      await getApi().runNode(promptId)
+    })
+
+    expect(generationMocks.completeText).toHaveBeenCalledTimes(1)
+    expect(generateImage).not.toHaveBeenCalled()
+    expect(store.getSnapshot().nodes.length).toBe(beforeCount)
+    const updatedPrompt = store.getSnapshot().nodes.find((n) => n.id === promptId)!
+    expect((updatedPrompt.data as { text?: string }).text).toBe('第一页主图提取结果')
+  })
 })

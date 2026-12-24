@@ -37,9 +37,11 @@ export function panelGeometryFor(input: {
   const promptExpanded = nodeId !== '' && expandedNodeId === nodeId
   const runLabel = running
     ? '取消当前生成'
-    : promptMode || runsDownstream
-      ? '生成下游节点'
-      : '生成当前节点'
+    : promptMode
+      ? '生成提示词'
+      : runsDownstream
+        ? '生成下游节点'
+        : '生成当前节点'
   const platformGap =
     allChannelCount === 0 ? '还没有添加任何模型服务' : '已添加的模型服务都未启用'
   const blockedReason = running

@@ -22,8 +22,8 @@ describe('CreationPanel 两档高度与生成状态', () => {
     expect(panelGeometryFor({ ...base, nodeId: '', expandedNodeId: '' }).promptExpanded).toBe(false)
   })
 
-  it('提示词与下游分发器都明确写生成下游节点', () => {
-    expect(panelGeometryFor({ ...base, promptMode: true }).runLabel).toBe('生成下游节点')
+  it('提示词写生成提示词，下游分发器写生成下游节点 (#1353)', () => {
+    expect(panelGeometryFor({ ...base, promptMode: true }).runLabel).toBe('生成提示词')
     expect(panelGeometryFor({ ...base, runsDownstream: true }).runLabel).toBe('生成下游节点')
     expect(panelGeometryFor(base).runLabel).toBe('生成当前节点')
     expect(panelGeometryFor({ ...base, running: true }).runLabel).toBe('取消当前生成')

@@ -32,6 +32,32 @@
   stroke-width: 2px;
 }
 
+.edgeFlowing {
+  stroke: var(--accent);
+  stroke-width: 2px;
+  stroke-dasharray: 6 6;
+  animation: childEdgeFlowDash 0.9s linear infinite;
+}
+
+@keyframes childEdgeFlowDash {
+  from {
+    stroke-dashoffset: 24;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .edgeFlowing {
+    animation: none;
+  }
+}
+
+:global([data-motion='reduced']) .edgeFlowing {
+  animation: none;
+}
+
 /* 透明加宽命中区（与 `FlowEdge` 的 `.hit` 同一条：线太细不好点） */
 .hit {
   fill: none;

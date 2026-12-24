@@ -25,7 +25,7 @@ import {
 import '@xyflow/react/dist/style.css'
 import styles from './FlowSurface.module.css'
 import { useCanvasStore, useEdgeSelection, useGraph, useSelection, useUpstreamPick } from '../storeContext'
-import { useCanvasExecution, useCanvasWorkflowExecution } from '../execution/CanvasExecutionProvider'
+import { useCanvasExecution } from '../execution/CanvasExecutionProvider'
 import { useCanvasPageEvents } from '../../../features/canvas/useCanvasPageEvents'
 import { FlowChildFrame, FlowFlowNode, type FlowNodeData } from './FlowNode'
 import { childrenByParent, type MarqueeRect } from './flowGraph'
@@ -114,6 +114,7 @@ import {
 import {
   derivedPropsFor,
   flowEdgesFor,
+  flowingEdgeIdsOf,
   flowMeasurementKey,
   flowNodesFor,
   flowRunPresentationOf,
@@ -179,7 +180,6 @@ function FlowSurfaceInner({
   )
   /** 两套视口语义不同，必须显式换算（见 viewportBridge.ts；1:1 同步会让新节点落到视野外） */
   const exec = useCanvasExecution()
-  const wfExec = useCanvasWorkflowExecution()
   const { emitNodeEvent } = useCanvasPageEvents(store, onOpenSettings)
   const platform = usePlatform()
   const { style: canvasStyle } = useCanvasStyle()
@@ -646,14 +646,10 @@ function FlowSurfaceInner({
     (id: string) => store.dispatch({ kind: 'edge.remove', id }),
     [store],
   )
-  const flowingEdgeIds = useMemo(() => {
-    if (!wfExec?.workflowProgress) return undefined
-    const set = new Set<string>()
-    for (const edge of graph.edges) {
-      if (exec.nodeStateOf(edge.target)?.kind === 'running') set.add(edge.id)
-    }
-    return set.size > 0 ? set : undefined
-  }, [wfExec?.workflowProgress, graph.edges, exec])
+  const flowingEdgeIds = useMemo(
+    () => flowingEdgeIdsOf(graph, nodeStateOf),
+    [graph, nodeStateOf],
+  )
   const previousEdgesRef = useRef<RFEdge<QhEdgeData>[]>([])
   const edges = useMemo(
     () => {
@@ -999,7 +995,7 @@ function FlowSurfaceInner({
         牵涉容器子节点的边（视觉层）：与 RF 自带边同一层序（节点之下），
         命中区在下面单独再画一层（`hitOnly`）。
       */}
-      <FlowChildEdgeLayer isDomDragActive={isNodeDragDomActive} />
+      <FlowChildEdgeLayer isDomDragActive={isNodeDragDomActive} flowingEdgeIds={flowingEdgeIds} />
       <FlowDraftLayer draft={edgeDrag.draft} />
       {/* 吸附提示（对账 #257）：参考线 + 间距数字。屏幕空间、不吃指针，拖动结束即消失 */}
       <FlowSnapLayer />

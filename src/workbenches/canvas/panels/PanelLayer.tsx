@@ -272,10 +272,14 @@ const workflowSources = useWorkflowPanelSources()
           Boolean((visibleNode.data as { assetHash?: unknown }).assetHash) &&
           graph.edges.some((edge) => edge.target === visibleNode.id)
         }
-        onPreviewSpawn={(kind) => {
-          if (!kind) clearCanvasHoverPreview({ sourceNodeId: visibleNode.id })
-          else setCanvasHoverPreview(buildSpawnHoverPreview(graph, visibleNode.id, kind))
-        }}
+        onPreviewSpawn={
+          visibleNode.type === 'prompt'
+            ? undefined
+            : (kind) => {
+                if (!kind) clearCanvasHoverPreview({ sourceNodeId: visibleNode.id })
+                else setCanvasHoverPreview(buildSpawnHoverPreview(graph, visibleNode.id, kind))
+              }
+        }
         promptTools={promptTools}
         onOpenSkills={() => {
           const onSelect = (skillId: string) =>

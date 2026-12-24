@@ -181,7 +181,11 @@ export function ContextMenu() {
       if (a.kind === 'run') {
         void exec.runNode(nodeId)
       } else if (a.kind === 'runDownstream') {
-        if (wfExec?.workflowProgress?.entryId === nodeId) wfExec.cancelWorkflow()
+        const runningHere = Boolean(
+          wfExec?.workflowProgressOf?.(nodeId) ??
+            (wfExec?.workflowProgress?.entryId === nodeId ? wfExec.workflowProgress : null),
+        )
+        if (runningHere) wfExec?.cancelWorkflow(nodeId)
         else void wfExec?.runDownstream(nodeId)
       } else if (a.kind === 'duplicate') {
         /** 副本落位：先让开画布上别的节点（用户 2026-10-05 第 3 批）——见 `duplicatePlacement` */

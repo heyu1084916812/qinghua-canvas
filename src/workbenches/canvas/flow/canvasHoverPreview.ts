@@ -132,6 +132,10 @@ export function buildSpawnHoverPreview(
   const index = new Map(graph.nodes.map((n) => [n.id, n]))
   const origin = index.get(nodeId)
   if (!origin) return null
+  // 提示词 / 分组 / 融合等节点不通过本按钮新建承载节点，悬停绝不画虚线生图预览框（#1352）
+  if (origin.type !== 'generation' && origin.type !== 'audio' && origin.type !== 'batch') {
+    return null
+  }
 
   const data = origin.data as Partial<GenerationData>
   const hasAsset = typeof data.assetHash === 'string' && Boolean(data.assetHash)

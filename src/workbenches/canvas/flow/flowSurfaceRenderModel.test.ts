@@ -6,6 +6,7 @@ import type { FlowNodeData } from './FlowNode'
 import {
   derivedPropsFor,
   flowEdgesFor,
+  flowingEdgeIdsOf,
   flowMeasurementKey,
   flowNodesFor,
   flowRunPresentationOf,
@@ -231,5 +232,27 @@ describe('FlowSurface render model', () => {
         edges: [{ ...base.edges[0], source: 'b', target: 'a' }],
       }),
     ).not.toBe(flowMeasurementKey(base))
+  })
+
+  it('#1354 flowingEdgeIdsOf 同时覆盖分组内有效素材边与顶层有效边，并过滤空/禁用上游', () => {
+    const grp = node('grp', { type: 'group', x: 0, y: 0 })
+    const filledChild = node('c-filled', { type: 'generation', parentId: 'grp', x: 0, y: 0, data: { assetHash: 'h1' } as never })
+    const emptyChild = node('c-empty', { type: 'generation', parentId: 'grp', x: 0, y: 0, data: {} as never })
+    const disabledTop = node('top-dis', { type: 'generation', x: 0, y: 0, disabled: true, data: { assetHash: 'h2' } as never })
+    const filledPrompt = node('p-filled', { type: 'prompt', x: 0, y: 0, data: { text: '商品参数' } as never })
+    const target = node('plan', { type: 'prompt', x: 300, y: 0 })
+    const snap = graph(
+      [grp, filledChild, emptyChild, disabledTop, filledPrompt, target],
+      [
+        { id: 'e-child-filled', source: 'c-filled', target: 'plan' },
+        { id: 'e-child-empty', source: 'c-empty', target: 'plan' },
+        { id: 'e-disabled', source: 'top-dis', target: 'plan' },
+        { id: 'e-prompt', source: 'p-filled', target: 'plan' },
+      ] as GraphSnapshot['edges'],
+    )
+    const flowing = flowingEdgeIdsOf(snap, (id) =>
+      id === 'plan' ? { kind: 'running', startedAt: 1 } : undefined,
+    )
+    expect([...(flowing ?? [])]).toEqual(['e-child-filled', 'e-prompt'])
   })
 })

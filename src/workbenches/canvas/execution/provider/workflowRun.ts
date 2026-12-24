@@ -314,23 +314,20 @@ export async function trackWorkflowRun(input: {
   entry: WorkflowEntry
   entryId: string
   engineSignal: AbortSignal
-  cancelEngine: () => void
-  abortRef: { current: AbortController | null }
+  controllers: Map<string, AbortController>
   track: <T>(fn: () => Promise<T>) => Promise<T>
   ports: CanvasWorkflowRunPorts
 }): Promise<WorkflowRunOutcome> {
-  input.abortRef.current?.abort()
+  // 仅中止同一入口的旧波次，不同分组/起点可完全并发运行互不取消（#1355）
+  input.controllers.get(input.entryId)?.abort()
   const ac = new AbortController()
-  input.abortRef.current = ac
+  input.controllers.set(input.entryId, ac)
   const onEngineAbort = () => ac.abort()
-  const onUserAbort = () => input.cancelEngine()
   input.engineSignal.addEventListener('abort', onEngineAbort, { once: true })
-  ac.signal.addEventListener('abort', onUserAbort, { once: true })
   try {
     return await input.track(() => runCanvasWorkflow(input.entry, input.entryId, ac.signal, input.ports))
   } finally {
     input.engineSignal.removeEventListener('abort', onEngineAbort)
-    ac.signal.removeEventListener('abort', onUserAbort)
-    if (input.abortRef.current === ac) input.abortRef.current = null
+    if (input.controllers.get(input.entryId) === ac) input.controllers.delete(input.entryId)
   }
 }

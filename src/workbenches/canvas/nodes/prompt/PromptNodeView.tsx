@@ -16,6 +16,30 @@ export function promptOwnsWheel(renderedHeight: number, overflowing: boolean): b
   return renderedHeight >= 80 && overflowing
 }
 
+const PROMPT_SKEL_WIDTHS = [88, 96, 78, 62, 92, 84, 95, 58, 86, 94, 72, 66] as const
+
+export interface PromptSkeletonRow {
+  widthPct: number
+  paraBreak: boolean
+  isLast: boolean
+}
+
+/** 按提示词节点高度自适应生成骨架行，让长竖条提示词在撰写态均匀铺展而非挤在中间（#1351）。 */
+export function promptSkeletonRowsFor(nodeHeight: number): PromptSkeletonRow[] {
+  const usable = Math.max(48, Math.floor(nodeHeight) - 54)
+  const count = Math.max(3, Math.min(24, Math.floor(usable / 22)))
+  const rows: PromptSkeletonRow[] = []
+  for (let i = 0; i < count; i += 1) {
+    const isLast = i === count - 1
+    rows.push({
+      widthPct: isLast ? 44 : PROMPT_SKEL_WIDTHS[i % PROMPT_SKEL_WIDTHS.length]!,
+      paraBreak: i > 0 && !isLast && i % 4 === 0,
+      isLast,
+    })
+  }
+  return rows
+}
+
 /**
  * 提示词节点视图（M0-5 全链路的核心节点）。
  *
@@ -290,19 +314,19 @@ export function PromptNodeView(props: NodeViewProps) {
       )}
       {isRunning && (
         <div className={styles.runningOverlay} data-node-status="running" data-node-running>
-          <div className={styles.skelRow}>
-            <span className={`${styles.skelBar} ${styles.skelW1}`} />
-          </div>
-          <div className={styles.skelRow}>
-            <span className={`${styles.skelBar} ${styles.skelW2}`} />
-          </div>
-          <div className={styles.skelRow}>
-            <span className={`${styles.skelBar} ${styles.skelW3}`} />
-          </div>
-          <div className={styles.skelRow}>
-            <span className={`${styles.skelBar} ${styles.skelW4}`} />
-            <span className={styles.caret} aria-hidden="true" />
-          </div>
+          {promptSkeletonRowsFor(props.node.h).map((row, idx) => (
+            <div
+              key={idx}
+              className={row.paraBreak ? `${styles.skelRow} ${styles.skelParaBreak}` : styles.skelRow}
+              data-prompt-skel-row
+            >
+              <span
+                className={styles.skelBar}
+                style={{ width: `${row.widthPct}%`, animationDelay: `${(idx % 6) * 110}ms` }}
+              />
+              {row.isLast ? <span className={styles.caret} aria-hidden="true" /> : null}
+            </div>
+          ))}
         </div>
       )}
     </div>

@@ -130,8 +130,9 @@ function linkRunSignal(
 
 export interface CanvasWorkflowExecutionApi {
   runDownstream(startNodeId: string): Promise<WorkflowRunOutcome>
-  cancelWorkflow(): void
+  cancelWorkflow(entryId?: string): void
   workflowProgress: WorkflowRunProgress | null
+  workflowProgressOf(entryId: string): WorkflowRunProgress | null
   validateNodeConfig?: WorkflowWavePlanOptions['validateNodeConfig']
 }
 const WorkflowCtx = createContext<CanvasWorkflowExecutionApi | null>(null)
@@ -631,7 +632,7 @@ export function CanvasExecutionProvider({
 
   const applyComposeIfNeeded = useCallback(
     (node: NodeSnapshot<PromptData>, signal: AbortSignal) =>
-      applyComposeFromDraft(node, signal, promptPreparation),
+      applyComposeFromDraft(node, signal, promptPreparation, { overwriteExistingText: true }),
     [promptPreparation],
   )
 
@@ -666,7 +667,7 @@ export function CanvasExecutionProvider({
       const linked = linkRunSignal(runtime.engine, opts?.signal)
       const signal = linked.signal
       return runtime.operations.track(async () => {
-        let graph = store.getSnapshot()
+        const graph = store.getSnapshot()
       const node = graph.nodes.find((n) => n.id === nodeId)
       if (signal.aborted) return
 
@@ -731,63 +732,40 @@ export function CanvasExecutionProvider({
       }
 
       /**
-       * 提示词节点若**选了技能**，先把技能跑一遍，再走原来的下游链路
-       * （用户 2026-09-24：「技能这个功能属于是设定，而不是进行 —— 选择好技能之后，
-       *  点击生成开始生效」）。
-       *
-       * 语义定稿：技能正文 = **这次调用的系统指令**，与「优化 / 翻译 / 反推」
-       * 走的是同一条链路（`系统指令 + 节点正文 → 文本模型 → 结果写回正文`），
-       * 三者唯一的差别就是那段指令从哪来。所以这里不需要新的执行机制：
-       *  - 取技能正文当 system；
-       *  - 拿节点正文当 user 内容；
-       *  - 结果写回正文（进撤销栈）；
-       *  - 然后**继续往下跑** —— 下游生成节点读到的是改写后的正文。
-       *
-       * 为什么放在 `runNode` 而不是面板的按钮里：用户要的是「点生成时生效」，
-       * 而「生成」的入口不止面板一个（右键菜单、快捷键 R、跟随栏）。
-       * 放在这里，**所有入口一致**；放按钮里则只有面板那条路会跑技能。
-       *
-       * 取不到技能（被删了 / 换了项目）时**不静默跳过**：把选择清掉并告知，
-       * 而不是假装跑了。否则用户会以为「技能生效了」，实际发出去的是没处理的正文。
+       * 提示词节点点发送（↑ / R）只执行本提示词节点（技能或面板草稿指令覆写正文），
+       * 绝不自动向下游生成节点发起生图（下游整链请走「向下运行」，#1353）。
        */
       if (node?.type === 'prompt') {
         const promptNode = node as NodeSnapshot<PromptData>
-        const needsSkill = !promptNode.disabled && !!promptNode.data.skillId
-        const needsCompose =
-          !promptNode.disabled &&
-          !(promptNode.data.text ?? '').trim() &&
-          !!(promptNode.data.draft ?? '').trim()
-        if (needsSkill || needsCompose) {
-          if (preparingPrompt.has(nodeId)) return
-          preparingPrompt.add(nodeId)
-          updateCanvasRunStates(projectId, (prev) =>
-            new Map(prev).set(nodeId, { kind: 'running', startedAt: Date.now() }),
-          )
-          try {
-            const applied = await applySkillIfSelected(promptNode, signal)
-            if (applied === 'failed') return
-            if (applied === 'applied') {
-              // 技能刚改写正文：下游规划必须读新快照，不能用进入函数时那份
-              graph = store.getSnapshot()
-            } else {
-              const composed = await applyComposeIfNeeded(promptNode, signal)
-              if (composed === 'failed') return
-              if (composed === 'applied') graph = store.getSnapshot()
-            }
-          } finally {
-            preparingPrompt.delete(nodeId)
-            /**
-             * 清掉「准备中」这条状态。不清的话提示词节点会一直转圈：
-             * 引擎随后只给真正收产物的下游节点写状态，不会替它收尾。
-             */
-            updateCanvasRunStates(projectId, (prev) => {
-              const next = new Map(prev)
-              next.delete(nodeId)
-              return next
-            })
-          }
-          if (signal.aborted) return
+        if (promptNode.disabled) {
+          explainEmptyPlan(nodeId)
+          return
         }
+        const hasSkill = !!promptNode.data.skillId
+        const hasDraft = !!(promptNode.data.draft ?? '').trim()
+        if (!hasSkill && !hasDraft) {
+          store.notify('请先在创作面板输入生成指令或选择技能；如需运行下游请点「向下运行」', 'error')
+          return
+        }
+        if (preparingPrompt.has(nodeId)) return
+        preparingPrompt.add(nodeId)
+        updateCanvasRunStates(projectId, (prev) =>
+          new Map(prev).set(nodeId, { kind: 'running', startedAt: Date.now() }),
+        )
+        try {
+          const outcome = hasSkill
+            ? await applySkillIfSelected(promptNode, signal)
+            : await applyComposeIfNeeded(promptNode, signal)
+          if (outcome === 'applied') await store.flush()
+        } finally {
+          preparingPrompt.delete(nodeId)
+          updateCanvasRunStates(projectId, (prev) => {
+            const next = new Map(prev)
+            next.delete(nodeId)
+            return next
+          })
+        }
+        return
       }
 
       /**
@@ -859,9 +837,23 @@ export function CanvasExecutionProvider({
     [store, launch, explainEmptyPlan, runLoop, applySkillIfSelected, applyComposeIfNeeded, appendFusionRecord, platform, activeRunNodeIds, runtime],
   )
 
-  const [workflowProgress, setWorkflowProgress] = useState<WorkflowRunProgress | null>(null)
-  const workflowAbortRef = useRef<AbortController | null>(null)
-  const cancelWorkflow = useCallback(() => { workflowAbortRef.current?.abort() }, [])
+  const [workflowProgressMap, setWorkflowProgressMap] = useState<ReadonlyMap<string, WorkflowRunProgress>>(() => new Map())
+  const workflowControllersRef = useRef<Map<string, AbortController>>(new Map())
+  const cancelWorkflow = useCallback((entryId?: string) => {
+    if (entryId) {
+      workflowControllersRef.current.get(entryId)?.abort()
+      return
+    }
+    for (const ac of workflowControllersRef.current.values()) ac.abort()
+  }, [])
+  const workflowProgressOf = useCallback(
+    (entryId: string) => workflowProgressMap.get(entryId) ?? null,
+    [workflowProgressMap],
+  )
+  const workflowProgress = useMemo(
+    () => workflowProgressMap.values().next().value ?? null,
+    [workflowProgressMap],
+  )
 
   const runWorkflow = useCallback(
     async (
@@ -871,8 +863,7 @@ export function CanvasExecutionProvider({
       const linked = linkRunSignal(runtime.engine)
       return trackWorkflowRun({
         entry, entryId, engineSignal: linked.signal,
-        cancelEngine: () => { for (const planId of runtime.taskToNodeMaps.keys()) cancelRun(planId) },
-        abortRef: workflowAbortRef, track: runtime.operations.track,
+        controllers: workflowControllersRef.current, track: runtime.operations.track,
         ports: {
           getSnapshot: () => store.getSnapshot(), notify: store.notify, flush: () => store.flush(),
           activeRunNodeIds, updateRunStates: (u) => updateCanvasRunStates(projectId, u),
@@ -881,7 +872,12 @@ export function CanvasExecutionProvider({
           runLoopNode: (lNode, lGraph, sig) => runLoop(lNode, lGraph, undefined, sig),
           runFusionNode: async (fid) => (await fuseNode({ platform, store }, fid)).ok,
           launchPlan: (plan, originId, sig) => launch(plan, originId, sig),
-          onProgress: setWorkflowProgress,
+          onProgress: (p) => setWorkflowProgressMap((prev) => {
+            const next = new Map(prev)
+            if (p) next.set(entryId, p)
+            else next.delete(entryId)
+            return next
+          }),
         },
       }).finally(linked.dispose)
     },
@@ -931,9 +927,10 @@ export function CanvasExecutionProvider({
       runDownstream,
       cancelWorkflow,
       workflowProgress,
+      workflowProgressOf,
       validateNodeConfig: (node, role, graph) => validateWorkflowNodeConfig(node, role, graph, channels.getState().channels),
     }),
-    [runDownstream, cancelWorkflow, workflowProgress, channels],
+    [runDownstream, cancelWorkflow, workflowProgress, workflowProgressOf, channels],
   )
 
   return (

@@ -66,6 +66,15 @@ describe('FlowChildEdgeLayer anchors', () => {
     const html = renderToStaticMarkup(createElement(FlowChildEdgeLayer))
     expect(html).toContain('data-edge="child-edge"')
     expect(html).toContain('data-child-edge="child-edge"')
+    expect(html).not.toContain('data-edge-flowing="true"')
+  })
+
+  it('#1354 marks flowing child edges with data-edge-flowing when included in flowingEdgeIds', () => {
+    const html = renderToStaticMarkup(
+      createElement(FlowChildEdgeLayer, { flowingEdgeIds: new Set(['child-edge']) }),
+    )
+    expect(html).toContain('data-child-edge="child-edge"')
+    expect(html).toContain('data-edge-flowing="true"')
   })
 
   it('puts the same id on the transparent hit path', () => {

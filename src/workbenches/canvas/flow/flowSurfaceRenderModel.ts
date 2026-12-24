@@ -185,6 +185,27 @@ export interface FlowEdgeProjectionInput {
   removeEdge: (id: string) => void
 }
 
+/** 计算当前运行中节点所有真实有效输入边，同时驱动顶层连线与分组子节点连线流动动效（#1354）。 */
+export function flowingEdgeIdsOf(
+  graph: GraphSnapshot,
+  nodeStateOf: (id: string) => RunTaskState | undefined,
+): ReadonlySet<string> | undefined {
+  const byId = new Map(graph.nodes.map((node) => [node.id, node]))
+  const set = new Set<string>()
+  for (const edge of graph.edges) {
+    if (nodeStateOf(edge.target)?.kind !== 'running') continue
+    const src = byId.get(edge.source)
+    if (!src || src.disabled) continue
+    if (src.type === 'generation' || src.type === 'audio') {
+      if (!(src.data as { assetHash?: string }).assetHash) continue
+    } else if (src.type === 'prompt') {
+      if (!((src.data as { text?: string }).text ?? '').trim()) continue
+    }
+    set.add(edge.id)
+  }
+  return set.size > 0 ? set : undefined
+}
+
 export function flowEdgesFor(
   input: FlowEdgeProjectionInput,
   previous: readonly RFEdge<QhEdgeData>[] = [],

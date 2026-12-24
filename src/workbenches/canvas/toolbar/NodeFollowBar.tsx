@@ -340,8 +340,8 @@ function NodeActions({
     store.openRotateEditor(node.id, { sourceRect })
   }
 
-  const wf = wfExec?.workflowProgress
-  const wfRunningHere = Boolean(wf && wf.entryId === node.id)
+  const wf = wfExec?.workflowProgressOf?.(node.id) ?? (wfExec?.workflowProgress?.entryId === node.id ? wfExec.workflowProgress : null)
+  const wfRunningHere = Boolean(wf)
   useEffect(() => () => clearCanvasHoverPreview({ entryId: node.id }), [node.id])
 
   return (
@@ -357,7 +357,7 @@ function NodeActions({
           }}
           onClick={() => {
             clearCanvasHoverPreview({ entryId: node.id })
-            if (wfRunningHere) wfExec?.cancelWorkflow()
+            if (wfRunningHere) wfExec?.cancelWorkflow(node.id)
             else void wfExec?.runDownstream(node.id)
           }}
         />
@@ -720,8 +720,8 @@ function GroupActions({
       )
   }
   const wfExec = useCanvasWorkflowExecution()
-  const wf = wfExec?.workflowProgress
-  const wfRunningHere = Boolean(wf && wf.entryId === node.id)
+  const wf = wfExec?.workflowProgressOf?.(node.id) ?? (wfExec?.workflowProgress?.entryId === node.id ? wfExec.workflowProgress : null)
+  const wfRunningHere = Boolean(wf)
   useEffect(() => () => clearCanvasHoverPreview({ entryId: node.id }), [node.id])
 
   const ungroup = () => {
@@ -808,7 +808,7 @@ function GroupActions({
         }}
         onClick={() => {
           clearCanvasHoverPreview({ entryId: node.id })
-          if (wfRunningHere) wfExec?.cancelWorkflow()
+          if (wfRunningHere) wfExec?.cancelWorkflow(node.id)
           else runAll()
         }}
       />
@@ -835,8 +835,8 @@ function PromptFormatActions({
   const graph = useGraph()
   const wfExec = useCanvasWorkflowExecution()
   const text = (node.data as { text?: string }).text ?? ''
-  const wf = wfExec?.workflowProgress
-  const wfRunningHere = Boolean(wf && wf.entryId === node.id)
+  const wf = wfExec?.workflowProgressOf?.(node.id) ?? (wfExec?.workflowProgress?.entryId === node.id ? wfExec.workflowProgress : null)
+  const wfRunningHere = Boolean(wf)
   useEffect(() => () => clearCanvasHoverPreview({ entryId: node.id }), [node.id])
 
   const apply = (next: { text: string; start: number; end: number }) => {
@@ -887,7 +887,7 @@ function PromptFormatActions({
         }}
         onClick={() => {
           clearCanvasHoverPreview({ entryId: node.id })
-          if (wfRunningHere) wfExec?.cancelWorkflow()
+          if (wfRunningHere) wfExec?.cancelWorkflow(node.id)
           else void wfExec?.runDownstream(node.id)
         }}
       />

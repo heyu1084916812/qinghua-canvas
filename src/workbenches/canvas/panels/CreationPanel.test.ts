@@ -541,9 +541,9 @@ describe('CreationPanel · 提示词节点面板（§6.7）', () => {
   const imageOnly = { id: 'gpt-image-2', category: 'image' as const, inputTypes: ['text' as const] }
   const asPrompt = () => generationSpec.createDefaultData()
 
-  it('第三部分以生成按钮收尾（提示词节点 = 触发下游生成）', async () => {
+  it('第三部分以生成按钮收尾（提示词节点仅生成本节点提示词，#1353）', async () => {
     const html = render(await channelStore([{ enabled: true, models: [chatModel] }]), asPrompt(), false, 'prompt')
-    expect(html).toContain('aria-label="生成下游节点"')
+    expect(html).toContain('aria-label="生成提示词"')
   })
 
   /**

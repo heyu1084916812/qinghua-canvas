@@ -17,10 +17,11 @@ import styles from './FlowChildEdgeLayer.module.css'
  * 视口换算挂在一个 `transform` 上 —— 平移 / 缩放帧只改一个属性，子树的 props 不变。
  */
 export function FlowChildEdgeLayer({
-  hitOnly = false, isDomDragActive,
+  hitOnly = false, isDomDragActive, flowingEdgeIds,
 }: {
   hitOnly?: boolean
   isDomDragActive?: () => boolean
+  flowingEdgeIds?: ReadonlySet<string>
 }) {
   const store = useCanvasStore()
   const sourceGraph = useGraph()
@@ -31,17 +32,19 @@ export function FlowChildEdgeLayer({
   const selection = useSelection()
   const hasChildEdges = useMemo(() => childEdgeIdSet(graph).size > 0, [graph])
   if (!hasChildEdges) return null
-  return <ChildEdgeViewport graph={graph} selection={selection} hitOnly={hitOnly} />
+  return <ChildEdgeViewport graph={graph} selection={selection} hitOnly={hitOnly} flowingEdgeIds={flowingEdgeIds} />
 }
 
 const ChildEdgeViewport = memo(function ChildEdgeViewport({
   graph,
   selection,
   hitOnly,
+  flowingEdgeIds,
 }: {
   graph: ReturnType<typeof useGraph>
   selection: ReturnType<typeof useSelection>
   hitOnly: boolean
+  flowingEdgeIds?: ReadonlySet<string>
 }) {
   const viewport = useViewportState()
   const store = useCanvasStore()
@@ -78,13 +81,18 @@ const ChildEdgeViewport = memo(function ChildEdgeViewport({
         ) : (
           <path
             key={p.id}
-            className={p.related ? `${styles.edge} ${styles.edgeActive}` : styles.edge}
+            className={[
+              styles.edge,
+              p.related ? styles.edgeActive : '',
+              flowingEdgeIds?.has(p.id) ? styles.edgeFlowing : '',
+            ].filter(Boolean).join(' ')}
             d={p.d}
             vectorEffect="non-scaling-stroke"
             data-edge={p.id}
             data-child-edge={p.id}
             data-edge-source={p.source}
             data-edge-target={p.target}
+            data-edge-flowing={flowingEdgeIds?.has(p.id) ? 'true' : undefined}
           />
         ))}
       </g>

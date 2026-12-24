@@ -216,4 +216,29 @@ describe('canvasHoverPreview 悬停预演状态与计算 (#1327)', () => {
     expect(wfPreview?.spawnCells).toHaveLength(3)
     expect(wfPreview?.spawnEdges).toHaveLength(3)
   })
+
+  it('#1352 提示词节点悬停发送按钮不生成虚线新节点预览框', () => {
+    const platform = createMemoryPlatform()
+    const store = createCanvasStore({ platform, projectId: 'p1', debounceMs: 0 })
+    store.dispatch({
+      kind: 'node.create',
+      projectId: 'p1',
+      type: 'prompt',
+      id: 'p-1',
+      at: { x: 0, y: 0 },
+      data: { ...promptSpec.createDefaultData(), text: '已有文案', draft: '提取第一页', channelId: 'c1', model: 'chat' },
+    })
+    store.dispatch({
+      kind: 'node.create',
+      projectId: 'p1',
+      type: 'generation',
+      id: 'g-1',
+      at: { x: 300, y: 0 },
+      data: { ...generationSpec.createDefaultData(), assetHash: 'h-1', channelId: 'c1', model: 'img' },
+    })
+    store.dispatch({ kind: 'edge.connect', source: 'p-1', target: 'g-1' })
+
+    expect(buildSpawnHoverPreview(store.getSnapshot(), 'p-1', 'derive')).toBeNull()
+    expect(buildSpawnHoverPreview(store.getSnapshot(), 'p-1', 'sameSource')).toBeNull()
+  })
 })
