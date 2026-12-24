@@ -255,13 +255,23 @@ function expandScopeIds(graph: GraphSnapshot, entry: WorkflowEntry): string[] {
 export function buildWorkflowHoverPreview(
   graph: GraphSnapshot,
   entry: WorkflowEntry,
-  opts?: WorkflowWavePlanOptions,
+  opts?: WorkflowWavePlanOptions & { entryId?: string },
 ): HoverWorkflowPreview | null {
   const index = new Map(graph.nodes.map((n) => [n.id, n]))
   const plan = planWorkflowWaves(graph, entry, opts)
   const badges: Record<string, HoverWorkflowNodeBadge> = {}
   const keepSet = new Set<string>()
-  const entryId = entry.kind === 'downstream' ? entry.startNodeId : (entry.memberIds[0] ?? 'group')
+  const inferGroupEntryId = (): string => {
+    if (entry.kind !== 'group') return entry.startNodeId
+    const parentIds = new Set(
+      entry.memberIds
+        .map((id) => index.get(id)?.parentId ?? null)
+        .filter((pid): pid is string => Boolean(pid && index.get(pid)?.type === 'group')),
+    )
+    if (parentIds.size === 1) return [...parentIds][0]!
+    return entry.memberIds[0] ?? 'group'
+  }
+  const entryId = opts?.entryId ?? (entry.kind === 'downstream' ? entry.startNodeId : inferGroupEntryId())
 
   if (entry.kind === 'downstream') {
     keepSet.add(entry.startNodeId)
@@ -319,6 +329,15 @@ export function buildWorkflowHoverPreview(
         const hasAsset = typeof (node.data as Partial<GenerationData>)?.assetHash === 'string' && Boolean((node.data as Partial<GenerationData>).assetHash)
         badges[id] = { role: 'wave', waveIndex: 1, badge: hasAsset ? '② 刷新·存历史' : '② 刷新·生成' }
       }
+    }
+  }
+
+  // 所有参与节点的祖先分组容器同步纳入 keepIds，保持语义完整
+  for (const id of [...keepSet]) {
+    let cur = index.get(id)?.parentId ?? null
+    while (cur && !keepSet.has(cur)) {
+      keepSet.add(cur)
+      cur = index.get(cur)?.parentId ?? null
     }
   }
 

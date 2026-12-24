@@ -40,6 +40,7 @@ import { FlowPortLayer } from './FlowPortLayer'
 import { FlowNodeHeaderLayer } from './FlowNodeHeaderLayer'
 import { FlowDraftLayer } from './FlowDraftLayer'
 import { FlowHoverPreviewLayer } from './FlowHoverPreviewLayer'
+import { clearCanvasHoverPreview } from './canvasHoverPreview'
 import { FlowSnapLayer } from './FlowSnapLayer'
 import { MultiSelectBar } from '../toolbar/MultiSelectBar'
 import { flowViewportToStore, storeViewportToFlow, type FlowViewport } from './viewportBridge'
@@ -252,7 +253,10 @@ function FlowSurfaceInner({
       moveNodes: (ids: string[], dx: number, dy: number, phase: 'begin' | 'move' | 'end') => {
         store.dispatch({ kind: 'node.move', ids, dx, dy, phase })
       },
-      setDragging: (active: boolean, nodeId: string | null = null) => store.setDragging(active, nodeId),
+      setDragging: (active: boolean, nodeId: string | null = null) => {
+        if (active) clearCanvasHoverPreview()
+        store.setDragging(active, nodeId)
+      },
       getSnapshot: () => store.getSnapshot(),
       resetDragTracking: () => {
         dragMovedRef.current = false
@@ -344,7 +348,10 @@ function FlowSurfaceInner({
           { mode: 'coalesce', groupId: `move:${childId}`, label: '移动节点' },
         )
       }
-      if (plan.beginDrag) drag.begin(e, childId, openPanelNodeAtPress.current === childId)
+      if (plan.beginDrag) {
+        clearCanvasHoverPreview()
+        drag.begin(e, childId, openPanelNodeAtPress.current === childId)
+      }
     },
     [store, drag, applySurfaceSelection],
   )
@@ -403,9 +410,11 @@ function FlowSurfaceInner({
       const surface = surfaceEl.getBoundingClientRect()
       const selection = store.getSelection()
       const graphSnapshot = store.getSnapshot()
+      const floatingTarget = !!targetEl?.closest(FLOATING_SELECTORS)
+      if (!floatingTarget) clearCanvasHoverPreview()
       const suppressDoubleClickReveal = handlePrimaryDoubleClickGuard({
         button: e.button, shiftKey: e.shiftKey, altKey: e.altKey, noDrag,
-        floatingTarget: !!targetEl?.closest(FLOATING_SELECTORS), nodeId,
+        floatingTarget, nodeId,
         clientX: e.clientX, clientY: e.clientY, graph: graphSnapshot,
       })
       const wasSingle = store.getSelectionMode() === 'single' && selection.length === 1 && selection[0] === nodeId

@@ -804,7 +804,7 @@ function GroupActions({
         label={wfRunningHere && wf ? `停止 (${wf.done}/${wf.total})` : '整组执行'}
         onHoverChange={(hover) => {
           if (!hover || wfRunningHere) clearCanvasHoverPreview({ entryId: node.id })
-          else setCanvasHoverPreview(buildWorkflowHoverPreview(graph, { kind: 'group', memberIds: members.map((m) => m.id) }, { validateNodeConfig: wfExec?.validateNodeConfig }))
+          else setCanvasHoverPreview(buildWorkflowHoverPreview(graph, { kind: 'group', memberIds: members.map((m) => m.id) }, { validateNodeConfig: wfExec?.validateNodeConfig, entryId: node.id }))
         }}
         onClick={() => {
           clearCanvasHoverPreview({ entryId: node.id })

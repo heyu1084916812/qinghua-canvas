@@ -117,4 +117,45 @@ describe('canvasHoverPreview 悬停预演状态与计算 (#1327)', () => {
     clearCanvasHoverPreview({ entryId: 'start' })
     expect(getCanvasHoverPreview()).toBeNull()
   })
+
+  it('#1346 分组「整组执行」波次预演以分组 ID 为 entryId、纳入父分组，离焦后立即可清理不卡死', () => {
+    const platform = createMemoryPlatform()
+    const store = createCanvasStore({ platform, projectId: 'p1', debounceMs: 0 })
+    store.dispatch({
+      kind: 'node.create',
+      projectId: 'p1',
+      type: 'group',
+      id: 'grp-1',
+      at: { x: 0, y: 0 },
+      data: { childIds: ['p-a', 'p-b'], hiddenIds: [], hiddenPromptIds: [] } as never,
+    })
+    store.dispatch({
+      kind: 'node.create',
+      projectId: 'p1',
+      type: 'prompt',
+      id: 'p-a',
+      parentId: 'grp-1',
+      at: { x: 20, y: 40 },
+      data: { ...promptSpec.createDefaultData(), draft: '文案 A', channelId: 'c1', model: 'llm' },
+    })
+    store.dispatch({
+      kind: 'node.create',
+      projectId: 'p1',
+      type: 'prompt',
+      id: 'p-b',
+      parentId: 'grp-1',
+      at: { x: 280, y: 40 },
+      data: { ...promptSpec.createDefaultData(), draft: '文案 B', channelId: 'c1', model: 'llm' },
+    })
+
+    const preview = buildWorkflowHoverPreview(store.getSnapshot(), { kind: 'group', memberIds: ['p-a', 'p-b'] })
+    expect(preview?.entryId).toBe('grp-1')
+    expect(preview?.keepIds).toContain('grp-1')
+    expect(preview?.badges['p-a']).toMatchObject({ role: 'wave', badge: '① 刷新文案' })
+    expect(preview?.badges['p-b']).toMatchObject({ role: 'wave', badge: '① 刷新文案' })
+
+    setCanvasHoverPreview(preview)
+    clearCanvasHoverPreview({ entryId: 'grp-1' })
+    expect(getCanvasHoverPreview()).toBeNull()
+  })
 })

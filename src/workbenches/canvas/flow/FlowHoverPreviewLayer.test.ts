@@ -1,12 +1,18 @@
 import { createElement } from 'react'
 import { renderToString } from 'react-dom/server'
+import TestRenderer, { act } from 'react-test-renderer'
 import { describe, expect, it, beforeEach } from 'vitest'
 import { registerAllSpecs } from '../../../domain/canvas/nodeSpecs'
 import { createMemoryPlatform } from '../../../platform/memory'
 import { createCanvasStore } from '../../../state/workbenches/canvas/store'
 import { CanvasStoreProvider } from '../storeContext'
 import { FlowHoverPreviewLayer } from './FlowHoverPreviewLayer'
-import { clearCanvasHoverPreview, setCanvasHoverPreview, buildSpawnHoverPreview } from './canvasHoverPreview'
+import {
+  clearCanvasHoverPreview,
+  getCanvasHoverPreview,
+  setCanvasHoverPreview,
+  buildSpawnHoverPreview,
+} from './canvasHoverPreview'
 import { generationSpec } from '../../../domain/canvas/nodeSpecs/generation'
 import { buildRunPlan } from '../../../features/canvas/execution/buildRunPlan'
 import { createCanvasPlacement } from '../../../features/canvas/execution/canvasPlacement'
@@ -95,5 +101,57 @@ describe('FlowHoverPreviewLayer (#1327)', () => {
     for (const cmd of b2.commands) store.dispatch(cmd)
     const created = store.getSnapshot().nodes.find((n) => n.id === b2.targetId)!
     expect({ x: created.x, y: created.y, w: created.w, h: created.h }).toEqual(preview!.cells[0]!.rect)
+  })
+
+  it('#1346 开始拖动或切换选中时 FlowHoverPreviewLayer 立即自动清空悬停预演，绝不留框', async () => {
+    const store = createCanvasStore({ platform: createMemoryPlatform(), projectId: 'p1', debounceMs: 0 })
+    store.dispatch({ kind: 'node.create', projectId: 'p1', type: 'generation', id: 'n1', at: { x: 100, y: 100 } })
+    store.dispatch({ kind: 'node.create', projectId: 'p1', type: 'generation', id: 'n2', at: { x: 400, y: 100 } })
+    store.setSelection(['n1'])
+
+    let tree!: TestRenderer.ReactTestRenderer
+    await act(async () => {
+      tree = TestRenderer.create(
+        createElement(CanvasStoreProvider, { store, children: createElement(FlowHoverPreviewLayer) }),
+      )
+    })
+
+    await act(async () => {
+      setCanvasHoverPreview({
+        kind: 'workflow',
+        entryId: 'n1',
+        entryKind: 'group',
+        badges: { n1: { role: 'wave', badge: '① 刷新文案' } },
+        keepIds: ['n1'],
+      })
+    })
+    expect(getCanvasHoverPreview()).not.toBeNull()
+
+    // 开始拖动时立即清空
+    await act(async () => {
+      store.setDragging(true, 'n1')
+    })
+    expect(getCanvasHoverPreview()).toBeNull()
+    store.setDragging(false)
+
+    // 切换选中时也立即清空
+    await act(async () => {
+      setCanvasHoverPreview({
+        kind: 'workflow',
+        entryId: 'n1',
+        entryKind: 'group',
+        badges: { n1: { role: 'wave', badge: '① 刷新文案' } },
+        keepIds: ['n1'],
+      })
+    })
+    expect(getCanvasHoverPreview()).not.toBeNull()
+    await act(async () => {
+      store.setSelection(['n2'])
+    })
+    expect(getCanvasHoverPreview()).toBeNull()
+
+    await act(async () => {
+      tree.unmount()
+    })
   })
 })

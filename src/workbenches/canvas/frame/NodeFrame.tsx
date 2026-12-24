@@ -1,6 +1,5 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { ReactNode, PointerEvent as ReactPointerEvent } from 'react'
-import { getCanvasHoverPreview, subscribeCanvasHoverPreview } from '../flow/canvasHoverPreview'
 import type { NodeSnapshot } from '../../../domain/canvas/model/node'
 import type { Rect } from '../../../domain/canvas/geometry/rect'
 import type { ResizeLock } from '../../../domain/canvas/nodeSpecs/resizeLock'
@@ -189,14 +188,6 @@ export function NodeFrame(props: NodeFrameProps) {
   const inContainer = node.parentId !== null
   // 右键菜单「重命名」（§4.1）/ 标题单击进入编辑：store 置 renamingId 时本节点切入编辑态
   const [resizing, setResizing] = useState(false)
-  const workflowDimmed = useSyncExternalStore(
-    subscribeCanvasHoverPreview,
-    () => {
-      const preview = getCanvasHoverPreview()
-      return Boolean(preview && preview.kind === 'workflow' && !preview.keepIds.includes(node.id))
-    },
-    () => false,
-  )
   const onResizePointerDown = (e: ReactPointerEvent, corner: ResizeCorner) => {
     if (e.button !== 0) return
     e.stopPropagation()
@@ -287,7 +278,6 @@ export function NodeFrame(props: NodeFrameProps) {
       data-node-excluded={!node.disabled && props.excluded ? 'true' : undefined}
       data-node-dim={props.dimmed ? 'true' : undefined}
       data-resizing={resizing ? 'true' : undefined}
-      data-workflow-dimmed={workflowDimmed ? 'true' : undefined}
       /**
        * **落库的模型**（不是面板兜底显示的那个）。
        *

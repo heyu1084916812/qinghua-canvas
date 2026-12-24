@@ -1,6 +1,7 @@
+import { useEffect } from 'react'
 import { toWorldRectInGraph } from '../../../domain/canvas/geometry/coords'
-import { useGraph, useViewportStateWhen } from '../storeContext'
-import { useCanvasHoverPreview } from './canvasHoverPreview'
+import { useCanvasStore, useGraph, useViewportStateWhen } from '../storeContext'
+import { clearCanvasHoverPreview, useCanvasHoverPreview } from './canvasHoverPreview'
 import styles from './FlowHoverPreviewLayer.module.css'
 
 function previewCurvePath(
@@ -12,16 +13,26 @@ function previewCurvePath(
   return `M ${from.x} ${from.y} C ${from.x + dx} ${from.y}, ${to.x - dx} ${to.y}, ${to.x} ${to.y}`
 }
 
-/**
- * 画布瞬态悬停预览层（#1327）：
- * 1. 悬停「生成新图 / 同源再抽」时在目标避让格位渲染虚线预览节点与虚线边；
- * 2. 悬停「向下运行 / 整组执行」时按 `planWorkflowWaves` 实时渲染起点、波次角标与预警红框。
- * 纯瞬态覆盖层，不入 Store、不进撤销栈、pointer-events: none。
- */
+/** 画布瞬态悬停预览层（#1327 / #1346）：衍生/同源虚线框、波次角标预警，拖动/切选自动清空。 */
 export function FlowHoverPreviewLayer() {
+  const store = useCanvasStore()
   const preview = useCanvasHoverPreview()
   const graph = useGraph()
   const viewport = useViewportStateWhen(preview !== null)
+
+  useEffect(() => {
+    if (!preview) return
+    const initialSel = store.getSelection().join('\u0000')
+    const sync = () => {
+      if (store.isDragging() || store.isSelectionMarqueeActive() || store.getSelection().join('\u0000') !== initialSel) {
+        clearCanvasHoverPreview()
+      }
+    }
+    sync()
+    const offStore = store.subscribe(sync)
+    const offDrag = store.subscribeDragging(sync)
+    return () => { offStore(); offDrag() }
+  }, [preview, store])
 
   if (!preview) return null
 
@@ -68,6 +79,11 @@ export function FlowHoverPreviewLayer() {
   }
 
   const nodeMap = new Map(graph.nodes.map((node) => [node.id, node]))
+  const wfClasses = {
+    error: [styles.wfBoxError, styles.wfBadgeError],
+    source: [styles.wfBoxSource, styles.wfBadgeSource],
+    wave: [styles.wfBoxWave, styles.wfBadgeWave],
+  } as const
   return (
     <div className={styles.layer} data-flow-hover-preview="workflow" aria-hidden="true">
       {Object.entries(preview.badges).map(([nodeId, info]) => {
@@ -75,33 +91,21 @@ export function FlowHoverPreviewLayer() {
         if (!node) return null
         const world = toWorldRectInGraph(node, graph)
         const topLeft = toScreenPoint({ x: world.x, y: world.y })
-        const width = Math.max(24, world.w * viewport.zoom)
-        const height = Math.max(24, world.h * viewport.zoom)
-        const boxClass =
-          info.role === 'error'
-            ? styles.wfBoxError
-            : info.role === 'source'
-              ? styles.wfBoxSource
-              : styles.wfBoxWave
-        const badgeClass =
-          info.role === 'error'
-            ? styles.wfBadgeError
-            : info.role === 'source'
-              ? styles.wfBadgeSource
-              : styles.wfBadgeWave
+        const [boxClass, badgeClass] = wfClasses[info.role]
         return (
           <div
             key={nodeId}
             className={`${styles.wfBox} ${boxClass}`}
-            style={{ left: topLeft.x, top: topLeft.y, width, height }}
+            style={{
+              left: topLeft.x,
+              top: topLeft.y,
+              width: Math.max(24, world.w * viewport.zoom),
+              height: Math.max(24, world.h * viewport.zoom),
+            }}
             data-workflow-preview-node={nodeId}
             data-workflow-preview-role={info.role}
           >
-            <span
-              className={`${styles.wfBadge} ${badgeClass}`}
-              data-workflow-preview-badge={nodeId}
-              title={info.reason}
-            >
+            <span className={`${styles.wfBadge} ${badgeClass}`} data-workflow-preview-badge={nodeId} title={info.reason}>
               {info.badge}
             </span>
           </div>
