@@ -27,7 +27,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
-const INDEX = '文档总索引.md'
+const INDEX = 'docs/README.md'
 const LEDGER = '轻画-功能对账清单.md'
 /** 2026-11-14 起，编号条目分散在根清单与 ledger/ 归档里，两处一起算 */
 const LEDGER_DIR = 'ledger'
@@ -60,7 +60,7 @@ for (const line of allLines.slice(inventoryStart, inventoryEnd < 0 ? undefined :
   if (!line.startsWith('|')) continue
   const cells = line.split('|').map((s) => s.trim())
   if (cells.length < 5 || !cells[3].includes('已被取代')) continue
-  const m = cells[1].match(/`([^`/\\]+\.md)`/)
+  const m = cells[1].match(/`([^`\\]+\.md)`/)
   if (m) superseded.add(m[1])
 }
 
@@ -89,7 +89,7 @@ function rowsOf(anchor) {
   for (const line of lines) {
     if (!line.startsWith('|')) continue
     if (/^\|\s*-{2,}/.test(line)) continue
-    const doc = line.match(/`([^`/\\]+\.md)`/)?.[1]
+    const doc = line.match(/`([^`\\]+\.md)`/)?.[1]
     if (!doc || !superseded.has(doc)) continue
     const cells = line.split('|').map((s) => s.trim())
     rows.push({ doc, section: cells[2] ?? '', target: cells[3] ?? '' })

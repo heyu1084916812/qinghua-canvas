@@ -33,30 +33,39 @@ export const DEFAULT_BUDGET = 800
 export const MAX_LINE_CHARS = 12000
 
 /**
- * 存量文档冻结基线（2026-11-14 实测值，用本脚本同一套计数口径）。
+ * 核心「开工必读 / 活文档」的总字节上限（防「行数不多、但单行塞上千字把文件撑到上百 KB」）。
+ * 2026-12-24 教训：根目录对账清单仅 272 行却高达 156 KB，导致新会话冷启动税暴涨。
+ */
+export const MAX_BYTES = {
+  'AGENTS.md': 6 * 1024,
+  '轻画-功能对账清单.md': 50 * 1024,
+  '.workbuddy/memory/MEMORY.md': 24 * 1024,
+}
+
+/**
+ * 存量文档冻结基线（2026-11-14 实测值，2026-12-24 归位至 `docs/`，用本脚本同一套计数口径）。
  * 拆分完成后把对应行**降下来**，不要在这里加新行。
  */
 export const LEGACY = {
-  '轻画-工作台解耦与公共能力重构方案.md': 1354,
-  '轻画-Agent设计文档.md': 1259,
-  '轻画-画布引擎替换方案.md': 891,
-  '轻画-桌面封装方案.md': 720,
-  '轻画-存储V2架构与迁移方案.md': 519,
-  '轻画-漫剧形态调研.md': 510,
-  '轻画-路由-Agent-记忆系统统一规划.md': 463,
-  '轻画-市场调研与差异化定位.md': 394,
-  '轻画-项目导航与电商工作台重构设计.md': 321,
-  '轻画-开发计划.md': 301,
-  '轻画-电商与插件设计.md': 280,
-  '轻画-电商无限工作台与素材管理设计.md': 275,
-  '轻画-渠道多分组与模型管理设计.md': 270,
-  '轻画-交付功能与设置梳理.md': 252,
-  '轻画-设置页清单与稿子.md': 250,
-  '轻画-方向调研与可行性判断.md': 197,
-  '文档总索引.md': 217,
-  '轻画-下一步实施设计.md': 187,
-  '轻画-电商参数区一比一复刻设计.md': 141,
-  '轻画-图标统一方案.md': 140,
+  'docs/designs/轻画-工作台解耦与公共能力重构方案.md': 1354,
+  'docs/designs/轻画-Agent设计文档.md': 1259,
+  'docs/designs/轻画-画布引擎替换方案.md': 891,
+  'docs/designs/轻画-桌面封装方案.md': 720,
+  'docs/designs/轻画-存储V2架构与迁移方案.md': 519,
+  'docs/research/轻画-漫剧形态调研.md': 510,
+  'docs/plans/轻画-路由-Agent-记忆系统统一规划.md': 463,
+  'docs/archive/轻画-市场调研与差异化定位.md': 394,
+  'docs/designs/轻画-项目导航与电商工作台重构设计.md': 321,
+  'docs/plans/轻画-开发计划.md': 301,
+  'docs/archive/轻画-电商与插件设计.md': 280,
+  'docs/designs/轻画-电商无限工作台与素材管理设计.md': 275,
+  'docs/designs/轻画-渠道多分组与模型管理设计.md': 270,
+  'docs/archive/轻画-交付功能与设置梳理.md': 252,
+  'docs/designs/轻画-设置页清单与稿子.md': 250,
+  'docs/archive/轻画-方向调研与可行性判断.md': 197,
+  'docs/archive/轻画-下一步实施设计.md': 187,
+  'docs/designs/轻画-电商参数区一比一复刻设计.md': 141,
+  'docs/designs/轻画-图标统一方案.md': 140,
   'README.md': 128,
   'PRODUCT.md': 65,
   'AGENTS.md': 46,
@@ -119,11 +128,12 @@ export const BUDGET = {
   '轻画-功能对账清单.md': 400,
   // 拆分后只剩「版本索引 + 写新版本说明的规矩」；每个版本在 release-notes/。
   'RELEASE_NOTES.md': 200,
-  // 拆分后只剩索引；必读四节在 ESSENTIALS.md，历史在 .workbuddy/memory/archive/。
+  // 拆分后只剩索引；高频开机铁律在 MEMORY.md，历史坑与不变量按需 rg 查阅。
   '.workbuddy/memory/MEMORY.md': 300,
   // 拆分后只剩「哪条 § 在哪份文件」的索引；正文在 docs/product/、docs/arch/（每份 ≤800 行）。
-  '轻画-产品设计文档.md': 300,
-  '轻画-架构设计文档.md': 300,
+  'docs/README.md': 300,
+  'docs/product/README.md': 300,
+  'docs/arch/README.md': 300,
 }
 
 /** 递归收集文档：根目录 + 这几个目录及其子目录（`review/` 等一次性证据目录不进闸门）。 */
@@ -171,6 +181,13 @@ export function judgeDoc({ rel, bytes, lineCount, maxLine, maxLineNo }) {
     problems.push(
       `${rel}：第 ${maxLineNo} 行有 ${maxLine} 字符 > ${MAX_LINE_CHARS}` +
         `\n      处理：把这一行（通常是整段塞进一个表格单元）拆成多行或另起小节。`,
+    )
+  }
+  const byteLimit = MAX_BYTES[rel]
+  if (byteLimit !== undefined && bytes > byteLimit) {
+    problems.push(
+      `${rel}：体积 ${(bytes / 1024).toFixed(1)} KB > 上限 ${Math.round(byteLimit / 1024)} KB` +
+        `\n      处理：精简表格单元格摘要，完整实现细节写进 ledger/ 或子文档，避免推高新会话冷启动成本。`,
     )
   }
   return problems

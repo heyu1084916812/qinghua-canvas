@@ -24,7 +24,7 @@ import { join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
-export const INDEX = '文档总索引.md'
+export const INDEX = 'docs/README.md'
 
 /** 参与覆盖检查的分卷目录（相对仓库根，结尾不带 `/`） */
 export const SCANNED_DIRS = ['docs']
@@ -112,7 +112,7 @@ function main() {
 
   console.error(`✘ 文档索引不一致（根目录 ${rootCount} 份 + 分卷目录 ${subCount} 份）`)
   if (missing.length) {
-    console.error('  未登记的文档（新增后忘了写进《文档总索引.md》）：')
+    console.error('  未登记的文档（新增后忘了写进《docs/README.md》）：')
     for (const name of missing) console.error(`    - ${name}`)
   }
   if (stale.length) {
@@ -120,7 +120,7 @@ function main() {
     for (const name of stale) console.error(`    - ${name}`)
   }
   console.error(
-    '\n处理：在《文档总索引.md》§二（根目录）或 §2.1（分卷子目录）补一行 / 改一行，再重跑。',
+    '\n处理：在《docs/README.md》§2.1（根目录）或 §2.2（docs/ 目录）补一行 / 改一行，再重跑。',
   )
   process.exit(1)
 }

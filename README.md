@@ -9,7 +9,7 @@
 <p align="center">
   <a href="https://github.com/heyu1084916812/qinghua-canvas/releases/latest">下载最新版</a>
   ·
-  <a href="文档总索引.md">文档索引</a>
+  <a href="docs/README.md">文档索引</a>
   ·
   <a href="RELEASE_NOTES.md">发行说明</a>
 </p>
@@ -101,12 +101,12 @@ scripts/        测试、冒烟、发版与交付门禁
 
 项目文档较多，**判断“某功能到底做没做”以对账清单为准**：
 
-- [文档总索引](文档总索引.md) —— 哪份文档是什么、冲突时信哪份
+- [文档总索引](docs/README.md) —— 哪份文档是什么、冲突时信哪份
 - [功能对账清单](轻画-功能对账清单.md) —— 唯一真相源：已实现 / 缺口 / 证据
-- [产品设计文档](轻画-产品设计文档.md) —— 产品语义与交互
-- [架构设计文档](轻画-架构设计文档.md) —— 分层、依赖方向与契约
-- [Agent 设计文档](轻画-Agent设计文档.md) —— 画布 Agent 的机制与工具
-- [桌面封装方案](轻画-桌面封装方案.md) —— Tauri、自动更新与发版
+- [产品设计文档](docs/product/README.md) —— 产品语义与交互
+- [架构设计文档](docs/arch/README.md) —— 分层、依赖方向与契约
+- [Agent 设计文档](docs/designs/轻画-Agent设计文档.md) —— 画布 Agent 的机制与工具
+- [桌面封装方案](docs/designs/轻画-桌面封装方案.md) —— Tauri、自动更新与发版
 - [发行说明](RELEASE_NOTES.md) —— 各版本交付内容与已知问题
 - [AGENTS.md](AGENTS.md) —— 开发约定、测试与提交流程
 
@@ -118,7 +118,7 @@ scripts/        测试、冒烟、发版与交付门禁
 
 ## 参与开发
 
-- 开工前先读 `AGENTS.md`、`文档总索引.md` 和 `轻画-功能对账清单.md`。
+- 开工前先读 `AGENTS.md`、`docs/README.md` 和 `轻画-功能对账清单.md`。
 - 新需求先登记到对账清单，完成后同轮补状态与证据。
 - 提交前至少跑 `npm test`、`npm run check`、`npm run build`；改动可见界面时补冒烟或截图级断言。
 - 每次改动单独提交；**未经确认不推送**。

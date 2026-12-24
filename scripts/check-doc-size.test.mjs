@@ -3,6 +3,7 @@ import {
   DEFAULT_BUDGET,
   BUDGET,
   LEGACY,
+  MAX_BYTES,
   MAX_LINE_CHARS,
   judgeDoc,
   limitsFor,
@@ -37,7 +38,7 @@ describe('limitsFor', () => {
   })
 
   it('keeps an un-split document on its frozen baseline', () => {
-    const rel = '轻画-Agent设计文档.md'
+    const rel = 'docs/designs/轻画-Agent设计文档.md'
     expect(LEGACY[rel]).toBeGreaterThan(0)
     expect(limitsFor(rel)).toEqual({ limit: LEGACY[rel], kind: '冻结基线' })
   })
@@ -89,14 +90,14 @@ describe('judgeDoc', () => {
     expect(problems[0]).toContain('ledger-index.mjs')
   })
   it('passes a document at exactly its baseline', () => {
-    const rel = '轻画-开发计划.md'
+    const rel = 'docs/plans/轻画-开发计划.md'
     expect(
       judgeDoc({ rel, bytes: 1024, lineCount: LEGACY[rel], maxLine: 100, maxLineNo: 1 }),
     ).toEqual([])
   })
 
   it('fails a frozen document that grew by one line', () => {
-    const rel = '轻画-开发计划.md'
+    const rel = 'docs/plans/轻画-开发计划.md'
     const problems = judgeDoc({
       rel,
       bytes: 1024,
@@ -131,5 +132,32 @@ describe('judgeDoc', () => {
     })
     expect(problems).toHaveLength(1)
     expect(problems[0]).toContain('第 7 行')
+  })
+
+  it('fails a core active doc when bytes exceed MAX_BYTES even if line count is within budget', () => {
+    const rel = '轻画-功能对账清单.md'
+    const problems = judgeDoc({
+      rel,
+      bytes: MAX_BYTES[rel] + 1024,
+      lineCount: 120,
+      maxLine: 400,
+      maxLineNo: 10,
+    })
+    expect(problems).toHaveLength(1)
+    expect(problems[0]).toContain('体积')
+    expect(problems[0]).toContain('KB')
+  })
+
+  it('passes a core active doc when bytes are within MAX_BYTES', () => {
+    const rel = '轻画-功能对账清单.md'
+    expect(
+      judgeDoc({
+        rel,
+        bytes: MAX_BYTES[rel],
+        lineCount: 120,
+        maxLine: 400,
+        maxLineNo: 10,
+      }),
+    ).toEqual([])
   })
 })
