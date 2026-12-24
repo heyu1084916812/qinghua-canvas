@@ -1,6 +1,7 @@
 import { createId } from '../../shared/id'
 import type { CanvasStore } from '../../state/workbenches/canvas/store'
 import { isContainerType } from '../../domain/canvas/model/node'
+import { getSpec } from '../../domain/canvas/nodeSpecs/registry'
 import { CONTAINER_PADDING, GROUP_PADDING_TOP } from '../../domain/canvas/layout/constants'
 import { containerMinSize } from '../../domain/canvas/layout/packContainer'
 
@@ -45,7 +46,17 @@ export function wrapSelection(
   if (tops.length === 0) {
     return {
       ok: false,
-      reason: type === 'batch' ? '选中的都是容器，容器不能收进批量节点' : '没有可打组的节点',
+      reason: type === 'batch' ? '选中的都是容器，容器不能收进批量节点' : '没有可打组的节点（需为画布顶层且非容器节点）',
+    }
+  }
+  const allowedChildren = getSpec(type)?.accepts.children
+  if (allowedChildren && tops.some((n) => !allowedChildren.includes(n.type))) {
+    return {
+      ok: false,
+      reason:
+        type === 'batch'
+          ? '批量节点仅支持收纳提示词或生成节点'
+          : '选中的节点包含不支持收进分组的类型',
     }
   }
   if (type === 'batch') {

@@ -17283,7 +17283,7 @@
       "owner": "canvas-execution",
       "responsibility": "整组执行与向下运行的多阶段拓扑波次规划、节点角色自动判定与开跑前双预检。",
       "owns": [
-        "collectWorkflowDownstreamIds、classifyWorkflowNodeRole 与 planWorkflowWaves"
+        "collectWorkflowDownstreamIds、shouldIncludeDownstreamStart、classifyWorkflowNodeRole 与 planWorkflowWaves"
       ],
       "doesNotOwn": [
         "网络请求与 RunPlan 命令提交"
@@ -17296,13 +17296,14 @@
         "WorkflowWavePlan",
         "WorkflowWavePlanOptions",
         "collectWorkflowDownstreamIds",
+        "shouldIncludeDownstreamStart",
         "classifyWorkflowNodeRole",
         "planWorkflowWaves"
       ],
       "test": [
         "src/domain/canvas/execution/workflowWaves.test.ts"
       ],
-      "budget": 350
+      "budget": 420
     },
     {
       "module": "src/workbenches/canvas/panels/AssetHistoryMenu.tsx",
@@ -18105,12 +18106,32 @@
         "useCanvasHoverPreview",
         "resolveFollowSourceRatio",
         "buildSpawnHoverPreview",
+        "buildLoopHoverPreview",
         "buildWorkflowHoverPreview"
       ],
       "test": [
         "src/workbenches/canvas/flow/canvasHoverPreview.test.ts"
       ],
-      "budget": 380
+      "budget": 440
+    },
+    {
+      "module": "src/workbenches/canvas/flow/loopHoverPreview.ts",
+      "owner": "canvas-flow-ui",
+      "responsibility": "计算循环节点在下游空/已有生成节点右侧新建承载节点的虚线预览框与虚线边。",
+      "owns": [
+        "LoopSpawnPreviewItems 与 collectLoopSpawnPreview"
+      ],
+      "doesNotOwn": [
+        "悬停预览覆盖层渲染与循环执行提交"
+      ],
+      "publicApi": [
+        "LoopSpawnPreviewItems",
+        "collectLoopSpawnPreview"
+      ],
+      "test": [
+        "src/workbenches/canvas/flow/canvasHoverPreview.test.ts"
+      ],
+      "budget": 140
     },
     {
       "module": "src/workbenches/canvas/flow/FlowHoverPreviewLayer.tsx",

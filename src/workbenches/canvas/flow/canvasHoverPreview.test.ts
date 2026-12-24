@@ -5,6 +5,7 @@ import { promptSpec } from '../../../domain/canvas/nodeSpecs/prompt'
 import { createMemoryPlatform } from '../../../platform/memory'
 import { createCanvasStore } from '../../../state/workbenches/canvas/store'
 import {
+  buildLoopHoverPreview,
   buildSpawnHoverPreview,
   buildWorkflowHoverPreview,
   clearCanvasHoverPreview,
@@ -157,5 +158,62 @@ describe('canvasHoverPreview 悬停预演状态与计算 (#1327)', () => {
     setCanvasHoverPreview(preview)
     clearCanvasHoverPreview({ entryId: 'grp-1' })
     expect(getCanvasHoverPreview()).toBeNull()
+  })
+
+  it('#1347 / #1349 循环节点链接空生成节点且次数>=2时，悬停循环按钮与向下运行均在空节点右侧预览新建承载框', () => {
+    const platform = createMemoryPlatform()
+    const store = createCanvasStore({ platform, projectId: 'p1', debounceMs: 0 })
+    store.dispatch({
+      kind: 'node.create',
+      projectId: 'p1',
+      type: 'generation',
+      id: 'prod-empty',
+      at: { x: 0, y: 0 },
+      data: { ...generationSpec.createDefaultData(), prompt: '' },
+    })
+    store.dispatch({
+      kind: 'node.create',
+      projectId: 'p1',
+      type: 'prompt',
+      id: 'plan',
+      at: { x: 260, y: 0 },
+      data: { ...promptSpec.createDefaultData(), text: '', draft: '生成方案', channelId: 'c1', model: 'chat' },
+    })
+    store.dispatch({
+      kind: 'node.create',
+      projectId: 'p1',
+      type: 'loop',
+      id: 'lp-1',
+      at: { x: 260, y: 220 },
+      data: { mode: 'parallel', useImageInput: false, usePrompt: true, prompts: ['第[计数]张'], batch: 1, loopStart: 1, count: 3 } as never,
+    })
+    store.dispatch({
+      kind: 'node.create',
+      projectId: 'p1',
+      type: 'generation',
+      id: 'gen-empty',
+      at: { x: 620, y: 220 },
+      size: { w: 220, h: 220 },
+      data: { ...generationSpec.createDefaultData(), ratio: '1:1', channelId: 'c1', model: 'img', count: 1 },
+    })
+    store.dispatch({ kind: 'edge.connect', source: 'plan', target: 'lp-1' })
+    store.dispatch({ kind: 'edge.connect', source: 'lp-1', target: 'gen-empty' })
+    store.dispatch({ kind: 'edge.connect', source: 'prod-empty', target: 'gen-empty' })
+
+    // 1. 直接悬停循环节点「开始并发」按钮：在空生成节点右侧画出 3 个虚线承载框与 3 条虚线边
+    const loopPreview = buildLoopHoverPreview(store.getSnapshot(), 'lp-1')
+    expect(loopPreview?.kind).toBe('spawn')
+    expect(loopPreview?.cells).toHaveLength(3)
+    expect(loopPreview?.edges).toHaveLength(3)
+    expect(loopPreview?.cells.every((c) => c.rect.x >= 620 + 220)).toBe(true)
+    expect(loopPreview?.cells.map((c) => c.label)).toEqual(['并发 1/3', '并发 2/3', '并发 3/3'])
+
+    // 2. 悬停空策划节点的「向下运行」：智能起步标 ① 刷新文案、标红循环下游缺失的产品图，并同时附带右侧 3 格虚线预览
+    const wfPreview = buildWorkflowHoverPreview(store.getSnapshot(), { kind: 'downstream', startNodeId: 'plan' })
+    expect(wfPreview?.badges.plan).toMatchObject({ role: 'wave', badge: '① 刷新文案' })
+    expect(wfPreview?.badges['prod-empty']).toMatchObject({ role: 'error' })
+    expect(wfPreview?.badges['lp-1']).toMatchObject({ role: 'wave', badge: '② 循环展开' })
+    expect(wfPreview?.spawnCells).toHaveLength(3)
+    expect(wfPreview?.spawnEdges).toHaveLength(3)
   })
 })

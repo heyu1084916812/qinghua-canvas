@@ -3,14 +3,17 @@ import {
   classifyWorkflowNodeRole,
   collectWorkflowDownstreamIds,
   planWorkflowWaves,
+  shouldIncludeDownstreamStart,
   type WorkflowEntry,
   type WorkflowWavePlanOptions,
 } from '../../../domain/canvas/execution/workflowWaves'
+import { directDownstream } from '../../../domain/canvas/graph/upstreamOf'
 import { toWorldRectInGraph } from '../../../domain/canvas/geometry/coords'
 import { planCarrierCells, type CarrierRect } from '../../../domain/canvas/layout/carrierPlacement'
 import { AUDIO_NODE_DEFAULT_SIZE, RATIO_FOLLOW_SOURCE } from '../../../domain/canvas/layout/constants'
 import type { GraphSnapshot } from '../../../domain/canvas/model/graph'
-import type { GenerationData, NodeSnapshot } from '../../../domain/canvas/model/node'
+import type { GenerationData, LoopData, NodeSnapshot } from '../../../domain/canvas/model/node'
+import { collectLoopSpawnPreview } from './loopHoverPreview'
 
 export interface HoverSpawnPreviewEdge {
   fromPoint: { x: number; y: number }
@@ -38,6 +41,8 @@ export interface HoverWorkflowPreview {
   entryKind: 'downstream' | 'group'
   badges: Record<string, HoverWorkflowNodeBadge>
   keepIds: readonly string[]
+  spawnCells?: HoverSpawnPreview['cells']
+  spawnEdges?: HoverSpawnPreviewEdge[]
 }
 
 export type CanvasHoverPreviewState = HoverSpawnPreview | HoverWorkflowPreview | null
@@ -273,12 +278,26 @@ export function buildWorkflowHoverPreview(
   }
   const entryId = opts?.entryId ?? (entry.kind === 'downstream' ? entry.startNodeId : inferGroupEntryId())
 
+  const includeStart =
+    entry.kind === 'downstream' && shouldIncludeDownstreamStart(graph, entry.startNodeId)
   if (entry.kind === 'downstream') {
     keepSet.add(entry.startNodeId)
-    badges[entry.startNodeId] = { role: 'source', badge: '起点 · 不动' }
+    if (!includeStart) {
+      badges[entry.startNodeId] = { role: 'source', badge: '起点 · 不动' }
+    }
   }
 
   for (const id of expandScopeIds(graph, entry)) keepSet.add(id)
+
+  const loopOwnedSet = new Set<string>()
+  for (const id of keepSet) {
+    const n = index.get(id)
+    if (!n || n.disabled || n.type !== 'loop') continue
+    for (const downId of directDownstream(id, graph.edges)) {
+      const down = index.get(downId)
+      if (down && (down.type === 'generation' || down.type === 'batch')) loopOwnedSet.add(downId)
+    }
+  }
 
   if (plan.ok) {
     plan.waves.forEach((wave, waveIndex) => {
@@ -317,19 +336,35 @@ export function buildWorkflowHoverPreview(
         reason: failure.reason,
       }
     }
-    // 对预检失败时未出错的下游激活节点补上待执行预览标记，不致空白
+    // 对预检失败时未出错的激活节点补上待执行预览标记，不致空白
     for (const id of keepSet) {
-      if (badges[id]) continue
+      if (badges[id] || loopOwnedSet.has(id)) continue
       const node = index.get(id)
       if (!node) continue
       const role = classifyWorkflowNodeRole(node, graph)
       if (role === 'prompt') {
         badges[id] = { role: 'wave', waveIndex: 0, badge: '① 刷新文案' }
+      } else if (role === 'loop') {
+        badges[id] = { role: 'wave', waveIndex: includeStart ? 1 : 0, badge: includeStart ? '② 循环展开' : '① 循环展开' }
       } else if (role === 'generation' || role === 'audio') {
         const hasAsset = typeof (node.data as Partial<GenerationData>)?.assetHash === 'string' && Boolean((node.data as Partial<GenerationData>).assetHash)
         badges[id] = { role: 'wave', waveIndex: 1, badge: hasAsset ? '② 刷新·存历史' : '② 刷新·生成' }
       }
     }
+  }
+
+  // 汇总波次中全部循环节点在下游右侧新建承载节点的虚线预览（多循环顺序避让不重叠）
+  const spawnCells: HoverSpawnPreview['cells'] = []
+  const spawnEdges: HoverSpawnPreviewEdge[] = []
+  const occupiedRects: CarrierRect[] = []
+  const loopNodes = [...keepSet]
+    .map((id) => index.get(id))
+    .filter((n): n is NodeSnapshot<LoopData> => Boolean(n && !n.disabled && n.type === 'loop'))
+    .sort((a, b) => a.y - b.y || a.x - b.x)
+  for (const loopNode of loopNodes) {
+    const items = collectLoopSpawnPreview(graph, loopNode, resolveFollowSourceRatio, occupiedRects)
+    spawnCells.push(...items.cells)
+    spawnEdges.push(...items.edges)
   }
 
   // 所有参与节点的祖先分组容器同步纳入 keepIds，保持语义完整
@@ -347,5 +382,22 @@ export function buildWorkflowHoverPreview(
     entryKind: entry.kind,
     badges,
     keepIds: [...keepSet],
+    ...(spawnCells.length > 0 ? { spawnCells, spawnEdges } : {}),
   }
+}
+
+/** 悬停循环节点「开始循环 / 开始并发」按钮时构建虚线生成预览（#1349）。 */
+export function buildLoopHoverPreview(
+  graph: GraphSnapshot,
+  loopNodeId: string,
+): HoverSpawnPreview | null {
+  const node = graph.nodes.find((n) => n.id === loopNodeId)
+  if (!node || node.type !== 'loop' || node.disabled) return null
+  const { cells, edges } = collectLoopSpawnPreview(
+    graph,
+    node as NodeSnapshot<LoopData>,
+    resolveFollowSourceRatio,
+  )
+  if (cells.length === 0) return null
+  return { kind: 'spawn', sourceNodeId: loopNodeId, mode: 'derive', cells, edges }
 }

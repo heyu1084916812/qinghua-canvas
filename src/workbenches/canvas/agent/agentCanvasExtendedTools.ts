@@ -74,8 +74,8 @@ export async function manageContainersInStore(store: CanvasStore, args: Record<s
     if (nodeIds.length === 0 || missing.length > 0) {
       return { ok: false, problems: [missing.length ? `节点不存在：${missing.join('、')}` : '请提供要收纳的 nodeIds'] }
     }
-    if (nodeIds.some((id) => byId.get(id)?.type === 'loop')) {
-      return { ok: false, problems: ['容器不能收纳 loop 循环节点'] }
+    if (action === 'batch' && nodeIds.some((id) => byId.get(id)?.type === 'loop')) {
+      return { ok: false, problems: ['批量容器不能收纳 loop 循环节点'] }
     }
     const created = action === 'group'
       ? groupNodes(store, nodeIds)
@@ -106,8 +106,8 @@ export async function manageContainersInStore(store: CanvasStore, args: Record<s
     }
     const targets = nodeIds.map((id) => byId.get(id)).filter((n): n is NodeSnapshot => Boolean(n))
     if (targets.length === 0 || targets.length !== nodeIds.length) return { ok: false, problems: ['目标 nodeIds 存在缺失或为空'] }
-    if (isAdd && targets.some((n) => isContainerType(n.type) || n.type === 'loop')) {
-      return { ok: false, problems: ['容器不能嵌套或收纳 loop 节点'] }
+    if (isAdd && targets.some((n) => isContainerType(n.type) || (byId.get(containerId)?.type === 'batch' && n.type === 'loop'))) {
+      return { ok: false, problems: ['容器不能嵌套，批量容器不能收纳 loop 节点'] }
     }
     if (isAdd && byId.get(containerId)?.type === 'batch') {
       const all = [...graph.nodes.filter((n) => n.parentId === containerId), ...targets]

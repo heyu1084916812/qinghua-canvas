@@ -38,6 +38,12 @@ import type { NodeViewProps } from '../registry'
 import type { LoopData } from '../../../../domain/canvas/model/node'
 import { normalizeLoopParams } from '../../../../domain/canvas/loop/loopPlan'
 import { useAssetThumbUrl } from '../../../../features/shared/assets/index'
+import { useCanvasStore } from '../../storeContext'
+import {
+  buildLoopHoverPreview,
+  clearCanvasHoverPreview,
+  setCanvasHoverPreview,
+} from '../../flow/canvasHoverPreview'
 import { TokenEditor, type TokenEditorHandle } from '../../text/TokenEditor'
 import { Icon, Image, Plus, TextCursor, X } from '../../../../ui/icon'
 import styles from './LoopNodeView.module.css'
@@ -54,7 +60,9 @@ const QUICK_VALUES = [1, 2, 3, 4, 5, 6, 8, 10] as const
 
 
 export function LoopNodeView(props: NodeViewProps) {
+  const store = useCanvasStore()
   const data = props.node.data as LoopData
+  useEffect(() => () => clearCanvasHoverPreview({ sourceNodeId: props.node.id }), [props.node.id])
   /** 上游素材数（画布表面 注入）；上游提示词节点数（画布表面 注入） */
   const upstreamImages = (props.upstreamAssetHashes ?? []).length
   const upstreamPrompts = props.upstreamPromptCount ?? 0
@@ -439,6 +447,12 @@ export function LoopNodeView(props: NodeViewProps) {
           循环节点自己不产图，下游没配好时点它必然空跑 —— 那种情况如实禁用并说明，
           而不是留一个点了没反应的按钮（本项目反复出现的缺陷类型）。
         */}
+        <div
+          onMouseEnter={() => {
+            setCanvasHoverPreview(buildLoopHoverPreview(store.getSnapshot(), props.node.id))
+          }}
+          onMouseLeave={() => clearCanvasHoverPreview({ sourceNodeId: props.node.id })}
+        >
         <button
           type="button"
           className={styles.run}
@@ -453,10 +467,14 @@ export function LoopNodeView(props: NodeViewProps) {
                 ? '先把图片或提示词打开'
                 : '下游还没有配置好的生成节点：先连一个，并选好渠道与模型'
           }
-          onClick={() => props.emit({ type: 'requestRun', mode: 'single' })}
+          onClick={() => {
+            clearCanvasHoverPreview({ sourceNodeId: props.node.id })
+            props.emit({ type: 'requestRun', mode: 'single' })
+          }}
         >
           {runLabel}
         </button>
+        </div>
       </div>
       </div>
     </div>

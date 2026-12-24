@@ -129,6 +129,42 @@ export function classifyWorkflowNodeRole(
 }
 
 /**
+ * 判断「向下运行」是否应智能包含起点自身作为第 1 波（#1347）：
+ * - 起点已有内容（提示词正文非空 / 生成或融合节点已有产物）→ 保持起点不动，仅跑下游；
+ * - 起点尚未产出内容且本身配好可执行条件（提示词有草稿或技能 / 生图有词或上游词 / 循环节点）→ 自动纳入第 1 波。
+ */
+export function shouldIncludeDownstreamStart(
+  graph: GraphSnapshot,
+  startNodeId: string,
+): boolean {
+  const index = indexNodes(graph.nodes)
+  const node = index.get(startNodeId)
+  if (!node || node.disabled) return false
+  if (node.type === 'prompt') {
+    const data = node.data as PromptData
+    if ((data.text ?? '').trim()) return false
+    return Boolean((data.draft ?? '').trim() || data.skillId)
+  }
+  if (node.type === 'loop') return true
+  if (node.type === 'fusion') {
+    const hash = (node.data as { assetHash?: unknown }).assetHash
+    return !(typeof hash === 'string' && hash.trim())
+  }
+  if (node.type === 'generation' || node.type === 'audio') {
+    const data = node.data as Partial<GenerationData & AudioData>
+    if (typeof data.assetHash === 'string' && data.assetHash.trim()) return false
+    const ownPrompt = (data.prompt ?? '').trim() || presetPromptSuffix(data as Partial<GenerationData>).trim()
+    if (ownPrompt) return true
+    return graph.edges.some((edge) => {
+      if (edge.target !== node.id) return false
+      const u = index.get(edge.source)
+      return Boolean(u && !u.disabled && (u.type === 'prompt' || u.type === 'loop'))
+    })
+  }
+  return false
+}
+
+/**
  * 为「整组执行」或「向下运行」构造多阶段拓扑波次计划，并执行开跑前双预检（上游完整性 + 模型/渠道配置）。
  */
 export function planWorkflowWaves(
@@ -137,10 +173,14 @@ export function planWorkflowWaves(
   opts: WorkflowWavePlanOptions = {},
 ): WorkflowWavePlan {
   const index = indexNodes(graph.nodes)
+  const includeStart =
+    entry.kind === 'downstream' && shouldIncludeDownstreamStart(graph, entry.startNodeId)
   const rawScopeIds =
     entry.kind === 'group'
       ? expandGroupMembers(graph, entry.memberIds)
-      : collectWorkflowDownstreamIds(graph, entry.startNodeId)
+      : includeStart
+        ? [entry.startNodeId, ...collectWorkflowDownstreamIds(graph, entry.startNodeId)]
+        : collectWorkflowDownstreamIds(graph, entry.startNodeId)
   const scopeSet = new Set(rawScopeIds)
   const triggerIds = new Set(rawScopeIds)
   if (entry.kind === 'downstream') triggerIds.add(entry.startNodeId)
@@ -199,15 +239,20 @@ export function planWorkflowWaves(
     failures.push({ nodeId, title, reason })
   }
 
-  // 1) 上游完整性预检 + 2) 配置预检
-  for (const [id, role] of activeMap) {
+  // 1) 上游完整性预检 + 2) 配置预检（含 loop 直接驱动的下游 generation/batch，保证循环版与拆分版预检一致）
+  const preflightTargets: Array<[string, Exclude<WorkflowNodeRole, 'skip'>]> = [...activeMap.entries()]
+  for (const ownedId of loopOwnedIds) {
+    const ownedRole = rawRoles.get(ownedId)
+    if (ownedRole && ownedRole !== 'skip') preflightTargets.push([ownedId, ownedRole])
+  }
+  for (const [id, role] of preflightTargets) {
     const node = index.get(id)
     if (!node) continue
     for (const edge of graph.edges) {
       if (edge.target !== id) continue
       const upstream = index.get(edge.source)
       if (!upstream || upstream.disabled) continue
-      if (activeMap.has(upstream.id)) continue
+      if (activeMap.has(upstream.id) || loopOwnedIds.has(upstream.id)) continue
       if (upstream.type === 'generation' || upstream.type === 'audio' || upstream.type === 'fusion') {
         const hash = (upstream.data as { assetHash?: unknown }).assetHash
         if (typeof hash !== 'string' || !hash.trim()) {

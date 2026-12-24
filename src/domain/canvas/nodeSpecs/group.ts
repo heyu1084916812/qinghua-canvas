@@ -38,8 +38,8 @@ export const groupSpec: NodeSpec<GroupData> = {
      * 少一个字段会让"哪里声明了什么"变得难查。
      */
     upstream: [],
-    children: ['prompt', 'generation'],
-    // 不嵌套容器，保持单层收纳
+    children: ['prompt', 'generation', 'audio', 'loop', 'compare', 'fusion'],
+    // 开放全部非容器节点，不嵌套容器，保持单层收纳
   },
   createDefaultData(): GroupData {
     return {

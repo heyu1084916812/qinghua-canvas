@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import type { CanvasStore } from '../../state/workbenches/canvas/store'
-import { groupNodes } from '../../features/canvas/groupNodes'
+import { wrapSelection } from '../../features/canvas/groupNodes'
 import { isActivationTarget, isTextEntryElement } from '../../features/shared/textTarget'
 import { heightFromContentOf, resizeLockOf } from '../../domain/canvas/nodeSpecs/resizeLock'
 import {
@@ -127,7 +127,9 @@ export function useCanvasKeyboard(store: CanvasStore): void {
       const sel = store.getSelection()
       if (sel.length === 0) return
       e.preventDefault()
-      if (groupNodes(store, sel)) store.showUndoBar('已打组')
+      const r = wrapSelection(store, sel, 'group', '打组')
+      if (r.ok) store.showUndoBar('已打组')
+      else store.notify(r.reason, 'error')
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)

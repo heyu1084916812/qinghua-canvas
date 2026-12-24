@@ -3,8 +3,7 @@ import type { ReactNode } from 'react'
 import { usePlatform } from '../../../app/providers/PlatformProvider'
 import { ARRANGE_MODES } from '../../../domain/canvas/layout/arrangeModes'
 import { useArrangeTools } from '../../../features/canvas/useArrangeTools'
-import { groupNodes } from '../../../features/canvas/groupNodes'
-import { batchNodes } from '../../../features/canvas/groupNodes'
+import { batchNodes, wrapSelection } from '../../../features/canvas/groupNodes'
 import { saveAssetToLibrary } from '../../../features/canvas/saveAssetToLibrary'
 import { noOverlapDelta } from '../../../features/canvas/duplicatePlacement'
 import { sendSelectionToAgent } from '../../../features/canvas/agentHandoff'
@@ -104,7 +103,9 @@ export function MultiSelectBar({
   }, [selection, store])
 
   const group = useCallback(() => {
-    if (groupNodes(store, selection)) store.showUndoBar('已打组')
+    const r = wrapSelection(store, selection, 'group', '打组')
+    if (r.ok) store.showUndoBar('已打组')
+    else store.notify(r.reason, 'error')
   }, [selection, store])
 
   /**

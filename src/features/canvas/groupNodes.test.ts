@@ -148,4 +148,27 @@ describe('batchNodes · 收进批量节点', () => {
     expect(child.x).toBe(20)
     expect(child.y).toBe(44)
   })
+
+  it('#1348 选中含 loop / audio 的节点打组全部进入新分组；批量拒绝 loop 且绝不遗留空容器', () => {
+    const s = store()
+    s.dispatch({ kind: 'node.create', projectId: 'p1', type: 'loop', id: 'lp-1', at: { x: 0, y: 0 }, size: { w: 300, h: 240 } })
+    s.dispatch({ kind: 'node.create', projectId: 'p1', type: 'generation', id: 'gn-1', at: { x: 360, y: 0 }, size: { w: 220, h: 180 } })
+    s.dispatch({ kind: 'node.create', projectId: 'p1', type: 'audio', id: 'au-1', at: { x: 640, y: 0 }, size: { w: 240, h: 68 } })
+
+    // 批量拒绝 loop 时必须提前返回，绝不建出空壳 batch 节点
+    const badBatch = batchNodes(s, ['lp-1', 'gn-1'])
+    expect(badBatch.ok).toBe(false)
+    expect(s.getSnapshot().nodes.filter((n) => n.type === 'batch')).toHaveLength(0)
+
+    // 分组完整收纳 loop + generation + audio
+    const gid = groupNodes(s, ['lp-1', 'gn-1', 'au-1'])
+    expect(gid).toBeTruthy()
+    const snap = s.getSnapshot()
+    const grp = snap.nodes.find((n) => n.id === gid)!
+    expect((grp.data as { childIds?: string[] }).childIds).toEqual(['lp-1', 'gn-1', 'au-1'])
+    expect(snap.nodes.find((n) => n.id === 'lp-1')!.parentId).toBe(gid)
+    expect(snap.nodes.find((n) => n.id === 'gn-1')!.parentId).toBe(gid)
+    expect(snap.nodes.find((n) => n.id === 'au-1')!.parentId).toBe(gid)
+    expect(s.getSelection()).toEqual([gid])
+  })
 })

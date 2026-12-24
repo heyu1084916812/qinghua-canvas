@@ -99,21 +99,38 @@ describe('workflowWaves (#1311)', () => {
     expect(result.skippedIds).toEqual(['g-target'])
   })
 
-  it('runDownstream 严格不含起点自身，且开跑前双预检拦截缺失上游与未配模型', () => {
-    const missingUpstreamGraph = makeGraph(
+  it('runDownstream 智能起步：已有内容起点不动、纯空素材槽拦上游缺失、已配词空起点纳入第 1 波', () => {
+    const missingUploadGraph = makeGraph(
       [
-        makeNode('start-empty', 'generation', { prompt: '空图', channelId: 'c1', model: 'img' }),
+        makeNode('start-empty-slot', 'generation', { prompt: '', channelId: 'c1', model: 'img' }),
         makeNode('down-1', 'generation', { prompt: '融图', channelId: 'c1', model: 'img' }),
       ],
-      [['start-empty', 'down-1']],
+      [['start-empty-slot', 'down-1']],
     )
-    const blocked = planWorkflowWaves(missingUpstreamGraph, {
+    const blocked = planWorkflowWaves(missingUploadGraph, {
       kind: 'downstream',
-      startNodeId: 'start-empty',
+      startNodeId: 'start-empty-slot',
     })
     expect(blocked.ok).toBe(false)
     if (!blocked.ok) {
       expect(blocked.failures[0]!.reason).toContain('还没有生成内容')
+    }
+
+    // 空起点但已配好提示词：智能纳入第 1 波，先生成起点再跑下游
+    const smartStartGraph = makeGraph(
+      [
+        makeNode('start-ready', 'generation', { prompt: '空图起点', channelId: 'c1', model: 'img' }),
+        makeNode('down-1', 'generation', { prompt: '融图', channelId: 'c1', model: 'img' }),
+      ],
+      [['start-ready', 'down-1']],
+    )
+    const smartPlan = planWorkflowWaves(smartStartGraph, {
+      kind: 'downstream',
+      startNodeId: 'start-ready',
+    })
+    expect(smartPlan.ok).toBe(true)
+    if (smartPlan.ok) {
+      expect(smartPlan.waves.map((w) => w.map((x) => x.nodeId))).toEqual([['start-ready'], ['down-1']])
     }
 
     const validGraph = makeGraph(
@@ -133,6 +150,56 @@ describe('workflowWaves (#1311)', () => {
     expect(plan.scopeIds).toEqual(['mid-ok', 'leaf-ok'])
     expect(plan.scopeIds).not.toContain('start-ok')
     expect(plan.waves.map((w) => w.map((x) => x.nodeId))).toEqual([['mid-ok'], ['leaf-ok']])
+  })
+
+  it('#1347 循环版 loopOwnedIds 上游完整性预检与空提示词起点智能起步一致', () => {
+    const graph = makeGraph(
+      [
+        makeNode('ref-empty', 'generation', { prompt: '' }),
+        makeNode('prod-empty', 'generation', { prompt: '' }),
+        makeNode('plan-p', 'prompt', { text: '', draft: '图一是参考图，图二是产品图', channelId: 'c1', model: 'chat' }),
+        makeNode('loop-1', 'loop', { count: 5, loopStart: 1, batch: 1, mode: 'parallel', prompts: ['生成第[计数]张'], usePrompt: true, useImageInput: false }),
+        makeNode('gen-1', 'generation', { prompt: '', channelId: 'c1', model: 'img' }),
+      ],
+      [
+        ['ref-empty', 'plan-p'],
+        ['prod-empty', 'plan-p'],
+        ['plan-p', 'loop-1'],
+        ['loop-1', 'gen-1'],
+        ['prod-empty', 'gen-1'],
+      ],
+    )
+    const blocked = planWorkflowWaves(graph, { kind: 'downstream', startNodeId: 'plan-p' })
+    expect(blocked.ok).toBe(false)
+    if (!blocked.ok) {
+      const ids = blocked.failures.map((f) => f.nodeId)
+      expect(ids).toContain('ref-empty')
+      expect(ids).toContain('prod-empty')
+      expect(ids).not.toContain('plan-p')
+    }
+
+    // 补齐参考图与产品图后，空策划起点自动纳入第 1 波，循环节点排第 2 波
+    const ready = makeGraph(
+      [
+        makeNode('ref-ok', 'generation', { assetHash: 'h-ref' }),
+        makeNode('prod-ok', 'generation', { assetHash: 'h-prod' }),
+        makeNode('plan-p', 'prompt', { text: '', draft: '图一是参考图，图二是产品图', channelId: 'c1', model: 'chat' }),
+        makeNode('loop-1', 'loop', { count: 5, loopStart: 1, batch: 1, mode: 'parallel', prompts: ['生成第[计数]张'], usePrompt: true, useImageInput: false }),
+        makeNode('gen-1', 'generation', { prompt: '', channelId: 'c1', model: 'img' }),
+      ],
+      [
+        ['ref-ok', 'plan-p'],
+        ['prod-ok', 'plan-p'],
+        ['plan-p', 'loop-1'],
+        ['loop-1', 'gen-1'],
+        ['prod-ok', 'gen-1'],
+      ],
+    )
+    const okPlan = planWorkflowWaves(ready, { kind: 'downstream', startNodeId: 'plan-p' })
+    expect(okPlan.ok).toBe(true)
+    if (okPlan.ok) {
+      expect(okPlan.waves.map((w) => w.map((x) => x.nodeId))).toEqual([['plan-p'], ['loop-1']])
+    }
   })
 
   it('#1312 中间节点 count>1 拦截（首遍与第2遍一致）、终点 count>1 放行、组外有上游的第2遍不跳过', () => {
