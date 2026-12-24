@@ -12,7 +12,7 @@
   height: 100%;
   display: flex;
   min-width: 0;
-  overflow: hidden;
+  overflow: clip;
   /*
    * 工作区底色（`--bg-canvas`），不是一级菜单色 `--bg-app`：理由见 ProjectsPage。
    * 画布页里这层只是**兜底**（画布本体 `[data-canvas-surface]` 自带同色底），
@@ -28,7 +28,7 @@
   flex: 1 1 auto;
   min-width: 0;
   height: 100%;
-  overflow: hidden;
+  overflow: clip;
 }
 
 /*

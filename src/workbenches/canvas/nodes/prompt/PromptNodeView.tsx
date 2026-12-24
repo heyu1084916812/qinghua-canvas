@@ -53,7 +53,7 @@ export function PromptNodeView(props: NodeViewProps) {
     if (!editing) return
     const ta = editRef.current
     if (!ta) return
-    ta.focus()
+    ta.focus({ preventScroll: true })
     ta.setSelectionRange(ta.value.length, ta.value.length)
   }, [editing])
 

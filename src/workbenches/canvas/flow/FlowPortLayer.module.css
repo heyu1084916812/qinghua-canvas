@@ -25,7 +25,7 @@
   position: absolute;
   inset: 0;
   z-index: 13;
-  overflow: hidden;
+  overflow: clip;
   pointer-events: none;
 }
 

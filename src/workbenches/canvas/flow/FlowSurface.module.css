@@ -3,7 +3,8 @@
   flex: 1 1 auto;
   width: 100%;
   height: 100%;
-  overflow: hidden;
+  /* clip 而非 hidden：防止节点/标题内表单聚焦触发 scrollRectToVisible 滚动画布本身（#1350） */
+  overflow: clip;
   /* 画布底色 = 项目偏好（#379 C4）；默认与点阵成对取自 slate 令牌。 */
   background: var(--canvas-bg, var(--bg-canvas));
 }

@@ -136,7 +136,7 @@ const HeaderLabel = memo(function HeaderLabel({
   useEffect(() => {
     if (!editing) return
     cancelled.current = false
-    inputRef.current?.focus()
+    inputRef.current?.focus({ preventScroll: true })
     inputRef.current?.select()
   }, [editing])
 

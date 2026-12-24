@@ -2,7 +2,9 @@
   position: absolute;
   inset: 0;
   z-index: 12;
-  overflow: hidden;
+  /* clip 而非 hidden：hidden 是可编程滚动容器，重命名 <input> 聚焦/全选会滚动 .clip
+     导致全部节点标题横向位移并在缩放时随 scrollWidth 持续漂移（#1350）；clip 只裁剪不滚动 */
+  overflow: clip;
   pointer-events: none;
   contain: layout style paint;
 }
