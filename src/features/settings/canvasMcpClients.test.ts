@@ -89,6 +89,23 @@ describe('canvasMcpClients & layered gateway probe', () => {
     expect(result.message).toContain('打开任意画布项目后即可供 Agent 操作')
   })
 
+  it('reports ready-no-canvas when /capabilities returns 200 with canvasOpen=false (HomePage cache)', async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input)
+      if (url.endsWith('/health')) {
+        return new Response(JSON.stringify({ ok: true }), { status: 200 })
+      }
+      return new Response(
+        JSON.stringify({ ok: true, result: { canvasOpen: false, tools: Array.from({ length: 11 }, () => ({})), allowEditAndGenerate: false } }),
+        { status: 200 },
+      )
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    const result = await verifyCanvasGateway(sampleInfo)
+    expect(result.status).toBe('ready-no-canvas')
+  })
+
   it('reports ready-canvas with live tool count when canvas is open', async () => {
     const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input)
@@ -96,7 +113,7 @@ describe('canvasMcpClients & layered gateway probe', () => {
         return new Response(JSON.stringify({ ok: true }), { status: 200 })
       }
       return new Response(
-        JSON.stringify({ ok: true, result: { tools: Array.from({ length: 25 }, () => ({})), allowEditAndGenerate: true } }),
+        JSON.stringify({ ok: true, result: { canvasOpen: true, tools: Array.from({ length: 25 }, () => ({})), allowEditAndGenerate: true } }),
         { status: 200 },
       )
     })
@@ -109,5 +126,9 @@ describe('canvasMcpClients & layered gateway probe', () => {
       toolCount: 25,
       allowEditAndGenerate: true,
     })
+    expect(fetchMock).toHaveBeenCalledWith(
+      'http://127.0.0.1:18767/capabilities',
+      expect.objectContaining({ headers: { authorization: 'Bearer secret-token' } }),
+    )
   })
 })

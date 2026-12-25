@@ -59,6 +59,8 @@ struct GatewayState {
     pending: HashMap<String, PendingRequest>,
     completed_actions: HashMap<String, CachedAction>,
     logs: VecDeque<Value>,
+    cached_capabilities: Option<Value>,
+    canvas_bridge_active: bool,
 }
 
 static GATEWAY: OnceLock<Arc<Mutex<GatewayState>>> = OnceLock::new();
@@ -80,6 +82,7 @@ pub struct GatewayInfo {
     token: String,
     mcp_command: String,
     mcp_config: Value,
+    mcp_launcher_path: String,
 }
 
 #[derive(Serialize)]
@@ -147,15 +150,86 @@ fn normalize_display_path(path: &std::path::Path) -> String {
     raw.strip_prefix(r"\\?\").unwrap_or(&raw).to_string()
 }
 
-fn gateway_stdio_spec(app: &AppHandle) -> (String, String, Vec<String>, Value) {
-    let script = app
-        .path()
+fn resolve_bundled_mcp_script(app: &AppHandle) -> PathBuf {
+    app.path()
         .resolve("resources/canvas-mcp.ps1", BaseDirectory::Resource)
         .ok()
         .filter(|path| path.exists())
         .unwrap_or_else(|| {
             PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("resources/canvas-mcp.ps1")
-        });
+        })
+}
+
+fn launcher_cmd_name(exe: &std::path::Path, release_gate: bool) -> &'static str {
+    if release_gate {
+        "canvas-mcp.release-gate.cmd"
+    } else if super::is_development_output(exe) {
+        "canvas-mcp.dev.cmd"
+    } else {
+        "canvas-mcp.cmd"
+    }
+}
+
+fn write_file_if_changed(path: &std::path::Path, bytes: &[u8]) -> Result<(), String> {
+    if let Ok(existing) = std::fs::read(path) {
+        if existing == bytes {
+            return Ok(());
+        }
+    }
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent)
+            .map_err(|error| format!("create dir {}: {error}", parent.display()))?;
+    }
+    std::fs::write(path, bytes).map_err(|error| format!("write {}: {error}", path.display()))
+}
+
+fn ensure_windows_cmd_launcher_in(
+    config_dir: &std::path::Path,
+    script_source: &std::path::Path,
+    cmd_name: &str,
+    config_switch: &str,
+) -> Result<PathBuf, String> {
+    let target_ps1 = config_dir.join("canvas-mcp.ps1");
+    if script_source.exists() {
+        let ps1_bytes = std::fs::read(script_source)
+            .map_err(|error| format!("read {}: {error}", script_source.display()))?;
+        write_file_if_changed(&target_ps1, &ps1_bytes)?;
+    }
+    let cmd_path = config_dir.join(cmd_name);
+    let switch_part = if config_switch.trim().is_empty() {
+        String::new()
+    } else {
+        format!(" {}", config_switch.trim())
+    };
+    let cmd_body = format!(
+        "@echo off\r\n\"%SystemRoot%\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\" -NoProfile -ExecutionPolicy Bypass -File \"%~dp0canvas-mcp.ps1\"{switch_part}\r\n"
+    );
+    write_file_if_changed(&cmd_path, cmd_body.as_bytes())?;
+    Ok(cmd_path)
+}
+
+fn ensure_windows_cmd_launcher(app: &AppHandle) -> Option<String> {
+    let config_path = gateway_config_path(app).ok()?;
+    let config_dir = config_path.parent()?;
+    let exe = std::env::current_exe().ok()?;
+    let release_gate = std::env::var(RELEASE_GATE_ENV).ok().as_deref() == Some("1");
+    let development = super::is_development_output(&exe);
+    let config_switch = if release_gate {
+        "-ReleaseGate"
+    } else if development {
+        "-Dev"
+    } else {
+        ""
+    };
+    let cmd_name = launcher_cmd_name(&exe, release_gate);
+    let script = resolve_bundled_mcp_script(app);
+    ensure_windows_cmd_launcher_in(config_dir, &script, cmd_name, config_switch)
+        .ok()
+        .map(|path| normalize_display_path(&path))
+}
+
+fn gateway_stdio_spec(app: &AppHandle) -> (String, String, Vec<String>, Value, String) {
+    let script = resolve_bundled_mcp_script(app);
     let script_path = normalize_display_path(&script);
     let development = std::env::current_exe()
         .ok()
@@ -192,7 +266,8 @@ fn gateway_stdio_spec(app: &AppHandle) -> (String, String, Vec<String>, Value) {
             }
         }
     });
-    (mcp_command, command, mcp_args, mcp_config)
+    let mcp_launcher_path = ensure_windows_cmd_launcher(app).unwrap_or_default();
+    (mcp_command, command, mcp_args, mcp_config, mcp_launcher_path)
 }
 
 fn refresh_persist_info_if_started(app: &AppHandle) {
@@ -216,13 +291,38 @@ pub fn canvas_gateway_info(app: AppHandle) -> Result<GatewayInfo, String> {
     };
     let _ = persist_info(&app, &token);
     let url = format!("http://127.0.0.1:{}", gateway_port());
-    let (mcp_command, _command, _args, mcp_config) = gateway_stdio_spec(&app);
+    let (mcp_command, _command, _args, mcp_config, mcp_launcher_path) = gateway_stdio_spec(&app);
     Ok(GatewayInfo {
         url,
         token,
         mcp_command,
         mcp_config,
+        mcp_launcher_path,
     })
+}
+
+#[tauri::command]
+pub fn canvas_gateway_sync_capabilities(capabilities: Value) -> Result<(), String> {
+    let Some(state) = GATEWAY.get() else {
+        return Ok(());
+    };
+    let mut guard = state
+        .lock()
+        .map_err(|_| "Canvas 网关状态锁已损坏".to_string())?;
+    guard.cached_capabilities = Some(capabilities);
+    Ok(())
+}
+
+#[tauri::command]
+pub fn canvas_gateway_set_canvas_active(active: bool) -> Result<(), String> {
+    let Some(state) = GATEWAY.get() else {
+        return Ok(());
+    };
+    let mut guard = state
+        .lock()
+        .map_err(|_| "Canvas 网关状态锁已损坏".to_string())?;
+    guard.canvas_bridge_active = active;
+    Ok(())
 }
 
 #[tauri::command]
@@ -239,7 +339,7 @@ pub fn canvas_mcp_install_client(
 ) -> Result<McpInstallResult, String> {
     let home = user_home_dir()?;
     let appdata = roaming_appdata_dir(&home);
-    let (_mcp_command, command, args, _mcp_config) = gateway_stdio_spec(&app);
+    let (_mcp_command, command, args, _mcp_config, _launcher) = gateway_stdio_spec(&app);
     let result = install_client_in(
         &client_id,
         &command,
@@ -326,7 +426,9 @@ fn persist_info(app: &AppHandle, token: &str) -> Result<(), String> {
         "protocolVersion": 1
     }))
     .map_err(|error| format!("encode canvas gateway config: {error}"))?;
-    std::fs::write(&path, content).map_err(|error| format!("write {}: {error}", path.display()))
+    std::fs::write(&path, content).map_err(|error| format!("write {}: {error}", path.display()))?;
+    let _ = ensure_windows_cmd_launcher(app);
+    Ok(())
 }
 
 fn gateway_port() -> u16 {
@@ -416,9 +518,25 @@ fn clear_info(app: &AppHandle) {
     }
 }
 
+fn query_has_flag(raw_url: &str, expected: &str) -> bool {
+    raw_url
+        .split_once('?')
+        .map(|(_, q)| q.split('&').any(|item| item == expected))
+        .unwrap_or(false)
+}
+
+fn capabilities_with_canvas_open(mut value: Value, canvas_open: bool) -> Value {
+    if let Some(obj) = value.as_object_mut() {
+        obj.insert("canvasOpen".to_string(), json!(canvas_open));
+    }
+    value
+}
+
 fn handle(app: AppHandle, state: Arc<Mutex<GatewayState>>, mut request: Request) {
     let method = request.method().clone();
-    let path = request.url().split('?').next().unwrap_or("/").to_string();
+    let raw_url = request.url().to_string();
+    let path = raw_url.split('?').next().unwrap_or("/").to_string();
+    let require_canvas = query_has_flag(&raw_url, "requireCanvas=1");
     if method == Method::Options {
         let _ = request.respond(
             Response::empty(StatusCode(204))
@@ -454,16 +572,85 @@ fn handle(app: AppHandle, state: Arc<Mutex<GatewayState>>, mut request: Request)
 
     match (method, path.as_str()) {
         (Method::Get, "/capabilities") => {
-            match dispatch(&app, "__capabilities", json!({}), REQUEST_TIMEOUT) {
-                Ok(value) => {
-                    let _ = respond_json(request, StatusCode(200), value);
-                }
-                Err(error) => {
+            let (canvas_active, cached) = state
+                .lock()
+                .map(|guard| (guard.canvas_bridge_active, guard.cached_capabilities.clone()))
+                .unwrap_or((false, None));
+
+            if require_canvas {
+                if !canvas_active {
                     let _ = respond_json(
                         request,
                         StatusCode(503),
-                        json!({ "ok": false, "error": error }),
+                        json!({ "ok": false, "error": "画布未打开" }),
                     );
+                    return;
+                }
+                match dispatch(&app, "__capabilities", json!({}), REQUEST_TIMEOUT) {
+                    Ok(value) => {
+                        if let Some(res) = value.get("result") {
+                            if let Ok(mut guard) = state.lock() {
+                                guard.cached_capabilities = Some(res.clone());
+                            }
+                        }
+                        let _ = respond_json(request, StatusCode(200), value);
+                    }
+                    Err(error) => {
+                        let _ = respond_json(
+                            request,
+                            StatusCode(503),
+                            json!({ "ok": false, "error": error }),
+                        );
+                    }
+                }
+                return;
+            }
+
+            if !canvas_active {
+                if let Some(cached_caps) = cached {
+                    let _ = respond_json(
+                        request,
+                        StatusCode(200),
+                        json!({
+                            "ok": true,
+                            "result": capabilities_with_canvas_open(cached_caps, false)
+                        }),
+                    );
+                    return;
+                }
+            }
+
+            let live_timeout = if cached.is_some() {
+                Duration::from_secs(4)
+            } else {
+                REQUEST_TIMEOUT
+            };
+            match dispatch(&app, "__capabilities", json!({}), live_timeout) {
+                Ok(value) => {
+                    if let Some(res) = value.get("result") {
+                        if let Ok(mut guard) = state.lock() {
+                            guard.cached_capabilities = Some(res.clone());
+                        }
+                    }
+                    let _ = respond_json(request, StatusCode(200), value);
+                }
+                Err(error) => {
+                    if let Some(cached_caps) = cached {
+                        let _ = respond_json(
+                            request,
+                            StatusCode(200),
+                            json!({
+                                "ok": true,
+                                "result": capabilities_with_canvas_open(cached_caps, false)
+                            }),
+                        );
+                    } else {
+                        let _ = respond_json(
+                            request,
+                            StatusCode(503),
+                            json!({ "ok": false, "error": error }),
+                        );
+                    }
                 }
             }
         }
@@ -530,6 +717,33 @@ fn handle(app: AppHandle, state: Arc<Mutex<GatewayState>>, mut request: Request)
                         return;
                     }
                 }
+            }
+            let mut canvas_active = state
+                .lock()
+                .map(|guard| guard.canvas_bridge_active)
+                .unwrap_or(false);
+            if !canvas_active {
+                for _ in 0..10 {
+                    thread::sleep(Duration::from_millis(150));
+                    canvas_active = state
+                        .lock()
+                        .map(|guard| guard.canvas_bridge_active)
+                        .unwrap_or(false);
+                    if canvas_active {
+                        break;
+                    }
+                }
+            }
+            if !canvas_active {
+                let _ = respond_json(
+                    request,
+                    StatusCode(503),
+                    json!({
+                        "ok": false,
+                        "error": "轻画当前未打开画布，请先在轻画中打开或新建一个画布项目后再试"
+                    }),
+                );
+                return;
             }
             match dispatch(&app, &action.name, action.arguments, ACTION_REQUEST_TIMEOUT) {
                 Ok(value) => {
@@ -1352,6 +1566,53 @@ model = "gpt-5-mini"
         assert!(ag.configured && ag.supports_auto_config && ag.supports_prompt_prefill);
         let db = detected.iter().find(|c| c.id == "doubao-work").unwrap();
         assert!(!db.supports_auto_config && db.supports_prompt_prefill);
+
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn windows_cmd_launcher_is_pure_ascii_zero_arg_and_syncs_ps1() {
+        let root = std::env::temp_dir().join(format!(
+            "qinghua-mcp-cmd-launcher-{}",
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .unwrap_or_default()
+                .as_nanos()
+        ));
+        let src_dir = root.join("src");
+        let cfg_dir = root.join("cfg");
+        std::fs::create_dir_all(&src_dir).unwrap();
+        let src_ps1 = src_dir.join("canvas-mcp.ps1");
+        std::fs::write(&src_ps1, "# mcp script v1\n").unwrap();
+
+        let cmd_path =
+            ensure_windows_cmd_launcher_in(&cfg_dir, &src_ps1, "canvas-mcp.dev.cmd", "-Dev")
+                .unwrap();
+        assert!(cmd_path.exists());
+        assert!(cfg_dir.join("canvas-mcp.ps1").exists());
+        let cmd_text = std::fs::read_to_string(&cmd_path).unwrap();
+        assert!(cmd_text.is_ascii());
+        assert!(cmd_text.contains("@echo off"));
+        assert!(cmd_text.contains("%~dp0canvas-mcp.ps1"));
+        assert!(cmd_text.contains("-Dev"));
+
+        assert_eq!(
+            launcher_cmd_name(
+                std::path::Path::new("E:\\work\\src-tauri\\target\\debug\\qinghua.exe"),
+                false,
+            ),
+            "canvas-mcp.dev.cmd"
+        );
+        assert_eq!(
+            launcher_cmd_name(std::path::Path::new("E:\\apps\\qinghua.exe"), false),
+            "canvas-mcp.cmd"
+        );
+        assert!(query_has_flag("/capabilities?requireCanvas=1", "requireCanvas=1"));
+        assert!(!query_has_flag("/capabilities", "requireCanvas=1"));
+        assert_eq!(
+            capabilities_with_canvas_open(json!({ "canvasOpen": true, "tools": [] }), false)["canvasOpen"],
+            json!(false)
+        );
 
         let _ = std::fs::remove_dir_all(&root);
     }

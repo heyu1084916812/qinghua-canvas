@@ -4,6 +4,7 @@ import { createElement } from 'react'
 import TestRenderer, { act } from 'react-test-renderer'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { CanvasMcpModal } from './CanvasMcpModal'
+import { DoubaoWorkSetupModal } from './DoubaoWorkSetupModal'
 
 const reactActEnvironment = globalThis as typeof globalThis & {
   IS_REACT_ACT_ENVIRONMENT?: boolean
@@ -82,5 +83,65 @@ describe('CanvasMcpModal', () => {
       }
     })
     expect(onCloseReduced).toHaveBeenCalledTimes(1)
+  })
+
+  it('DoubaoWorkSetupModal 优先展示零参数 .cmd 启动器，缺少启动器时按逐行参数展示不拼接', () => {
+    let tree!: TestRenderer.ReactTestRenderer
+    act(() => {
+      tree = TestRenderer.create(
+        createElement(DoubaoWorkSetupModal, {
+          gatewayInfo: {
+            url: 'http://127.0.0.1:18766',
+            token: 'tok',
+            mcpCommand: 'powershell.exe -File canvas-mcp.ps1 -Dev',
+            mcpLauncherPath: 'C:\\Users\\Test\\AppData\\Local\\com.qinghua.canvas\\canvas-mcp.dev.cmd',
+            mcpConfig: {
+              mcpServers: {
+                'qinghua-canvas': {
+                  command: 'powershell.exe',
+                  args: ['-NoProfile', '-File', 'canvas-mcp.ps1', '-Dev'],
+                },
+              },
+            },
+          },
+          onClose: vi.fn(),
+          onConfirmAndLaunch: vi.fn(),
+        }),
+      )
+    })
+    const codes = tree.root.findAll((node) => typeof node.props?.['data-mcp-doubao-field'] === 'string')
+    expect(codes.map((n) => n.props['data-mcp-doubao-field'])).toEqual(['name', 'type', 'cmd'])
+    expect(codes[2]?.children.join('')).toContain('canvas-mcp.dev.cmd')
+
+    // 缺少零参数启动器时，逐条拆分参数而不合并成单行空格串
+    act(() => {
+      tree.update(
+        createElement(DoubaoWorkSetupModal, {
+          gatewayInfo: {
+            url: 'http://127.0.0.1:18766',
+            token: 'tok',
+            mcpCommand: 'node canvas-mcp.mjs --dev',
+            mcpConfig: {
+              mcpServers: {
+                'qinghua-canvas': {
+                  command: 'node',
+                  args: ['/opt/canvas-mcp.mjs', '--dev'],
+                },
+              },
+            },
+          },
+          onClose: vi.fn(),
+          onConfirmAndLaunch: vi.fn(),
+        }),
+      )
+    })
+    const fallbackCodes = tree.root.findAll((node) => typeof node.props?.['data-mcp-doubao-field'] === 'string')
+    expect(fallbackCodes.map((n) => n.props['data-mcp-doubao-field'])).toEqual([
+      'name',
+      'type',
+      'cmd',
+      'arg-0',
+      'arg-1',
+    ])
   })
 })

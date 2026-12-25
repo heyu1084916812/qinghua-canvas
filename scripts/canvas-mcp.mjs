@@ -75,8 +75,15 @@ async function handle(message) {
   if (message.id === undefined) return
   try {
     if (message.method === 'initialize') {
+      const requestedVersion =
+        typeof message.params?.protocolVersion === 'string'
+          ? message.params.protocolVersion.trim()
+          : ''
+      const supportedVersions = new Set(['2024-11-05', '2025-03-26', '2025-06-18'])
       result(message.id, {
-        protocolVersion: '2024-11-05',
+        protocolVersion: supportedVersions.has(requestedVersion)
+          ? requestedVersion
+          : '2024-11-05',
         capabilities: { tools: {} },
         serverInfo: {
           name: 'qinghua-canvas',
@@ -89,6 +96,14 @@ async function handle(message) {
       result(message.id, {})
       return
     }
+    if (message.method === 'resources/list') {
+      result(message.id, { resources: [] })
+      return
+    }
+    if (message.method === 'prompts/list') {
+      result(message.id, { prompts: [] })
+      return
+    }
     if (message.method === 'tools/list') {
       const capabilities = await gatewayFetch('/capabilities')
       const rawTools = capabilities.result?.tools ?? capabilities.tools ?? []
@@ -98,7 +113,11 @@ async function handle(message) {
           source && typeof source === 'object'
             ? { ...source, type: source.type ?? 'object', properties: source.properties ?? {} }
             : { type: 'object', properties: {} }
-        return { ...tool, inputSchema: schema }
+        return {
+          name: String(tool?.name ?? ''),
+          description: String(tool?.description ?? ''),
+          inputSchema: schema,
+        }
       })
       result(message.id, { tools })
       return

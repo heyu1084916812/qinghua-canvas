@@ -48,7 +48,7 @@ function Write-Rpc($id, $result) {
     result = $result
   }
   $json = ConvertTo-AsciiJson ($payload | ConvertTo-Json -Compress -Depth 64)
-  [Console]::Out.WriteLine($json)
+  [Console]::Out.Write($json + "`n")
   [Console]::Out.Flush()
 }
 
@@ -59,7 +59,7 @@ function Write-RpcError($id, $code, $message) {
     error = [ordered]@{ code = $code; message = [string]$message }
   }
   $json = ConvertTo-AsciiJson ($payload | ConvertTo-Json -Compress -Depth 32)
-  [Console]::Out.WriteLine($json)
+  [Console]::Out.Write($json + "`n")
   [Console]::Out.Flush()
 }
 
@@ -86,14 +86,30 @@ while ($null -ne ($line = [Console]::In.ReadLine())) {
 
     switch ([string]$request.method) {
       'initialize' {
+        $requestedVersion = if ($null -ne $request.params -and $request.params.protocolVersion) {
+          [string]$request.params.protocolVersion
+        } else {
+          ''
+        }
+        $negotiatedVersion = if ($requestedVersion -in @('2024-11-05', '2025-03-26', '2025-06-18')) {
+          $requestedVersion
+        } else {
+          '2024-11-05'
+        }
         Write-Rpc $request.id ([ordered]@{
-          protocolVersion = '2024-11-05'
+          protocolVersion = $negotiatedVersion
           capabilities = @{ tools = @{} }
           serverInfo = @{ name = 'qinghua-canvas'; version = '0.1.19' }
         })
       }
       'ping' {
         Write-Rpc $request.id @{}
+      }
+      'resources/list' {
+        Write-Rpc $request.id @{ resources = @() }
+      }
+      'prompts/list' {
+        Write-Rpc $request.id @{ prompts = @() }
       }
       'tools/list' {
         $capabilities = Invoke-GatewayGet '/capabilities'
@@ -110,8 +126,11 @@ while ($null -ne ($line = [Console]::In.ReadLine())) {
           if ($null -eq $schema.properties) {
             $schema | Add-Member -NotePropertyName properties -NotePropertyValue ([pscustomobject]@{}) -Force
           }
-          $tool | Add-Member -NotePropertyName inputSchema -NotePropertyValue $schema -Force
-          $tool
+          [ordered]@{
+            name = [string]$tool.name
+            description = [string]$tool.description
+            inputSchema = $schema
+          }
         }
         Write-Rpc $request.id @{
           tools = @($tools)

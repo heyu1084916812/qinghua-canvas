@@ -73,12 +73,30 @@ export function DoubaoWorkSetupModal({
     await onConfirmAndLaunch()
   }
 
-  const rows: { key: string; label: string; value: string; hint?: string }[] = [
-    { key: 'name', label: '服务器名称', value: parts.serverName },
-    { key: 'type', label: '传输类型', value: 'STDIO', hint: '请务必选 STDIO（非 HTTP）' },
-    { key: 'cmd', label: '启动命令', value: parts.command },
-    { key: 'args', label: '启动参数', value: parts.argsJoined || parts.fullCommand },
-  ]
+  const launcherPath = gatewayInfo?.mcpLauncherPath?.trim() || ''
+
+  const rows: { key: string; label: string; value: string; hint?: string }[] = launcherPath
+    ? [
+        { key: 'name', label: '服务器名称', value: parts.serverName },
+        { key: 'type', label: '传输类型', value: 'STDIO', hint: '请务必选 STDIO（非 HTTP）' },
+        {
+          key: 'cmd',
+          label: '命令',
+          value: launcherPath,
+          hint: '「参数」与「环境变量」留空不填（可直接删掉空白参数行）',
+        },
+      ]
+    : [
+        { key: 'name', label: '服务器名称', value: parts.serverName },
+        { key: 'type', label: '传输类型', value: 'STDIO', hint: '请务必选 STDIO（非 HTTP）' },
+        { key: 'cmd', label: '命令', value: parts.command },
+        ...parts.args.map((arg, index) => ({
+          key: `arg-${index}`,
+          label: `参数 ${index + 1}`,
+          value: arg,
+          hint: index === 0 ? '每条参数须单独点「+ 添加」填入一行，勿合并' : undefined,
+        })),
+      ]
 
   const modal = (
     <div
@@ -100,7 +118,9 @@ export function DoubaoWorkSetupModal({
             <div>
               <h2 className={styles.title}>首次连接豆包工作（仅需保存 1 次）</h2>
               <p className={styles.sub}>
-                在豆包工作 → 连接器 · 技能 · 伙伴 → 新建自定义连接器中粘贴下方参数，以后每次均可一键直开新对话并自动预填画布指令。
+                {launcherPath
+                  ? '在豆包工作 → 插件 · 技能 · 连接器 → 添加 → 新建自定义连接器中填入下方 3 项（参数与环境变量留空即可），保存后以后每次均可一键直开新对话并自动预填画布指令。'
+                  : '在豆包工作 → 插件 · 技能 · 连接器 → 添加 → 新建自定义连接器中逐项粘贴下方配置（每条参数单独一行），保存后以后每次均可一键直开新对话并自动预填画布指令。'}
               </p>
             </div>
           </div>

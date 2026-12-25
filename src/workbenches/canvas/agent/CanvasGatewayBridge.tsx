@@ -18,6 +18,10 @@ import { detectRuntime } from '../../../platform'
 import type { ChannelStore } from '../../../state/channel/channelStore'
 import { createAssetLibraryRepository } from '../../../state/project/assetLibraryRepository'
 import { createAssetLibraryStore } from '../../../state/project/assetLibraryStore'
+import {
+  setCanvasGatewayActive,
+  syncCanvasGatewayCapabilities,
+} from '../../../features/settings/canvasMcpClientBridge'
 import { getCanvasMcpAllowEditAndGenerate } from '../../../state/settings/canvasMcpSettings'
 import type { CanvasStore } from '../../../state/workbenches/canvas/store'
 import {
@@ -100,7 +104,10 @@ export interface CanvasGatewayExecutor {
   write: (tool: string, args: unknown) => Promise<unknown>
 }
 
-export function buildCanvasGatewayCapabilities(allowEditAndGenerate: boolean) {
+export function buildCanvasGatewayCapabilities(
+  allowEditAndGenerate: boolean,
+  opts?: { canvasOpen?: boolean },
+) {
   const allowedSet = new Set<string>(
     allowEditAndGenerate
       ? [...SAFE_GATEWAY_TOOL_NAMES, ...EDIT_GATEWAY_TOOL_NAMES]
@@ -108,7 +115,7 @@ export function buildCanvasGatewayCapabilities(allowEditAndGenerate: boolean) {
   )
   return {
     protocolVersion: 1,
-    canvasOpen: true,
+    canvasOpen: opts?.canvasOpen ?? true,
     allowEditAndGenerate,
     tools: AGENT_TOOLS.filter((tool) => allowedSet.has(tool.name)).map((tool) => ({
       ...tool,
@@ -425,6 +432,10 @@ export function CanvasGatewayBridge({
     }
 
     if (runtime === 'desktop') {
+      void setCanvasGatewayActive(true)
+      void syncCanvasGatewayCapabilities(
+        buildCanvasGatewayCapabilities(getCanvasMcpAllowEditAndGenerate(), { canvasOpen: true }),
+      )
       const unlisten = listen<CanvasGatewayRequest>('canvas-gateway-request', (event) => {
         schedule(event.payload, async (response) => {
           await invoke('canvas_gateway_respond', {
@@ -437,6 +448,7 @@ export function CanvasGatewayBridge({
       })
       return () => {
         disposed = true
+        void setCanvasGatewayActive(false)
         void unlisten.then((off) => off()).catch((error) => {
           console.error('[canvas-gateway] 移除事件监听失败', error)
         })
@@ -444,6 +456,10 @@ export function CanvasGatewayBridge({
     }
 
     if (import.meta.env.DEV) {
+      void setCanvasGatewayActive(true)
+      void syncCanvasGatewayCapabilities(
+        buildCanvasGatewayCapabilities(getCanvasMcpAllowEditAndGenerate(), { canvasOpen: true }),
+      )
       const pollAbort = new AbortController()
       const runDevPoll = async () => {
         while (!disposed) {
@@ -478,6 +494,7 @@ export function CanvasGatewayBridge({
       void runDevPoll()
       return () => {
         disposed = true
+        void setCanvasGatewayActive(false)
         pollAbort.abort()
       }
     }

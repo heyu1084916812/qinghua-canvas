@@ -12,6 +12,7 @@ import { BootstrapGate } from './BootstrapGate'
 import { ChannelRemovalGuard } from './ChannelRemovalGuard'
 import { registerAllSpecs } from '../domain/canvas/nodeSpecs'
 import { registerAllViews } from '../workbenches/canvas/nodes'
+import { CanvasGatewayCapabilitiesSync } from '../workbenches/canvas/agent/CanvasGatewayCapabilitiesSync'
 import { detectRuntime, type RuntimeId } from '../platform'
 
 // 启动注册：行为规格（domain）先注册，渲染绑定（workbenches）后注册，
@@ -51,6 +52,7 @@ export function App(props: AppProps) {
                     与主题同一层（都是"渲染前的全局样式准备"），但不依赖业务数据。 */}
                 <FontProvider>
                   <BootstrapGate>
+                    <CanvasGatewayCapabilitiesSync />
                     <BrowserRouter>
                       {/* 项目级画布外观（#379 C4/C5）：必须在 Router 之内 ——
                           它靠 `location.pathname` 认"当前打开的是哪个项目"。 */}

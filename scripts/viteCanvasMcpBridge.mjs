@@ -276,16 +276,45 @@ export function installMcpClientIn({
   }
 }
 
-function gatewayDevSpec(rootDir) {
+function writeFileIfChanged(filePath, content) {
+  const nextBuf = Buffer.isBuffer(content) ? content : Buffer.from(content, 'utf8')
+  if (existsSync(filePath)) {
+    try {
+      if (readFileSync(filePath).equals(nextBuf)) return
+    } catch {
+      /* overwrite */
+    }
+  }
+  mkdirSync(path.dirname(filePath), { recursive: true })
+  writeFileSync(filePath, nextBuf)
+}
+
+export function ensureDevCmdLauncher(configDir, rootDir = process.cwd()) {
+  if (process.platform !== 'win32') return ''
+  const srcPs1 = path.join(rootDir, 'src-tauri', 'resources', 'canvas-mcp.ps1')
+  const targetPs1 = path.join(configDir, 'canvas-mcp.ps1')
+  if (existsSync(srcPs1)) {
+    writeFileIfChanged(targetPs1, readFileSync(srcPs1))
+  }
+  const cmdPath = path.join(configDir, 'canvas-mcp.dev.cmd')
+  const cmdBody =
+    '@echo off\r\n"%SystemRoot%\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -NoProfile -ExecutionPolicy Bypass -File "%~dp0canvas-mcp.ps1" -Dev\r\n'
+  writeFileIfChanged(cmdPath, Buffer.from(cmdBody, 'ascii'))
+  return cmdPath
+}
+
+function gatewayDevSpec(rootDir, configDir = '') {
   if (process.platform === 'win32') {
     const ps1 = path.join(rootDir, 'src-tauri', 'resources', 'canvas-mcp.ps1')
     const command = 'powershell.exe'
     const args = ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', ps1, '-Dev']
+    const mcpLauncherPath = configDir ? ensureDevCmdLauncher(configDir, rootDir) : ''
     return {
       command,
       args,
       mcpCommand: `powershell.exe -NoProfile -ExecutionPolicy Bypass -File "${ps1}" -Dev`,
       mcpConfig: { mcpServers: { 'qinghua-canvas': { command, args } } },
+      mcpLauncherPath,
     }
   }
   const mjs = path.join(rootDir, 'scripts', 'canvas-mcp.mjs')
@@ -296,6 +325,7 @@ function gatewayDevSpec(rootDir) {
     args,
     mcpCommand: `node "${mjs}" --dev`,
     mcpConfig: { mcpServers: { 'qinghua-canvas': { command, args } } },
+    mcpLauncherPath: '',
   }
 }
 
@@ -445,13 +475,15 @@ export function canvasMcpDevBridgePlugin(rootDir = process.cwd()) {
       if (process.env.VITEST) return
 
       const token = crypto.randomBytes(16).toString('hex')
-      const spec = gatewayDevSpec(rootDir)
       const localAppData = process.env.LOCALAPPDATA || path.join(defaultHomeDir(), 'AppData', 'Local')
       const configDir = path.join(localAppData, 'com.qinghua.canvas')
       const configPath = path.join(configDir, 'canvas-gateway.dev.json')
+      const spec = gatewayDevSpec(rootDir, configDir)
 
       let boundPort = DEFAULT_GATEWAY_PORT
       let sequence = 0
+      let cachedCapabilities = null
+      let canvasBridgeActive = false
       const pending = new Map()
       const completedActions = new Map()
       const logs = []
@@ -508,7 +540,8 @@ export function canvasMcpDevBridgePlugin(rootDir = process.cwd()) {
           res.end()
           return
         }
-        const reqPath = (req.url || '/').split('?')[0]
+        const [reqPath, reqQuery = ''] = (req.url || '/').split('?')
+        const requireCanvas = reqQuery.split('&').includes('requireCanvas=1')
         if (reqPath === '/health') {
           sendJson(res, 200, {
             ok: true,
@@ -524,8 +557,41 @@ export function canvasMcpDevBridgePlugin(rootDir = process.cwd()) {
         }
         try {
           if (req.method === 'GET' && reqPath === '/capabilities') {
-            const value = await dispatchToBrowser('__capabilities', {}, CAPABILITIES_TIMEOUT_MS)
-            sendJson(res, 200, value)
+            if (requireCanvas) {
+              if (!canvasBridgeActive) {
+                sendJson(res, 503, { ok: false, error: '画布未打开' })
+                return
+              }
+              const value = await dispatchToBrowser('__capabilities', {}, CAPABILITIES_TIMEOUT_MS)
+              if (value?.result) cachedCapabilities = value.result
+              sendJson(res, 200, value)
+              return
+            }
+            if (!canvasBridgeActive && cachedCapabilities) {
+              sendJson(res, 200, {
+                ok: true,
+                result: { ...cachedCapabilities, canvasOpen: false },
+              })
+              return
+            }
+            try {
+              const value = await dispatchToBrowser(
+                '__capabilities',
+                {},
+                cachedCapabilities ? 4000 : CAPABILITIES_TIMEOUT_MS,
+              )
+              if (value?.result) cachedCapabilities = value.result
+              sendJson(res, 200, value)
+            } catch (err) {
+              if (cachedCapabilities) {
+                sendJson(res, 200, {
+                  ok: true,
+                  result: { ...cachedCapabilities, canvasOpen: false },
+                })
+                return
+              }
+              throw err
+            }
             return
           }
           if (req.method === 'GET' && reqPath === '/state') {
@@ -557,6 +623,18 @@ export function canvasMcpDevBridgePlugin(rootDir = process.cwd()) {
                 sendJson(res, 409, { ok: false, error: 'idempotency_key_conflict' })
               }
               return
+            }
+            if (!canvasBridgeActive) {
+              for (let i = 0; i < 10 && !canvasBridgeActive; i += 1) {
+                await new Promise((r) => setTimeout(r, 150))
+              }
+              if (!canvasBridgeActive) {
+                sendJson(res, 503, {
+                  ok: false,
+                  error: '轻画当前未打开画布，请先在轻画中打开或新建一个画布项目后再试',
+                })
+                return
+              }
             }
             const value = await dispatchToBrowser(name, args, ACTION_TIMEOUT_MS)
             if (cacheKey) {
@@ -691,13 +769,45 @@ export function canvasMcpDevBridgePlugin(rootDir = process.cwd()) {
 
         if (reqPath === '/__canvas_mcp_admin/info' && req.method === 'GET') {
           await startReady
+          const mcpLauncherPath = ensureDevCmdLauncher(configDir, rootDir) || spec.mcpLauncherPath
           sendJson(res, 200, {
             url: `http://127.0.0.1:${boundPort}`,
             token,
             mode: 'browser-dev',
             mcpCommand: spec.mcpCommand,
             mcpConfig: spec.mcpConfig,
+            mcpLauncherPath,
           })
+          return
+        }
+
+        if (reqPath === '/__canvas_mcp_admin/capabilities' && req.method === 'POST') {
+          try {
+            const body = await readJsonBody(req)
+            if (body?.capabilities && typeof body.capabilities === 'object') {
+              cachedCapabilities = body.capabilities
+            }
+            sendJson(res, 200, { ok: true })
+          } catch (error) {
+            sendJson(res, 400, {
+              ok: false,
+              error: error instanceof Error ? error.message : String(error),
+            })
+          }
+          return
+        }
+
+        if (reqPath === '/__canvas_mcp_admin/canvas-active' && req.method === 'POST') {
+          try {
+            const body = await readJsonBody(req)
+            canvasBridgeActive = body?.active === true
+            sendJson(res, 200, { ok: true })
+          } catch (error) {
+            sendJson(res, 400, {
+              ok: false,
+              error: error instanceof Error ? error.message : String(error),
+            })
+          }
           return
         }
 

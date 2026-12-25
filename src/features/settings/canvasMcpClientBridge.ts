@@ -6,6 +6,8 @@ export interface CanvasGatewayInfo {
   mode?: string
   mcpCommand: string
   mcpConfig: unknown
+  /** Windows 零参数 .cmd 启动器路径，供豆包工作等数组参数 UI 一键填写（#1371）。 */
+  mcpLauncherPath?: string
 }
 
 export interface DetectedMcpClientStatus {
@@ -69,6 +71,7 @@ interface GatewayCapabilityResponse {
   ok?: boolean
   error?: string
   result?: {
+    canvasOpen?: boolean
     tools?: unknown[]
     allowEditAndGenerate?: boolean
   }
@@ -171,6 +174,34 @@ export async function launchCanvasMcpClient(
   throw new Error('浏览器生产预览不支持拉起本机外部客户端')
 }
 
+export async function syncCanvasGatewayCapabilities(capabilities: unknown): Promise<void> {
+  if (isTauri()) {
+    await invoke('canvas_gateway_sync_capabilities', { capabilities }).catch(() => undefined)
+    return
+  }
+  if (import.meta.env.DEV) {
+    await fetch('/__canvas_mcp_admin/capabilities', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ capabilities }),
+    }).catch(() => undefined)
+  }
+}
+
+export async function setCanvasGatewayActive(active: boolean): Promise<void> {
+  if (isTauri()) {
+    await invoke('canvas_gateway_set_canvas_active', { active }).catch(() => undefined)
+    return
+  }
+  if (import.meta.env.DEV) {
+    await fetch('/__canvas_mcp_admin/canvas-active', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ active }),
+    }).catch(() => undefined)
+  }
+}
+
 export async function verifyCanvasGateway(
   info: CanvasGatewayInfo,
   opts?: { capTimeoutMs?: number },
@@ -218,7 +249,7 @@ export async function verifyCanvasGateway(
       cache: 'no-store',
     })
     const cap = (await capRes.json().catch(() => ({}))) as GatewayCapabilityResponse
-    if (!capRes.ok || cap.ok === false) {
+    if (!capRes.ok || cap.ok === false || cap.result?.canvasOpen === false) {
       return {
         status: 'ready-no-canvas',
         portLabel,

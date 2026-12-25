@@ -17983,6 +17983,8 @@
         "detectCanvasMcpClients",
         "installCanvasMcpClient",
         "launchCanvasMcpClient",
+        "syncCanvasGatewayCapabilities",
+        "setCanvasGatewayActive",
         "verifyCanvasGateway",
         "waitForCanvasGatewayReady"
       ],
@@ -17990,7 +17992,7 @@
         "src/features/settings/canvasMcpClients.test.ts",
         "src/features/settings/canvasMcpLaunchOrchestrator.test.ts"
       ],
-      "budget": 280
+      "budget": 330
     },
     {
       "module": "src/features/settings/CanvasMcpAboutStrip.tsx",
@@ -18661,9 +18663,10 @@
         "DoubaoWorkSetupModal"
       ],
       "test": [
-        "src/features/settings/canvasMcpLaunchOrchestrator.test.ts"
+        "src/features/settings/canvasMcpLaunchOrchestrator.test.ts",
+        "src/features/settings/CanvasMcpModal.test.ts"
       ],
-      "budget": 200
+      "budget": 220
     },
     {
       "module": "src/features/settings/DoubaoWorkSetupModal.module.css",
@@ -18814,6 +18817,25 @@
         "src/features/settings/canvasMcpLaunchOrchestrator.test.ts"
       ],
       "budget": 280
+    },
+    {
+      "module": "src/workbenches/canvas/agent/CanvasGatewayCapabilitiesSync.tsx",
+      "owner": "canvas-gateway",
+      "responsibility": "全路由常驻同步 Canvas MCP 静态能力目录到本机网关缓存，确保首页未开画布时外部客户端 tools/list 发现即时成功。",
+      "owns": [
+        "订阅 Canvas MCP 权限变化并推送 canvasOpen=false 的能力清单快照"
+      ],
+      "doesNotOwn": [
+        "画布节点工具执行逻辑",
+        "网关 HTTP 服务本身"
+      ],
+      "publicApi": [
+        "CanvasGatewayCapabilitiesSync"
+      ],
+      "test": [
+        "src/workbenches/canvas/agent/CanvasGatewayBridge.test.ts"
+      ],
+      "budget": 60
     }
   ]
 }

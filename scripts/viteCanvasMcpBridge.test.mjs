@@ -6,6 +6,7 @@ import {
   buildDevLaunchUri,
   claimDevGatewayConfig,
   detectMcpClientsIn,
+  ensureDevCmdLauncher,
   installMcpClientIn,
   releaseDevGatewayConfig,
   upsertCodexTomlMcpConfigText,
@@ -188,6 +189,17 @@ describe('viteCanvasMcpBridge config helpers', () => {
 
       const after = detectMcpClientsIn(home, appdata)
       expect(after.find((c) => c.id === 'cursor')?.configured).toBe(true)
+
+      if (process.platform === 'win32') {
+        const launcherDir = path.join(temp, 'launcher-out')
+        const cmdPath = ensureDevCmdLauncher(launcherDir, process.cwd())
+        expect(cmdPath.endsWith('canvas-mcp.dev.cmd')).toBe(true)
+        const cmdBody = readFileSync(cmdPath, 'utf8')
+        expect(cmdBody).toContain('@echo off')
+        expect(cmdBody).toContain('%~dp0canvas-mcp.ps1')
+        expect(cmdBody).toContain('-Dev')
+        expect(existsSync(path.join(launcherDir, 'canvas-mcp.ps1'))).toBe(true)
+      }
     } finally {
       rmSync(temp, { recursive: true, force: true })
     }

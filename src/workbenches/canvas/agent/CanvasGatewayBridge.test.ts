@@ -83,8 +83,13 @@ describe('CanvasGatewayBridge', () => {
 
     const cap = buildCanvasGatewayCapabilities(true)
     expect(cap.allowEditAndGenerate).toBe(true)
+    expect(cap.canvasOpen).toBe(true)
     expect(cap.tools).toHaveLength(25)
     expect(cap.denied).toEqual(['deleteNodes', 'deleteEdges', 'rememberMemory'])
+
+    const closedCap = buildCanvasGatewayCapabilities(true, { canvasOpen: false })
+    expect(closedCap.canvasOpen).toBe(false)
+    expect(closedCap.tools).toHaveLength(25)
   })
 
   it('能力清单可通过 __capabilities 返回', async () => {

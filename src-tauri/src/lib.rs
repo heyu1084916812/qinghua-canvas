@@ -284,6 +284,8 @@ pub fn run() {
             window_lifecycle::ui_heartbeat,
             canvas_gateway::canvas_gateway_info,
             canvas_gateway::canvas_gateway_respond,
+            canvas_gateway::canvas_gateway_sync_capabilities,
+            canvas_gateway::canvas_gateway_set_canvas_active,
             canvas_gateway::canvas_mcp_detect_clients,
             canvas_gateway::canvas_mcp_install_client,
             canvas_gateway::canvas_mcp_launch_client,
