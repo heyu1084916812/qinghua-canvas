@@ -20,8 +20,20 @@ const RELEASE_GATE_PORT: u16 = 18768;
 const PORT_ENV: &str = "QINGHUA_CANVAS_GATEWAY_PORT";
 const RELEASE_GATE_ENV: &str = "QINGHUA_RELEASE_GATE";
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(30);
-const ACTION_REQUEST_TIMEOUT: Duration = Duration::from_secs(180);
+const ACTION_REQUEST_TIMEOUT: Duration = Duration::from_secs(240);
 const MAX_LOG_ENTRIES: usize = 200;
+
+fn is_cacheable_idempotent_tool(name: &str) -> bool {
+    !matches!(
+        name,
+        "readGraph"
+            | "readAsset"
+            | "readResult"
+            | "readCapabilities"
+            | "searchAssetLibrary"
+            | "listFlowTemplates"
+    )
+}
 const SUPPORTED_MCP_CLIENTS: [&str; 7] = [
     "workbuddy",
     "antigravity",
@@ -693,18 +705,31 @@ fn handle(app: AppHandle, state: Arc<Mutex<GatewayState>>, mut request: Request)
                 );
                 return;
             }
-            let cache_key = if action.idempotency_key.trim().is_empty() {
+            let cache_key = if action.idempotency_key.trim().is_empty()
+                || !is_cacheable_idempotent_tool(action.name.trim())
+            {
                 String::new()
             } else {
-                format!("{}::{}", action.name, action.idempotency_key.trim())
+                format!("{}::{}", action.name.trim(), action.idempotency_key.trim())
             };
             let request_fingerprint = value_fingerprint(&action.arguments);
             if !cache_key.is_empty() {
-                if let Ok(guard) = state.lock() {
+                if let Ok(mut guard) = state.lock() {
                     if let Some(cached) = guard.completed_actions.get(&cache_key) {
                         if cached.fingerprint == request_fingerprint {
-                            let _ = respond_json(request, StatusCode(200), cached.response.clone());
+                            let cached_response = cached.response.clone();
+                            drop(guard);
+                            let _ = respond_json(request, StatusCode(200), cached_response);
                         } else {
+                            push_log(
+                                &mut guard,
+                                "error",
+                                "canvas_tool_idempotency_conflict",
+                                None,
+                                Some(action.name.trim()),
+                                json!({ "idempotencyKey": action.idempotency_key.trim() }),
+                            );
+                            drop(guard);
                             let _ = respond_json(
                                 request,
                                 StatusCode(409),
@@ -1613,6 +1638,10 @@ model = "gpt-5-mini"
             capabilities_with_canvas_open(json!({ "canvasOpen": true, "tools": [] }), false)["canvasOpen"],
             json!(false)
         );
+        assert!(!is_cacheable_idempotent_tool("readGraph"));
+        assert!(!is_cacheable_idempotent_tool("readCapabilities"));
+        assert!(is_cacheable_idempotent_tool("applyPlan"));
+        assert!(is_cacheable_idempotent_tool("runNode"));
 
         let _ = std::fs::remove_dir_all(&root);
     }

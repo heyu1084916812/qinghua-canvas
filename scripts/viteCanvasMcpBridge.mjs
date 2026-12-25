@@ -8,9 +8,18 @@ import path from 'node:path'
 const DEFAULT_GATEWAY_PORT = 18766
 const MAX_FALLBACK_PORT = 18775
 const CAPABILITIES_TIMEOUT_MS = 30_000
-const ACTION_TIMEOUT_MS = 180_000
+const ACTION_TIMEOUT_MS = 240_000
 const POLL_HOLD_MS = 20_000
 const MAX_LOGS = 200
+
+const READ_ONLY_MCP_TOOLS = new Set([
+  'readGraph',
+  'readAsset',
+  'readResult',
+  'readCapabilities',
+  'searchAssetLibrary',
+  'listFlowTemplates',
+])
 
 const SUPPORTED_CLIENT_IDS = [
   'workbuddy',
@@ -613,7 +622,8 @@ export function canvasMcpDevBridgePlugin(rootDir = process.cwd()) {
             const args = body?.arguments ?? {}
             const idempotencyKey =
               typeof body?.idempotencyKey === 'string' ? body.idempotencyKey.trim() : ''
-            const cacheKey = idempotencyKey ? `${name}::${idempotencyKey}` : ''
+            const cacheKey =
+              idempotencyKey && !READ_ONLY_MCP_TOOLS.has(name) ? `${name}::${idempotencyKey}` : ''
             const fingerprint = JSON.stringify(args)
             if (cacheKey && completedActions.has(cacheKey)) {
               const cached = completedActions.get(cacheKey)

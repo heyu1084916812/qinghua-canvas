@@ -32,6 +32,7 @@ if ($envUrl -and $envToken) {
 }
 
 $headers = @{ Authorization = "Bearer $gatewayToken" }
+$sessionId = [Guid]::NewGuid().ToString('N').Substring(0, 12)
 
 function ConvertTo-AsciiJson([string]$json) {
   [System.Text.RegularExpressions.Regex]::Replace(
@@ -52,15 +53,43 @@ function Write-Rpc($id, $result) {
   [Console]::Out.Flush()
 }
 
-function Write-RpcError($id, $code, $message) {
+function Write-RpcError($id, [int]$code, [string]$message) {
   $payload = [ordered]@{
     jsonrpc = '2.0'
     id = $id
-    error = [ordered]@{ code = $code; message = [string]$message }
+    error = [ordered]@{ code = [int]$code; message = [string]$message }
   }
   $json = ConvertTo-AsciiJson ($payload | ConvertTo-Json -Compress -Depth 32)
   [Console]::Out.Write($json + "`n")
   [Console]::Out.Flush()
+}
+
+function Format-GatewayError($errRecord) {
+  $rawBody = ''
+  if ($null -ne $errRecord.ErrorDetails -and -not [string]::IsNullOrWhiteSpace([string]$errRecord.ErrorDetails.Message)) {
+    $rawBody = [string]$errRecord.ErrorDetails.Message
+  } else {
+    $resp = $errRecord.Exception.Response
+    if ($null -ne $resp) {
+      try {
+        $stream = $resp.GetResponseStream()
+        if ($null -ne $stream) {
+          $reader = New-Object System.IO.StreamReader($stream, [System.Text.Encoding]::UTF8)
+          $rawBody = $reader.ReadToEnd()
+          $reader.Dispose()
+        }
+      } catch { }
+    }
+  }
+  if (-not [string]::IsNullOrWhiteSpace($rawBody)) {
+    try {
+      $parsed = $rawBody | ConvertFrom-Json
+      if ($null -ne $parsed -and -not [string]::IsNullOrWhiteSpace([string]$parsed.error)) {
+        return [string]$parsed.error
+      }
+    } catch { }
+  }
+  return [string]$errRecord.Exception.Message
 }
 
 function Invoke-GatewayGet($path) {
@@ -74,7 +103,7 @@ function Invoke-GatewayAction($name, $arguments, $idempotencyKey) {
     idempotencyKey = [string]$idempotencyKey
   } | ConvertTo-Json -Compress -Depth 64
   $bodyBytes = [System.Text.Encoding]::UTF8.GetBytes($body)
-  Invoke-RestMethod -Uri "$gatewayUrl/action" -Headers $headers -Method Post -ContentType 'application/json; charset=utf-8' -Body $bodyBytes -TimeoutSec 180
+  Invoke-RestMethod -Uri "$gatewayUrl/action" -Headers $headers -Method Post -ContentType 'application/json; charset=utf-8' -Body $bodyBytes -TimeoutSec 240
 }
 
 while ($null -ne ($line = [Console]::In.ReadLine())) {
@@ -141,7 +170,7 @@ while ($null -ne ($line = [Console]::In.ReadLine())) {
         if ([string]::IsNullOrWhiteSpace($name)) { throw 'tools/call is missing a tool name' }
         $arguments = if ($null -eq $request.params.arguments) { @{} } else { $request.params.arguments }
         $metaKey = $request.params._meta.idempotencyKey
-        $idempotencyKey = if ($metaKey) { [string]$metaKey } else { "mcp:$($request.id)" }
+        $idempotencyKey = if ($metaKey) { [string]$metaKey } else { "mcp:${sessionId}:$($request.id)" }
         $response = Invoke-GatewayAction $name $arguments $idempotencyKey
         Write-Rpc $request.id ([ordered]@{
           content = @(@{
@@ -152,11 +181,11 @@ while ($null -ne ($line = [Console]::In.ReadLine())) {
         })
       }
       default {
-        Write-RpcError $request.id -32601 "Unknown method: $($request.method)"
+        Write-RpcError $request.id (-32601) "Unknown method: $($request.method)"
       }
     }
   } catch {
     $id = if ($null -ne $request) { $request.id } else { $null }
-    Write-RpcError $id -32000 $_.Exception.Message
+    Write-RpcError $id (-32000) (Format-GatewayError $_)
   }
 }

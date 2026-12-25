@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 
+import crypto from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import path from 'node:path'
@@ -32,7 +33,8 @@ function gatewayConfig() {
 }
 
 const CAPABILITIES_TIMEOUT_MS = 35_000
-const ACTION_TIMEOUT_MS = 180_000
+const ACTION_TIMEOUT_MS = 240_000
+const SESSION_ID = crypto.randomBytes(6).toString('hex')
 
 async function gatewayFetch(route, init = {}, timeoutMs = CAPABILITIES_TIMEOUT_MS) {
   const config = gatewayConfig()
@@ -132,7 +134,7 @@ async function handle(message) {
           arguments: message.params?.arguments ?? {},
           idempotencyKey: String(
             message.params?._meta?.idempotencyKey ??
-              (message.id === undefined ? '' : `mcp:${message.id}`),
+              (message.id === undefined ? '' : `mcp:${SESSION_ID}:${message.id}`),
           ),
         }),
       }, ACTION_TIMEOUT_MS)

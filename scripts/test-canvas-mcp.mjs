@@ -128,6 +128,39 @@ try {
     throw new Error(`canvas MCP forwarded ${fixture.actionCalls()} actions instead of one`)
   }
 
+  // 回归守护（#1372）：未知方法返回的 JSON-RPC error.code 必须是整数（不能是字符串 "-32601"），
+  // 否则 WorkBuddy 等严格 Zod 校验的 MCP 客户端会丢弃响应导致永久挂起。
+  const unknownMethodResp = await new Promise((resolve, reject) => {
+    const id = nextId++
+    const timer = setTimeout(() => {
+      pending.delete(id)
+      reject(new Error('canvas MCP unknown method check timed out'))
+    }, 10_000)
+    const onData = (chunk) => {
+      for (const rawLine of chunk.toString('utf8').split(/\r?\n/)) {
+        const trimmed = rawLine.trim()
+        if (!trimmed) continue
+        try {
+          const msg = JSON.parse(trimmed)
+          if (msg.id === id) {
+            clearTimeout(timer)
+            child.stdout.off('data', onData)
+            resolve(msg)
+          }
+        } catch {
+          /* partial chunk handled by primary parser */
+        }
+      }
+    }
+    child.stdout.on('data', onData)
+    child.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', id, method: 'unknown/method', params: {} })}\n`)
+  })
+  if (typeof unknownMethodResp?.error?.code !== 'number' || unknownMethodResp.error.code !== -32601) {
+    throw new Error(
+      `canvas MCP error.code must be numeric -32601, got: ${JSON.stringify(unknownMethodResp)}`,
+    )
+  }
+
   child.stdin.end()
   await waitForExit(child)
   if (stderr.trim()) throw new Error(`canvas MCP wrote stderr: ${stderr.trim()}`)
