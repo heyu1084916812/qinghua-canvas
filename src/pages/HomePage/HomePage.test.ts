@@ -974,4 +974,43 @@ describe('HomePage Studio Launchpad', () => {
       tree.unmount()
     })
   })
+
+  it('#1366 首页渲染独立外部 Agent 一键连画布快捷条（5 家主力 GUI + 配置入口）且不侵占原生启动框', async () => {
+    const platform = createMemoryPlatform()
+    let tree!: TestRenderer.ReactTestRenderer
+    await act(async () => {
+      tree = TestRenderer.create(
+        createElement(
+          PlatformProvider,
+          { create: () => platform },
+          createElement(
+            MemoryRouter,
+            { initialEntries: ['/'] },
+            createElement(HomePage),
+          ),
+        ),
+      )
+    })
+    await flush()
+
+    const root = tree.root
+    expect(root.findByProps({ 'data-home-agent-composer': true })).toBeTruthy()
+    const strip = root.findByProps({ 'data-home-mcp-launcher': true })
+    expect(strip).toBeTruthy()
+    const clientButtons = strip.findAll(
+      (n) => typeof n.props['data-home-mcp-client'] === 'string',
+    )
+    expect(clientButtons.map((n) => n.props['data-home-mcp-client'])).toEqual([
+      'workbuddy',
+      'antigravity',
+      'codex',
+      'claude-code',
+      'doubao-work',
+    ])
+    expect(strip.findByProps({ 'data-home-mcp-manage': true })).toBeTruthy()
+
+    await act(async () => {
+      tree.unmount()
+    })
+  })
 })

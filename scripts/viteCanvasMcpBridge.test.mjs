@@ -3,6 +3,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import {
+  buildDevLaunchUri,
   claimDevGatewayConfig,
   detectMcpClientsIn,
   installMcpClientIn,
@@ -114,11 +115,12 @@ describe('viteCanvasMcpBridge config helpers', () => {
       writeFileSync(cursorPath, '{"mcpServers":{"other":{"command":"uvx"}}}\n', 'utf8')
 
       const before = detectMcpClientsIn(home, appdata)
-      expect(before.find((c) => c.id === 'cursor')).toEqual({
+      expect(before.find((c) => c.id === 'cursor')).toMatchObject({
         id: 'cursor',
         configPath: cursorPath,
         exists: true,
         configured: false,
+        supportsAutoConfig: true,
       })
 
       const res = installMcpClientIn({
@@ -131,8 +133,50 @@ describe('viteCanvasMcpBridge config helpers', () => {
       })
       expect(res.ok).toBe(true)
       expect(res.configured).toBe(true)
+      expect(res.changed).toBe(true)
       expect(res.backupPath).toBeTruthy()
       expect(existsSync(res.backupPath)).toBe(true)
+
+      const second = installMcpClientIn({
+        clientId: 'cursor',
+        command: 'powershell.exe',
+        args: ['-File', 'canvas-mcp.ps1', '-Dev'],
+        home,
+        appdata,
+        now: new Date(Date.UTC(2026, 11, 15, 11, 26, 0)),
+      })
+      expect(second.changed).toBe(false)
+      expect(second.backupPath).toBeNull()
+
+      const agRes = installMcpClientIn({
+        clientId: 'antigravity',
+        command: 'powershell.exe',
+        args: ['-File', 'canvas-mcp.ps1', '-Dev'],
+        home,
+        appdata,
+      })
+      expect(agRes.configPath).toBe(path.join(home, '.gemini', 'config', 'mcp_config.json'))
+
+      expect(buildDevLaunchUri('doubao-work', '测试画布')).toEqual({
+        uri: `doubaowork://flow/chat/chat_page?open_new_conversation=1&input_text=${encodeURIComponent('测试画布')}`,
+        promptPrefilled: true,
+      })
+      expect(buildDevLaunchUri('antigravity', 'hi')).toEqual({
+        uri: 'antigravity://open?prompt=hi',
+        promptPrefilled: true,
+      })
+      expect(buildDevLaunchUri('claude-code', 'hi')).toEqual({
+        uri: 'claude://code/new?q=hi',
+        promptPrefilled: true,
+      })
+      expect(buildDevLaunchUri('codex', 'hi')).toEqual({
+        uri: 'codex://threads/new?prompt=hi',
+        promptPrefilled: true,
+      })
+      expect(buildDevLaunchUri('workbuddy', 'hi')).toEqual({
+        uri: 'workbuddy://',
+        promptPrefilled: false,
+      })
 
       const updated = JSON.parse(readFileSync(cursorPath, 'utf8'))
       expect(updated.mcpServers.other.command).toBe('uvx')

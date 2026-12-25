@@ -51,6 +51,7 @@ import {
 } from './FlowTemplatesDock'
 import { CanvasFlowTemplatesHost } from './CanvasFlowTemplatesHost'
 import { CanvasSkillLibraryHost } from './CanvasSkillLibraryHost'
+import { CanvasMcpQuickLauncher } from './CanvasMcpQuickLauncher'
 import { Globe, Icon, Plug } from '../../ui/icon'
 import styles from './CanvasPage.module.css'
 
@@ -117,7 +118,10 @@ function CanvasProject({ projectId }: { projectId: string }) {
   const seededRef = useRef(false)
   const [externalEdit, setExternalEdit] = useState(false)
   const [logOpen, setLogOpen] = useState(false)
+  const [mcpQuickOpen, setMcpQuickOpen] = useState(false)
   const [mcpModalOpen, setMcpModalOpen] = useState(false)
+  const mcpBtnRef = useRef<HTMLButtonElement | null>(null)
+  const mcpLaunchRef = useRef<((clientId: string) => Promise<void>) | null>(null)
   const myAssetsDockRef = useRef<MyAssetsDockStore | null>(null)
   myAssetsDockRef.current ??= createMyAssetsDockStore()
   const myAssetsDock = myAssetsDockRef.current
@@ -589,25 +593,36 @@ function CanvasProject({ projectId }: { projectId: string }) {
               <span>浏览器</span>
             </button>
             <button
+              ref={mcpBtnRef}
               type="button"
               className={styles.topBtn}
               data-canvas-mcp-open
-              aria-pressed={mcpModalOpen}
+              aria-pressed={mcpQuickOpen || mcpModalOpen}
+              aria-haspopup="menu"
+              aria-expanded={mcpQuickOpen}
               aria-label="连接 Agent"
-              title="连接 Agent"
+              title={mcpQuickOpen ? undefined : '连接 Agent'}
               onPointerEnter={() => void loadCanvasMcpModal()}
               onFocus={() => void loadCanvasMcpModal()}
               onClick={() => {
                 void loadCanvasMcpModal()
                 myAssetsDock.setOpen(false)
                 flowTemplatesDock.setOpen(false)
-                setMcpModalOpen(true)
+                setMcpQuickOpen((v) => !v)
               }}
             >
               <Icon icon={Plug} px={15} />
               <span>连接 Agent</span>
             </button>
           </div>
+          <CanvasMcpQuickLauncher
+            projectId={projectId}
+            open={mcpQuickOpen}
+            anchorRef={mcpBtnRef}
+            onCloseMenu={() => setMcpQuickOpen(false)}
+            onOpenManager={() => setMcpModalOpen(true)}
+            registerLauncher={(fn) => { mcpLaunchRef.current = fn }}
+          />
           <div className={styles.topRightActions}>
             <button
               type="button"
@@ -669,7 +684,10 @@ function CanvasProject({ projectId }: { projectId: string }) {
           )}
           {mcpModalOpen ? (
             <Suspense fallback={null}>
-              <CanvasMcpModal onClose={() => setMcpModalOpen(false)} />
+              <CanvasMcpModal
+                onClose={() => setMcpModalOpen(false)}
+                onLaunchClient={(clientId) => mcpLaunchRef.current?.(clientId)}
+              />
             </Suspense>
           ) : null}
           {/* 素材灯箱（§6.17）挂在页面级：它的触发方有画布表面与日志面板两处，

@@ -1,3 +1,4 @@
+import { spawn } from 'node:child_process'
 import crypto from 'node:crypto'
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import http from 'node:http'
@@ -13,12 +14,29 @@ const MAX_LOGS = 200
 
 const SUPPORTED_CLIENT_IDS = [
   'workbuddy',
+  'antigravity',
   'codex',
+  'claude-code',
+  'doubao-work',
   'cursor',
   'trae',
-  'claude-code',
-  'antigravity',
 ]
+
+const AUTO_CONFIG_CLIENTS = new Set([
+  'workbuddy',
+  'antigravity',
+  'codex',
+  'claude-code',
+  'cursor',
+  'trae',
+])
+
+const PROMPT_PREFILL_CLIENTS = new Set([
+  'antigravity',
+  'codex',
+  'claude-code',
+  'doubao-work',
+])
 
 function pad2(n) {
   return String(n).padStart(2, '0')
@@ -51,15 +69,25 @@ export function resolveClientConfigTarget(
       return { format: 'codex', configPath: path.join(home, '.codex', 'config.toml') }
     case 'cursor':
       return { format: 'json', configPath: path.join(home, '.cursor', 'mcp.json') }
-    case 'trae':
-      return { format: 'json', configPath: path.join(appdata, 'Trae', 'User', 'mcp.json') }
+    case 'trae': {
+      const globalPath = path.join(appdata, 'Trae', 'User', 'mcp.json')
+      const cnDir = path.join(appdata, 'Trae CN')
+      return {
+        format: 'json',
+        configPath: !existsSync(globalPath) && existsSync(cnDir)
+          ? path.join(cnDir, 'User', 'mcp.json')
+          : globalPath,
+      }
+    }
     case 'claude-code':
       return { format: 'json', configPath: path.join(home, '.claude.json') }
     case 'antigravity':
       return {
         format: 'json',
-        configPath: path.join(home, '.gemini', 'antigravity', 'mcp_config.json'),
+        configPath: path.join(home, '.gemini', 'config', 'mcp_config.json'),
       }
+    case 'doubao-work':
+      throw new Error('豆包工作使用客户端内自定义连接器，不支持外部直接写入配置文件')
     default:
       throw new Error(`不支持的 MCP 客户端：${clientId}`)
   }
@@ -137,8 +165,53 @@ export function upsertCodexTomlMcpConfigText(existing, command, args) {
   return `${trimmed}\n\n${sectionLines.join('\n')}\n`
 }
 
+export function buildDevLaunchUri(clientId, prompt = '') {
+  const clean = typeof prompt === 'string' ? prompt.trim() : ''
+  const enc = clean ? encodeURIComponent(clean) : ''
+  switch (clientId) {
+    case 'doubao-work':
+      return enc
+        ? { uri: `doubaowork://flow/chat/chat_page?open_new_conversation=1&input_text=${enc}`, promptPrefilled: true }
+        : { uri: 'doubaowork://', promptPrefilled: false }
+    case 'antigravity':
+      return enc
+        ? { uri: `antigravity://open?prompt=${enc}`, promptPrefilled: true }
+        : { uri: 'antigravity://', promptPrefilled: false }
+    case 'claude-code':
+      return enc
+        ? { uri: `claude://code/new?q=${enc}`, promptPrefilled: true }
+        : { uri: 'claude://code/new', promptPrefilled: false }
+    case 'codex':
+      return enc
+        ? { uri: `codex://threads/new?prompt=${enc}`, promptPrefilled: true }
+        : { uri: 'codex://threads/new', promptPrefilled: false }
+    case 'workbuddy':
+      return { uri: 'workbuddy://', promptPrefilled: false }
+    case 'cursor':
+      return { uri: 'cursor://', promptPrefilled: false }
+    case 'trae':
+      return { uri: 'trae://', promptPrefilled: false }
+    default:
+      return null
+  }
+}
+
 export function detectMcpClientsIn(home = defaultHomeDir(), appdata = defaultAppDataDir(home)) {
   return SUPPORTED_CLIENT_IDS.map((id) => {
+    const supportsAutoConfig = AUTO_CONFIG_CLIENTS.has(id)
+    const supportsPromptPrefill = PROMPT_PREFILL_CLIENTS.has(id)
+    if (!supportsAutoConfig) {
+      return {
+        id,
+        configPath: '',
+        exists: false,
+        configured: false,
+        installed: true,
+        running: false,
+        supportsAutoConfig,
+        supportsPromptPrefill,
+      }
+    }
     const { format, configPath } = resolveClientConfigTarget(id, home, appdata)
     const exists = existsSync(configPath)
     let configured = false
@@ -149,7 +222,16 @@ export function detectMcpClientsIn(home = defaultHomeDir(), appdata = defaultApp
         configured = false
       }
     }
-    return { id, configPath, exists, configured }
+    return {
+      id,
+      configPath,
+      exists,
+      configured,
+      installed: true,
+      running: false,
+      supportsAutoConfig,
+      supportsPromptPrefill,
+    }
   })
 }
 
@@ -163,30 +245,34 @@ export function installMcpClientIn({
 }) {
   const { format, configPath } = resolveClientConfigTarget(clientId, home, appdata)
   const existing = existsSync(configPath) ? readFileSync(configPath, 'utf8') : null
-  let backupPath = null
-  if (existing !== null) {
-    const stamp = formatBackupTimestamp(now)
-    let candidate = `${configPath}.${stamp}.bak`
-    let index = 1
-    while (existsSync(candidate)) {
-      candidate = `${configPath}.${stamp}-${index}.bak`
-      index += 1
-    }
-    copyFileSync(configPath, candidate)
-    backupPath = candidate
-  }
   const nextContent =
     format === 'codex'
       ? upsertCodexTomlMcpConfigText(existing, command, args)
       : upsertJsonMcpConfigText(existing, command, args, clientId)
-  mkdirSync(path.dirname(configPath), { recursive: true })
-  writeFileSync(configPath, nextContent, 'utf8')
+  const changed = existing !== nextContent
+  let backupPath = null
+  if (changed) {
+    if (existing !== null) {
+      const stamp = formatBackupTimestamp(now)
+      let candidate = `${configPath}.${stamp}.bak`
+      let index = 1
+      while (existsSync(candidate)) {
+        candidate = `${configPath}.${stamp}-${index}.bak`
+        index += 1
+      }
+      copyFileSync(configPath, candidate)
+      backupPath = candidate
+    }
+    mkdirSync(path.dirname(configPath), { recursive: true })
+    writeFileSync(configPath, nextContent, 'utf8')
+  }
   return {
     ok: true,
     clientId,
     configPath,
     backupPath,
     configured: true,
+    changed,
   }
 }
 
@@ -639,6 +725,49 @@ export function canvasMcpDevBridgePlugin(rootDir = process.cwd()) {
             })
             await claimDevGatewayConfig({ configPath, port: boundPort, token, reason: 'install' })
             sendJson(res, 200, result)
+          } catch (error) {
+            sendJson(res, 400, {
+              ok: false,
+              error: error instanceof Error ? error.message : String(error),
+            })
+          }
+          return
+        }
+
+        if (reqPath === '/__canvas_mcp_admin/launch' && req.method === 'POST') {
+          try {
+            await startReady
+            const body = await readJsonBody(req)
+            const clientId = typeof body?.clientId === 'string' ? body.clientId.trim() : ''
+            const prompt = typeof body?.prompt === 'string' ? body.prompt : ''
+            const plan = buildDevLaunchUri(clientId, prompt)
+            if (!plan) {
+              sendJson(res, 400, { ok: false, error: `不支持启动客户端：${clientId}` })
+              return
+            }
+            if (process.platform === 'win32') {
+              const child = spawn('rundll32.exe', ['url.dll,FileProtocolHandler', plan.uri], {
+                detached: true,
+                stdio: 'ignore',
+                windowsHide: true,
+              })
+              child.unref()
+            } else {
+              const opener = process.platform === 'darwin' ? 'open' : 'xdg-open'
+              const child = spawn(opener, [plan.uri], { detached: true, stdio: 'ignore' })
+              child.unref()
+            }
+            sendJson(res, 200, {
+              ok: true,
+              clientId,
+              launched: true,
+              method: 'deeplink',
+              promptPrefilled: plan.promptPrefilled,
+              wasRunning: false,
+              detail: plan.promptPrefilled
+                ? '已通过官方协议唤醒并填入画布开场指令'
+                : '已唤醒外部客户端窗口',
+            })
           } catch (error) {
             sendJson(res, 400, {
               ok: false,

@@ -8,6 +8,8 @@ import {
   buildContinueCanvasPrompt,
   CANVAS_MCP_CLIENTS,
   EDIT_MCP_TOOL_NAMES,
+  extractStdioCommandParts,
+  QUICK_LAUNCH_MCP_CLIENTS,
   SAFE_MCP_TOOL_NAMES,
 } from './canvasMcpClients'
 
@@ -24,13 +26,39 @@ describe('canvasMcpClients & layered gateway probe', () => {
     vi.restoreAllMocks()
   })
 
-  it('defines 7 clients including Codex TOML and real docs URLs', () => {
-    expect(CANVAS_MCP_CLIENTS).toHaveLength(7)
+  it('defines 8 clients with 5 priority quick-launch GUIs, Antigravity new path, and real docs URLs', () => {
+    expect(CANVAS_MCP_CLIENTS).toHaveLength(8)
+    expect(QUICK_LAUNCH_MCP_CLIENTS.map((c) => c.id)).toEqual([
+      'workbuddy',
+      'antigravity',
+      'codex',
+      'claude-code',
+      'doubao-work',
+    ])
     const codex = CANVAS_MCP_CLIENTS.find((c) => c.id === 'codex')
     expect(codex?.defaultFormat).toBe('codex')
+    const ag = CANVAS_MCP_CLIENTS.find((c) => c.id === 'antigravity')
+    expect(ag?.pathLabel).toContain('.gemini\\config\\mcp_config.json')
+    const doubao = CANVAS_MCP_CLIENTS.find((c) => c.id === 'doubao-work')
+    expect(doubao?.manualConfig).toBe(true)
+    expect(doubao?.supportsPromptPrefill).toBe(true)
     for (const client of CANVAS_MCP_CLIENTS) {
       expect(client.docsUrl).toMatch(/^https:\/\//)
     }
+  })
+
+  it('extracts stdio command and args cleanly for Doubao Work copy guide', () => {
+    const parts = extractStdioCommandParts({
+      mcpServers: {
+        'qinghua-canvas': {
+          command: 'powershell.exe',
+          args: ['-NoProfile', '-File', 'E:\\my app\\canvas-mcp.ps1', '-Dev'],
+        },
+      },
+    })
+    expect(parts.serverName).toBe('qinghua-canvas')
+    expect(parts.command).toBe('powershell.exe')
+    expect(parts.argsJoined).toBe('-NoProfile -File "E:\\my app\\canvas-mcp.ps1" -Dev')
   })
 
   it('keeps UI tool lists in exact parity with CanvasGatewayBridge (11 safe + 14 edit)', () => {

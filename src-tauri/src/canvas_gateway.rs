@@ -10,6 +10,10 @@ use tauri::path::BaseDirectory;
 use tauri::{AppHandle, Emitter, Manager};
 use tiny_http::{Header, Method, Request, Response, Server, StatusCode};
 
+use crate::canvas_mcp_launcher::{
+    self, launch_external_client, probe_client_capabilities, running_process_names, McpLaunchResult,
+};
+
 const DEFAULT_PORT: u16 = 18766;
 const DEFAULT_PORT_FALLBACK_MAX: u16 = 18775;
 const RELEASE_GATE_PORT: u16 = 18768;
@@ -18,13 +22,14 @@ const RELEASE_GATE_ENV: &str = "QINGHUA_RELEASE_GATE";
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(30);
 const ACTION_REQUEST_TIMEOUT: Duration = Duration::from_secs(180);
 const MAX_LOG_ENTRIES: usize = 200;
-const SUPPORTED_MCP_CLIENTS: [&str; 6] = [
+const SUPPORTED_MCP_CLIENTS: [&str; 7] = [
     "workbuddy",
+    "antigravity",
     "codex",
+    "claude-code",
+    "doubao-work",
     "cursor",
     "trae",
-    "claude-code",
-    "antigravity",
 ];
 
 #[derive(Clone, Serialize)]
@@ -84,6 +89,10 @@ pub struct McpClientStatus {
     pub config_path: String,
     pub exists: bool,
     pub configured: bool,
+    pub installed: bool,
+    pub running: bool,
+    pub supports_auto_config: bool,
+    pub supports_prompt_prefill: bool,
 }
 
 #[derive(Serialize)]
@@ -94,6 +103,7 @@ pub struct McpInstallResult {
     pub config_path: String,
     pub backup_path: Option<String>,
     pub configured: bool,
+    pub changed: bool,
 }
 
 pub fn start(app: AppHandle) -> Result<(), String> {
@@ -240,6 +250,17 @@ pub fn canvas_mcp_install_client(
     )?;
     refresh_persist_info_if_started(&app);
     Ok(result)
+}
+
+#[tauri::command]
+pub fn canvas_mcp_launch_client(
+    app: AppHandle,
+    client_id: String,
+    prompt: Option<String>,
+) -> Result<McpLaunchResult, String> {
+    let home = user_home_dir()?;
+    refresh_persist_info_if_started(&app);
+    launch_external_client(&client_id, prompt.as_deref(), &home)
 }
 
 #[tauri::command]
@@ -770,17 +791,22 @@ fn client_config_target(
             home.join(".codex").join("config.toml"),
         )),
         "cursor" => Ok((McpClientFormat::Json, home.join(".cursor").join("mcp.json"))),
-        "trae" => Ok((
-            McpClientFormat::Json,
-            appdata.join("Trae").join("User").join("mcp.json"),
-        )),
+        "trae" => {
+            let global_path = appdata.join("Trae").join("User").join("mcp.json");
+            let cn_dir = appdata.join("Trae CN");
+            let target = if !global_path.exists() && cn_dir.exists() {
+                cn_dir.join("User").join("mcp.json")
+            } else {
+                global_path
+            };
+            Ok((McpClientFormat::Json, target))
+        }
         "claude-code" => Ok((McpClientFormat::Json, home.join(".claude.json"))),
         "antigravity" => Ok((
             McpClientFormat::Json,
-            home.join(".gemini")
-                .join("antigravity")
-                .join("mcp_config.json"),
+            home.join(".gemini").join("config").join("mcp_config.json"),
         )),
+        "doubao-work" => Err("豆包工作使用客户端内自定义连接器，不支持外部直接写入配置文件".to_string()),
         _ => Err(format!("不支持的 MCP 客户端：{client_id}")),
     }
 }
@@ -949,8 +975,23 @@ fn detect_clients_in(
     home: &std::path::Path,
     appdata: &std::path::Path,
 ) -> Result<Vec<McpClientStatus>, String> {
+    let running_procs = running_process_names();
     let mut statuses = Vec::with_capacity(SUPPORTED_MCP_CLIENTS.len());
     for id in SUPPORTED_MCP_CLIENTS {
+        let caps = probe_client_capabilities(id, home, &running_procs);
+        if !canvas_mcp_launcher::supports_auto_config(id) {
+            statuses.push(McpClientStatus {
+                id: id.to_string(),
+                config_path: String::new(),
+                exists: false,
+                configured: false,
+                installed: caps.installed,
+                running: caps.running,
+                supports_auto_config: caps.supports_auto_config,
+                supports_prompt_prefill: caps.supports_prompt_prefill,
+            });
+            continue;
+        }
         let (format, path) = client_config_target(id, home, appdata)?;
         let exists = path.exists();
         let configured = if exists {
@@ -965,6 +1006,10 @@ fn detect_clients_in(
             config_path: path.display().to_string(),
             exists,
             configured,
+            installed: caps.installed,
+            running: caps.running,
+            supports_auto_config: caps.supports_auto_config,
+            supports_prompt_prefill: caps.supports_prompt_prefill,
         });
     }
     Ok(statuses)
@@ -987,7 +1032,6 @@ fn install_client_in(
     } else {
         None
     };
-    let backup = backup_existing_file(&path, now)?;
     let next_content = match format {
         McpClientFormat::Json => {
             upsert_json_mcp_config(existing.as_deref(), client_id, command, args)?
@@ -996,18 +1040,26 @@ fn install_client_in(
             upsert_codex_toml_mcp_config(existing.as_deref(), command, args)?
         }
     };
-    if let Some(parent) = path.parent() {
-        std::fs::create_dir_all(parent)
-            .map_err(|error| format!("创建目录 {} 失败：{error}", parent.display()))?;
-    }
-    std::fs::write(&path, next_content)
-        .map_err(|error| format!("写入 {} 失败：{error}", path.display()))?;
+    let changed = existing.as_deref() != Some(next_content.as_str());
+    let backup = if changed {
+        let backed = backup_existing_file(&path, now)?;
+        if let Some(parent) = path.parent() {
+            std::fs::create_dir_all(parent)
+                .map_err(|error| format!("创建目录 {} 失败：{error}", parent.display()))?;
+        }
+        std::fs::write(&path, next_content)
+            .map_err(|error| format!("写入 {} 失败：{error}", path.display()))?;
+        backed
+    } else {
+        None
+    };
     Ok(McpInstallResult {
         ok: true,
         client_id: client_id.to_string(),
         config_path: path.display().to_string(),
         backup_path: backup.map(|p| p.display().to_string()),
         configured: true,
+        changed,
     })
 }
 
@@ -1252,6 +1304,52 @@ model = "gpt-5-mini"
         assert!(!written.contains("old.exe"));
         assert_eq!(written.matches("[mcp_servers.qinghua-canvas]").count(), 1);
         assert!(written.contains("command = \"powershell.exe\""));
+
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn antigravity_uses_new_gemini_config_path_and_idempotent_install_reports_unchanged() {
+        let root = std::env::temp_dir().join(format!(
+            "qinghua-mcp-ag-test-{}",
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .unwrap_or_default()
+                .as_nanos()
+        ));
+        let home = root.join("home");
+        let appdata = root.join("appdata");
+        let args = vec!["-File".to_string(), "C:\\轻画\\canvas-mcp.ps1".to_string()];
+
+        let first = install_client_in(
+            "antigravity",
+            "powershell.exe",
+            &args,
+            &home,
+            &appdata,
+            UNIX_EPOCH + Duration::from_secs(1_765_800_200),
+        )
+        .unwrap();
+        assert!(first.ok && first.configured && first.changed);
+        assert!(first.config_path.ends_with(r".gemini\config\mcp_config.json") || first.config_path.ends_with(".gemini/config/mcp_config.json"));
+
+        let second = install_client_in(
+            "antigravity",
+            "powershell.exe",
+            &args,
+            &home,
+            &appdata,
+            UNIX_EPOCH + Duration::from_secs(1_765_800_210),
+        )
+        .unwrap();
+        assert!(second.ok && second.configured && !second.changed);
+        assert!(second.backup_path.is_none());
+
+        let detected = detect_clients_in(&home, &appdata).unwrap();
+        let ag = detected.iter().find(|c| c.id == "antigravity").unwrap();
+        assert!(ag.configured && ag.supports_auto_config && ag.supports_prompt_prefill);
+        let db = detected.iter().find(|c| c.id == "doubao-work").unwrap();
+        assert!(!db.supports_auto_config && db.supports_prompt_prefill);
 
         let _ = std::fs::remove_dir_all(&root);
     }

@@ -1,0 +1,265 @@
+.menu {
+  position: absolute;
+  top: calc(var(--space-3) + 38px);
+  left: var(--space-3);
+  z-index: 32;
+  width: 280px;
+  padding: 8px;
+  border-radius: 14px;
+  border: var(--border);
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-float);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  animation: quickMenuIn var(--dur-menu) var(--ease-out);
+}
+
+.menuHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 8px 6px;
+}
+
+.menuTitle {
+  font-size: var(--fs-chip);
+  font-weight: 600;
+  color: var(--text-1);
+}
+
+.menuMeta {
+  font-size: 11px;
+  color: var(--text-3);
+  font-family: var(--font-mono);
+}
+
+.menuList {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.menuItem {
+  width: 100%;
+  height: 38px;
+  padding: 0 9px;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-1);
+  font: inherit;
+  font-size: var(--fs-label);
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--dur-hover) var(--ease-out), border-color var(--dur-hover) var(--ease-out);
+}
+
+.menuItem:hover:not(:disabled) {
+  background: var(--bg-hover);
+}
+
+.menuItem:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.itemIcon {
+  width: 20px;
+  height: 20px;
+  color: var(--text-1);
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+
+.itemName {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.itemTag {
+  flex: none;
+  font-size: 11px;
+  color: var(--text-3);
+  white-space: nowrap;
+}
+
+.itemTagOk {
+  color: var(--success);
+  font-weight: 500;
+}
+
+.itemArrow {
+  flex: none;
+  color: var(--text-3);
+  display: inline-flex;
+  align-items: center;
+}
+
+.menuItem:hover:not(:disabled) .itemArrow {
+  color: var(--text-1);
+}
+
+.menuDivider {
+  height: 1px;
+  margin: 4px 4px;
+  background: var(--stroke);
+}
+
+.managerBtn {
+  width: 100%;
+  height: 34px;
+  padding: 0 9px;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-2);
+  font: inherit;
+  font-size: var(--fs-chip);
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: background var(--dur-hover) var(--ease-out), color var(--dur-hover) var(--ease-out);
+}
+
+.managerBtn:hover {
+  background: var(--bg-hover);
+  color: var(--text-1);
+}
+
+.banner {
+  position: absolute;
+  top: calc(var(--space-3) + 42px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 26;
+  max-width: min(680px, calc(100% - 32px));
+  padding: 8px 12px;
+  border-radius: 12px;
+  border: var(--border);
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-float);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text-1);
+  font-size: var(--fs-chip);
+  line-height: 1.45;
+}
+
+.bannerWarn {
+  border-color: var(--stroke-strong);
+}
+
+.bannerError {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.bannerIcon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  display: grid;
+  place-items: center;
+  color: var(--text-1);
+}
+
+.bannerText {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.bannerActions {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.bannerBtn {
+  height: 26px;
+  padding: 0 8px;
+  border-radius: 7px;
+  border: var(--border);
+  background: var(--bg-subtle);
+  color: var(--text-1);
+  font: inherit;
+  font-size: var(--fs-chip);
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background var(--dur-hover) var(--ease-out);
+}
+
+.bannerBtn:hover {
+  background: var(--bg-hover);
+}
+
+.bannerClose {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-3);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.bannerClose:hover {
+  background: var(--bg-hover);
+  color: var(--text-1);
+}
+
+.menuItem:focus-visible,
+.managerBtn:focus-visible,
+.bannerBtn:focus-visible,
+.bannerClose:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.spin {
+  animation: spinRotate 800ms linear infinite;
+}
+
+@keyframes spinRotate {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes quickMenuIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu, .spin { animation: none; }
+}
+
+:global([data-motion='reduced']) .menu,
+:global([data-motion='reduced']) .spin {
+  animation: none;
+}

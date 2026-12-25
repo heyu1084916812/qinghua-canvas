@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { CanvasMcpPanel } from './CanvasMcpPanel'
 import styles from './CanvasMcpPanel.module.css'
 
@@ -12,10 +13,16 @@ function reducedMotion(): boolean {
 
 export interface CanvasMcpModalProps {
   onClose: () => void
+  initialClientId?: string
+  onLaunchClient?: (clientId: string) => void | Promise<void>
 }
 
-/** 画布左上角「连接 Agent」唤起的独立居中弹窗面板（Esc / 遮罩 / 右上角 × 均带标准退场动画）。 */
-export function CanvasMcpModal({ onClose }: CanvasMcpModalProps) {
+/** 画布左上角「连接 Agent」或首页管理唤起的独立居中弹窗面板（Esc / 遮罩 / 右上角 × 均带标准退场动画）。 */
+export function CanvasMcpModal({
+  onClose,
+  initialClientId,
+  onLaunchClient,
+}: CanvasMcpModalProps) {
   const [closing, setClosing] = useState(false)
   const closingRef = useRef(false)
   const timerRef = useRef<number | null>(null)
@@ -50,7 +57,7 @@ export function CanvasMcpModal({ onClose }: CanvasMcpModalProps) {
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [requestClose])
 
-  return (
+  const modal = (
     <div
       className={closing ? `${styles.modalScrim} ${styles.modalScrimClosing}` : styles.modalScrim}
       role="dialog"
@@ -63,8 +70,16 @@ export function CanvasMcpModal({ onClose }: CanvasMcpModalProps) {
       }}
     >
       <div className={closing ? `${styles.modalShell} ${styles.modalShellClosing}` : styles.modalShell}>
-        <CanvasMcpPanel onClose={requestClose} />
+        <CanvasMcpPanel
+          onClose={requestClose}
+          initialClientId={initialClientId}
+          onLaunchClient={onLaunchClient}
+        />
       </div>
     </div>
   )
+
+  return typeof document !== 'undefined' && document.body
+    ? createPortal(modal, document.body)
+    : modal
 }

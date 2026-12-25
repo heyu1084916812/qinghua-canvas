@@ -8236,6 +8236,7 @@
         "网关 token 持久化和 harness 进程管理"
       ],
       "publicApi": [
+        "CanvasMcpPanelProps",
         "CanvasMcpPanel"
       ],
       "test": [
@@ -17898,9 +17899,9 @@
     {
       "module": "src/state/settings/canvasMcpSettings.ts",
       "owner": "settings-canvas-mcp",
-      "responsibility": "持久化并跨标签页实时同步 Canvas MCP 的「允许生成与编辑」权限开关。",
+      "responsibility": "持久化并跨标签页实时同步 Canvas MCP 的权限开关、最近外部客户端与豆包工作首次配置态。",
       "owns": [
-        "qinghua.canvasMcp.allowEditAndGenerate 读写与订阅",
+        "qinghua.canvasMcp.allowEditAndGenerate / lastClientId / doubaoWorkConfigured 读写与订阅",
         "storage 跨页签实时事件同步"
       ],
       "doesNotOwn": [
@@ -17909,25 +17910,31 @@
       ],
       "publicApi": [
         "CANVAS_MCP_ALLOW_EDIT_KEY",
+        "CANVAS_MCP_LAST_CLIENT_KEY",
+        "CANVAS_MCP_DOUBAO_CONFIGURED_KEY",
         "CanvasMcpSettings",
         "getCanvasMcpSettings",
         "getCanvasMcpAllowEditAndGenerate",
+        "getLastCanvasMcpClientId",
+        "getDoubaoWorkConfigured",
         "subscribeCanvasMcpSettings",
         "setCanvasMcpAllowEditAndGenerate",
+        "setLastCanvasMcpClientId",
+        "setDoubaoWorkConfigured",
         "__reloadCanvasMcpSettingsForTest"
       ],
       "test": [
         "src/state/settings/canvasMcpSettings.test.ts"
       ],
-      "budget": 100
+      "budget": 160
     },
     {
       "module": "src/features/settings/canvasMcpClients.ts",
       "owner": "settings-canvas-mcp-panel",
-      "responsibility": "维护 7 个外部 MCP 客户端元数据、工具分级清单与继续项目提示词生成逻辑。",
+      "responsibility": "维护 8 个外部 MCP 客户端元数据（含 5 个快捷启动 GUI）、工具分级清单、STDIO 分字段拆解与继续项目提示词。",
       "owns": [
-        "CANVAS_MCP_CLIENTS 客户端定义与官网指南链接",
-        "SAFE_MCP_TOOL_NAMES、EDIT_MCP_TOOL_NAMES 与 buildContinueCanvasPrompt"
+        "CANVAS_MCP_CLIENTS、QUICK_LAUNCH_MCP_CLIENTS 客户端定义与官网指南链接",
+        "extractStdioCommandParts、SAFE_MCP_TOOL_NAMES、EDIT_MCP_TOOL_NAMES 与 buildContinueCanvasPrompt"
       ],
       "doesNotOwn": [
         "Tauri invoke 或 Vite 开发桥接网络调用",
@@ -17938,6 +17945,10 @@
         "CanvasMcpBadgeTone",
         "CanvasMcpClientMeta",
         "CANVAS_MCP_CLIENTS",
+        "QUICK_LAUNCH_MCP_CLIENTS",
+        "findCanvasMcpClient",
+        "StdioCommandParts",
+        "extractStdioCommandParts",
         "SAFE_MCP_TOOL_NAMES",
         "EDIT_MCP_TOOL_NAMES",
         "buildContinueCanvasPrompt"
@@ -17945,15 +17956,15 @@
       "test": [
         "src/features/settings/canvasMcpClients.test.ts"
       ],
-      "budget": 160
+      "budget": 240
     },
     {
       "module": "src/features/settings/canvasMcpClientBridge.ts",
       "owner": "settings-canvas-mcp-panel",
-      "responsibility": "统一封装桌面端与浏览器开发态的 MCP 网关检测、客户端安装与分层连通自检。",
+      "responsibility": "统一封装桌面端与浏览器开发态的 MCP 网关检测、客户端安装、外部 GUI 唤醒与分层连通自检。",
       "owns": [
-        "fetchCanvasGatewayInfo、detectCanvasMcpClients、installCanvasMcpClient",
-        "verifyCanvasGateway /health 与 /capabilities 分层探测"
+        "fetchCanvasGatewayInfo、detectCanvasMcpClients、installCanvasMcpClient、launchCanvasMcpClient",
+        "verifyCanvasGateway 与 waitForCanvasGatewayReady 分层轮询探测"
       ],
       "doesNotOwn": [
         "设置面板 UI 渲染与提示词文本模板",
@@ -17963,6 +17974,7 @@
         "CanvasGatewayInfo",
         "DetectedMcpClientStatus",
         "InstallMcpClientResult",
+        "LaunchMcpClientResult",
         "GatewayVerifyResult",
         "canUseCanvasMcpAdmin",
         "extractPortLabel",
@@ -17970,12 +17982,15 @@
         "fetchCanvasGatewayInfo",
         "detectCanvasMcpClients",
         "installCanvasMcpClient",
-        "verifyCanvasGateway"
+        "launchCanvasMcpClient",
+        "verifyCanvasGateway",
+        "waitForCanvasGatewayReady"
       ],
       "test": [
-        "src/features/settings/canvasMcpClients.test.ts"
+        "src/features/settings/canvasMcpClients.test.ts",
+        "src/features/settings/canvasMcpLaunchOrchestrator.test.ts"
       ],
-      "budget": 220
+      "budget": 280
     },
     {
       "module": "src/features/settings/CanvasMcpAboutStrip.tsx",
@@ -18015,7 +18030,7 @@
       "test": [
         "src/app/uiSevenPoints.test.ts"
       ],
-      "budget": 80
+      "budget": 120
     },
     {
       "module": "src/features/settings/CanvasMcpModal.tsx",
@@ -18584,6 +18599,221 @@
         "src/domain/ecommerce/platformSpecs.test.ts"
       ],
       "budget": 360
+    },
+    {
+      "module": "src/state/ui/canvasMcpLaunchNotice.ts",
+      "owner": "settings-canvas-mcp",
+      "responsibility": "维护跨路由的外部 MCP 一键启动状态与顶部轻提示条订阅存储。",
+      "owns": [
+        "CanvasMcpLaunchNotice 读写、订阅与按 id 清理"
+      ],
+      "doesNotOwn": [
+        "外部客户端安装或进程唤起逻辑",
+        "React 组件渲染"
+      ],
+      "publicApi": [
+        "CanvasMcpLaunchNoticeTone",
+        "CanvasMcpLaunchNotice",
+        "getCanvasMcpLaunchNotice",
+        "subscribeCanvasMcpLaunchNotice",
+        "setCanvasMcpLaunchNotice",
+        "clearCanvasMcpLaunchNotice"
+      ],
+      "test": [
+        "src/features/settings/canvasMcpLaunchOrchestrator.test.ts"
+      ],
+      "budget": 80
+    },
+    {
+      "module": "src/features/settings/canvasMcpLaunchOrchestrator.ts",
+      "owner": "settings-canvas-mcp-panel",
+      "responsibility": "统一编排首页建空画布与已打开画布直连场景下的开权限、写配置、等网关、唤起外部 GUI 与剪贴板兜底。",
+      "owns": [
+        "launchExternalMcpClient 全链路编排与豆包首次引导分流"
+      ],
+      "doesNotOwn": [
+        "具体弹窗或快捷栏 UI 渲染",
+        "Rust Win32 进程探测与协议执行"
+      ],
+      "publicApi": [
+        "LaunchExternalMcpParams",
+        "LaunchExternalMcpOutcome",
+        "launchExternalMcpClient"
+      ],
+      "test": [
+        "src/features/settings/canvasMcpLaunchOrchestrator.test.ts"
+      ],
+      "budget": 200
+    },
+    {
+      "module": "src/features/settings/DoubaoWorkSetupModal.tsx",
+      "owner": "settings-canvas-mcp-panel",
+      "responsibility": "提供豆包工作首次接入 STDIO 自定义连接器的分字段一键复制与唤起确认浮层。",
+      "owns": [
+        "服务器名称/传输类型/启动命令/启动参数分字段复制与确认状态落盘"
+      ],
+      "doesNotOwn": [
+        "豆包之外的客户端配置写入",
+        "画布新建与路由跳转编排"
+      ],
+      "publicApi": [
+        "DoubaoWorkSetupModalProps",
+        "DoubaoWorkSetupModal"
+      ],
+      "test": [
+        "src/features/settings/canvasMcpLaunchOrchestrator.test.ts"
+      ],
+      "budget": 200
+    },
+    {
+      "module": "src/features/settings/DoubaoWorkSetupModal.module.css",
+      "owner": "settings-canvas-mcp-panel-style",
+      "responsibility": "定义豆包工作首次连接器引导浮层的遮罩、字段复制行与操作按钮令牌化样式。",
+      "owns": [
+        "DoubaoWorkSetupModal 局部布局与语义色样式"
+      ],
+      "doesNotOwn": [
+        "全局主题令牌定义"
+      ],
+      "publicApi": [
+        "CSS_MODULE:Doubao Work MCP setup modal"
+      ],
+      "test": [
+        "src/features/settings/canvasMcpLaunchOrchestrator.test.ts"
+      ],
+      "budget": 240
+    },
+    {
+      "module": "src/pages/HomePage/HomeMcpLauncherBar.tsx",
+      "owner": "home-page",
+      "responsibility": "渲染首页方式 B 独立的「外部 Agent · MCP 一键连画布」快捷启动条及配置/豆包弹窗接入。",
+      "owns": [
+        "5 家主力 GUI 客户端首页一键建画布连接启动与管理入口"
+      ],
+      "doesNotOwn": [
+        "首页原生 Agent 启动框与项目列表逻辑",
+        "底层 MCP 配置文件写入"
+      ],
+      "publicApi": [
+        "HomeMcpLauncherBar"
+      ],
+      "test": [
+        "src/pages/HomePage/HomePage.test.ts"
+      ],
+      "budget": 220
+    },
+    {
+      "module": "src/pages/HomePage/HomeMcpLauncherBar.module.css",
+      "owner": "home-page",
+      "responsibility": "定义首页外部 Agent 一键启动条的紧凑单行布局、窄屏自适应与状态圆点令牌样式。",
+      "owns": [
+        "HomeMcpLauncherBar 局部视觉样式"
+      ],
+      "doesNotOwn": [
+        "首页全局布局与主题令牌"
+      ],
+      "publicApi": [
+        "CSS_MODULE:Home MCP launcher bar"
+      ],
+      "test": [
+        "src/pages/HomePage/HomePage.test.ts"
+      ],
+      "budget": 260
+    },
+    {
+      "module": "src/pages/CanvasPage/CanvasMcpQuickLauncher.tsx",
+      "owner": "canvas-page",
+      "responsibility": "渲染画布左上角「连接 Agent」选项 1 轻量快捷菜单、顶部联结反馈条与豆包首次引导层。",
+      "owns": [
+        "画布内 5 家外部 GUI 一键直连当前项目、顶部状态浮条与管理大弹窗入口"
+      ],
+      "doesNotOwn": [
+        "画布节点图与执行引擎逻辑",
+        "CanvasMcpModal 内部双栏视图"
+      ],
+      "publicApi": [
+        "CanvasMcpQuickLauncherProps",
+        "CanvasMcpQuickLauncher"
+      ],
+      "test": [
+        "src/features/settings/canvasMcpLaunchOrchestrator.test.ts"
+      ],
+      "budget": 280
+    },
+    {
+      "module": "src/features/settings/CanvasMcpStageHeader.tsx",
+      "owner": "settings-canvas-mcp-panel",
+      "responsibility": "渲染 Canvas MCP 弹窗顶部「轻画 ⇄ 目标客户端」视觉配对舞台与关闭按钮。",
+      "owns": [
+        "轻画 CatLogo 与外部品牌图标配对展示及状态连接线"
+      ],
+      "doesNotOwn": [
+        "客户端配置状态与动作执行逻辑"
+      ],
+      "publicApi": [
+        "CanvasMcpStageHeaderProps",
+        "CanvasMcpStageHeader"
+      ],
+      "test": [
+        "src/app/uiSevenPoints.test.ts"
+      ],
+      "budget": 80
+    },
+    {
+      "module": "src/features/settings/CanvasMcpSideNav.tsx",
+      "owner": "settings-canvas-mcp-panel",
+      "responsibility": "渲染 Canvas MCP 弹窗左侧 8 个外部 Agent 客户端列表与说明切换入口。",
+      "owns": [
+        "客户端选中态、已配状态展示与说明开关"
+      ],
+      "doesNotOwn": [
+        "配置文件读写与外部客户端唤醒"
+      ],
+      "publicApi": [
+        "CanvasMcpSideNavProps",
+        "CanvasMcpSideNav"
+      ],
+      "test": [
+        "src/app/uiSevenPoints.test.ts"
+      ],
+      "budget": 90
+    },
+    {
+      "module": "src/pages/CanvasPage/CanvasMcpLaunchBanner.tsx",
+      "owner": "canvas-page",
+      "responsibility": "渲染画布顶部居中的外部 MCP 一键启动状态条，支持复制指令、重新唤起与关闭。",
+      "owns": [
+        "订阅 canvasMcpLaunchNotice 并展示连接进度、重启提示与动作按钮"
+      ],
+      "doesNotOwn": [
+        "客户端安装与唤醒底层执行逻辑"
+      ],
+      "publicApi": [
+        "CanvasMcpLaunchBannerProps",
+        "CanvasMcpLaunchBanner"
+      ],
+      "test": [
+        "src/features/settings/canvasMcpLaunchOrchestrator.test.ts"
+      ],
+      "budget": 130
+    },
+    {
+      "module": "src/pages/CanvasPage/CanvasMcpQuickLauncher.module.css",
+      "owner": "canvas-page",
+      "responsibility": "定义画布内 MCP 快捷启动浮层菜单与顶部联结反馈条的令牌化定位与动效样式。",
+      "owns": [
+        "CanvasMcpQuickLauncher 局部浮层样式"
+      ],
+      "doesNotOwn": [
+        "画布顶栏与全局主题令牌"
+      ],
+      "publicApi": [
+        "CSS_MODULE:Canvas MCP quick launcher"
+      ],
+      "test": [
+        "src/features/settings/canvasMcpLaunchOrchestrator.test.ts"
+      ],
+      "budget": 280
     }
   ]
 }

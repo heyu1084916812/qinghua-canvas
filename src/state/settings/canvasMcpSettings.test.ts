@@ -2,9 +2,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   __reloadCanvasMcpSettingsForTest,
   CANVAS_MCP_ALLOW_EDIT_KEY,
+  CANVAS_MCP_DOUBAO_CONFIGURED_KEY,
+  CANVAS_MCP_LAST_CLIENT_KEY,
   getCanvasMcpAllowEditAndGenerate,
   getCanvasMcpSettings,
+  getDoubaoWorkConfigured,
+  getLastCanvasMcpClientId,
   setCanvasMcpAllowEditAndGenerate,
+  setDoubaoWorkConfigured,
+  setLastCanvasMcpClientId,
   subscribeCanvasMcpSettings,
 } from './canvasMcpSettings'
 
@@ -44,9 +50,25 @@ describe('canvasMcpSettings', () => {
 
   it('defaults allowEditAndGenerate to false and keeps stable snapshot identity', () => {
     expect(getCanvasMcpAllowEditAndGenerate()).toBe(false)
+    expect(getLastCanvasMcpClientId()).toBe('workbuddy')
+    expect(getDoubaoWorkConfigured()).toBe(false)
     const first = getCanvasMcpSettings()
-    expect(first).toEqual({ allowEditAndGenerate: false })
+    expect(first).toEqual({
+      allowEditAndGenerate: false,
+      lastClientId: 'workbuddy',
+      doubaoWorkConfigured: false,
+    })
     expect(getCanvasMcpSettings()).toBe(first)
+  })
+
+  it('persists lastClientId and doubaoWorkConfigured across reload', () => {
+    setLastCanvasMcpClientId('antigravity')
+    setDoubaoWorkConfigured(true)
+    expect(globalThis.localStorage.getItem(CANVAS_MCP_LAST_CLIENT_KEY)).toBe('antigravity')
+    expect(globalThis.localStorage.getItem(CANVAS_MCP_DOUBAO_CONFIGURED_KEY)).toBe('true')
+    __reloadCanvasMcpSettingsForTest()
+    expect(getLastCanvasMcpClientId()).toBe('antigravity')
+    expect(getDoubaoWorkConfigured()).toBe(true)
   })
 
   it('persists toggle state under qinghua.canvasMcp.allowEditAndGenerate and notifies subscribers', () => {

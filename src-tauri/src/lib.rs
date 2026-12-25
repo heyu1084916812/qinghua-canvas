@@ -22,6 +22,7 @@ mod browser_profiles;
 mod browser_view_input;
 mod browser_view_rules;
 mod canvas_gateway;
+mod canvas_mcp_launcher;
 mod clipper_receiver;
 mod clipper_update;
 mod credential_vault;
@@ -284,6 +285,7 @@ pub fn run() {
             canvas_gateway::canvas_gateway_respond,
             canvas_gateway::canvas_mcp_detect_clients,
             canvas_gateway::canvas_mcp_install_client,
+            canvas_gateway::canvas_mcp_launch_client,
             clipper_receiver::clipper_receiver_info,
             clipper_receiver::clipper_take_pending,
             clipper_receiver::clipper_pending_snapshot,

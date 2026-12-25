@@ -17,6 +17,7 @@ import { ArrowUpRight, Icon, Plus } from '../../ui/icon'
 import { ProjectsPage } from '../ProjectsPage/ProjectsPage'
 import { HomeAgentComposer } from './HomeAgentComposer'
 import { HomeFeaturedMedia } from './HomeFeaturedMedia'
+import { HomeMcpLauncherBar } from './HomeMcpLauncherBar'
 import styles from './HomePage.module.css'
 
 const HOME_TAGLINE = '给图片与视频生成用的无限画布'
@@ -169,6 +170,8 @@ export function HomePage() {
           </div>
           <HomeAgentComposer scrollContainerRef={pageRef} />
         </section>
+
+        <HomeMcpLauncherBar />
 
         <section className={styles.bento} aria-label="最近创作与工作台入口">
           <button

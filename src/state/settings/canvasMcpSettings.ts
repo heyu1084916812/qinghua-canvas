@@ -1,14 +1,19 @@
 /**
- * Canvas MCP 权限设置（对账 #1321）。
+ * Canvas MCP 偏好与权限设置（对账 #1321 / #1366）。
  *
- * 与通知/外观偏好同一口径：本机 `localStorage` 持久化，默认关闭「允许生成与编辑」，
- * 只开放只读/非破坏布局类工具（11 个）；用户显式开启后实时向 `CanvasGatewayBridge`
- * 与设置页双端同步并解锁全量 25 个安全与生成编辑工具。
+ * 本机 `localStorage` 持久化：
+ * - `allowEditAndGenerate`：默认关闭（11 安全工具）；一键启动或用户开启后实时解锁 25 工具；
+ * - `lastClientId`：记住上次使用的外部 Agent 客户端；
+ * - `doubaoWorkConfigured`：记录豆包工作首次手动 STDIO 连接器是否已确认保存。
  */
 export const CANVAS_MCP_ALLOW_EDIT_KEY = 'qinghua.canvasMcp.allowEditAndGenerate'
+export const CANVAS_MCP_LAST_CLIENT_KEY = 'qinghua.canvasMcp.lastClientId'
+export const CANVAS_MCP_DOUBAO_CONFIGURED_KEY = 'qinghua.canvasMcp.doubaoWorkConfigured'
 
 export interface CanvasMcpSettings {
   allowEditAndGenerate: boolean
+  lastClientId: string
+  doubaoWorkConfigured: boolean
 }
 
 let state: CanvasMcpSettings = read()
@@ -17,10 +22,21 @@ let storageListenerAttached = false
 
 function read(): CanvasMcpSettings {
   try {
-    const raw = globalThis.localStorage?.getItem(CANVAS_MCP_ALLOW_EDIT_KEY)
-    return { allowEditAndGenerate: raw === 'true' }
+    const ls = globalThis.localStorage
+    const rawEdit = ls?.getItem(CANVAS_MCP_ALLOW_EDIT_KEY)
+    const rawClient = ls?.getItem(CANVAS_MCP_LAST_CLIENT_KEY)?.trim()
+    const rawDoubao = ls?.getItem(CANVAS_MCP_DOUBAO_CONFIGURED_KEY)
+    return {
+      allowEditAndGenerate: rawEdit === 'true',
+      lastClientId: rawClient || 'workbuddy',
+      doubaoWorkConfigured: rawDoubao === 'true',
+    }
   } catch {
-    return { allowEditAndGenerate: false }
+    return {
+      allowEditAndGenerate: false,
+      lastClientId: 'workbuddy',
+      doubaoWorkConfigured: false,
+    }
   }
 }
 
@@ -30,7 +46,13 @@ function notify(): void {
 
 function syncFromStorage(): void {
   const next = read()
-  if (next.allowEditAndGenerate === state.allowEditAndGenerate) return
+  if (
+    next.allowEditAndGenerate === state.allowEditAndGenerate &&
+    next.lastClientId === state.lastClientId &&
+    next.doubaoWorkConfigured === state.doubaoWorkConfigured
+  ) {
+    return
+  }
   state = next
   notify()
 }
@@ -40,7 +62,12 @@ function ensureStorageSync(): void {
   if (typeof window === 'undefined' || typeof window.addEventListener !== 'function') return
   storageListenerAttached = true
   window.addEventListener('storage', (event: StorageEvent) => {
-    if (event.key === CANVAS_MCP_ALLOW_EDIT_KEY || event.key === null) {
+    if (
+      event.key === CANVAS_MCP_ALLOW_EDIT_KEY ||
+      event.key === CANVAS_MCP_LAST_CLIENT_KEY ||
+      event.key === CANVAS_MCP_DOUBAO_CONFIGURED_KEY ||
+      event.key === null
+    ) {
       syncFromStorage()
     }
   })
@@ -54,6 +81,14 @@ export function getCanvasMcpAllowEditAndGenerate(): boolean {
   return state.allowEditAndGenerate
 }
 
+export function getLastCanvasMcpClientId(): string {
+  return state.lastClientId
+}
+
+export function getDoubaoWorkConfigured(): boolean {
+  return state.doubaoWorkConfigured
+}
+
 export function subscribeCanvasMcpSettings(fn: () => void): () => void {
   ensureStorageSync()
   listeners.add(fn)
@@ -65,12 +100,39 @@ export function subscribeCanvasMcpSettings(fn: () => void): () => void {
 export function setCanvasMcpAllowEditAndGenerate(allow: boolean): void {
   const next = Boolean(allow)
   if (state.allowEditAndGenerate !== next) {
-    state = { allowEditAndGenerate: next }
+    state = { ...state, allowEditAndGenerate: next }
   }
   try {
     globalThis.localStorage?.setItem(CANVAS_MCP_ALLOW_EDIT_KEY, next ? 'true' : 'false')
   } catch {
     /* 隐私模式写盘失败时保留本次会话内存状态 */
+  }
+  notify()
+}
+
+export function setLastCanvasMcpClientId(clientId: string): void {
+  const clean = clientId.trim()
+  if (!clean) return
+  if (state.lastClientId !== clean) {
+    state = { ...state, lastClientId: clean }
+  }
+  try {
+    globalThis.localStorage?.setItem(CANVAS_MCP_LAST_CLIENT_KEY, clean)
+  } catch {
+    /* ignore */
+  }
+  notify()
+}
+
+export function setDoubaoWorkConfigured(configured: boolean): void {
+  const next = Boolean(configured)
+  if (state.doubaoWorkConfigured !== next) {
+    state = { ...state, doubaoWorkConfigured: next }
+  }
+  try {
+    globalThis.localStorage?.setItem(CANVAS_MCP_DOUBAO_CONFIGURED_KEY, next ? 'true' : 'false')
+  } catch {
+    /* ignore */
   }
   notify()
 }
