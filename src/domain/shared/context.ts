@@ -421,6 +421,17 @@ export function assembleContextBundle(input: {
       const text = (revision?.text ?? memory.text).trim()
       return text ? [{ memory, text }] : []
     })
+  // 同主题键下，更具体的作用域（本会话 > 当前画布/项目 > 工作台 > 全局）自然覆盖更宽泛作用域；
+  // 只有「同一作用域内」同主题键出现不同值时才视为冲突（#1376）。
+  const highestScopeByKey = new Map<string, number>()
+  for (const { memory } of resolvedMemories) {
+    const key = normalizeContextMemoryKey(memory.key)
+    if (!key) continue
+    const rank = SCOPE_RANK[contextMemoryScopeOf(memory)]
+    const prev = highestScopeByKey.get(key) ?? 0
+    if (rank > prev) highestScopeByKey.set(key, rank)
+  }
+  const effectiveMemories: { memory: ContextMemory; text: string }[] = []
   const hardConstraints: string[] = []
   const facts: string[] = []
   const softPreferences: string[] = []
@@ -428,6 +439,19 @@ export function assembleContextBundle(input: {
   const sessionDecisions: string[] = []
   const memoryRefs: ContextBundle['memoryRefs'] = []
   const omittedMemoryRefs: ContextBundle['budget']['omittedMemoryRefs'] = []
+  for (const entry of resolvedMemories) {
+    const key = normalizeContextMemoryKey(entry.memory.key)
+    const rank = SCOPE_RANK[contextMemoryScopeOf(entry.memory)]
+    if (key && (highestScopeByKey.get(key) ?? rank) > rank) {
+      omittedMemoryRefs.push({
+        id: entry.memory.id,
+        revision: entry.memory.currentRevision,
+        reason: 'overridden_by_narrower_scope',
+      })
+      continue
+    }
+    effectiveMemories.push(entry)
+  }
   const maxMemoryChars =
     typeof input.memoryCharBudget === 'number' &&
     Number.isFinite(input.memoryCharBudget) &&
@@ -436,7 +460,7 @@ export function assembleContextBundle(input: {
       : DEFAULT_MEMORY_CHAR_BUDGET
   let usedMemoryChars = 0
 
-  for (const { memory, text } of resolvedMemories) {
+  for (const { memory, text } of effectiveMemories) {
     const memoryScope = contextMemoryScopeOf(memory)
     const mustKeep =
       memory.kind === 'constraint' ||
@@ -532,7 +556,7 @@ export function assembleContextBundle(input: {
         })),
       ),
     ),
-    ...memoryConflictsOf(resolvedMemories).flatMap((conflict) =>
+    ...memoryConflictsOf(effectiveMemories).flatMap((conflict) =>
       conflict.values.flatMap((value) =>
         conflict.sources.map((source) => ({
           key: conflict.key,

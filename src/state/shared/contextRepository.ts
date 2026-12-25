@@ -26,6 +26,26 @@ import { isWorkbenchId, type WorkbenchId } from '../../domain/shared/workbench'
 import type { RowOf, StoragePort } from '../../platform/ports'
 import { createId } from '../../shared/id'
 
+const memoryChangeListeners = new Set<() => void>()
+
+/** 订阅个人记忆表的任意增删改/命中变更，供画布 Agent 面板与设置页即时同步（#1376）。 */
+export function subscribeContextMemories(listener: () => void): () => void {
+  memoryChangeListeners.add(listener)
+  return () => {
+    memoryChangeListeners.delete(listener)
+  }
+}
+
+function emitContextMemoriesChanged(): void {
+  for (const listener of memoryChangeListeners) {
+    try {
+      listener()
+    } catch {
+      // 隔离单个订阅方异常
+    }
+  }
+}
+
 export interface ContextRepository {
   listMemories(): Promise<ContextMemory[]>
   listMemoryRevisions(memoryId?: string): Promise<ContextMemoryRevision[]>
@@ -561,7 +581,10 @@ export function createContextRepository(storage: StoragePort): ContextRepository
         await tx.put('contextMemoryRevisions', revision as never)
         return next
       },
-    )
+    ).then((result) => {
+      if (result) emitContextMemoriesChanged()
+      return result
+    })
 
   const createMemoryImpl: ContextRepository['createMemory'] = async (input) => {
     const value = input.text.trim()
@@ -657,6 +680,7 @@ export function createContextRepository(storage: StoragePort): ContextRepository
         await tx.put('contextMemoryRevisions', revision as never)
       },
     )
+    emitContextMemoriesChanged()
     return memory
   }
 
@@ -667,6 +691,7 @@ export function createContextRepository(storage: StoragePort): ContextRepository
     if (refs.length === 0) return
     const revisions = new Map(refs.map((ref) => [ref.id, ref.revision]))
     const memories = await storage.query('contextMemories', {})
+    let touched = false
     for (const row of memories) {
       const expectedRevision = revisions.get(String(row.id))
       if (expectedRevision === undefined) continue
@@ -677,7 +702,9 @@ export function createContextRepository(storage: StoragePort): ContextRepository
         useCount: (current.useCount ?? 0) + 1,
         lastUsedAt: usedAt,
       } as never)
+      touched = true
     }
+    if (touched) emitContextMemoriesChanged()
   }
 
   return {
@@ -698,6 +725,7 @@ export function createContextRepository(storage: StoragePort): ContextRepository
       if (!rows[0]) return null
       const next = { ...memoryOf(rows[0]), enabled, updatedAt: Date.now() }
       await storage.put('contextMemories', next as never)
+      emitContextMemoriesChanged()
       return next
     },
 
@@ -712,6 +740,7 @@ export function createContextRepository(storage: StoragePort): ContextRepository
           await tx.delete('contextMemories', id)
         },
       )
+      emitContextMemoriesChanged()
     },
 
     async purgeExpiredMemories(now = Date.now()) {

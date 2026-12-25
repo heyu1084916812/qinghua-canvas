@@ -1,4 +1,5 @@
 import type { AgentSession } from '../../../../state/agent/sessionStore'
+import { Brain, Icon } from '../../../../ui/icon'
 import {
   IconCheck,
   IconClose,
@@ -9,6 +10,7 @@ import {
 } from '../../toolbar/icons'
 import { ParamPicker } from '../ParamPicker'
 import styles from './AgentPanel.module.css'
+import memoryStyles from './CanvasMemoryDrawer.module.css'
 
 export interface AgentPanelHeaderProps {
   sessions: readonly AgentSession[]
@@ -17,6 +19,9 @@ export interface AgentPanelHeaderProps {
   titleDraft: string
   pickerOpen: boolean
   confirmDelete: boolean
+  memoryOpen?: boolean
+  memoryCount?: number
+  onToggleMemory?: () => void
   onTitleDraftChange(value: string): void
   onCommitRename(): void
   onCancelRename(): void
@@ -42,6 +47,9 @@ export function AgentPanelHeader({
   titleDraft,
   pickerOpen,
   confirmDelete,
+  memoryOpen = false,
+  memoryCount = 0,
+  onToggleMemory,
   onTitleDraftChange,
   onCommitRename,
   onCancelRename,
@@ -157,6 +165,27 @@ export function AgentPanelHeader({
               <IconDelete size={16} />
             )}
           </button>
+          {onToggleMemory && (
+            <button
+              type="button"
+              className={`${memoryStyles.headerMemBtn} ${memoryOpen ? memoryStyles.headerMemBtnOpen : ''}`}
+              onClick={onToggleMemory}
+              title={
+                memoryCount > 0
+                  ? `当前画布生效记忆 ${memoryCount} 条（点击查看与管理）`
+                  : '当前画布长期记忆'
+              }
+              aria-label="当前画布长期记忆"
+              aria-pressed={memoryOpen}
+              data-agent-memory
+              data-agent-memory-count={memoryCount}
+            >
+              <Icon icon={Brain} px={15} />
+              {memoryCount > 0 && (
+                <span className={memoryStyles.headerMemBadge}>{memoryCount}</span>
+              )}
+            </button>
+          )}
           <button
             type="button"
             className={styles.iconBtn}

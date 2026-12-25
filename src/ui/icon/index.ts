@@ -29,6 +29,7 @@ export {
   Bookmark,
   BookOpen,
   Box,
+  Brain,
   Cable,
   Camera,
   Check,

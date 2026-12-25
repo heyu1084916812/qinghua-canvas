@@ -1,8 +1,9 @@
-import type { ComponentProps } from 'react'
+import { useState, type ComponentProps } from 'react'
 import type { AgentSession } from '../../../../state/agent/sessionStore'
 import { AgentComposerPane } from './AgentComposerPane'
 import { AgentConversationPane } from './AgentConversationPane'
 import { AgentPanelHeader } from './AgentPanelHeader'
+import { CanvasMemoryDrawer, useCanvasActiveMemoryCount } from './CanvasMemoryDrawer'
 import styles from './AgentPanel.module.css'
 
 export interface AgentPanelViewProps {
@@ -30,16 +31,28 @@ export function AgentPanelView({
   onDismissPicker,
   onDropFiles,
 }: AgentPanelViewProps) {
+  const [memoryOpen, setMemoryOpen] = useState(false)
+  const projectId =
+    current?.projectId ??
+    (composerProps.graph as { projectId?: string } | undefined)?.projectId
+  const memoryCount = useCanvasActiveMemoryCount(projectId, current?.id)
+
   return (
     <aside
       className={styles.panel}
       data-agent-panel
       data-agent-session-id={current?.id}
       /**
-       * Esc 先关参数浮层：输入框里的 Esc 不应把整块面板收起来。
+       * Esc 先关参数浮层或记忆抽屉：输入框里的 Esc 不应把整块面板收起来。
        */
       onKeyDown={(event) => {
-        if (event.key !== 'Escape' || !openPicker) return
+        if (event.key !== 'Escape') return
+        if (memoryOpen) {
+          event.preventDefault()
+          setMemoryOpen(false)
+          return
+        }
+        if (!openPicker) return
         event.preventDefault()
         onDismissPicker()
       }}
@@ -49,7 +62,19 @@ export function AgentPanelView({
         onDropFiles(event.dataTransfer?.files ?? null)
       }}
     >
-      <AgentPanelHeader {...headerProps} />
+      <AgentPanelHeader
+        {...headerProps}
+        memoryOpen={memoryOpen}
+        memoryCount={memoryCount}
+        onToggleMemory={projectId ? () => setMemoryOpen((open) => !open) : undefined}
+      />
+      {memoryOpen && projectId && (
+        <CanvasMemoryDrawer
+          projectId={projectId}
+          sessionId={current?.id}
+          onClose={() => setMemoryOpen(false)}
+        />
+      )}
       <AgentConversationPane
         {...conversationProps}
         skillCount={

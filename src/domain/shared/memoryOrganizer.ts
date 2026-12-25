@@ -54,8 +54,11 @@ export function inferMemoryKey(text: string): string | undefined {
     [/(?:品牌主色|主色|品牌色)/, 'brand.primaryColor'],
     [/(?:品牌字体|标题字体|正文字体|字体)/, 'brand.font'],
     [/(?:品牌语言|语言)/, 'brand.language'],
-    [/(?:项目尺寸|画布尺寸|成品尺寸|尺寸|比例)/, 'project.size'],
+    [/(?:项目尺寸|画布尺寸|成品尺寸|尺寸|比例|画幅)/, 'project.size'],
     [/(?:产品名|产品名称)/, 'product.name'],
+    [/(?:画风|视觉风格|美术风格|色调|影调)/, 'canvas.style'],
+    [/(?:角色设定|主角设定|人物设定)/, 'canvas.character'],
+    [/(?:默认模型|生图模型|出图模型|视频模型)/, 'canvas.model'],
   ]
   return pairs.find(([pattern]) => pattern.test(text))?.[1]
 }
@@ -64,9 +67,14 @@ export function inferMemoryScope(
   text: string,
   context: MemoryCandidateContext = {},
 ): ContextMemoryScope {
-  if (/(?:这个项目|本项目)/.test(text) && context.projectId) return 'project'
+  if (/(?:当前画布|这个画布|本画布|这张画布|这个项目|本项目)/.test(text) && context.projectId) {
+    return 'project'
+  }
   if (/(?:这次对话|当前会话|本会话)/.test(text) && context.sessionId) {
     return 'session'
+  }
+  if (/(?:画布工作台|全部画布|所有画布|每个画布)/.test(text) && context.workbench) {
+    return 'workbench'
   }
   if (/(?:以后|每次|所有项目|长期|默认)/.test(text)) return 'global'
   return context.workbench ? 'workbench' : 'global'

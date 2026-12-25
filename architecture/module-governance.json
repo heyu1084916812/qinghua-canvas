@@ -18956,6 +18956,71 @@
         "scripts/check-theme.mjs"
       ],
       "budget": 320
+    },
+    {
+      "module": "src/workbenches/canvas/panels/AgentPanel/canvasMemoryModel.ts",
+      "owner": "canvas-agent",
+      "responsibility": "将个人长期记忆按当前画布 Agent 视角分区排序、计算跨层级同名键覆盖与同层级冲突，并校验画布记忆草稿。",
+      "owns": [
+        "partitionCanvasMemories / filterCanvasMemoryItems / validateCanvasMemoryDraft"
+      ],
+      "doesNotOwn": [
+        "记忆持久化存储与抽屉 DOM 渲染"
+      ],
+      "publicApi": [
+        "CanvasMemoryFilter",
+        "CanvasMemoryViewItem",
+        "CanvasMemoryConflict",
+        "CanvasMemoryPartition",
+        "CANVAS_MEMORY_KIND_LABELS",
+        "formatCanvasMemoryScopeLabel",
+        "partitionCanvasMemories",
+        "filterCanvasMemoryItems",
+        "validateCanvasMemoryDraft"
+      ],
+      "test": [
+        "src/workbenches/canvas/panels/AgentPanel/canvasMemoryModel.test.ts"
+      ],
+      "budget": 240
+    },
+    {
+      "module": "src/workbenches/canvas/panels/AgentPanel/CanvasMemoryDrawer.tsx",
+      "owner": "canvas-agent",
+      "responsibility": "在画布 Agent 面板内提供当前画布长期记忆抽屉与头部计数订阅，支持快速记住、筛选、启停、作用域升降与编辑删除。",
+      "owns": [
+        "CanvasMemoryDrawer 与 useCanvasActiveMemoryCount"
+      ],
+      "doesNotOwn": [
+        "跨工作台全局记忆管理页与记忆表事务实现"
+      ],
+      "publicApi": [
+        "CanvasMemoryDrawer",
+        "useCanvasActiveMemoryCount"
+      ],
+      "test": [
+        "src/workbenches/canvas/panels/AgentPanel/canvasMemoryModel.test.ts"
+      ],
+      "budget": 440
+    },
+    {
+      "module": "src/workbenches/canvas/panels/AgentPanel/CanvasMemoryDrawer.module.css",
+      "owner": "canvas-agent",
+      "responsibility": "定义画布 Agent 面板内长期记忆抽屉与头部计数按钮的布局与视觉样式。",
+      "owns": [
+        "CanvasMemoryDrawer 抽屉、卡片、标签与头部记忆按钮样式"
+      ],
+      "doesNotOwn": [
+        "全局设计令牌色值定义与 Agent 主壳体布局"
+      ],
+      "publicApi": [
+        "CSS_MODULE:CanvasMemoryDrawer",
+        "CSS_CLASS:drawer",
+        "CSS_CLASS:headerMemBtn"
+      ],
+      "test": [
+        "scripts/check-theme.mjs"
+      ],
+      "budget": 460
     }
   ]
 }
