@@ -16,6 +16,27 @@ export type BatchExportNaming =
   | '{项目}_{序号}_{节点名}'
   | '{日期}_{节点名}'
 export type BatchExportFormat = 'original' | 'png' | 'jpeg' | 'webp'
+export type BentoLayoutMode = 'top-hero' | 'left-hero'
+export type BentoCardId =
+  | 'look'
+  | 'channels'
+  | 'network'
+  | 'storage'
+  | 'workflow'
+  | 'agent'
+  | 'connect'
+  | 'about'
+
+export const DEFAULT_BENTO_ORDER: readonly BentoCardId[] = [
+  'look',
+  'channels',
+  'network',
+  'storage',
+  'workflow',
+  'agent',
+  'connect',
+  'about',
+]
 
 export const EDGE_WIDTH_PRESETS = [1, 1.5, 2.2, 3] as const
 export const SPLIT_RATIO_PRESETS: readonly ExternalSplitRatio[] = [50, 60, 66, 70]
@@ -54,6 +75,10 @@ export interface WorkspacePrefs {
   exportFormat: BatchExportFormat
   /** 可选自定义网络代理地址（留空跟随系统代理） */
   proxyUrl: string
+  /** 全局设置暗房 Bento 主位排布形态：顶部主位大卡（方案 A）/ 左侧竖向主台（方案 B） */
+  bentoLayout: BentoLayoutMode
+  /** 全局设置暗房 Bento 8 张卡片的自定义顺位（第 0 项即主显示位） */
+  bentoOrder: readonly BentoCardId[]
 }
 
 export const WORKSPACE_PREFS_STORAGE_KEY = 'flow:workspacePrefs'
@@ -73,6 +98,26 @@ export const DEFAULT_WORKSPACE_PREFS: Readonly<WorkspacePrefs> = {
   exportNaming: '{序号}_{节点名}',
   exportFormat: 'original',
   proxyUrl: '',
+  bentoLayout: 'top-hero',
+  bentoOrder: DEFAULT_BENTO_ORDER,
+}
+
+const BENTO_LAYOUTS = new Set<string>(['top-hero', 'left-hero'])
+const BENTO_CARD_SET = new Set<string>(DEFAULT_BENTO_ORDER)
+
+export function normalizeBentoOrder(raw: unknown): BentoCardId[] {
+  const out: BentoCardId[] = []
+  if (Array.isArray(raw)) {
+    for (const item of raw) {
+      if (typeof item === 'string' && BENTO_CARD_SET.has(item) && !out.includes(item as BentoCardId)) {
+        out.push(item as BentoCardId)
+      }
+    }
+  }
+  for (const fallback of DEFAULT_BENTO_ORDER) {
+    if (!out.includes(fallback)) out.push(fallback)
+  }
+  return out
 }
 
 const EDGE_STYLES = new Set<string>(['bezier', 'step', 'straight'])
@@ -135,6 +180,10 @@ export function normalizeWorkspacePrefs(raw: unknown): WorkspacePrefs {
       ? (src.exportFormat as BatchExportFormat)
       : DEFAULT_WORKSPACE_PREFS.exportFormat,
     proxyUrl: typeof src.proxyUrl === 'string' ? src.proxyUrl.trim() : '',
+    bentoLayout: BENTO_LAYOUTS.has(String(src.bentoLayout))
+      ? (src.bentoLayout as BentoLayoutMode)
+      : DEFAULT_WORKSPACE_PREFS.bentoLayout,
+    bentoOrder: normalizeBentoOrder(src.bentoOrder),
   }
 }
 

@@ -11,6 +11,12 @@
   height: 138px;
 }
 
+.stageFill {
+  flex: 1 1 auto;
+  height: auto;
+  min-height: 148px;
+}
+
 .snapGuide {
   position: absolute;
   top: 0;

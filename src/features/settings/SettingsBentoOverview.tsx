@@ -1,9 +1,10 @@
-import { useEffect, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { useChannels } from '../../app/providers/ChannelStoreProvider'
 import { useFonts } from '../../app/providers/FontProvider'
 import { usePlatform } from '../../app/providers/PlatformProvider'
 import { useTheme } from '../../app/ThemeProvider'
-import { ACCENT_PALETTES, accentTokens } from '../../domain/ui/appearance'
+import type { ContextMemory } from '../../domain/shared/context'
+import { DEFAULT_BENTO_ORDER, type BentoCardId } from '../../domain/ui/workspacePrefs'
 import { createContextRepository } from '../../state/shared/contextRepository'
 import {
   getAgentCanvasReview,
@@ -19,14 +20,15 @@ import {
   patchWorkspacePrefs,
   subscribeWorkspacePrefs,
 } from '../../state/ui/workspacePrefs'
-import { ChevronRight, Icon, Palette, Plug } from '../../ui/icon'
+import { ChevronRight, Icon, Pin, RotateCcw } from '../../ui/icon'
+import { reorderBentoCards } from './bentoSpringLayout'
 import {
   getLastDiagnosticResults,
   subscribeLastDiagnosticResults,
   summarizeDiagnostics,
 } from './networkDiagnostics'
-import { SettingsBentoSecondaryCards } from './SettingsBentoSecondaryCards'
-import { SettingsLiveCanvasPreview } from './SettingsLiveCanvasPreview'
+import { BENTO_CARD_META, type BentoSharedData } from './SettingsBentoShared'
+import { SettingsBentoCardLayers } from './SettingsBentoCardLayers'
 import {
   readStorageOverviewSnapshot,
   rememberStorageOverviewUpdate,
@@ -36,16 +38,14 @@ import {
   type StorageAssetCounts,
   type StorageUsage,
 } from './storageOverviewRefresh'
+import { useBentoSpringStage } from './useBentoSpringStage'
 import styles from './SettingsBentoOverview.module.css'
 
-const BENTO_ACCENTS = ACCENT_PALETTES.filter((p) =>
-  (['ink', 'blue', 'green', 'amber', 'rose'] as const).includes(
-    p.id as 'ink' | 'blue' | 'green' | 'amber' | 'rose',
-  ),
-)
-
 /**
- * 全局设置「暗房 Bento 总览」12 列不对称仪表盘（#1377）。
+ * 全局设置「自适应弹性主位 Bento 总览」（#1378）。
+ *
+ * - 支持 **方案 A（顶部主位大卡）** 与 **方案 B（左侧竖向主台）** 实时平滑切换，并记忆选择；
+ * - 8 张卡片持久化挂载，由 60fps 连续胡克弹簧物理舞台驱动，贴面推挤形变、零瞬移流动换位。
  */
 export function SettingsBentoOverview({
   onSelectSection,
@@ -90,11 +90,9 @@ export function SettingsBentoOverview({
     cachedStorage?.assets ?? null,
   )
   const [cacheBytes, setCacheBytes] = useState<number | null>(cachedStorage?.cacheBytes ?? null)
-  const [memoryCount, setMemoryCount] = useState<number>(0)
-  const [defaultSummary, setDefaultSummary] = useState<{ model: string; ratio: string }>({
-    model: 'Nano Banana 2',
-    ratio: '3:4',
-  })
+  const [memories, setMemories] = useState<ContextMemory[]>([])
+  const [selectedChannelId, setSelectedChannelId] = useState('')
+  const [defaultSummary, setDefaultSummary] = useState({ model: 'Nano Banana 2', ratio: '3:4' })
 
   useEffect(() => {
     const refresh = startStorageOverviewRefresh(
@@ -118,7 +116,7 @@ export function SettingsBentoOverview({
     void createContextRepository(platform.storage)
       .listMemories()
       .then((rows) => {
-        if (alive) setMemoryCount(rows.filter((m) => m.enabled).length)
+        if (alive) setMemories(rows.filter((m) => m.enabled))
       })
       .catch(() => {})
     void channels
@@ -136,159 +134,162 @@ export function SettingsBentoOverview({
     }
   }, [platform.storage, channels])
 
-  const enabledChannels = channelList.filter((ch) => ch.enabled)
-  const visibleChips = (enabledChannels.length > 0 ? enabledChannels : channelList).slice(0, 6)
-  const totalKeyGroups = enabledChannels.reduce(
-    (sum, ch) => sum + Math.max(1, ch.credentialGroups?.length ?? 0),
-    0,
+  const handleOrderChange = useCallback((next: BentoCardId[]) => {
+    patchWorkspacePrefs({ bentoOrder: next })
+  }, [])
+
+  const { stageRef, draggingId, suppressClickRef, bindCardEl, startCardDrag } =
+    useBentoSpringStage({
+      order: prefs.bentoOrder,
+      layout: prefs.bentoLayout,
+      squeezedClassName: styles.cardSqueezed,
+      onOrderChange: handleOrderChange,
+    })
+
+  const promoteCard = (id: BentoCardId) => {
+    patchWorkspacePrefs({ bentoOrder: reorderBentoCards(prefs.bentoOrder, id, 0) })
+  }
+
+  const isCustomOrder = useMemo(
+    () => prefs.bentoOrder.some((id, idx) => id !== DEFAULT_BENTO_ORDER[idx]),
+    [prefs.bentoOrder],
   )
-  const diagSummary = lastDiag ? summarizeDiagnostics(lastDiag) : null
+  const diagSummary = useMemo(
+    () => (lastDiag ? summarizeDiagnostics(lastDiag) : null),
+    [lastDiag],
+  )
+
+  const sharedData: BentoSharedData = {
+    theme,
+    accent: appearance.accent,
+    onSetAccent: setAccent,
+    prefs,
+    onPatchPrefs: patchWorkspacePrefs,
+    channels: channelList,
+    selectedChannelId,
+    onSelectChannelId: setSelectedChannelId,
+    diagSummary,
+    lastDiag,
+    defaultModel: defaultSummary.model,
+    defaultRatio: defaultSummary.ratio,
+    usage,
+    projectsCount,
+    assetsCount,
+    cacheBytes,
+    agentContextWindow,
+    agentCanvasReview,
+    memories,
+    onSelectSection,
+  }
+
+  const heroId = prefs.bentoOrder[0] ?? 'look'
 
   return (
-    <div className={styles.grid} data-settings-bento-overview data-darkroom-layout>
-      {/* Row 1 Left (7 cols): 模型服务与多 Key 分组 */}
-      <button
-        type="button"
-        className={`${styles.card} ${styles.cardClick} ${styles.span7}`}
-        data-bento-card="channels"
-        onClick={() => onSelectSection('channels')}
-      >
-        <div className={styles.cardHeadTop}>
-          <div className={styles.titleWithIcon}>
-            <span className={styles.plainIcon} aria-hidden="true">
-              <Icon icon={Plug} px={19} />
-            </span>
-            <div className={styles.titleStack}>
-              <span className={styles.cardTitle}>模型服务与多 Key 分组</span>
-              <span className={styles.cardSub}>
-                {enabledChannels.length} 家渠道 · {totalKeyGroups} 个独立 Key 分组 · 全局选路优先级已启用
-              </span>
-            </div>
+    <div className={styles.wrap} data-settings-bento-overview data-darkroom-layout>
+      <div className={styles.toolbar}>
+        <span className={styles.toolbarHint}>
+          直接推挤卡片换位 · 首位主卡自适应展开（当前主卡：{BENTO_CARD_META[heroId].title}）
+        </span>
+        <div className={styles.toolbarRight}>
+          <div className={styles.seg} role="radiogroup" aria-label="主位卡片排布形态">
+            <button
+              type="button"
+              role="radio"
+              aria-checked={prefs.bentoLayout === 'top-hero'}
+              data-bento-layout-switch="top-hero"
+              className={
+                prefs.bentoLayout === 'top-hero' ? `${styles.segBtn} ${styles.segBtnOn}` : styles.segBtn
+              }
+              onClick={() => patchWorkspacePrefs({ bentoLayout: 'top-hero' })}
+            >
+              顶部主位
+            </button>
+            <button
+              type="button"
+              role="radio"
+              aria-checked={prefs.bentoLayout === 'left-hero'}
+              data-bento-layout-switch="left-hero"
+              className={
+                prefs.bentoLayout === 'left-hero'
+                  ? `${styles.segBtn} ${styles.segBtnOn}`
+                  : styles.segBtn
+              }
+              onClick={() => patchWorkspacePrefs({ bentoLayout: 'left-hero' })}
+            >
+              左侧主台
+            </button>
           </div>
-          <span className={styles.navAction}>
-            <span>配置</span>
-            <Icon icon={ChevronRight} px={14} />
-          </span>
-        </div>
-
-        <div className={styles.channelChips}>
-          {visibleChips.length === 0 ? (
-            <span className={styles.chipMuted}>尚未添加模型服务渠道，点击立即配置</span>
-          ) : (
-            visibleChips.map((ch) => {
-              const groups = Math.max(1, ch.credentialGroups?.length ?? 0)
-              const hasKey = Boolean(
-                ch.hasToken ||
-                  ch.tokenTail ||
-                  ch.credentialGroups?.some((g) => Boolean(g.hasToken || g.tokenTail)),
-              )
-              const healthy = ch.enabled && (hasKey || ch.protocol === 'runninghub')
-              return (
-                <span key={ch.id} className={styles.channelChip}>
-                  <span
-                    className={`${styles.statusDot} ${healthy ? styles.dotOk : styles.dotDanger}`}
-                    aria-hidden="true"
-                  />
-                  <span className={styles.channelChipName}>{ch.name}</span>
-                  <span className={styles.channelChipGroup}>{groups}组</span>
-                </span>
-              )
-            })
+          {isCustomOrder && (
+            <button
+              type="button"
+              className={styles.resetBtn}
+              data-bento-reset-order
+              onClick={() => patchWorkspacePrefs({ bentoOrder: [...DEFAULT_BENTO_ORDER] })}
+            >
+              <Icon icon={RotateCcw} px={12} />
+              <span>恢复默认</span>
+            </button>
           )}
         </div>
+      </div>
 
-        <div className={styles.cardFoot}>
-          <span>共享同一请求地址 Base URL · 支持同渠道多 Key 分组与独立选路优先级</span>
-        </div>
-      </button>
+      {/* 持久化 8 张卡片物理舞台：React key 恒定，零销毁 DOM */}
+      <div ref={stageRef} className={styles.stage} data-bento-layout={prefs.bentoLayout}>
+        {DEFAULT_BENTO_ORDER.map((id) => {
+          const meta = BENTO_CARD_META[id]
+          const isHero = heroId === id
+          const isDragging = draggingId === id
+          return (
+            <div
+              key={id}
+              ref={(el) => bindCardEl(id, el)}
+              className={`${styles.card} ${isDragging ? styles.cardDragging : ''}`}
+              data-bento-card={meta.section}
+              data-bento-id={id}
+              data-hero={isHero ? 'true' : 'false'}
+              onPointerDown={(e) => startCardDrag(id, e)}
+              onClick={(e) => {
+                if (suppressClickRef.current) return
+                if ((e.target as HTMLElement).closest('[data-no-drag]')) return
+                onSelectSection(meta.section)
+              }}
+            >
+              <div className={styles.cardHead}>
+                <div className={styles.titleInline}>
+                  <span className={styles.plainIcon} aria-hidden="true">
+                    <Icon icon={meta.icon} px={17} />
+                  </span>
+                  <span className={styles.cardTitle}>{meta.title}</span>
+                  <span className={styles.heroBadge}>主显</span>
+                </div>
+                <div className={styles.cardHeadRight} data-no-drag>
+                  <button
+                    type="button"
+                    className={styles.promoteBtn}
+                    data-bento-promote={id}
+                    title="置顶为主显示卡"
+                    onClick={() => promoteCard(id)}
+                  >
+                    <Icon icon={Pin} px={11} />
+                    <span>主卡</span>
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.openBtn}
+                    data-bento-open={meta.section}
+                    onClick={() => onSelectSection(meta.section)}
+                  >
+                    <span>配置</span>
+                    <Icon icon={ChevronRight} px={13} />
+                  </button>
+                </div>
+              </div>
 
-      {/* Row 1 Right (5 cols): 外观 · 画布 · 连线实时预览 */}
-      <section className={`${styles.card} ${styles.span5}`} data-bento-card="canvasLook">
-        <div className={styles.cardHead}>
-          <div className={styles.titleInline}>
-            <span className={styles.plainIcon} aria-hidden="true">
-              <Icon icon={Palette} px={18} />
-            </span>
-            <span className={styles.cardTitle}>外观 · 画布 · 连线预览</span>
-          </div>
-          <button
-            type="button"
-            className={styles.ghostJump}
-            onClick={() => onSelectSection('canvasLook')}
-          >
-            <span>细调手感与连线</span>
-            <Icon icon={ChevronRight} px={13} />
-          </button>
-        </div>
-
-        <SettingsLiveCanvasPreview
-          compact
-          modelLabel={`${defaultSummary.model} · ${defaultSummary.ratio}`}
-        />
-
-        <div className={styles.previewControls}>
-          <div className={styles.seg} role="radiogroup" aria-label="快捷调整连线粗细">
-            {(
-              [
-                [1, '细线'],
-                [1.5, '标准'],
-                [2.2, '粗线'],
-              ] as const
-            ).map(([w, label]) => (
-              <button
-                key={w}
-                type="button"
-                role="radio"
-                aria-checked={prefs.edgeWidth === w}
-                className={
-                  prefs.edgeWidth === w ? `${styles.segBtn} ${styles.segBtnOn}` : styles.segBtn
-                }
-                onClick={() => patchWorkspacePrefs({ edgeWidth: w })}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-
-          <div className={styles.accentDots} role="radiogroup" aria-label="快捷切换强调色">
-            {BENTO_ACCENTS.map((palette) => {
-              const tok = accentTokens(palette.id, theme)
-              const active = appearance.accent === palette.id
-              return (
-                <button
-                  key={palette.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={active}
-                  aria-label={`强调色 ${palette.label}`}
-                  title={palette.label}
-                  className={
-                    active ? `${styles.accentDot} ${styles.accentDotOn}` : styles.accentDot
-                  }
-                  style={{ background: tok.accent }}
-                  onClick={() => setAccent(palette.id)}
-                />
-              )
-            })}
-          </div>
-        </div>
-      </section>
-
-      <SettingsBentoSecondaryCards
-        onSelectSection={onSelectSection}
-        prefs={prefs}
-        enabledChannelCount={enabledChannels.length}
-        diagSummary={diagSummary}
-        lastDiag={lastDiag}
-        defaultRatio={defaultSummary.ratio}
-        usage={usage}
-        projectsCount={projectsCount}
-        assetsCount={assetsCount}
-        cacheBytes={cacheBytes}
-        agentContextWindow={agentContextWindow}
-        agentCanvasReview={agentCanvasReview}
-        memoryCount={memoryCount}
-      />
+              <SettingsBentoCardLayers id={id} data={sharedData} />
+            </div>
+          )
+        })}
+      </div>
     </div>
   )
 }

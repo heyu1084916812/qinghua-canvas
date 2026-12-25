@@ -19,9 +19,11 @@ import styles from './SettingsLiveCanvasPreview.module.css'
  */
 export function SettingsLiveCanvasPreview({
   compact = false,
+  fill = false,
   modelLabel = 'Nano Banana 2 · 3:4',
 }: {
   compact?: boolean
+  fill?: boolean
   modelLabel?: string
 }) {
   const { style: canvasStyle } = useCanvasStyle()
@@ -204,7 +206,7 @@ export function SettingsLiveCanvasPreview({
   return (
     <div
       ref={stageRef}
-      className={compact ? `${styles.stage} ${styles.stageCompact}` : styles.stage}
+      className={`${styles.stage} ${compact ? styles.stageCompact : ''} ${fill ? styles.stageFill : ''}`}
       data-settings-live-canvas-preview
       style={{
         backgroundColor: bg,

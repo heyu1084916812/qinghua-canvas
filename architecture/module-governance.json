@@ -18849,15 +18849,20 @@
       ],
       "publicApi": [
         "WorkspacePrefs",
+        "BentoLayoutMode",
+        "BentoCardId",
+        "DEFAULT_BENTO_ORDER",
+        "normalizeBentoOrder",
         "DEFAULT_WORKSPACE_PREFS",
         "WORKSPACE_PREFS_STORAGE_KEY",
         "normalizeWorkspacePrefs",
         "formatBatchExportBaseName"
       ],
       "test": [
-        "src/features/canvas/batchExportNodes.test.ts"
+        "src/features/canvas/batchExportNodes.test.ts",
+        "src/features/settings/bentoSpringLayout.test.ts"
       ],
-      "budget": 180
+      "budget": 240
     },
     {
       "module": "src/state/ui/workspacePrefs.ts",
@@ -19140,7 +19145,8 @@
       "publicApi": [
         "CSS_MODULE:SettingsLiveCanvasPreview",
         "CSS_CLASS:stage",
-        "CSS_CLASS:stageCompact"
+        "CSS_CLASS:stageCompact",
+        "CSS_CLASS:stageFill"
       ],
       "test": [
         "scripts/check-theme.mjs"
@@ -19268,30 +19274,116 @@
       "budget": 200
     },
     {
-      "module": "src/features/settings/SettingsBentoSecondaryCards.tsx",
+      "module": "src/features/settings/bentoSpringLayout.ts",
       "owner": "settings-ui",
-      "responsibility": "渲染暗房 Bento 总览第 2、3 行的 6 张状态卡片（网络诊断、启动分屏导出、网页渠道 CLI 图床、四色存储条、Agent 与扩展、日志快捷键关于）。",
+      "responsibility": "计算全局设置自适应主位 Bento（顶部主位 / 左侧主台 / 单列窄屏）的 8 槽几何坐标、胡克弹簧积分与邻卡挤压形变。",
       "owns": [
-        "SettingsBentoSecondaryCards 网格卡片渲染"
+        "computeBentoSlotRects、computeNeighborSqueeze、stepSpring 与卡片顺序重排纯算法"
       ],
       "doesNotOwn": [
-        "总览数据拉取与顶行通道/预览状态"
+        "DOM 渲染、pointer 事件绑定与工作区偏好持久化"
       ],
       "publicApi": [
-        "SettingsBentoSecondaryCardsProps",
-        "SettingsBentoSecondaryCards"
+        "BentoSlotRect",
+        "BentoLayoutMetrics",
+        "SpringBody",
+        "NeighborSqueezeResult",
+        "computeBentoSlotRects",
+        "stepSpring",
+        "computeNeighborSqueeze",
+        "reorderBentoCards",
+        "createSpringBody"
+      ],
+      "test": [
+        "src/features/settings/bentoSpringLayout.test.ts"
+      ],
+      "budget": 280
+    },
+    {
+      "module": "src/features/settings/useBentoSpringStage.ts",
+      "owner": "settings-ui",
+      "responsibility": "以 60fps 连续胡克弹簧物理循环驱动持久化 Bento 卡片坐标、尺寸、受压形变与贴面拖拽换位。",
+      "owns": [
+        "useBentoSpringStage 动画循环、ResizeObserver 同步与拖拽事件编排"
+      ],
+      "doesNotOwn": [
+        "卡片内部业务展示与全局设置数据订阅"
+      ],
+      "publicApi": [
+        "BentoSpringStageOptions",
+        "useBentoSpringStage"
+      ],
+      "test": [
+        "src/features/settings/bentoSpringLayout.test.ts"
+      ],
+      "budget": 390
+    },
+    {
+      "module": "src/features/settings/SettingsBentoShared.tsx",
+      "owner": "settings-ui",
+      "responsibility": "定义全局设置 Bento 总览卡片元数据、共享数据契约、渠道健康判定与四色存储分布条组件。",
+      "owns": [
+        "BENTO_CARD_META、BentoSharedData、isChannelHealthy 与 BentoStorageBar"
+      ],
+      "doesNotOwn": [
+        "物理排版算法与双态卡片正文渲染"
+      ],
+      "publicApi": [
+        "BentoCardMeta",
+        "BENTO_CARD_META",
+        "EDGE_STYLE_LABEL",
+        "EXPORT_FORMAT_LABEL",
+        "BentoSharedData",
+        "isChannelHealthy",
+        "BentoStorageBar"
       ],
       "test": [
         "src/state/ui/globalSettings.test.ts"
       ],
-      "budget": 430
+      "budget": 210
+    },
+    {
+      "module": "src/features/settings/SettingsBentoCardHero.tsx",
+      "owner": "settings-ui",
+      "responsibility": "渲染全局设置 8 张 Bento 卡片在主位（Hero）展开态下的富可视化控件与快捷操作区。",
+      "owns": [
+        "SettingsBentoCardHero 主卡展开内容"
+      ],
+      "doesNotOwn": [
+        "紧凑态磁贴渲染与弹簧物理位移"
+      ],
+      "publicApi": [
+        "SettingsBentoCardHero"
+      ],
+      "test": [
+        "src/state/ui/globalSettings.test.ts"
+      ],
+      "budget": 445
+    },
+    {
+      "module": "src/features/settings/SettingsBentoCardLayers.tsx",
+      "owner": "settings-ui",
+      "responsibility": "渲染全局设置 8 张 Bento 卡片的紧凑态磁贴摘要，并与主位层组成零重建交叉淡入淡出双层容器。",
+      "owns": [
+        "SettingsBentoCardLayers 双层内容切换壳"
+      ],
+      "doesNotOwn": [
+        "主位展开控件与总览物理引擎"
+      ],
+      "publicApi": [
+        "SettingsBentoCardLayers"
+      ],
+      "test": [
+        "src/state/ui/globalSettings.test.ts"
+      ],
+      "budget": 260
     },
     {
       "module": "src/features/settings/SettingsBentoOverview.tsx",
       "owner": "settings-ui",
-      "responsibility": "提供全局设置暗房 12 列 Bento 总览仪表面板，汇总渠道多 Key 分组、实时画布预览与 6 张状态卡片。",
+      "responsibility": "提供全局设置自适应弹性主位 Bento 总览，支持顶部主位与左侧主台双形态实时切换与 8 卡片自由推挤排布。",
       "owns": [
-        "SettingsBentoOverview 数据聚合与第 1 行核心卡片"
+        "SettingsBentoOverview 数据聚合、双形态工具栏与持久化卡片舞台"
       ],
       "doesNotOwn": [
         "各详细设置子面板的内部表单状态"
@@ -19300,29 +19392,30 @@
         "SettingsBentoOverview"
       ],
       "test": [
-        "src/state/ui/globalSettings.test.ts"
+        "src/state/ui/globalSettings.test.ts",
+        "src/features/settings/bentoSpringLayout.test.ts"
       ],
       "budget": 340
     },
     {
       "module": "src/features/settings/SettingsBentoOverview.module.css",
       "owner": "settings-ui",
-      "responsibility": "定义全局设置暗房 12 列 Bento 总览网格、渠道芯片、分屏条与四色存储条图例样式。",
+      "responsibility": "定义全局设置自适应弹性主位 Bento 舞台、贴面物理卡片、主位/紧凑双层过渡、渠道芯片、分屏条与四色存储条样式。",
       "owns": [
-        "SettingsBentoOverview 网格与卡片视觉样式"
+        "SettingsBentoOverview 物理舞台与双态卡片视觉样式"
       ],
       "doesNotOwn": [
         "全局令牌定义"
       ],
       "publicApi": [
         "CSS_MODULE:SettingsBentoOverview",
-        "CSS_CLASS:grid",
+        "CSS_CLASS:stage",
         "CSS_CLASS:card"
       ],
       "test": [
         "scripts/check-theme.mjs"
       ],
-      "budget": 520
+      "budget": 600
     }
   ]
 }
