@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { formatRelative } from '../../domain/shared/time'
 import { Check, Icon, ListChecks, Trash2, type IconSize } from '../../ui/icon'
 import type { ProjectListItem } from '../../domain/project/project'
@@ -73,6 +74,7 @@ export function ProjectCard(props: {
     onToggleMenu, onStartRename, onDuplicate, onExport, onExportWithAssets,
   } = props
   const name = selecting && selected ? `${project.name}，已选择` : project.name
+  const [menuPlacement, setMenuPlacement] = useState<'down' | 'up'>('down')
 
   return (
     <div
@@ -83,6 +85,7 @@ export function ProjectCard(props: {
       aria-pressed={selecting ? selected : undefined}
       data-selecting={selecting ? 'true' : undefined}
       data-selected={selected ? 'true' : undefined}
+      data-actions-open={menuOpen || confirming ? 'true' : undefined}
       data-project-card={project.id}
       data-project-workbench={project.workbench}
       aria-label={name}
@@ -152,18 +155,26 @@ export function ProjectCard(props: {
         ) : (
           <button
             className={styles.menuBtn}
-            onClick={onToggleMenu}
+            onClick={(e) => {
+              if (!menuOpen && typeof window !== 'undefined') {
+                const rect = e?.currentTarget?.getBoundingClientRect?.()
+                setMenuPlacement(
+                  rect && window.innerHeight - rect.bottom < 220 && rect.top > 220 ? 'up' : 'down',
+                )
+              }
+              onToggleMenu()
+            }}
             aria-label="项目菜单"
             aria-haspopup="menu"
             aria-expanded={menuOpen}
-            title="更多"
+            title={menuOpen ? undefined : '更多'}
           >
             ⋯
           </button>
         )}
 
         {menuOpen && !confirming && (
-          <div className={styles.menu} role="menu">
+          <div className={styles.menu} role="menu" data-menu-placement={menuPlacement}>
             <button
               className={styles.menuItem}
               role="menuitem"

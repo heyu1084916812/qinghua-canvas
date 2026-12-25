@@ -429,6 +429,10 @@
   border-top: 1px solid var(--stroke);
 }
 
+.librarySection:has([data-actions-open='true']) {
+  z-index: 30;
+}
+
 @media (max-height: 760px) {
   .container {
     padding-top: clamp(44px, 7vh, 56px);

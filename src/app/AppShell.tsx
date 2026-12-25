@@ -2,6 +2,7 @@ import {
   lazy,
   Suspense,
   useEffect,
+  useLayoutEffect,
   useRef,
   useSyncExternalStore,
   type ReactNode,
@@ -35,6 +36,7 @@ import { preloadAssetsPage } from './routes'
 import { closeProjectBrowser, getProjectBrowserState, subscribeProjectBrowser } from '../state/ui/projectBrowser'
 
 const AccountBrowser = lazy(() => import('../pages/CanvasPage/browser/CanvasBrowserLayer').then((m) => ({ default: m.CanvasBrowserLayer })))
+const useIsomorphicLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect
 
 function AccountBrowserOutsideCanvas() {
   const open = useSyncExternalStore(
@@ -63,6 +65,15 @@ export function AppShell({ children }: { children: ReactNode }) {
   const location = useLocation()
   const pathnameRef = useRef(location.pathname)
   pathnameRef.current = location.pathname
+  const myAssetsSlotRef = useRef<HTMLDivElement | null>(null)
+
+  useIsomorphicLayoutEffect(() => {
+    if (/^\/canvas(?:\/|$)/.test(location.pathname)) return
+    const slot = myAssetsSlotRef.current
+    if (!slot) return
+    slot.removeAttribute('data-my-assets-shell-active')
+    slot.removeAttribute('data-my-assets-shell-owner')
+  }, [location.pathname])
 
   useEffect(() => startUiHeartbeat(), [])
 
@@ -151,7 +162,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         */}
         <div className={styles.railSlot} data-rail-slot aria-hidden="true" />
         <AppSidebar />
-        <div className={styles.myAssetsShellSlot} data-my-assets-shell-slot />
+        <div ref={myAssetsSlotRef} className={styles.myAssetsShellSlot} data-my-assets-shell-slot />
         {/* 工作台自行注册 renderer；AppShell 只按不透明 host record 渲染。 */}
         <AgentHostOutlet />
         {/*

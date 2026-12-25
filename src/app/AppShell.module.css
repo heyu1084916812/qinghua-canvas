@@ -158,6 +158,10 @@
     margin-right var(--dur-shell, 220ms) var(--ease-panel, ease-out);
 }
 
+.myAssetsShellSlot:empty:not([data-my-assets-shell-active='true']) {
+  transition: none;
+}
+
 .myAssetsShellSlot[data-my-assets-shell-active='true'] {
   width: min(420px, calc(100vw - var(--sidebar-w, 64px) - var(--shell-gap) * 3));
   margin-left: var(--shell-gap);

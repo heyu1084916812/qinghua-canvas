@@ -5,6 +5,7 @@ import {
   useCallback,
   useEffect,
   useLayoutEffect,
+  useRef,
   useState,
   useSyncExternalStore,
 } from 'react'
@@ -85,6 +86,7 @@ export function MyAssetsDock({
   const [animatedOpen, setAnimatedOpen] = useState(open)
   const [switching, setSwitching] = useState(false)
   const [portalTarget, setPortalTarget] = useState<HTMLElement | null>(null)
+  const frameRef = useRef<HTMLDivElement | null>(null)
   const close = useCallback(() => dock.setOpen(false), [dock])
   const openKitEditor = useCallback(() => {
     dock.setOpen(false)
@@ -122,6 +124,7 @@ export function MyAssetsDock({
 
   useLayoutEffect(() => {
     return () => {
+      frameRef.current?.removeAttribute('data-my-assets-open')
       syncLeftShellSlot(portalTarget)
     }
   }, [portalTarget])
@@ -168,6 +171,7 @@ export function MyAssetsDock({
   if (!mounted || !portalTarget) return null
   return createPortal(
     <div
+      ref={frameRef}
       className={styles.panelFrame}
       data-my-assets-slot
       data-my-assets-open={animatedOpen ? 'true' : 'false'}

@@ -13,6 +13,9 @@
 .card:hover {
   color: var(--text-1);
 }
+.card[data-actions-open='true'] {
+  z-index: 20;
+}
 .card:focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
@@ -124,7 +127,9 @@
   top: auto;
   bottom: 28px;
   right: 0;
-  min-width: 96px;
+  min-width: 140px;
+  width: max-content;
+  max-width: calc(100vw - 32px);
   display: flex;
   flex-direction: column;
   background: var(--bg-surface);
@@ -167,6 +172,7 @@
   font-size: var(--fs-label);
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-control);
+  white-space: nowrap;
   cursor: pointer;
 }
 .menuItem:hover {

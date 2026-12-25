@@ -531,4 +531,100 @@ describe('ProjectsPage delete failure', () => {
     expect((await repo.get(project.id))?.deletedAt).toBeTypeOf('number')
     act(() => root.unmount())
   })
+
+  it('#1367 打开项目卡菜单与删除确认时抬高卡片层级属性，关闭后恢复', async () => {
+    const platform = createMemoryPlatform()
+    const repo = createProjectRepository(platform.storage)
+    await platform.storage.open()
+    const project = await repo.create({ name: '首页测试项目' })
+    let root!: TestRenderer.ReactTestRenderer
+    await act(async () => {
+      root = TestRenderer.create(
+        createElement(
+          PlatformProvider,
+          { create: () => platform },
+          createElement(
+            MemoryRouter,
+            { initialEntries: ['/'] },
+            createElement<{ embedded?: boolean }>(ProjectsPage, { embedded: true }),
+          ),
+        ),
+      )
+    })
+    await settle()
+
+    const findCard = () =>
+      root.root.find((node) => node.props['data-project-card'] === project.id)
+    expect(findCard().props['data-actions-open']).toBeUndefined()
+
+    act(() => {
+      findCard()
+        .find((node) => node.type === 'button' && node.props['aria-label'] === '项目菜单')
+        .props.onClick()
+    })
+    expect(findCard().props['data-actions-open']).toBe('true')
+
+    act(() => {
+      findCard()
+        .find(
+          (node) =>
+            node.type === 'button' &&
+            node.props.role === 'menuitem' &&
+            textOf(node) === '删除',
+        )
+        .props.onClick({ stopPropagation: vi.fn() })
+    })
+    expect(findCard().props['data-actions-open']).toBe('true')
+
+    act(() => {
+      findCard()
+        .find((node) => node.type === 'button' && textOf(node) === '取消')
+        .props.onClick()
+    })
+    expect(findCard().props['data-actions-open']).toBeUndefined()
+    act(() => root.unmount())
+  })
+
+  it('#1368 内嵌项目列表订阅项目变更事件，外部新建或改名后自动同步显示卡片', async () => {
+    const platform = createMemoryPlatform()
+    const repo = createProjectRepository(platform.storage)
+    await platform.storage.open()
+    let root!: TestRenderer.ReactTestRenderer
+    await act(async () => {
+      root = TestRenderer.create(
+        createElement(
+          PlatformProvider,
+          { create: () => platform },
+          createElement(
+            MemoryRouter,
+            { initialEntries: ['/'] },
+            createElement<{ embedded?: boolean }>(ProjectsPage, { embedded: true }),
+          ),
+        ),
+      )
+    })
+    await settle()
+    expect(
+      root.root.findAll((node) => typeof node.props['data-project-card'] === 'string'),
+    ).toHaveLength(0)
+
+    const created = await repo.create({ name: '侧栏新建项目' })
+    await settle()
+    const card = root.root.find((node) => node.props['data-project-card'] === created.id)
+    expect(
+      textOf(card.find((node) => node.props['data-project-name'] !== undefined)),
+    ).toBe('侧栏新建项目')
+
+    await repo.rename(created.id, '侧栏已重命名')
+    await settle()
+    expect(
+      textOf(
+        root.root
+          .find((node) => node.props['data-project-card'] === created.id)
+          .find((node) => node.props['data-project-name'] !== undefined),
+      ),
+    ).toBe('侧栏已重命名')
+
+    act(() => root.unmount())
+  })
 })

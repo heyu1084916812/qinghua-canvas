@@ -31,10 +31,12 @@
 .pageEmbedded .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); justify-content: stretch; gap: var(--space-4); }
 .pageEmbedded .card { background: var(--bg-surface); border: 1px solid var(--stroke); border-radius: 14px; gap: 0; overflow: visible; transition: border-color var(--dur-hover) var(--ease-out), transform var(--dur-hover) var(--ease-out), box-shadow var(--dur-hover) var(--ease-out); }
 .pageEmbedded .card:hover { border-color: var(--stroke-strong); transform: translateY(-2px); box-shadow: var(--shadow-float); }
+.pageEmbedded .card[data-actions-open='true']:hover { transform: none; }
 .pageEmbedded .thumb { width: 100%; height: auto; aspect-ratio: 16 / 10; border-radius: 13px 13px 0 0; border-bottom: 1px solid var(--stroke); }
 .pageEmbedded .cardBody { padding: 11px 13px 12px; }
 .pageEmbedded .cardActions { top: 8px; right: 8px; bottom: auto; }
 .pageEmbedded .menu { top: calc(100% + 4px); bottom: auto; }
+.pageEmbedded .menu[data-menu-placement='up'] { top: auto; bottom: calc(100% + 4px); }
 .main::-webkit-scrollbar-thumb { border-top: 8px solid transparent; border-bottom: 8px solid transparent; background-clip: padding-box; }
 .templateTestBridge button { flex: 0 0 12px; width: 12px; height: 12px; padding: 0; border: 0; background: transparent; }
 .status:empty { display: none; }

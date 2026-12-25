@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from '
 import { useNavigate } from 'react-router-dom'
 import { usePlatform } from '../../app/providers/PlatformProvider'
 import { createProjectRepository, type ProjectRepository } from '../../state/project/repository'
+import { subscribeProjectsChanged } from '../../state/project/projectEvents'
 import {
   createProjectListStore,
   type ProjectListStore,
@@ -80,6 +81,7 @@ export function ProjectsPage({ embedded = false }: { embedded?: boolean } = {}) 
   const shown = projectsForKind(visible, kindFilter)
   const kindCounts = projectKindCounts(visible)
   const loading = useSyncExternalStore(store.subscribe, () => store.getState().loading, () => store.getState().loading)
+  const loaded = useSyncExternalStore(store.subscribe, () => store.getState().loaded, () => store.getState().loaded)
   const sort = useSyncExternalStore(store.subscribe, () => store.getState().sort, () => store.getState().sort)
   const query = useSyncExternalStore(store.subscribe, () => store.getState().query, () => store.getState().query)
   const pendingRuntimeOperations = useSyncExternalStore(
@@ -161,25 +163,20 @@ export function ProjectsPage({ embedded = false }: { embedded?: boolean } = {}) 
 
   useEffect(() => {
     let alive = true
-    void (async () => {
+    const reload = async () => {
       try {
         await platform.storage.open()
       } catch (error) {
-        if (alive) {
-          setStatus(
-            `项目列表读取失败：${error instanceof Error ? error.message : String(error)}`,
-            'error',
-          )
-        }
+        if (alive) setStatus(`项目列表读取失败：${error instanceof Error ? error.message : String(error)}`, 'error')
         return
       }
       await store.load()
       const error = store.getState().error
       if (alive && error) setStatus(`项目列表读取失败：${error}`, 'error')
-    })()
-    return () => {
-      alive = false
     }
+    void reload()
+    const unsubscribe = subscribeProjectsChanged(() => { void reload() })
+    return () => { alive = false; unsubscribe() }
   }, [platform.storage, setStatus, store])
 
   const createBlank = async (workbench: WorkbenchId = 'canvas') => {
@@ -786,7 +783,7 @@ export function ProjectsPage({ embedded = false }: { embedded?: boolean } = {}) 
             </div>
           )}
 
-          {shown.length === 0 && !loading ? (
+          {shown.length === 0 && loaded && !loading ? (
             <HomeEmptyState onCreate={requestNewProjectChoice} />
           ) : (
             <div className={styles.grid}>

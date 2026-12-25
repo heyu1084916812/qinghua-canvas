@@ -72,6 +72,7 @@ export function HomePage() {
     let cancelled = false
     const loadLatest = async () => {
       try {
+        await platform.storage.open()
         const items = await repoRef.current!.list()
         if (cancelled) return
         const sorted = [...items].sort((a, b) => b.updatedAt - a.updatedAt)

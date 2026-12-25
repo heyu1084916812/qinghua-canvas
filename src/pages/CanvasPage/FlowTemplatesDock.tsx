@@ -5,6 +5,7 @@ import {
   useCallback,
   useEffect,
   useLayoutEffect,
+  useRef,
   useState,
   useSyncExternalStore,
 } from 'react'
@@ -127,6 +128,7 @@ export function FlowTemplatesDock({
   const [animatedOpen, setAnimatedOpen] = useState(open)
   const [switching, setSwitching] = useState(false)
   const [portalTarget, setPortalTarget] = useState<HTMLElement | null>(null)
+  const frameRef = useRef<HTMLDivElement | null>(null)
   const close = useCallback(() => dock.setOpen(false), [dock])
   const setTab = useCallback((nextTab: FlowTemplateScope) => dock.setTab(nextTab), [dock])
 
@@ -145,6 +147,7 @@ export function FlowTemplatesDock({
 
   useLayoutEffect(() => {
     return () => {
+      frameRef.current?.removeAttribute('data-flow-templates-open')
       syncLeftShellSlot(portalTarget)
     }
   }, [portalTarget])
@@ -191,6 +194,7 @@ export function FlowTemplatesDock({
   if (!mounted || !portalTarget) return null
   return createPortal(
     <div
+      ref={frameRef}
       className={styles.panelFrame}
       data-flow-templates-slot
       data-flow-templates-open={animatedOpen ? 'true' : 'false'}
