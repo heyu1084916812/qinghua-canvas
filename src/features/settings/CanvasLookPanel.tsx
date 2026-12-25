@@ -133,7 +133,7 @@ export function CanvasLookPanel() {
   const tonePair = canvasTonePair(current.tone, theme)
   const customCanvas = current.customCanvas[theme]
   const customNode = current.customNode[theme]
-  const fallbackNodeColor = theme === 'dark' ? '#222222' : '#ffffff'
+  const fallbackNodeColor = theme === 'dark' ? '#2a2a2d' : '#ffffff'
   const updateCanvas = (
     patch: Partial<typeof customCanvas>,
   ) => {

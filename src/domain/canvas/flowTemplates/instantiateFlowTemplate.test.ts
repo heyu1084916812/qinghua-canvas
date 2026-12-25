@@ -109,11 +109,12 @@ describe('instantiateFlowTemplate', () => {
     expect(connects).toEqual([{ kind: 'edge.connect', source: 'new-2', target: 'new-3' }])
   })
 
-  it('2 套内置电商全案工作流（循环版 / 拆分版）均可正常实例化，绑定内置技能且零素材、无碰撞 ID', () => {
-    expect(BUILTIN_FLOW_TEMPLATES).toHaveLength(2)
+  it('3 套内置工作流（无损融合带素材 + 双电商全案循环/拆分版）均可正常实例化且端口/技能/素材口径准确', () => {
+    expect(BUILTIN_FLOW_TEMPLATES).toHaveLength(3)
     expect(BUILTIN_FLOW_TEMPLATES.map((t) => [t.id, t.name, t.nodes.length, t.edges.length])).toEqual([
-      ['builtin-ecom-full-loop', '电商全案详情页（循环版）', 12, 18],
-      ['builtin-ecom-full-split', '电商全案详情页（拆分版）', 33, 77],
+      ['builtin-ecom-full-loop', '电商全案详情页（循环版）', 9, 9],
+      ['builtin-ecom-full-split', '电商全案详情页（拆分版）', 42, 99],
+      ['builtin-lossless-fusion', '无损融合工作流', 6, 4],
     ])
     for (const tpl of BUILTIN_FLOW_TEMPLATES) {
       const res = buildInstantiateFlowTemplateCommands({
@@ -124,19 +125,34 @@ describe('instantiateFlowTemplate', () => {
       const creates = res.commands.filter((c) => c.kind === 'node.create')
       expect(creates).toHaveLength(tpl.nodes.length)
       expect(new Set(res.createdNodeIds).size).toBe(tpl.nodes.length)
-      const planner = creates.find((c) => c.title === '全案策划提示词')
-      expect((planner?.data as { skillId?: string } | undefined)?.skillId).toBe(
-        'builtin:universal-detail-page-plan',
-      )
-      for (const c of creates) {
-        expect((c.data as GenerationData).assetHash).toBeUndefined()
-        if (c.type === 'group') {
-          const expectedChildren = creates.filter((k) => k.parentId === c.id).map((k) => k.id)
-          expect(new Set((c.data as GroupData).childIds)).toEqual(new Set(expectedChildren))
-        }
-      }
       const connects = res.commands.filter((c) => c.kind === 'edge.connect')
       expect(connects).toHaveLength(tpl.edges.length)
+
+      if (tpl.id === 'builtin-lossless-fusion') {
+        expect(tpl.bundledAssets).toHaveLength(4)
+        const allowed = new Set(tpl.bundledAssets!.map((a) => a.hash))
+        const withAssets = creates.filter((c) => Boolean((c.data as GenerationData).assetHash))
+        expect(withAssets).toHaveLength(4)
+        for (const c of withAssets) {
+          expect(allowed.has((c.data as GenerationData).assetHash!)).toBe(true)
+        }
+        // 融合节点的 patch 入边与出边端口必须保留
+        expect(connects.some((e) => e.targetPort === 'patch')).toBe(true)
+        expect(connects.some((e) => e.sourcePort === 'patch')).toBe(true)
+      } else {
+        const planner = creates.find((c) => c.title === '全案策划提示词')
+        expect((planner?.data as { skillId?: string } | undefined)?.skillId).toBe(
+          'builtin:universal-detail-page-plan',
+        )
+        expect((planner?.data as { text?: string } | undefined)?.text).toBe('')
+        for (const c of creates) {
+          expect((c.data as GenerationData).assetHash).toBeUndefined()
+          if (c.type === 'group') {
+            const expectedChildren = creates.filter((k) => k.parentId === c.id).map((k) => k.id)
+            expect(new Set((c.data as GroupData).childIds)).toEqual(new Set(expectedChildren))
+          }
+        }
+      }
     }
   })
 })

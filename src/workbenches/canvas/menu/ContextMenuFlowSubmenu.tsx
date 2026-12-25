@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { CanvasFlowTemplate } from '../../../domain/canvas/flowTemplates/types'
 import { screenToWorld } from '../../../domain/canvas/geometry/coords'
+import { usePlatform } from '../../../app/providers/PlatformProvider'
 import {
   insertFlowTemplateIntoCanvas,
+  insertFlowTemplateWithAssets,
   requestOpenFlowTemplatesDrawer,
   useFlowTemplates,
 } from '../../../features/canvas/flowTemplates'
@@ -22,6 +24,7 @@ export function ContextMenuFlowSubmenu(props: {
   onDone: () => void
 }) {
   const { icon, label, description, open, flipLeft, menuX, menuY, onOpenChange, onDone } = props
+  const platform = usePlatform()
   const store = useCanvasStore()
   const { all } = useFlowTemplates()
   const subRef = useRef<HTMLDivElement>(null)
@@ -43,16 +46,22 @@ export function ContextMenuFlowSubmenu(props: {
 
   const instantiateAtClick = (tpl: CanvasFlowTemplate) => {
     const el = document.querySelector<HTMLElement>('[data-canvas-surface]')
-    if (el) {
-      const r = el.getBoundingClientRect()
-      const world = screenToWorld(
-        { x: r.left + menuX, y: r.top + menuY },
-        store.getViewport(),
-        { x: r.left, y: r.top, w: r.width, h: r.height },
-      )
-      insertFlowTemplateIntoCanvas(store, tpl, world)
+    const anchor = el
+      ? (() => {
+          const r = el.getBoundingClientRect()
+          return screenToWorld(
+            { x: r.left + menuX, y: r.top + menuY },
+            store.getViewport(),
+            { x: r.left, y: r.top, w: r.width, h: r.height },
+          )
+        })()
+      : undefined
+    if (tpl.bundledAssets && tpl.bundledAssets.length > 0) {
+      void insertFlowTemplateWithAssets(store, platform.storage, tpl, anchor).catch((err) => {
+        store.notify(err instanceof Error ? err.message : '加载内置工作流示例素材失败', 'error')
+      })
     } else {
-      insertFlowTemplateIntoCanvas(store, tpl)
+      insertFlowTemplateIntoCanvas(store, tpl, anchor)
     }
     onDone()
   }

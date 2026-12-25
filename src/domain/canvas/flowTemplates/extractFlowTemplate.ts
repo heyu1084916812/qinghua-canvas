@@ -207,6 +207,8 @@ export function extractFlowTemplateFromSelection(
       edges.push({
         source: idMap.get(edge.source)!,
         target: idMap.get(edge.target)!,
+        ...(edge.sourcePort ? { sourcePort: edge.sourcePort } : {}),
+        ...(edge.targetPort ? { targetPort: edge.targetPort } : {}),
       })
     } else if (hasSrc || hasDst) {
       droppedExternalEdgeCount += 1

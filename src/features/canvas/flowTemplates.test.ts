@@ -6,7 +6,7 @@ import { registerAllSpecs } from '../../domain/canvas/nodeSpecs'
 import { generationSpec } from '../../domain/canvas/nodeSpecs/generation'
 import { createMemoryPlatform } from '../../platform/memory'
 import { createCanvasStore } from '../../state/workbenches/canvas/store'
-import { insertFlowTemplateIntoCanvas } from './flowTemplates'
+import { insertFlowTemplateIntoCanvas, insertFlowTemplateWithAssets } from './flowTemplates'
 
 describe('insertFlowTemplateIntoCanvas', () => {
   beforeEach(() => {
@@ -16,7 +16,7 @@ describe('insertFlowTemplateIntoCanvas', () => {
   it('单步事务放入内置工作流、选中顶层节点，且 Ctrl+Z 一步撤销整套节点与连线', () => {
     const platform = createMemoryPlatform()
     const store = createCanvasStore({ platform, projectId: 'p1', debounceMs: 0 })
-    const tpl = BUILTIN_FLOW_TEMPLATES[0]! // 电商全案详情页（循环版）：12 节点 + 18 连线
+    const tpl = BUILTIN_FLOW_TEMPLATES.find((t) => t.id === 'builtin-ecom-full-loop')! // 电商全案详情页（循环版）：9 节点 + 9 连线
 
     const createdIds = insertFlowTemplateIntoCanvas(store, tpl, { x: 200, y: 300 })
     expect(createdIds).toHaveLength(tpl.nodes.length)
@@ -28,7 +28,7 @@ describe('insertFlowTemplateIntoCanvas', () => {
     expect(store.getSelection()).toEqual(expectedTopLevelIds)
     expect(snap.nodes.every((n) => (n.data as GenerationData).assetHash === undefined)).toBe(true)
 
-    // 一步撤销：整套模板（4 节点 + 4 连线）全部清零
+    // 一步撤销：整套模板全部清零
     store.undo()
     expect(store.getSnapshot().nodes).toHaveLength(0)
     expect(store.getSnapshot().edges).toHaveLength(0)
@@ -37,6 +37,43 @@ describe('insertFlowTemplateIntoCanvas', () => {
     store.redo()
     expect(store.getSnapshot().nodes).toHaveLength(tpl.nodes.length)
     expect(store.getSnapshot().edges).toHaveLength(tpl.edges.length)
+  })
+
+  it('#1364 放入带内置素材的无损融合工作流：自动落库全部示例素材并保留融合端口与选区上下文', async () => {
+    const platform = createMemoryPlatform()
+    const store = createCanvasStore({ platform, projectId: 'p-fusion', debounceMs: 0 })
+    const tpl = BUILTIN_FLOW_TEMPLATES.find((t) => t.id === 'builtin-lossless-fusion')!
+    const fakeBytes = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4])
+    const fetched: string[] = []
+    const mockFetch = (async (input: RequestInfo | URL) => {
+      fetched.push(String(input))
+      return new Response(fakeBytes, { status: 200, headers: { 'content-type': 'image/jpeg' } })
+    }) as typeof fetch
+
+    const createdIds = await insertFlowTemplateWithAssets(
+      store,
+      platform.storage,
+      tpl,
+      { x: 100, y: 120 },
+      mockFetch,
+    )
+    expect(createdIds).toHaveLength(6)
+    expect(fetched).toHaveLength(4)
+
+    const snap = store.getSnapshot()
+    expect(snap.nodes).toHaveLength(6)
+    expect(snap.edges).toHaveLength(4)
+    expect(snap.edges.some((e) => e.targetPort === 'patch')).toBe(true)
+    expect(snap.edges.some((e) => e.sourcePort === 'patch')).toBe(true)
+
+    for (const item of tpl.bundledAssets!) {
+      const rows = await platform.storage.query('assets', { id: item.hash })
+      expect(rows).toHaveLength(1)
+    }
+
+    // 二次放入复用已落库素材，不再重复 fetch
+    await insertFlowTemplateWithAssets(store, platform.storage, tpl, { x: 1200, y: 120 }, mockFetch)
+    expect(fetched).toHaveLength(4)
   })
 
   it('带素材多选提取后放入画布：不携带任何旧素材、不与现有节点重叠', () => {

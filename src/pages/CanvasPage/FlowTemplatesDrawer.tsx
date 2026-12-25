@@ -5,7 +5,12 @@ import {
   type CanvasFlowTemplate,
   type FlowTemplateScope,
 } from '../../domain/canvas/flowTemplates/types'
-import { insertFlowTemplateIntoCanvas, useFlowTemplates } from '../../features/canvas/flowTemplates'
+import { usePlatform } from '../../app/providers/PlatformProvider'
+import {
+  insertFlowTemplateIntoCanvas,
+  insertFlowTemplateWithAssets,
+  useFlowTemplates,
+} from '../../features/canvas/flowTemplates'
 import type { CanvasStore } from '../../state/workbenches/canvas/store'
 import { Icon, Plus, Search, Star, Trash2, Waypoints } from '../../ui/icon'
 import styles from './FlowTemplatesDrawer.module.css'
@@ -132,6 +137,7 @@ export function FlowTemplatesDrawer({
   onClose: () => void
   onOpenSaveModal: () => void
 }) {
+  const platform = usePlatform()
   const { builtins, mine, togglePinned, deleteTemplate } = useFlowTemplates()
   const [search, setSearch] = useState('')
   const [category, setCategory] = useState(ALL_CATEGORIES)
@@ -293,7 +299,9 @@ export function FlowTemplatesDrawer({
                     />
                   </button>
                   <div className={styles.topoBadges}>
-                    <span className={styles.miniTagClean}>无素材模板</span>
+                    <span className={styles.miniTagClean}>
+                      {wf.bundledAssets && wf.bundledAssets.length > 0 ? '含示例素材' : '无素材模板'}
+                    </span>
                     <span className={styles.miniTag}>
                       {wf.nodes.length} 节点 · {wf.edges.length} 连线
                     </span>
@@ -353,7 +361,20 @@ export function FlowTemplatesDrawer({
                       type="button"
                       className={styles.useBtn}
                       data-wf-insert={wf.id}
-                      onClick={() => insertFlowTemplateIntoCanvas(store, wf)}
+                      onClick={() => {
+                        if (wf.bundledAssets && wf.bundledAssets.length > 0) {
+                          void insertFlowTemplateWithAssets(store, platform.storage, wf).catch(
+                            (err) => {
+                              store.notify(
+                                err instanceof Error ? err.message : '加载内置工作流示例素材失败',
+                                'error',
+                              )
+                            },
+                          )
+                        } else {
+                          insertFlowTemplateIntoCanvas(store, wf)
+                        }
+                      }}
                     >
                       <Icon icon={Plus} px={13} />
                       放入画布

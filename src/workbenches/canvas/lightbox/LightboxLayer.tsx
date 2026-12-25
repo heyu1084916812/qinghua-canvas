@@ -13,7 +13,6 @@ import type { FusionRect } from '../../../domain/canvas/model/node'
 import {
   CROP_HANDLES,
   FUSION_MIN_EDGE,
-  fitRectToRatio,
   ratioValueOf,
 } from '../../../domain/canvas/fusion/fusionPlan'
 import { RATIO_CHOICES } from '../../../domain/canvas/layout/ratioChoices'
@@ -298,6 +297,7 @@ export function LightboxLayer() {
       state: () => cropStateRef.current!,
       stageRect: rectNow,
       setCropRect,
+      setCropRatio,
       setMoved: (value) => { movedRef.current = value },
       setBusy,
       notify: (message, tone) => store.notify(message, tone),
@@ -309,7 +309,10 @@ export function LightboxLayer() {
     }),
   )
   useEffect(() => () => cropActions.dispose(), [cropActions])
-  const { lockCrop, startMove, startCrop, startResize, confirmCrop } = cropActions
+  useEffect(() => {
+    cropActions.resetRatioBase()
+  }, [assetHash, cropActions, cropFor, faceFor])
+  const { selectRatio, startMove, startCrop, startResize, confirmCrop } = cropActions
 
   const [viewportGestures] = useState(() =>
     createLightboxViewportGestureCoordinator({
@@ -914,11 +917,7 @@ export function LightboxLayer() {
                     className={c.value === cropRatio ? styles.ratioActive : styles.ratio}
                     data-lightbox-crop-ratio={c.value || 'free'}
                     aria-pressed={c.value === cropRatio}
-                    onClick={() => {
-                      setCropRatio(c.value)
-                      const v = ratioValueOf(c.value)
-                      if (cropRect) setCropRect(lockCrop(v ? fitRectToRatio(cropRect, v) : cropRect))
-                    }}
+                    onClick={() => selectRatio(c.value)}
                   >
                     {c.label}
                   </button>

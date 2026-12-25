@@ -267,6 +267,56 @@ for (const [themeLabel, scope] of [
         problems.push(`${themeLabel}：小块底没比浮层底更暗（两套主题里"块"都该是更暗的那一块）`)
       }
     }
+    /**
+     * ⑥ **分组背景色（6 档）必须与未上传空节点表层（--node-fill / --node-inset）一眼可辨**（对账 #1365）。
+     *
+     * 深色下曾出现 `--group-bg-slate: #202020` 与 `--node-inset: #222222` 仅差 2/255，
+     * 导致分组内的未上传素材节点与分组背景完全糊成一块。这里锁死 6 档 × 2 主题：
+     * - 每档分组底与 `--node-fill` / `--node-inset` 最大通道差 ≥ 16/255；
+     * - 两套主题下节点卡均比分组托盘更亮（空节点始终从分组底浮出）；
+     * - `--node-fill` / `--node-inset` 上的 `--text-1` / `--text-2` 仍满足 AA ≥ 4.5:1。
+     */
+    {
+      const nodeFill = resolve('--node-fill', scope)
+      const nodeInset = resolve('--node-inset', scope)
+      for (const surfaceName of ['--node-fill', '--node-inset']) {
+        const bg = surfaceName === '--node-fill' ? nodeFill : nodeInset
+        for (const textToken of ['--text-1', '--text-2']) {
+          const t = contrast(resolve(textToken, scope), bg)
+          worstPanel = Math.min(worstPanel, t)
+          if (t < TEXT_MIN) {
+            problems.push(
+              `${themeLabel} · ${surfaceName} 上的 ${textToken}：${t.toFixed(2)}:1 < ${TEXT_MIN}:1`,
+            )
+          }
+        }
+      }
+      for (const tone of TONES) {
+        const groupBg = resolve(`--group-bg-${tone}`, scope)
+        for (const [nodeName, nodeColor] of [
+          ['--node-fill', nodeFill],
+          ['--node-inset', nodeInset],
+        ]) {
+          const d = Math.max(
+            Math.abs(groupBg.r - nodeColor.r),
+            Math.abs(groupBg.g - nodeColor.g),
+            Math.abs(groupBg.b - nodeColor.b),
+          )
+          lookChecks += 1
+          if (d < 16) {
+            problems.push(
+              `${themeLabel} · --group-bg-${tone}（${hex(groupBg)}）与 ${nodeName}（${hex(nodeColor)}）仅差 ${d.toFixed(0)}/255 < 16 —— 分组与空节点难以区分`,
+            )
+          }
+          lookChecks += 1
+          if (luminance(groupBg) >= luminance(nodeColor)) {
+            problems.push(
+              `${themeLabel} · --group-bg-${tone}（${hex(groupBg)}）没有比 ${nodeName}（${hex(nodeColor)}）更暗 —— 空节点无法从分组托盘浮出`,
+            )
+          }
+        }
+      }
+    }
   }
 }
 

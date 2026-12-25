@@ -38,6 +38,18 @@ export interface FlowTemplateNode {
 export interface FlowTemplateEdge {
   source: string
   target: string
+  sourcePort?: string
+  targetPort?: string
+}
+
+/** 内置工作流随包附带的示例素材声明（仅内置模板携带，放入画布前自动落库）。 */
+export interface FlowTemplateBundledAsset {
+  hash: string
+  mime: string
+  /** 相对 `public/` 的静态资源路径，如 `builtin-flow-assets/lossless-fusion/original.jpg` */
+  publicPath: string
+  width?: number
+  height?: number
 }
 
 export interface CanvasFlowTemplate {
@@ -49,6 +61,8 @@ export interface CanvasFlowTemplate {
   pinned: boolean
   nodes: FlowTemplateNode[]
   edges: FlowTemplateEdge[]
+  /** 可选随包示例素材；非空时实例化保留对应素材引用并自动写入项目资产库。 */
+  bundledAssets?: readonly FlowTemplateBundledAsset[]
   createdAt: number
   updatedAt: number
 }

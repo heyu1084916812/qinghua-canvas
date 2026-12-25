@@ -1,0 +1,267 @@
+{
+  "nodes": [
+    {
+      "id": "n1",
+      "type": "prompt",
+      "parentId": null,
+      "x": 3.99,
+      "y": 0.0,
+      "w": 337.76,
+      "h": 206.23,
+      "title": "提示词",
+      "data": {
+        "channelId": "ch_8671e9ae-57f6-4111-adbc-798997305d50",
+        "model": "Deepseek 4.1 Flash",
+        "text": "提取通用比例的（1:1等）选区，生图模型修改选区，把原图和修改后的选区通过融合节点融合，建议用香蕉模型，颜色匹配看着进行勾选"
+      }
+    },
+    {
+      "id": "n2",
+      "type": "generation",
+      "parentId": null,
+      "x": 367.92,
+      "y": 0.0,
+      "w": 240.0,
+      "h": 426.99,
+      "title": "局部图",
+      "data": {
+        "assetHash": "5e5a485feda6200e",
+        "channelId": "ch_133700c2-3a78-4834-b5d5-5e25872dad2b",
+        "cropContext": {
+          "paddedRect": {
+            "h": 1039,
+            "w": 584,
+            "x": 1552,
+            "y": 491
+          },
+          "paddingRatio": 0.1,
+          "rect": {
+            "h": 866,
+            "w": 487,
+            "x": 1600,
+            "y": 617
+          },
+          "source": {
+            "assetHash": "c786abe34c1f8cac",
+            "height": 1530,
+            "width": 2720
+          }
+        },
+        "linkedPromptNodeIds": [],
+        "mode": "image",
+        "model": "GTP Image 2.6 pro",
+        "naturalSize": {
+          "height": 1039,
+          "width": 584
+        },
+        "prompt": "把图中女生替换成一个韩系帅哥，低头看手机",
+        "ratio": "跟随素材",
+        "source": "api",
+        "thumbOrder": [
+          "5e5a485feda6200e"
+        ],
+        "upstreamHidden": [],
+        "assetMime": "image/jpeg"
+      }
+    },
+    {
+      "id": "n3",
+      "type": "generation",
+      "parentId": null,
+      "x": 646.53,
+      "y": 0.0,
+      "w": 240.0,
+      "h": 427.0,
+      "title": "局部图-02",
+      "data": {
+        "assetHash": "472818e4f6ce1bac",
+        "assetMime": "image/jpeg",
+        "channelId": "ch_133700c2-3a78-4834-b5d5-5e25872dad2b",
+        "cropContext": {
+          "paddedRect": {
+            "h": 1039,
+            "w": 584,
+            "x": 1552,
+            "y": 491
+          },
+          "paddingRatio": 0.1,
+          "rect": {
+            "h": 866,
+            "w": 487,
+            "x": 1600,
+            "y": 617
+          },
+          "source": {
+            "assetHash": "c786abe34c1f8cac",
+            "height": 1530,
+            "width": 2720
+          }
+        },
+        "linkedPromptNodeIds": [],
+        "mode": "image",
+        "model": "GTP Image 2.6 pro",
+        "naturalSize": {
+          "height": 1672,
+          "width": 940
+        },
+        "prompt": "",
+        "source": "api",
+        "thumbOrder": [
+          "472818e4f6ce1bac"
+        ],
+        "upstreamHidden": []
+      }
+    },
+    {
+      "id": "n4",
+      "type": "generation",
+      "parentId": null,
+      "x": 0.0,
+      "y": 235.0,
+      "w": 341.0,
+      "h": 192.0,
+      "title": "全画幅日系街拍照",
+      "data": {
+        "assetHash": "c786abe34c1f8cac",
+        "assetMime": "image/jpeg",
+        "background": null,
+        "channelId": "web:flow",
+        "count": 1,
+        "durationSec": null,
+        "fps": null,
+        "generateAudio": null,
+        "linkedPromptNodeIds": [],
+        "mjChaos": null,
+        "mjPersonalize": null,
+        "mjStylize": null,
+        "mjWeird": null,
+        "mode": "image",
+        "model": "web:flow:nano-banana-3",
+        "naturalSize": {
+          "height": 1530,
+          "width": 2720
+        },
+        "prompt": "全画幅日系街拍照，全景，火车，海洋，少女，日光，辉光，日系风，女生jk服装，高马尾，一个精致的发圈，低角度拍摄，前面就是行驶的列车\n",
+        "quality": "high",
+        "ratio": "16:9",
+        "refMode": null,
+        "resolution": "2K",
+        "scale": null,
+        "size": null,
+        "source": "web",
+        "sourceSlots": {
+          "api": {
+            "channelId": "ch_133700c2-3a78-4834-b5d5-5e25872dad2b",
+            "model": "GTP Image 2.6 pro",
+            "params": {
+              "count": 1,
+              "quality": "high",
+              "ratio": "3:4",
+              "resolution": "2k"
+            }
+          }
+        },
+        "thumbOrder": [
+          "c786abe34c1f8cac"
+        ],
+        "upstreamHidden": [],
+        "videoMode": null
+      }
+    },
+    {
+      "id": "n5",
+      "type": "fusion",
+      "parentId": null,
+      "x": 0.0,
+      "y": 446.18,
+      "w": 344.42,
+      "h": 289.56,
+      "title": "融合节点",
+      "data": {
+        "colorMatch": true
+      }
+    },
+    {
+      "id": "n6",
+      "type": "generation",
+      "parentId": null,
+      "x": 367.92,
+      "y": 446.18,
+      "w": 519.1,
+      "h": 291.99,
+      "title": "融合结果",
+      "data": {
+        "assetHash": "9671cc9311c7da2c",
+        "channelId": "ch_builtin_soonstudio",
+        "compareWith": "c786abe34c1f8cac",
+        "cropContext": {
+          "full": true
+        },
+        "linkedPromptNodeIds": [],
+        "mode": "image",
+        "model": "Nano Banana Pro",
+        "naturalSize": {
+          "height": 1530,
+          "width": 2720
+        },
+        "prompt": "",
+        "source": "api",
+        "thumbOrder": [
+          "9671cc9311c7da2c"
+        ],
+        "upstreamHidden": [],
+        "assetMime": "image/jpeg"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "source": "n2",
+      "target": "n3"
+    },
+    {
+      "source": "n4",
+      "target": "n5"
+    },
+    {
+      "source": "n3",
+      "target": "n5",
+      "targetPort": "patch"
+    },
+    {
+      "source": "n5",
+      "target": "n6",
+      "sourcePort": "patch"
+    }
+  ],
+  "bundledAssets": [
+    {
+      "hash": "c786abe34c1f8cac",
+      "mime": "image/jpeg",
+      "publicPath": "builtin-flow-assets/lossless-fusion/original.jpg",
+      "width": 2720,
+      "height": 1530
+    },
+    {
+      "hash": "5e5a485feda6200e",
+      "mime": "image/jpeg",
+      "publicPath": "builtin-flow-assets/lossless-fusion/patch-source.jpg",
+      "width": 584,
+      "height": 1039
+    },
+    {
+      "hash": "472818e4f6ce1bac",
+      "mime": "image/jpeg",
+      "publicPath": "builtin-flow-assets/lossless-fusion/patch-edited.jpg",
+      "width": 940,
+      "height": 1672
+    },
+    {
+      "hash": "9671cc9311c7da2c",
+      "mime": "image/jpeg",
+      "publicPath": "builtin-flow-assets/lossless-fusion/fused-result.jpg",
+      "width": 2720,
+      "height": 1530
+    }
+  ]
+}

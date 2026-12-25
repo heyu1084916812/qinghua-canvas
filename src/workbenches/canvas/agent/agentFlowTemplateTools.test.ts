@@ -100,7 +100,9 @@ describe('agentFlowTemplateTools (#1316)', () => {
 
   it('#1317：applyFlowTemplate 与 applyPlan 带 runAfterCreate:true 返回 autoRunTargets', async () => {
     const { ctx } = setup()
-    const tpl = BUILTIN_FLOW_TEMPLATES.find((t) => !t.nodes.some((n) => n.type === 'loop')) ?? BUILTIN_FLOW_TEMPLATES[0]!
+    const tpl =
+      BUILTIN_FLOW_TEMPLATES.find((t) => !t.nodes.some((n) => n.type === 'loop' || n.type === 'group')) ??
+      BUILTIN_FLOW_TEMPLATES[0]!
 
     const withGroup = (await executeConfirmedTool(
       'applyFlowTemplate',

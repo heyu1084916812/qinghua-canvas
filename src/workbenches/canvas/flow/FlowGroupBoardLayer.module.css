@@ -27,7 +27,7 @@
   position: absolute;
   box-sizing: border-box;
   border-radius: var(--radius-node);
-  border: 1px dashed var(--stroke);
+  border: 1px dashed var(--stroke-strong);
   background: var(--group-bg-slate);
 }
 

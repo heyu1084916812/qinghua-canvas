@@ -47,6 +47,11 @@ function harness(
   const setCropRect = vi.fn((rect: FusionRect) => {
     state.cropRect = rect
   })
+  const setCropRatio = vi.fn((ratio: string) => {
+    state.cropRatio = ratio
+    const m = /^(\d+):(\d+)$/.exec(ratio)
+    state.ratioValue = m ? Number(m[1]) / Number(m[2]) : null
+  })
   const setMoved = vi.fn()
   const setBusy = vi.fn()
   const notify = vi.fn()
@@ -60,6 +65,7 @@ function harness(
     state: () => state,
     stageRect: () => stage,
     setCropRect,
+    setCropRatio,
     setMoved,
     setBusy,
     notify,
@@ -75,6 +81,7 @@ function harness(
     subscribePointerDrag,
     latestHandlers: () => handlers.at(-1)!,
     setCropRect,
+    setCropRatio,
     setMoved,
     setBusy,
     notify,
@@ -245,5 +252,48 @@ describe('lightboxCropActionCoordinator', () => {
     expect(extract.setBusy.mock.calls).toEqual([[true], [false]])
     expect(extract.close).not.toHaveBeenCalled()
     expect(extract.notify).toHaveBeenCalledWith('提取失败', 'error')
+  })
+
+  it('#1363 连续切换比例档不缩小选区，且同步使用新比例而非旧闭包比例', () => {
+    // 刻意不立即更新 state.ratioValue，模拟 React setState 异步提交，确认 selectRatio 不受旧比例影响
+    const test = harness({
+      cropRect: { x: 60, y: 40, w: 160, h: 90 },
+      cropRatio: '16:9',
+      ratioValue: 16 / 9,
+      natural: { w: 300, h: 200 },
+    })
+    test.setCropRatio.mockImplementation(() => {})
+    const startArea = 160 * 90
+
+    test.actions.selectRatio('9:16')
+    const after916 = test.state.cropRect!
+    expect(after916.w / after916.h).toBeCloseTo(9 / 16, 1)
+    expect((after916.w * after916.h) / startArea).toBeGreaterThan(0.9)
+
+    test.actions.selectRatio('1:1')
+    const after11 = test.state.cropRect!
+    expect(after11.w / after11.h).toBeCloseTo(1, 1)
+    expect((after11.w * after11.h) / startArea).toBeGreaterThan(0.9)
+
+    test.actions.selectRatio('16:9')
+    const back169 = test.state.cropRect!
+    expect(back169.w).toBe(160)
+    expect(back169.h).toBe(90)
+  })
+
+  it('#1363 锁定比例框选时固定起手锚点，向任意象限拖拽均不位移', () => {
+    const test = harness({
+      cropRect: null,
+      cropRatio: '16:9',
+      ratioValue: 16 / 9,
+      natural: { w: 300, h: 200 },
+    })
+    // stage = { x: 10, y: 20 }, viewport zoom=1 → client (50, 60) = image (40, 40)
+    test.actions.startCrop(pointer({ clientX: 50, clientY: 60 }))
+    test.latestHandlers().onMove({ clientX: 190, clientY: 160 })
+    const rect = test.state.cropRect!
+    expect(rect.x).toBe(40)
+    expect(rect.y).toBe(40)
+    expect(rect.w / rect.h).toBeCloseTo(16 / 9, 1)
   })
 })

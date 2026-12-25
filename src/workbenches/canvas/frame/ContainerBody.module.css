@@ -53,7 +53,7 @@
 :global([data-node-type='group'].selected) .body,
 :global([data-node-type='batch']:hover) .body,
 :global([data-node-type='batch'].selected) .body {
-  border-color: var(--stroke);
+  border-color: var(--stroke-strong);
 }
 
 /*

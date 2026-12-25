@@ -11,7 +11,7 @@ describe('flowTemplateStore', () => {
 
     const initial = await store.load()
     expect(initial.loaded).toBe(true)
-    expect(initial.builtins).toHaveLength(2)
+    expect(initial.builtins).toHaveLength(3)
     expect(initial.mine).toHaveLength(0)
 
     // 写入用户模板（含故意夹带的 assetHash），验证落库与防御性剥离

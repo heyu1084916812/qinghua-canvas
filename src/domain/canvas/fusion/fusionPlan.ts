@@ -108,6 +108,104 @@ export function fitRectToRatio(rect: FusionRect, ratio: number): FusionRect {
   }
 }
 
+/**
+ * 切换比例档时按**面积守恒、中心不动**重塑选区，避免每切换一次比例就往内缩一圈。
+ *
+ * 与 `fitRectToRatio`（只缩不放）的区别：切换 `16:9 ↔ 9:16 ↔ 1:1` 时若只缩不放，
+ * 每次切换都会丢掉一边，连切几次选区就缩成极小方块；面积守恒下
+ * `w = sqrt(area * ratio), h = sqrt(area / ratio)`，任意来回切换视觉尺寸保持稳定，
+ * 超出原图时等比缩回并平移回图内，短边同样守住 `minEdge`。
+ */
+export function reframeRectToRatio(
+  rect: FusionRect,
+  ratio: number,
+  bounds: Size,
+  minEdge = FUSION_MIN_EDGE,
+): FusionRect {
+  const limits: Size = {
+    w: Math.max(1, Math.round(bounds.w)),
+    h: Math.max(1, Math.round(bounds.h)),
+  }
+  if (!(ratio > 0) || !(rect.w > 0) || !(rect.h > 0)) {
+    return clampRect(rect, limits)
+  }
+  const min = Math.max(1, Math.round(minEdge))
+  const area = Math.max(min * min, rect.w * rect.h)
+  let w = Math.sqrt(area * ratio)
+  let h = Math.sqrt(area / ratio)
+
+  const bump = Math.max(1, min / Math.max(w, 1e-6), min / Math.max(h, 1e-6))
+  w *= bump
+  h *= bump
+
+  const fit = Math.min(1, limits.w / Math.max(w, 1e-6), limits.h / Math.max(h, 1e-6))
+  w = Math.max(1, w * fit)
+  h = Math.max(1, h * fit)
+
+  const cx = rect.x + rect.w / 2
+  const cy = rect.y + rect.h / 2
+  return clampRect({ x: cx - w / 2, y: cy - h / 2, w, h }, limits)
+}
+
+export interface CropDrawInput {
+  /** 按下起手点（固定锚点，整个拖拽过程不位移） */
+  start: { x: number; y: number }
+  /** 当前指针位置（原图像素坐标） */
+  current: { x: number; y: number }
+  bounds: Size
+  /** 比例档；非空时保持该长宽比且锚点不动 */
+  ratio: number | null
+}
+
+/**
+ * 从固定起点锚点拖出选区（自由框选与锁定比例共用）。
+ *
+ * 规则：
+ * 1. 按下点先夹入图内成为固定锚点，拖拽中绝不向中心偏移或反推位移；
+ * 2. 锁定比例时以拖拽主导轴推算另一轴，并按锚点到拖拽方向图边的可用距离等比封顶，
+ *    确保不越界、比例不破、且起点角始终钉死在按下位置。
+ */
+export function drawnCropRect(input: CropDrawInput): FusionRect {
+  const limits: Size = {
+    w: Math.max(1, Math.round(input.bounds.w)),
+    h: Math.max(1, Math.round(input.bounds.h)),
+  }
+  const ax = Math.round(clamp(input.start.x, 0, limits.w))
+  const ay = Math.round(clamp(input.start.y, 0, limits.h))
+  const cx = clamp(input.current.x, 0, limits.w)
+  const cy = clamp(input.current.y, 0, limits.h)
+
+  const dirX = cx >= ax ? 1 : -1
+  const dirY = cy >= ay ? 1 : -1
+  const dx = Math.abs(cx - ax)
+  const dy = Math.abs(cy - ay)
+  if (dx < 0.5 && dy < 0.5) {
+    return { x: ax, y: ay, w: 0, h: 0 }
+  }
+
+  const maxW = dirX > 0 ? limits.w - ax : ax
+  const maxH = dirY > 0 ? limits.h - ay : ay
+  let w = dx
+  let h = dy
+
+  if (input.ratio && input.ratio > 0) {
+    w = Math.max(dx, dy * input.ratio)
+    h = w / input.ratio
+    const fit = Math.min(1, maxW / Math.max(w, 1e-6), maxH / Math.max(h, 1e-6))
+    w *= fit
+    h *= fit
+  } else {
+    w = Math.min(dx, maxW)
+    h = Math.min(dy, maxH)
+  }
+
+  const rw = Math.max(0, Math.min(maxW, Math.round(w)))
+  const rh = Math.max(0, Math.min(maxH, Math.round(h)))
+  const x = dirX > 0 ? ax : ax - rw
+  const y = dirY > 0 ? ay : ay - rh
+  return { x, y, w: rw, h: rh }
+}
+
 /** 选区框的八个拖拽手柄（四边 + 四角），与 CSS 里的位置一一对应 */
 export type CropHandle = 'n' | 's' | 'e' | 'w' | 'nw' | 'ne' | 'sw' | 'se'
 
@@ -215,8 +313,12 @@ export function resizedCropRect(input: CropResizeInput): FusionRect {
     if (dragY) h = Math.max(h, min)
   }
 
-  // 出界：先按同一个系数缩小（比例档下这就等于等比缩），再靠 clampRect 平移回图内
-  const fit = Math.min(1, limits.w / w, limits.h / h)
+  // 出界：按锚点到拖拽方向图边的可用距离等比封顶，避免触边后反推固定锚点位移
+  const rawMaxW = east ? limits.w - anchorX : west ? anchorX : limits.w
+  const rawMaxH = south ? limits.h - anchorY : north ? anchorY : limits.h
+  const maxW = rawMaxW >= min ? rawMaxW : limits.w
+  const maxH = rawMaxH >= min ? rawMaxH : limits.h
+  const fit = Math.min(1, maxW / Math.max(w, 1e-6), maxH / Math.max(h, 1e-6))
   w = Math.max(1, w * fit)
   h = Math.max(1, h * fit)
 

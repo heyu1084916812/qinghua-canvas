@@ -12,7 +12,10 @@ import {
 } from '../../../domain/canvas/flowTemplates/types'
 import { isContainerType, type NodeData } from '../../../domain/canvas/model/node'
 import { groupNodes } from '../../../features/canvas/groupNodes'
-import { insertFlowTemplateIntoCanvas } from '../../../features/canvas/flowTemplates'
+import {
+  hydrateFlowTemplateBundledAssets,
+  insertFlowTemplateIntoCanvas,
+} from '../../../features/canvas/flowTemplates'
 import type { StoragePort } from '../../../platform/ports'
 import { flowTemplateStoreFor } from '../../../state/canvas/flowTemplateStore'
 import type { CanvasStore } from '../../../state/workbenches/canvas/store'
@@ -135,6 +138,15 @@ export async function applyFlowTemplateInCtx(deps: FlowTemplateToolDeps, args: R
   const ax = Number(rawAnchor.x)
   const ay = Number(rawAnchor.y)
   const anchor = Number.isFinite(ax) && Number.isFinite(ay) ? { x: ax, y: ay } : undefined
+
+  if (
+    patched.bundledAssets &&
+    patched.bundledAssets.length > 0 &&
+    deps.storage &&
+    typeof window !== 'undefined'
+  ) {
+    await hydrateFlowTemplateBundledAssets(patched, deps.storage, deps.store.getSnapshot().projectId)
+  }
 
   const createdNodeIds = insertFlowTemplateIntoCanvas(deps.store, patched, anchor)
   if (createdNodeIds.length === 0) return { ok: false, problems: ['模板里没有可创建的节点'] }

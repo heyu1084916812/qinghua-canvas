@@ -2,36 +2,51 @@
   "nodes": [
     {
       "id": "n1",
-      "type": "generation",
+      "type": "prompt",
       "parentId": null,
-      "x": 7.0,
+      "x": 6.0,
       "y": 0.0,
-      "w": 240,
-      "h": 192,
-      "title": "参考素材",
+      "w": 294.09,
+      "h": 160.0,
+      "title": "使用说明",
       "data": {
-        "channelId": "ch_builtin_soonstudio",
-        "count": 1,
-        "linkedPromptNodeIds": [],
+        "channelId": "ch_8671e9ae-57f6-4111-adbc-798997305d50",
+        "model": "Deepseek 4.1 Flash",
+        "text": "上传好素材，填写好产品参数后，选择工作流首个节点，上方功能栏的向下运行"
+      }
+    },
+    {
+      "id": "n2",
+      "type": "group",
+      "parentId": null,
+      "x": 6.0,
+      "y": 213.69,
+      "w": 704.0,
+      "h": 384.0,
+      "title": "参考图",
+      "data": {
+        "channelId": "",
+        "childIds": [
+          "n11",
+          "n12"
+        ],
+        "hiddenIds": [],
+        "hiddenPromptIds": [],
         "mode": "image",
-        "model": "Nano Banana 2.1",
+        "model": "",
         "prompt": "",
-        "quality": "high",
-        "ratio": "3:4",
-        "resolution": "2k",
-        "source": "api",
         "thumbOrder": [],
         "upstreamHidden": []
       }
     },
     {
-      "id": "n2",
+      "id": "n3",
       "type": "prompt",
       "parentId": null,
-      "x": 603.66,
-      "y": 29.21,
-      "w": 358.39,
-      "h": 162.79,
+      "x": 742.5,
+      "y": 213.69,
+      "w": 566.97,
+      "h": 636.2,
       "title": "统一前置风格词",
       "data": {
         "channelId": "ch_8671e9ae-57f6-4111-adbc-798997305d50",
@@ -42,54 +57,25 @@
       }
     },
     {
-      "id": "n3",
-      "type": "group",
-      "parentId": null,
-      "x": 2404.44,
-      "y": 162.14,
-      "w": 808,
-      "h": 408,
-      "title": "分组",
-      "data": {
-        "channelId": "",
-        "childIds": [
-          "n12",
-          "n14",
-          "n19",
-          "n24",
-          "n27"
-        ],
-        "hiddenIds": [],
-        "hiddenPromptIds": [],
-        "linkedPromptNodeIds": [],
-        "mode": "image",
-        "model": "",
-        "prompt": "",
-        "thumbOrder": [],
-        "upstreamHidden": []
-      }
-    },
-    {
       "id": "n4",
       "type": "group",
       "parentId": null,
-      "x": 1213.78,
-      "y": 162.25,
-      "w": 808,
-      "h": 408,
-      "title": "分组",
+      "x": 1343.31,
+      "y": 213.69,
+      "w": 1023.0,
+      "h": 706.0,
+      "title": "拆分主图提示词",
       "data": {
         "channelId": "",
         "childIds": [
-          "n10",
-          "n15",
+          "n17",
           "n20",
-          "n25",
-          "n26"
+          "n13",
+          "n19",
+          "n16"
         ],
         "hiddenIds": [],
         "hiddenPromptIds": [],
-        "linkedPromptNodeIds": [],
         "mode": "image",
         "model": "",
         "prompt": "",
@@ -101,22 +87,25 @@
       "id": "n5",
       "type": "group",
       "parentId": null,
-      "x": 7.0,
-      "y": 219.2,
-      "w": 551,
-      "h": 473,
-      "title": "上传产品图",
+      "x": 2396.44,
+      "y": 213.69,
+      "w": 1041.0,
+      "h": 1042.0,
+      "title": "拆分详情页提示词",
       "data": {
         "channelId": "",
         "childIds": [
           "n23",
-          "n16",
-          "n28",
-          "n29"
+          "n15",
+          "n18",
+          "n22",
+          "n21",
+          "n27",
+          "n14",
+          "n26"
         ],
         "hiddenIds": [],
         "hiddenPromptIds": [],
-        "linkedPromptNodeIds": [],
         "mode": "image",
         "model": "",
         "prompt": "",
@@ -126,43 +115,23 @@
     },
     {
       "id": "n6",
-      "type": "prompt",
-      "parentId": null,
-      "x": 603.66,
-      "y": 219.2,
-      "w": 566.54,
-      "h": 1123.11,
-      "title": "全案策划提示词",
-      "data": {
-        "channelId": "ch_8671e9ae-57f6-4111-adbc-798997305d50",
-        "draft": "图一是参考图，图二是产品图",
-        "model": "Deepseek 4.1 Flash",
-        "skillId": "builtin:universal-detail-page-plan",
-        "text": "",
-        "upstreamPromptLinked": false
-      }
-    },
-    {
-      "id": "n7",
       "type": "group",
       "parentId": null,
-      "x": 2426.98,
-      "y": 613.2,
-      "w": 1048,
-      "h": 729,
-      "title": "分组",
+      "x": 0.0,
+      "y": 632.68,
+      "w": 710.0,
+      "h": 728.0,
+      "title": "产品图",
       "data": {
         "channelId": "",
         "childIds": [
-          "n13",
-          "n17",
-          "n22",
+          "n25",
+          "n24",
           "n31",
           "n32"
         ],
         "hiddenIds": [],
         "hiddenPromptIds": [],
-        "linkedPromptNodeIds": [],
         "mode": "image",
         "model": "",
         "prompt": "",
@@ -171,26 +140,43 @@
       }
     },
     {
+      "id": "n7",
+      "type": "prompt",
+      "parentId": null,
+      "x": 742.92,
+      "y": 880.11,
+      "w": 566.54,
+      "h": 1123.11,
+      "title": "全案策划提示词",
+      "data": {
+        "channelId": "ch_8671e9ae-57f6-4111-adbc-798997305d50",
+        "draft": "图一是参考风格图，参考图一的排版风格，图二是产品图",
+        "model": "Deepseek 4.1 Flash",
+        "skillId": "builtin:universal-detail-page-plan",
+        "text": "",
+        "upstreamPromptLinked": false
+      }
+    },
+    {
       "id": "n8",
       "type": "group",
       "parentId": null,
-      "x": 1236.32,
-      "y": 613.31,
-      "w": 1048,
-      "h": 729,
-      "title": "分组",
+      "x": 1317.31,
+      "y": 947.12,
+      "w": 1049.0,
+      "h": 729.0,
+      "title": "主图",
       "data": {
         "channelId": "",
         "childIds": [
-          "n11",
-          "n18",
-          "n21",
-          "n30",
-          "n33"
+          "n36",
+          "n28",
+          "n29",
+          "n37",
+          "n30"
         ],
         "hiddenIds": [],
         "hiddenPromptIds": [],
-        "linkedPromptNodeIds": [],
         "mode": "image",
         "model": "",
         "prompt": "",
@@ -200,47 +186,60 @@
     },
     {
       "id": "n9",
-      "type": "prompt",
+      "type": "group",
       "parentId": null,
-      "x": 0.0,
-      "y": 716.2,
-      "w": 565.0,
-      "h": 626.0,
-      "title": "输入产品已有参数",
+      "x": 2396.44,
+      "y": 1288.7,
+      "w": 808.0,
+      "h": 1072.0,
+      "title": "详情图",
       "data": {
-        "channelId": "ch_8671e9ae-57f6-4111-adbc-798997305d50",
-        "draft": "",
-        "model": "Deepseek 4.1 Flash",
-        "text": "【基础信息】\n- 产品名称：防侧翻婴童充气腋下泳圈（带可拆卸遮阳棚）\n- 适用范围：6个月-3岁婴幼儿（建议体重 7-18kg）\n- 主推配色：奶油黄 / 浅薄荷绿（柔和莫兰迪色系，表面带简约小熊印花）\n\n【外观与材质】\n- 材质细节：0.35mm 加厚环保 PVC，不含 BPA、无异味；哑光亲肤质感，接缝平滑不磨宝宝皮肤\n- 结构特征：双独立气囊 + 加宽防后翻尾翼 + 底部柔软防滑托裆 + 可拆卸 UPF50+ 透气网纱遮阳棚\n- 参考尺寸：外径约 52cm，内径约 16cm\n\n【核心卖点】\n1. 科学防侧翻：重心稳定设计配加长防后翻尾翼，减少宝宝呛水与倾倒风险。\n2. 双气囊防漏：双独立气室 + 隐藏式按压防漏气嘴，安全承托更安心。\n3. 室内外通用：配可拆卸 UPF50+ 遮阳棚，户外戏水也能防晒。\n4. 穿脱省心：五点式防误开安全卡扣，贴合身形不勒腋下。\n\n【场景与视觉风格】\n- 推荐场景：夏日户外度假泳池、庭院/阳台充气小水池、室内婴儿游泳馆\n- 画面调性：明亮通透、韩系/ins风亲子感、自然阳光与清澈水波、治愈温馨\n\n【约束与避坑】\n- 视觉：保持泳圈外观结构、颜色与配件一致，避免水花大面积遮挡产品细节。\n- 文案：严禁出现“绝对安全”“100%不翻”等极限违禁词，侧重科学防护与舒适体验。\n",
-        "upstreamPromptLinked": false
+        "channelId": "",
+        "childIds": [
+          "n39",
+          "n38",
+          "n35",
+          "n33",
+          "n40",
+          "n42",
+          "n34",
+          "n41"
+        ],
+        "hiddenIds": [],
+        "hiddenPromptIds": [],
+        "mode": "image",
+        "model": "",
+        "prompt": "",
+        "thumbOrder": [],
+        "upstreamHidden": []
       }
     },
     {
       "id": "n10",
       "type": "prompt",
-      "parentId": "n4",
-      "x": 20,
-      "y": 44,
-      "w": 240,
-      "h": 160,
-      "title": "提示词",
+      "parentId": null,
+      "x": 0.0,
+      "y": 1378.74,
+      "w": 708.99,
+      "h": 624.48,
+      "title": "输入产品已有参数",
       "data": {
         "channelId": "ch_8671e9ae-57f6-4111-adbc-798997305d50",
-        "draft": "把策划案第一张主图提示词提取出来",
+        "draft": "",
         "model": "Deepseek 4.1 Flash",
-        "text": "",
+        "text": "【基础信息】\n- 品牌：ANZUVYNN\n- 品名：独角兽遮阳棚婴童充气座圈（带前置玩具台）\n- 适用：6-36个月婴幼儿（承重 18kg 以内）\n\n【产品锁定信息（防止风格迁移走形/偏色）】\n- 固有配色与印花：柔粉色主圈 + 奶白色前置玩具台 + 粉白拼接遮阳棚；外圈带独角兽、星星、云朵、彩虹印花，左前侧印有白色描边“ANZUVYNN®”标识。\n- 材质质感：光滑加厚环保 PVC + 粉色透气网布 + 防晒遮阳布与白色透气网纱。\n- 关键结构：\n  1. 双环网布结构，中央为下沉式粉色网布座兜（带双腿孔）。\n  2. 前置白色月牙玩具台，居中为立体黄色笑脸星星，两侧共 4 个透明充气小立柱（内含彩色小珠）。\n  3. 顶部可折叠拱形遮阳棚，两侧大面积白色网纱，通过粉色卡扣织带连接外圈。\n\n【核心卖点（供文案/排版节点使用）】\n1. 自带前置互动玩具台，立体星星与透明摇铃立柱吸引宝宝抓握，玩水不哭闹。\n2. 双环独立浮力配网布深座兜，稳固承托、减少前倾侧翻风险。\n3. UPF50+ 可拆折叠遮阳棚搭配两侧透气网纱，户外防晒不闷热，方便家长看护。\n\n【生成约束】\n- 视觉：仅参考风格图的色调、光影、构图与排版方式，严禁带入风格图中的原有主体和无关文字；严格锁定产品原有粉白配色、Logo 及玩具台/网布座兜结构。\n- 文案：严禁使用“绝对安全”“100%防翻”等违禁词；涉及安全说明需保留“请在成人全程监护下使用”。\n",
         "upstreamPromptLinked": false
       }
     },
     {
       "id": "n11",
       "type": "generation",
-      "parentId": "n8",
-      "x": 20,
-      "y": 44,
-      "w": 320,
-      "h": 320,
-      "title": "生成",
+      "parentId": "n2",
+      "x": 20.0,
+      "y": 44.0,
+      "w": 320.0,
+      "h": 320.0,
+      "title": "图一参考图",
       "data": {
         "channelId": "ch_builtin_soonstudio",
         "count": 1,
@@ -254,61 +253,63 @@
         "source": "api",
         "thumbOrder": [],
         "upstreamHidden": []
-      }
+      },
+      "disabled": true
     },
     {
       "id": "n12",
+      "type": "generation",
+      "parentId": "n2",
+      "x": 364.0,
+      "y": 44.0,
+      "w": 320.0,
+      "h": 320.0,
+      "title": "图一参考图",
+      "data": {
+        "channelId": "ch_builtin_soonstudio",
+        "count": 1,
+        "linkedPromptNodeIds": [],
+        "mode": "image",
+        "model": "Nano Banana 2.1",
+        "prompt": "",
+        "quality": "high",
+        "ratio": "1:1",
+        "resolution": "2k",
+        "source": "api",
+        "thumbOrder": [],
+        "upstreamHidden": []
+      },
+      "disabled": true
+    },
+    {
+      "id": "n13",
       "type": "prompt",
-      "parentId": "n3",
-      "x": 20,
-      "y": 44,
-      "w": 240,
-      "h": 160,
+      "parentId": "n4",
+      "x": 24.0,
+      "y": 44.0,
+      "w": 312.75,
+      "h": 303.99,
       "title": "提示词",
       "data": {
         "channelId": "ch_8671e9ae-57f6-4111-adbc-798997305d50",
-        "draft": "把策划案第一张详情页提示词提取出来",
+        "draft": "把第一页主图方案提取出来",
         "model": "Deepseek 4.1 Flash",
         "text": "",
         "upstreamPromptLinked": false
       }
     },
     {
-      "id": "n13",
-      "type": "generation",
-      "parentId": "n7",
-      "x": 20,
-      "y": 44,
-      "w": 320,
-      "h": 320,
-      "title": "生成",
-      "data": {
-        "channelId": "ch_builtin_soonstudio",
-        "count": 1,
-        "linkedPromptNodeIds": [],
-        "mode": "image",
-        "model": "Nano Banana 2.1",
-        "prompt": "",
-        "quality": "high",
-        "ratio": "1:1",
-        "resolution": "2k",
-        "source": "api",
-        "thumbOrder": [],
-        "upstreamHidden": []
-      }
-    },
-    {
       "id": "n14",
       "type": "prompt",
-      "parentId": "n3",
-      "x": 284,
-      "y": 44,
-      "w": 240,
-      "h": 160,
+      "parentId": "n5",
+      "x": 348.0,
+      "y": 44.0,
+      "w": 319.26,
+      "h": 304.74,
       "title": "提示词",
       "data": {
         "channelId": "ch_8671e9ae-57f6-4111-adbc-798997305d50",
-        "draft": "把策划案第二张详情页提示词提取出来",
+        "draft": "把第二页详情页方案提取出来",
         "model": "Deepseek 4.1 Flash",
         "text": "",
         "upstreamPromptLinked": false
@@ -317,15 +318,15 @@
     {
       "id": "n15",
       "type": "prompt",
-      "parentId": "n4",
-      "x": 284,
-      "y": 44,
-      "w": 240,
-      "h": 160,
+      "parentId": "n5",
+      "x": 697.0,
+      "y": 44.0,
+      "w": 315.81,
+      "h": 304.74,
       "title": "提示词",
       "data": {
         "channelId": "ch_8671e9ae-57f6-4111-adbc-798997305d50",
-        "draft": "把策划案第二张主图提示词提取出来",
+        "draft": "把第三页详情页方案提取出来",
         "model": "Deepseek 4.1 Flash",
         "text": "",
         "upstreamPromptLinked": false
@@ -333,88 +334,67 @@
     },
     {
       "id": "n16",
-      "type": "generation",
-      "parentId": "n5",
-      "x": 289.87,
-      "y": 44,
-      "w": 240,
-      "h": 192,
-      "title": "生成",
+      "type": "prompt",
+      "parentId": "n4",
+      "x": 366.0,
+      "y": 45.0,
+      "w": 309.72,
+      "h": 302.48,
+      "title": "提示词",
       "data": {
-        "channelId": "ch_builtin_soonstudio",
-        "count": 1,
-        "linkedPromptNodeIds": [],
-        "mode": "image",
-        "model": "Nano Banana 2.1",
-        "prompt": "",
-        "quality": "high",
-        "ratio": "9:16",
-        "resolution": "2k",
-        "source": "api",
-        "thumbOrder": [],
-        "upstreamHidden": []
+        "channelId": "ch_8671e9ae-57f6-4111-adbc-798997305d50",
+        "draft": "把第二页主图方案提取出来",
+        "model": "Deepseek 4.1 Flash",
+        "text": "",
+        "upstreamPromptLinked": false
       }
     },
     {
       "id": "n17",
-      "type": "generation",
-      "parentId": "n7",
-      "x": 364.0,
-      "y": 44,
-      "w": 320,
-      "h": 320,
-      "title": "生成",
+      "type": "prompt",
+      "parentId": "n4",
+      "x": 702.0,
+      "y": 46.0,
+      "w": 299.2,
+      "h": 300.16,
+      "title": "提示词",
       "data": {
-        "channelId": "ch_builtin_soonstudio",
-        "count": 1,
-        "linkedPromptNodeIds": [],
-        "mode": "image",
-        "model": "Nano Banana 2.1",
-        "prompt": "",
-        "quality": "high",
-        "ratio": "1:1",
-        "resolution": "2k",
-        "source": "api",
-        "thumbOrder": [],
-        "upstreamHidden": []
+        "channelId": "ch_8671e9ae-57f6-4111-adbc-798997305d50",
+        "draft": "把第三页主图方案提取出来",
+        "model": "Deepseek 4.1 Flash",
+        "text": "",
+        "upstreamPromptLinked": false
       }
     },
     {
       "id": "n18",
-      "type": "generation",
-      "parentId": "n8",
-      "x": 364.0,
-      "y": 44,
-      "w": 320,
-      "h": 320,
-      "title": "生成",
+      "type": "prompt",
+      "parentId": "n5",
+      "x": 25.89,
+      "y": 47.84,
+      "w": 294.84,
+      "h": 301.9,
+      "title": "提示词",
       "data": {
-        "channelId": "ch_builtin_soonstudio",
-        "count": 1,
-        "linkedPromptNodeIds": [],
-        "mode": "image",
-        "model": "Nano Banana 2.1",
-        "prompt": "",
-        "quality": "high",
-        "ratio": "1:1",
-        "resolution": "2k",
-        "source": "api",
-        "thumbOrder": [],
-        "upstreamHidden": []
+        "channelId": "ch_8671e9ae-57f6-4111-adbc-798997305d50",
+        "draft": "把第一页详情页方案提取出来",
+        "model": "Deepseek 4.1 Flash",
+        "text": "",
+        "upstreamPromptLinked": false
       }
     },
     {
       "id": "n19",
       "type": "prompt",
-      "parentId": "n3",
-      "x": 548,
-      "y": 44,
-      "w": 240,
-      "h": 160,
+      "parentId": "n4",
+      "x": 20.0,
+      "y": 372.0,
+      "w": 320.0,
+      "h": 314.0,
       "title": "提示词",
       "data": {
         "channelId": "ch_8671e9ae-57f6-4111-adbc-798997305d50",
-        "draft": "把策划案第三张详情页提示词提取出来",
+        "draft": "把第四页主图方案提取出来",
         "model": "Deepseek 4.1 Flash",
         "text": "",
         "upstreamPromptLinked": false
@@ -424,14 +404,14 @@
       "id": "n20",
       "type": "prompt",
       "parentId": "n4",
-      "x": 548,
-      "y": 44,
-      "w": 240,
-      "h": 160,
+      "x": 364.0,
+      "y": 374.0,
+      "w": 314.0,
+      "h": 310.0,
       "title": "提示词",
       "data": {
         "channelId": "ch_8671e9ae-57f6-4111-adbc-798997305d50",
-        "draft": "把策划案第三张主图提示词提取出来",
+        "draft": "把第五页主图方案提取出来",
         "model": "Deepseek 4.1 Flash",
         "text": "",
         "upstreamPromptLinked": false
@@ -439,37 +419,64 @@
     },
     {
       "id": "n21",
-      "type": "generation",
-      "parentId": "n8",
-      "x": 708.0,
-      "y": 44,
-      "w": 320,
-      "h": 320,
-      "title": "生成",
+      "type": "prompt",
+      "parentId": "n5",
+      "x": 24.0,
+      "y": 382.42,
+      "w": 296.74,
+      "h": 317.02,
+      "title": "提示词",
       "data": {
-        "channelId": "ch_builtin_soonstudio",
-        "count": 1,
-        "linkedPromptNodeIds": [],
-        "mode": "image",
-        "model": "Nano Banana 2.1",
-        "prompt": "",
-        "quality": "high",
-        "ratio": "1:1",
-        "resolution": "2k",
-        "source": "api",
-        "thumbOrder": [],
-        "upstreamHidden": []
+        "channelId": "ch_8671e9ae-57f6-4111-adbc-798997305d50",
+        "draft": "把第四页详情页方案提取出来",
+        "model": "Deepseek 4.1 Flash",
+        "text": "",
+        "upstreamPromptLinked": false
       }
     },
     {
       "id": "n22",
+      "type": "prompt",
+      "parentId": "n5",
+      "x": 697.0,
+      "y": 382.42,
+      "w": 323.13,
+      "h": 313.06,
+      "title": "提示词",
+      "data": {
+        "channelId": "ch_8671e9ae-57f6-4111-adbc-798997305d50",
+        "draft": "把第六页详情页方案提取出来",
+        "model": "Deepseek 4.1 Flash",
+        "text": "",
+        "upstreamPromptLinked": false
+      }
+    },
+    {
+      "id": "n23",
+      "type": "prompt",
+      "parentId": "n5",
+      "x": 348.0,
+      "y": 384.42,
+      "w": 320.83,
+      "h": 311.35,
+      "title": "提示词",
+      "data": {
+        "channelId": "ch_8671e9ae-57f6-4111-adbc-798997305d50",
+        "draft": "把第五页详情页方案提取出来",
+        "model": "Deepseek 4.1 Flash",
+        "text": "",
+        "upstreamPromptLinked": false
+      }
+    },
+    {
+      "id": "n24",
       "type": "generation",
-      "parentId": "n7",
-      "x": 708.0,
-      "y": 44,
-      "w": 320,
-      "h": 320,
-      "title": "生成",
+      "parentId": "n6",
+      "x": 20.0,
+      "y": 44.0,
+      "w": 320.0,
+      "h": 320.0,
+      "title": "图二产品图",
       "data": {
         "channelId": "ch_builtin_soonstudio",
         "count": 1,
@@ -486,14 +493,14 @@
       }
     },
     {
-      "id": "n23",
+      "id": "n25",
       "type": "generation",
-      "parentId": "n5",
-      "x": 24.35,
-      "y": 47.48,
-      "w": 240,
-      "h": 192,
-      "title": "生成",
+      "parentId": "n6",
+      "x": 364.0,
+      "y": 44.0,
+      "w": 320.0,
+      "h": 320.0,
+      "title": "图二产品图",
       "data": {
         "channelId": "ch_builtin_soonstudio",
         "count": 1,
@@ -502,59 +509,26 @@
         "model": "Nano Banana 2.1",
         "prompt": "",
         "quality": "high",
-        "ratio": "9:16",
+        "ratio": "1:1",
         "resolution": "2k",
         "source": "api",
         "thumbOrder": [],
         "upstreamHidden": []
-      }
-    },
-    {
-      "id": "n24",
-      "type": "prompt",
-      "parentId": "n3",
-      "x": 20,
-      "y": 228,
-      "w": 240,
-      "h": 160,
-      "title": "提示词",
-      "data": {
-        "channelId": "ch_8671e9ae-57f6-4111-adbc-798997305d50",
-        "draft": "把策划案第四张详情页提示词提取出来",
-        "model": "Deepseek 4.1 Flash",
-        "text": "",
-        "upstreamPromptLinked": false
-      }
-    },
-    {
-      "id": "n25",
-      "type": "prompt",
-      "parentId": "n4",
-      "x": 20,
-      "y": 228,
-      "w": 240,
-      "h": 160,
-      "title": "提示词",
-      "data": {
-        "channelId": "ch_8671e9ae-57f6-4111-adbc-798997305d50",
-        "draft": "把策划案第四张主图提示词提取出来",
-        "model": "Deepseek 4.1 Flash",
-        "text": "",
-        "upstreamPromptLinked": false
-      }
+      },
+      "disabled": true
     },
     {
       "id": "n26",
       "type": "prompt",
-      "parentId": "n4",
-      "x": 284,
-      "y": 228,
-      "w": 240,
-      "h": 160,
+      "parentId": "n5",
+      "x": 20.0,
+      "y": 723.42,
+      "w": 304.66,
+      "h": 297.23,
       "title": "提示词",
       "data": {
         "channelId": "ch_8671e9ae-57f6-4111-adbc-798997305d50",
-        "draft": "把策划案第五张主图提示词提取出来",
+        "draft": "把第七页详情页方案提取出来",
         "model": "Deepseek 4.1 Flash",
         "text": "",
         "upstreamPromptLinked": false
@@ -563,15 +537,15 @@
     {
       "id": "n27",
       "type": "prompt",
-      "parentId": "n3",
-      "x": 284,
-      "y": 228,
-      "w": 240,
-      "h": 160,
+      "parentId": "n5",
+      "x": 352.0,
+      "y": 723.42,
+      "w": 312.57,
+      "h": 298.55,
       "title": "提示词",
       "data": {
         "channelId": "ch_8671e9ae-57f6-4111-adbc-798997305d50",
-        "draft": "把策划案第五张详情页提示词提取出来",
+        "draft": "把第八页详情页方案提取出来",
         "model": "Deepseek 4.1 Flash",
         "text": "",
         "upstreamPromptLinked": false
@@ -580,21 +554,21 @@
     {
       "id": "n28",
       "type": "generation",
-      "parentId": "n5",
-      "x": 20,
-      "y": 258.16,
-      "w": 240,
-      "h": 192,
-      "title": "生成",
+      "parentId": "n8",
+      "x": 20.0,
+      "y": 44.0,
+      "w": 320.0,
+      "h": 320.0,
+      "title": "第1页：首屏主视觉",
       "data": {
-        "channelId": "ch_builtin_soonstudio",
+        "channelId": "ch_133700c2-3a78-4834-b5d5-5e25872dad2b",
         "count": 1,
         "linkedPromptNodeIds": [],
         "mode": "image",
-        "model": "Nano Banana 2.1",
+        "model": "GTP Image 2.6 pro",
         "prompt": "",
         "quality": "high",
-        "ratio": "9:16",
+        "ratio": "1:1",
         "resolution": "2k",
         "source": "api",
         "thumbOrder": [],
@@ -604,21 +578,21 @@
     {
       "id": "n29",
       "type": "generation",
-      "parentId": "n5",
-      "x": 289.87,
-      "y": 260.77,
-      "w": 240,
-      "h": 192,
-      "title": "生成",
+      "parentId": "n8",
+      "x": 364.0,
+      "y": 44.0,
+      "w": 320.0,
+      "h": 320.0,
+      "title": "第2页：核心卖点图",
       "data": {
-        "channelId": "ch_builtin_soonstudio",
+        "channelId": "ch_133700c2-3a78-4834-b5d5-5e25872dad2b",
         "count": 1,
         "linkedPromptNodeIds": [],
         "mode": "image",
-        "model": "Nano Banana 2.1",
+        "model": "GTP Image 2.6 pro",
         "prompt": "",
         "quality": "high",
-        "ratio": "9:16",
+        "ratio": "1:1",
         "resolution": "2k",
         "source": "api",
         "thumbOrder": [],
@@ -629,17 +603,17 @@
       "id": "n30",
       "type": "generation",
       "parentId": "n8",
-      "x": 20,
-      "y": 388.0,
-      "w": 320,
-      "h": 320,
-      "title": "生成",
+      "x": 708.0,
+      "y": 44.0,
+      "w": 320.0,
+      "h": 320.0,
+      "title": "第3页：品质/材质/",
       "data": {
-        "channelId": "ch_builtin_soonstudio",
+        "channelId": "ch_133700c2-3a78-4834-b5d5-5e25872dad2b",
         "count": 1,
         "linkedPromptNodeIds": [],
         "mode": "image",
-        "model": "Nano Banana 2.1",
+        "model": "GTP Image 2.6 pro",
         "prompt": "",
         "quality": "high",
         "ratio": "1:1",
@@ -652,12 +626,12 @@
     {
       "id": "n31",
       "type": "generation",
-      "parentId": "n7",
-      "x": 20,
+      "parentId": "n6",
+      "x": 20.0,
       "y": 388.0,
-      "w": 320,
-      "h": 320,
-      "title": "生成",
+      "w": 320.0,
+      "h": 320.0,
+      "title": "图二产品图",
       "data": {
         "channelId": "ch_builtin_soonstudio",
         "count": 1,
@@ -671,17 +645,18 @@
         "source": "api",
         "thumbOrder": [],
         "upstreamHidden": []
-      }
+      },
+      "disabled": true
     },
     {
       "id": "n32",
       "type": "generation",
-      "parentId": "n7",
+      "parentId": "n6",
       "x": 364.0,
       "y": 388.0,
-      "w": 320,
-      "h": 320,
-      "title": "生成",
+      "w": 320.0,
+      "h": 320.0,
+      "title": "图二产品图",
       "data": {
         "channelId": "ch_builtin_soonstudio",
         "count": 1,
@@ -695,26 +670,243 @@
         "source": "api",
         "thumbOrder": [],
         "upstreamHidden": []
-      }
+      },
+      "disabled": true
     },
     {
       "id": "n33",
       "type": "generation",
-      "parentId": "n8",
-      "x": 364.0,
-      "y": 388.0,
-      "w": 320,
-      "h": 320,
-      "title": "生成",
+      "parentId": "n9",
+      "x": 20.0,
+      "y": 44.0,
+      "w": 240.0,
+      "h": 320.0,
+      "title": "第3页：痛点痛击/场",
       "data": {
-        "channelId": "ch_builtin_soonstudio",
+        "channelId": "ch_133700c2-3a78-4834-b5d5-5e25872dad2b",
         "count": 1,
         "linkedPromptNodeIds": [],
         "mode": "image",
-        "model": "Nano Banana 2.1",
+        "model": "GTP Image 2.6 pro",
+        "prompt": "",
+        "quality": "high",
+        "ratio": "3:4",
+        "resolution": "2k",
+        "source": "api",
+        "thumbOrder": [],
+        "upstreamHidden": []
+      }
+    },
+    {
+      "id": "n34",
+      "type": "generation",
+      "parentId": "n9",
+      "x": 284.0,
+      "y": 44.0,
+      "w": 240.0,
+      "h": 320.0,
+      "title": "第2页：核心优势速",
+      "data": {
+        "channelId": "ch_133700c2-3a78-4834-b5d5-5e25872dad2b",
+        "count": 1,
+        "linkedPromptNodeIds": [],
+        "mode": "image",
+        "model": "GTP Image 2.6 pro",
+        "prompt": "",
+        "quality": "high",
+        "ratio": "3:4",
+        "resolution": "2k",
+        "source": "api",
+        "thumbOrder": [],
+        "upstreamHidden": []
+      }
+    },
+    {
+      "id": "n35",
+      "type": "generation",
+      "parentId": "n9",
+      "x": 548.0,
+      "y": 44.0,
+      "w": 240.0,
+      "h": 320.0,
+      "title": "第1页：视觉首屏/情",
+      "data": {
+        "channelId": "ch_133700c2-3a78-4834-b5d5-5e25872dad2b",
+        "count": 1,
+        "linkedPromptNodeIds": [],
+        "mode": "image",
+        "model": "GTP Image 2.6 pro",
+        "prompt": "",
+        "quality": "high",
+        "ratio": "3:4",
+        "resolution": "2k",
+        "source": "api",
+        "thumbOrder": [],
+        "upstreamHidden": []
+      }
+    },
+    {
+      "id": "n36",
+      "type": "generation",
+      "parentId": "n8",
+      "x": 20.0,
+      "y": 388.0,
+      "w": 320.0,
+      "h": 320.0,
+      "title": "第4页：真实使用场",
+      "data": {
+        "channelId": "ch_133700c2-3a78-4834-b5d5-5e25872dad2b",
+        "count": 1,
+        "linkedPromptNodeIds": [],
+        "mode": "image",
+        "model": "GTP Image 2.6 pro",
         "prompt": "",
         "quality": "high",
         "ratio": "1:1",
+        "resolution": "2k",
+        "source": "api",
+        "thumbOrder": [],
+        "upstreamHidden": []
+      }
+    },
+    {
+      "id": "n37",
+      "type": "generation",
+      "parentId": "n8",
+      "x": 364.0,
+      "y": 388.0,
+      "w": 320.0,
+      "h": 320.0,
+      "title": "第5页：参数/尺寸/",
+      "data": {
+        "channelId": "ch_133700c2-3a78-4834-b5d5-5e25872dad2b",
+        "count": 1,
+        "linkedPromptNodeIds": [],
+        "mode": "image",
+        "model": "GTP Image 2.6 pro",
+        "prompt": "",
+        "quality": "high",
+        "ratio": "1:1",
+        "resolution": "2k",
+        "source": "api",
+        "thumbOrder": [],
+        "upstreamHidden": []
+      }
+    },
+    {
+      "id": "n38",
+      "type": "generation",
+      "parentId": "n9",
+      "x": 20.0,
+      "y": 388.0,
+      "w": 240.0,
+      "h": 320.0,
+      "title": "第5页：核心结构/功",
+      "data": {
+        "channelId": "ch_133700c2-3a78-4834-b5d5-5e25872dad2b",
+        "count": 1,
+        "linkedPromptNodeIds": [],
+        "mode": "image",
+        "model": "GTP Image 2.6 pro",
+        "prompt": "",
+        "quality": "high",
+        "ratio": "3:4",
+        "resolution": "2k",
+        "source": "api",
+        "thumbOrder": [],
+        "upstreamHidden": []
+      }
+    },
+    {
+      "id": "n39",
+      "type": "generation",
+      "parentId": "n9",
+      "x": 284.0,
+      "y": 388.0,
+      "w": 240.0,
+      "h": 320.0,
+      "title": "第4页：材质与工艺",
+      "data": {
+        "channelId": "ch_133700c2-3a78-4834-b5d5-5e25872dad2b",
+        "count": 1,
+        "linkedPromptNodeIds": [],
+        "mode": "image",
+        "model": "GTP Image 2.6 pro",
+        "prompt": "",
+        "quality": "high",
+        "ratio": "3:4",
+        "resolution": "2k",
+        "source": "api",
+        "thumbOrder": [],
+        "upstreamHidden": []
+      }
+    },
+    {
+      "id": "n40",
+      "type": "generation",
+      "parentId": "n9",
+      "x": 548.0,
+      "y": 388.0,
+      "w": 240.0,
+      "h": 320.0,
+      "title": "第6页：",
+      "data": {
+        "channelId": "ch_133700c2-3a78-4834-b5d5-5e25872dad2b",
+        "count": 1,
+        "linkedPromptNodeIds": [],
+        "mode": "image",
+        "model": "GTP Image 2.6 pro",
+        "prompt": "",
+        "quality": "high",
+        "ratio": "3:4",
+        "resolution": "2k",
+        "source": "api",
+        "thumbOrder": [],
+        "upstreamHidden": []
+      }
+    },
+    {
+      "id": "n41",
+      "type": "generation",
+      "parentId": "n9",
+      "x": 20.0,
+      "y": 732.0,
+      "w": 240.0,
+      "h": 320.0,
+      "title": "第8页：参数/全家福",
+      "data": {
+        "channelId": "ch_133700c2-3a78-4834-b5d5-5e25872dad2b",
+        "count": 1,
+        "linkedPromptNodeIds": [],
+        "mode": "image",
+        "model": "GTP Image 2.6 pro",
+        "prompt": "",
+        "quality": "high",
+        "ratio": "3:4",
+        "resolution": "2k",
+        "source": "api",
+        "thumbOrder": [],
+        "upstreamHidden": []
+      }
+    },
+    {
+      "id": "n42",
+      "type": "generation",
+      "parentId": "n9",
+      "x": 284.0,
+      "y": 732.0,
+      "w": 240.0,
+      "h": 320.0,
+      "title": "第7页：贴心细节/信",
+      "data": {
+        "channelId": "ch_133700c2-3a78-4834-b5d5-5e25872dad2b",
+        "count": 1,
+        "linkedPromptNodeIds": [],
+        "mode": "image",
+        "model": "GTP Image 2.6 pro",
+        "prompt": "\n",
+        "quality": "high",
+        "ratio": "3:4",
         "resolution": "2k",
         "source": "api",
         "thumbOrder": [],
@@ -724,312 +916,400 @@
   ],
   "edges": [
     {
-      "source": "n23",
-      "target": "n6"
+      "source": "n20",
+      "target": "n37"
     },
     {
-      "source": "n16",
-      "target": "n6"
+      "source": "n7",
+      "target": "n21"
     },
     {
-      "source": "n28",
-      "target": "n6"
+      "source": "n3",
+      "target": "n35"
     },
     {
-      "source": "n29",
-      "target": "n6"
+      "source": "n25",
+      "target": "n34"
     },
     {
-      "source": "n9",
-      "target": "n6"
+      "source": "n19",
+      "target": "n36"
     },
     {
-      "source": "n1",
-      "target": "n6"
+      "source": "n3",
+      "target": "n29"
     },
     {
-      "source": "n6",
-      "target": "n2"
-    },
-    {
-      "source": "n6",
-      "target": "n10"
-    },
-    {
-      "source": "n6",
-      "target": "n15"
-    },
-    {
-      "source": "n6",
-      "target": "n20"
-    },
-    {
-      "source": "n6",
-      "target": "n25"
-    },
-    {
-      "source": "n6",
-      "target": "n26"
+      "source": "n7",
+      "target": "n13"
     },
     {
       "source": "n10",
-      "target": "n11"
+      "target": "n7"
     },
     {
-      "source": "n2",
-      "target": "n11"
+      "source": "n7",
+      "target": "n16"
     },
     {
-      "source": "n2",
+      "source": "n3",
+      "target": "n33"
+    },
+    {
+      "source": "n25",
+      "target": "n37"
+    },
+    {
+      "source": "n13",
+      "target": "n28"
+    },
+    {
+      "source": "n7",
+      "target": "n20"
+    },
+    {
+      "source": "n18",
+      "target": "n35"
+    },
+    {
+      "source": "n25",
+      "target": "n39"
+    },
+    {
+      "source": "n25",
+      "target": "n35"
+    },
+    {
+      "source": "n3",
+      "target": "n30"
+    },
+    {
+      "source": "n7",
+      "target": "n15"
+    },
+    {
+      "source": "n25",
+      "target": "n28"
+    },
+    {
+      "source": "n23",
+      "target": "n38"
+    },
+    {
+      "source": "n3",
+      "target": "n39"
+    },
+    {
+      "source": "n7",
       "target": "n18"
+    },
+    {
+      "source": "n21",
+      "target": "n39"
+    },
+    {
+      "source": "n3",
+      "target": "n37"
+    },
+    {
+      "source": "n7",
+      "target": "n23"
+    },
+    {
+      "source": "n17",
+      "target": "n30"
+    },
+    {
+      "source": "n3",
+      "target": "n38"
+    },
+    {
+      "source": "n16",
+      "target": "n29"
     },
     {
       "source": "n15",
-      "target": "n18"
+      "target": "n33"
     },
     {
-      "source": "n2",
-      "target": "n21"
-    },
-    {
-      "source": "n20",
-      "target": "n21"
-    },
-    {
-      "source": "n2",
-      "target": "n30"
+      "source": "n7",
+      "target": "n19"
     },
     {
       "source": "n25",
       "target": "n30"
     },
     {
-      "source": "n2",
-      "target": "n33"
+      "source": "n25",
+      "target": "n38"
     },
     {
-      "source": "n26",
-      "target": "n33"
-    },
-    {
-      "source": "n23",
-      "target": "n11"
-    },
-    {
-      "source": "n16",
-      "target": "n11"
-    },
-    {
-      "source": "n28",
-      "target": "n11"
-    },
-    {
-      "source": "n29",
-      "target": "n11"
-    },
-    {
-      "source": "n23",
-      "target": "n18"
-    },
-    {
-      "source": "n16",
-      "target": "n18"
-    },
-    {
-      "source": "n28",
-      "target": "n18"
-    },
-    {
-      "source": "n29",
-      "target": "n18"
-    },
-    {
-      "source": "n23",
-      "target": "n21"
-    },
-    {
-      "source": "n16",
-      "target": "n21"
-    },
-    {
-      "source": "n28",
-      "target": "n21"
-    },
-    {
-      "source": "n29",
-      "target": "n21"
-    },
-    {
-      "source": "n23",
-      "target": "n30"
-    },
-    {
-      "source": "n16",
-      "target": "n30"
-    },
-    {
-      "source": "n28",
-      "target": "n30"
-    },
-    {
-      "source": "n29",
-      "target": "n30"
-    },
-    {
-      "source": "n23",
-      "target": "n33"
-    },
-    {
-      "source": "n16",
-      "target": "n33"
-    },
-    {
-      "source": "n28",
-      "target": "n33"
-    },
-    {
-      "source": "n29",
-      "target": "n33"
-    },
-    {
-      "source": "n6",
-      "target": "n12"
-    },
-    {
-      "source": "n6",
-      "target": "n14"
-    },
-    {
-      "source": "n6",
-      "target": "n19"
-    },
-    {
-      "source": "n6",
-      "target": "n24"
-    },
-    {
-      "source": "n6",
-      "target": "n27"
-    },
-    {
-      "source": "n12",
-      "target": "n13"
-    },
-    {
-      "source": "n2",
-      "target": "n13"
-    },
-    {
-      "source": "n2",
-      "target": "n17"
+      "source": "n11",
+      "target": "n7"
     },
     {
       "source": "n14",
+      "target": "n34"
+    },
+    {
+      "source": "n3",
+      "target": "n34"
+    },
+    {
+      "source": "n25",
+      "target": "n33"
+    },
+    {
+      "source": "n3",
+      "target": "n36"
+    },
+    {
+      "source": "n3",
+      "target": "n28"
+    },
+    {
+      "source": "n7",
+      "target": "n14"
+    },
+    {
+      "source": "n25",
+      "target": "n29"
+    },
+    {
+      "source": "n7",
       "target": "n17"
     },
     {
-      "source": "n2",
+      "source": "n25",
+      "target": "n36"
+    },
+    {
+      "source": "n7",
+      "target": "n3"
+    },
+    {
+      "source": "n25",
+      "target": "n7"
+    },
+    {
+      "source": "n7",
       "target": "n22"
     },
     {
-      "source": "n19",
-      "target": "n22"
+      "source": "n22",
+      "target": "n40"
     },
     {
-      "source": "n2",
-      "target": "n31"
+      "source": "n7",
+      "target": "n26"
     },
     {
-      "source": "n24",
-      "target": "n31"
-    },
-    {
-      "source": "n2",
-      "target": "n32"
+      "source": "n7",
+      "target": "n27"
     },
     {
       "source": "n27",
-      "target": "n32"
+      "target": "n41"
     },
     {
-      "source": "n23",
-      "target": "n13"
+      "source": "n25",
+      "target": "n42"
     },
     {
-      "source": "n16",
-      "target": "n13"
+      "source": "n25",
+      "target": "n41"
     },
     {
-      "source": "n28",
-      "target": "n13"
+      "source": "n26",
+      "target": "n42"
     },
     {
-      "source": "n29",
-      "target": "n13"
+      "source": "n25",
+      "target": "n40"
     },
     {
-      "source": "n23",
-      "target": "n17"
+      "source": "n3",
+      "target": "n40"
     },
     {
-      "source": "n16",
-      "target": "n17"
+      "source": "n3",
+      "target": "n42"
     },
     {
-      "source": "n28",
-      "target": "n17"
+      "source": "n3",
+      "target": "n41"
     },
     {
-      "source": "n29",
-      "target": "n17"
+      "source": "n24",
+      "target": "n30"
     },
     {
-      "source": "n23",
-      "target": "n22"
+      "source": "n24",
+      "target": "n29"
     },
     {
-      "source": "n16",
-      "target": "n22"
+      "source": "n24",
+      "target": "n34"
     },
     {
-      "source": "n28",
-      "target": "n22"
+      "source": "n24",
+      "target": "n33"
     },
     {
-      "source": "n29",
-      "target": "n22"
+      "source": "n24",
+      "target": "n41"
     },
     {
-      "source": "n23",
-      "target": "n31"
+      "source": "n24",
+      "target": "n28"
     },
     {
-      "source": "n16",
-      "target": "n31"
+      "source": "n24",
+      "target": "n37"
     },
     {
-      "source": "n28",
-      "target": "n31"
+      "source": "n24",
+      "target": "n35"
     },
     {
-      "source": "n29",
-      "target": "n31"
+      "source": "n24",
+      "target": "n36"
     },
     {
-      "source": "n23",
-      "target": "n32"
+      "source": "n24",
+      "target": "n42"
     },
     {
-      "source": "n16",
-      "target": "n32"
+      "source": "n24",
+      "target": "n7"
     },
     {
-      "source": "n28",
-      "target": "n32"
+      "source": "n24",
+      "target": "n39"
     },
     {
-      "source": "n29",
-      "target": "n32"
+      "source": "n24",
+      "target": "n38"
+    },
+    {
+      "source": "n24",
+      "target": "n40"
+    },
+    {
+      "source": "n32",
+      "target": "n30"
+    },
+    {
+      "source": "n32",
+      "target": "n29"
+    },
+    {
+      "source": "n32",
+      "target": "n34"
+    },
+    {
+      "source": "n32",
+      "target": "n33"
+    },
+    {
+      "source": "n32",
+      "target": "n41"
+    },
+    {
+      "source": "n32",
+      "target": "n28"
+    },
+    {
+      "source": "n32",
+      "target": "n37"
+    },
+    {
+      "source": "n32",
+      "target": "n35"
+    },
+    {
+      "source": "n32",
+      "target": "n36"
+    },
+    {
+      "source": "n32",
+      "target": "n42"
+    },
+    {
+      "source": "n32",
+      "target": "n7"
+    },
+    {
+      "source": "n32",
+      "target": "n39"
+    },
+    {
+      "source": "n32",
+      "target": "n38"
+    },
+    {
+      "source": "n32",
+      "target": "n40"
+    },
+    {
+      "source": "n31",
+      "target": "n40"
+    },
+    {
+      "source": "n31",
+      "target": "n38"
+    },
+    {
+      "source": "n31",
+      "target": "n39"
+    },
+    {
+      "source": "n31",
+      "target": "n7"
+    },
+    {
+      "source": "n31",
+      "target": "n42"
+    },
+    {
+      "source": "n31",
+      "target": "n36"
+    },
+    {
+      "source": "n31",
+      "target": "n35"
+    },
+    {
+      "source": "n31",
+      "target": "n37"
+    },
+    {
+      "source": "n31",
+      "target": "n28"
+    },
+    {
+      "source": "n31",
+      "target": "n41"
+    },
+    {
+      "source": "n31",
+      "target": "n33"
+    },
+    {
+      "source": "n31",
+      "target": "n34"
+    },
+    {
+      "source": "n31",
+      "target": "n29"
+    },
+    {
+      "source": "n31",
+      "target": "n30"
+    },
+    {
+      "source": "n12",
+      "target": "n7"
     }
   ]
 }

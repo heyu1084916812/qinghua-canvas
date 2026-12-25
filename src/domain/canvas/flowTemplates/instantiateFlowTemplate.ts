@@ -16,16 +16,8 @@ export type FlowTemplateCommand =
       title: string
       data: NodeData
     }
-  | {
-      kind: 'node.setDisabled'
-      ids: string[]
-      disabled: boolean
-    }
-  | {
-      kind: 'edge.connect'
-      source: string
-      target: string
-    }
+  | { kind: 'node.setDisabled'; ids: string[]; disabled: boolean }
+  | { kind: 'edge.connect'; source: string; target: string; sourcePort?: string; targetPort?: string }
 
 export interface InstantiateFlowTemplateResult {
   commands: FlowTemplateCommand[]
@@ -33,42 +25,61 @@ export interface InstantiateFlowTemplateResult {
   topLevelIds: string[]
 }
 
+const REF_KEYS = ['childIds', 'linkedPromptNodeIds', 'hiddenIds', 'hiddenPromptIds', 'upstreamHidden', 'inputOrder']
+
 function orderParentsFirst(nodes: readonly FlowTemplateNode[]): FlowTemplateNode[] {
   const byId = new Map(nodes.map((n) => [n.id, n]))
   const depthOf = (node: FlowTemplateNode): number => {
     let depth = 0
-    let curParent = node.parentId
+    let cur = node.parentId
     const seen = new Set<string>()
-    while (curParent && !seen.has(curParent)) {
-      seen.add(curParent)
+    while (cur && !seen.has(cur)) {
+      seen.add(cur)
       depth += 1
-      curParent = byId.get(curParent)?.parentId ?? null
+      cur = byId.get(cur)?.parentId ?? null
     }
     return depth
   }
   return [...nodes].sort((a, b) => depthOf(a) - depthOf(b))
 }
 
+function restoreBundledAssets(cleaned: NodeData, rawData: NodeData, allowed: ReadonlySet<string>): void {
+  const raw = rawData as unknown as Record<string, unknown>
+  const out = cleaned as unknown as Record<string, unknown>
+  const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T
+  if (typeof raw.assetHash === 'string' && allowed.has(raw.assetHash)) {
+    out.assetHash = raw.assetHash
+    if (typeof raw.assetMime === 'string' && raw.assetMime.trim()) out.assetMime = raw.assetMime
+    if (raw.naturalSize && typeof raw.naturalSize === 'object') out.naturalSize = clone(raw.naturalSize)
+    out.thumbOrder = [raw.assetHash]
+  }
+  if (typeof raw.compareWith === 'string' && allowed.has(raw.compareWith)) out.compareWith = raw.compareWith
+  const crop = raw.cropContext as Record<string, unknown> | undefined
+  if (crop && typeof crop === 'object') {
+    const srcHash = (crop.source as { assetHash?: unknown } | undefined)?.assetHash
+    if (crop.full === true) out.cropContext = { full: true }
+    else if (typeof srcHash === 'string' && allowed.has(srcHash)) out.cropContext = clone(crop)
+  }
+}
+
 function remapDataRefs(
   type: NodeType,
   rawData: NodeData,
   idMap: ReadonlyMap<string, string>,
+  allowedBundled?: ReadonlySet<string>,
 ): NodeData {
   const { data } = stripNodeDataAssets(type, rawData)
+  if (allowedBundled && allowedBundled.size > 0) restoreBundledAssets(data, rawData, allowedBundled)
   const rec = data as unknown as Record<string, unknown>
-  const keys = ['childIds', 'linkedPromptNodeIds', 'hiddenIds', 'hiddenPromptIds', 'upstreamHidden', 'inputOrder']
-  for (const key of keys) {
+  for (const key of REF_KEYS) {
     const arr = rec[key]
     if (!Array.isArray(arr)) continue
-    rec[key] = arr
-      .filter((id): id is string => typeof id === 'string')
-      .map((id) => idMap.get(id))
-      .filter((id): id is string => Boolean(id))
+    rec[key] = arr.filter((id): id is string => typeof id === 'string').map((id) => idMap.get(id)).filter((id): id is string => Boolean(id))
   }
   return data
 }
 
-/** 根据模板构建创建节点与连线的命令序列（父节点优先、彻底去素材并重映射全部内部 ID）。 */
+/** 根据模板构建创建节点与连线的命令序列（父节点优先、去素材/白名单保留内置素材并重映射全部 ID）。 */
 export function buildInstantiateFlowTemplateCommands(opts: {
   template: CanvasFlowTemplate
   projectId: string
@@ -77,20 +88,17 @@ export function buildInstantiateFlowTemplateCommands(opts: {
 }): InstantiateFlowTemplateResult {
   const { template, projectId, anchor } = opts
   const nextId = opts.generateId ?? (() => createId('node'))
-
-  if (template.nodes.length === 0) {
-    return { commands: [], createdNodeIds: [], topLevelIds: [] }
-  }
+  if (template.nodes.length === 0) return { commands: [], createdNodeIds: [], topLevelIds: [] }
 
   const ordered = orderParentsFirst(template.nodes)
-  const idMap = new Map<string, string>()
-  for (const n of ordered) {
-    idMap.set(n.id, nextId())
-  }
-
+  const idMap = new Map<string, string>(ordered.map((n) => [n.id, nextId()]))
   const topLevels = ordered.filter((n) => !n.parentId || !idMap.has(n.parentId))
   const originX = topLevels.length > 0 ? Math.min(...topLevels.map((n) => n.x)) : 0
   const originY = topLevels.length > 0 ? Math.min(...topLevels.map((n) => n.y)) : 0
+  const allowedBundled =
+    template.scope === 'builtin' && template.bundledAssets?.length
+      ? new Set(template.bundledAssets.map((a) => a.hash))
+      : undefined
 
   const commands: FlowTemplateCommand[] = []
   const createdNodeIds: string[] = []
@@ -104,7 +112,7 @@ export function buildInstantiateFlowTemplateCommands(opts: {
       ? { x: tplNode.x, y: tplNode.y }
       : { x: Math.round(anchor.x + (tplNode.x - originX)), y: Math.round(anchor.y + (tplNode.y - originY)) }
 
-    const data = remapDataRefs(tplNode.type, tplNode.data, idMap)
+    const data = remapDataRefs(tplNode.type, tplNode.data, idMap, allowedBundled)
     if (isContainerType(tplNode.type)) {
       const rec = data as unknown as Record<string, unknown>
       if (!Array.isArray(rec.childIds)) rec.childIds = []
@@ -134,7 +142,13 @@ export function buildInstantiateFlowTemplateCommands(opts: {
     const source = idMap.get(edge.source)
     const target = idMap.get(edge.target)
     if (!source || !target || source === target) continue
-    commands.push({ kind: 'edge.connect', source, target })
+    commands.push({
+      kind: 'edge.connect',
+      source,
+      target,
+      ...(edge.sourcePort ? { sourcePort: edge.sourcePort } : {}),
+      ...(edge.targetPort ? { targetPort: edge.targetPort } : {}),
+    })
   }
 
   return { commands, createdNodeIds, topLevelIds }

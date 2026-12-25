@@ -91,8 +91,8 @@
   --node-inset: #ffffff;
   --node-control: #dfdfdf;
   --node-control-hover: #d5d5d5;
-  --node-border: #d7d7d7;
-  --node-border-inner: #d0d0d0;
+  --node-border: #cfcfcf;
+  --node-border-inner: #c8c8c8;
   --node-action: var(--accent);
   --node-action-text: var(--accent-text);
   --node-action-hover: color-mix(in srgb, var(--accent) 88%, var(--bg-surface));
@@ -100,16 +100,15 @@
   --node-contrast-text: var(--accent-text);
   --node-contrast-hover: color-mix(in srgb, var(--accent) 88%, var(--bg-surface));
 
-  /* —— 容器的背景色档位（六档，用户 2026-10-06 第 13 批第 5 条：「背景色给六档」） ——
-     容器（分组）要给一块**常显**的底色，且用户可以挑；六档都是**低饱和的浅色**——
-     它们要垫在白色 / 浅灰的节点卡下面，浓一点就会把节点本身淹掉。
-     第 1 档 `slate` 是默认（≈ 原来的 `--bg-subtle` 60%，故老项目观感不变）。 */
-  --group-bg-slate: #f5f5f5;
-  --group-bg-blue: #eef2fb;
-  --group-bg-green: #eef6f0;
-  --group-bg-amber: #fbf4e8;
-  --group-bg-rose: #fbeeee;
-  --group-bg-violet: #f2eefb;
+  /* —— 容器的背景色档位（六档，#1365 强化与空节点的色阶区分） ——
+     浅色下分组底相对画布与纯白空节点下沉一档，让未上传内容的纯白节点卡清晰浮出；
+     六档均受 `scripts/check-contrast.mjs` 守卫（与 --node-fill / --node-inset 通道差 ≥ 16/255）。 */
+  --group-bg-slate: #e4e3e0;
+  --group-bg-blue: #dce6f7;
+  --group-bg-green: #dcede2;
+  --group-bg-amber: #f3e6ce;
+  --group-bg-rose: #f4dfe1;
+  --group-bg-violet: #e7dff6;
 
   --stroke: #e2e2e2;
   --stroke-strong: #cccccc;
@@ -514,13 +513,13 @@
   --bg-hover: #2a2a2a;
   --bg-selected: #333333;
 
-  /* 深色不靠亮白描边区分层级：面、舞台、控件有稳定的明度梯度。 */
-  --node-fill: #222222;
-  --node-inset: #222222;
-  --node-control: #2b2b2b;
-  --node-control-hover: #353535;
-  --node-border: #353535;
-  --node-border-inner: #3e3e3e;
+  /* 深色不靠亮白描边区分层级：画布(#161616) → 分组底(#191a1d) → 节点卡(#2a2a2d/#2d2d31) 三层明确拉开（#1365）。 */
+  --node-fill: #2a2a2d;
+  --node-inset: #2d2d31;
+  --node-control: #36363a;
+  --node-control-hover: #404045;
+  --node-border: #44444a;
+  --node-border-inner: #4f4f56;
   --node-action: var(--accent);
   --node-action-text: var(--accent-text);
   --node-action-hover: color-mix(in srgb, var(--accent) 88%, var(--bg-surface));
@@ -528,14 +527,13 @@
   --node-contrast-text: var(--accent-text);
   --node-contrast-hover: color-mix(in srgb, var(--accent) 88%, var(--bg-surface));
 
-  /* 容器背景六档（深色）：同色相、压暗到「比画布 #161616 亮一点」——
-     深色下容器要**浮起来**，不能再往暗走。第 1 档仍是默认。 */
-  --group-bg-slate: #202020;
-  --group-bg-blue: #1b2230;
-  --group-bg-green: #18241f;
-  --group-bg-amber: #292217;
-  --group-bg-rose: #2a1c1f;
-  --group-bg-violet: #211c2d;
+  /* 容器背景六档（深色，#1365）：压低为下沉低明度分组托盘，与 #2a2a2d/#2d2d31 未上传空节点拉开清晰明度差。 */
+  --group-bg-slate: #191a1d;
+  --group-bg-blue: #131c2b;
+  --group-bg-green: #121f1a;
+  --group-bg-amber: #231c11;
+  --group-bg-rose: #24161a;
+  --group-bg-violet: #1b1628;
 
   --stroke: #3a3a3a;
   --stroke-strong: #4d4d4d;

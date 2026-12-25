@@ -7,6 +7,7 @@ import {
   contextFromSelection,
   contextMatchesSource,
   contextsForSource,
+  drawnCropRect,
   fitInside,
   fitRectToRatio,
   movedCropRect,
@@ -15,6 +16,7 @@ import {
   ratioMatches,
   ratioValueOf,
   rectRatio,
+  reframeRectToRatio,
   resizedCropRect,
   type CropHandle,
   type FusionPatchInput,
@@ -67,6 +69,76 @@ describe('融合几何 · fitRectToRatio', () => {
   it('只缩不放：比例已经符合时原样返回', () => {
     const r = { x: 10, y: 20, w: 300, h: 100 }
     expect(fitRectToRatio(r, 3)).toEqual(r)
+  })
+})
+
+describe('融合几何 · reframeRectToRatio（切比例面积守恒不缩水，#1363）', () => {
+  const BOUNDS = { w: 2000, h: 1500 }
+
+  it('16:9 → 9:16 → 1:1 → 3:4 → 16:9 连续切换保持面积与中心稳定，不越切越小', () => {
+    const start = { x: 600, y: 500, w: 480, h: 270 }
+    const startArea = start.w * start.h
+    let cur = start
+    for (const ratio of [9 / 16, 1, 3 / 4, 21 / 9, 16 / 9]) {
+      cur = reframeRectToRatio(cur, ratio, BOUNDS, FUSION_MIN_EDGE)
+      expect(ratioMatches(rectRatio(cur), ratio, 0.02)).toBe(true)
+      expect(cur.x).toBeGreaterThanOrEqual(0)
+      expect(cur.y).toBeGreaterThanOrEqual(0)
+      expect(cur.x + cur.w).toBeLessThanOrEqual(BOUNDS.w)
+      expect(cur.y + cur.h).toBeLessThanOrEqual(BOUNDS.h)
+    }
+    expect((cur.w * cur.h) / startArea).toBeGreaterThan(0.95)
+    expect(Math.abs(cur.x + cur.w / 2 - (start.x + start.w / 2))).toBeLessThanOrEqual(2)
+    expect(Math.abs(cur.y + cur.h / 2 - (start.y + start.h / 2))).toBeLessThanOrEqual(2)
+  })
+
+  it('目标比例超出图边时等比缩回图内且短边不跌破下限', () => {
+    const r = reframeRectToRatio({ x: 10, y: 10, w: 800, h: 800 }, 21 / 9, { w: 1000, h: 600 })
+    expect(r.w).toBeLessThanOrEqual(1000)
+    expect(r.h).toBeLessThanOrEqual(600)
+    expect(ratioMatches(rectRatio(r), 21 / 9, 0.02)).toBe(true)
+  })
+})
+
+describe('融合几何 · drawnCropRect（固定起点锚点框选，#1363）', () => {
+  const BOUNDS = { w: 1000, h: 800 }
+
+  it('锁定 16:9 往右下拖：左上起点锚点严格钉死不位移', () => {
+    const r = drawnCropRect({
+      start: { x: 200, y: 150 },
+      current: { x: 520, y: 400 },
+      bounds: BOUNDS,
+      ratio: 16 / 9,
+    })
+    expect(r.x).toBe(200)
+    expect(r.y).toBe(150)
+    expect(ratioMatches(rectRatio(r), 16 / 9, 0.02)).toBe(true)
+  })
+
+  it('锁定 9:16 往左上拖：右下起点锚点严格钉死不位移', () => {
+    const r = drawnCropRect({
+      start: { x: 600, y: 500 },
+      current: { x: 420, y: 200 },
+      bounds: BOUNDS,
+      ratio: 9 / 16,
+    })
+    expect(r.x + r.w).toBe(600)
+    expect(r.y + r.h).toBe(500)
+    expect(ratioMatches(rectRatio(r), 9 / 16, 0.02)).toBe(true)
+  })
+
+  it('拖拽滑出图外：起点锚点仍不位移，且框停在图内并保持比例', () => {
+    const r = drawnCropRect({
+      start: { x: 700, y: 600 },
+      current: { x: 1500, y: 1200 },
+      bounds: BOUNDS,
+      ratio: 16 / 9,
+    })
+    expect(r.x).toBe(700)
+    expect(r.y).toBe(600)
+    expect(r.x + r.w).toBeLessThanOrEqual(BOUNDS.w)
+    expect(r.y + r.h).toBeLessThanOrEqual(BOUNDS.h)
+    expect(ratioMatches(rectRatio(r), 16 / 9, 0.02)).toBe(true)
   })
 })
 

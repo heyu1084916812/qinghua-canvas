@@ -3,8 +3,10 @@ import type { Rect } from '../../../domain/canvas/geometry/rect'
 import {
   FUSION_MIN_EDGE,
   clampRect,
-  fitRectToRatio,
+  drawnCropRect,
   movedCropRect,
+  ratioValueOf,
+  reframeRectToRatio,
   resizedCropRect,
   type CropHandle,
 } from '../../../domain/canvas/fusion/fusionPlan'
@@ -45,14 +47,13 @@ export interface LightboxCropRequest {
   ratio: string
 }
 
-export type LightboxCropOutcome =
-  | { ok: true; nodeId: string }
-  | { ok: false; reason: string }
+export type LightboxCropOutcome = { ok: true; nodeId: string } | { ok: false; reason: string }
 
 export interface LightboxCropPorts {
   state(): LightboxCropState
   stageRect(): Rect | null
   setCropRect(rect: FusionRect): void
+  setCropRatio?(ratio: string): void
   setMoved(value: boolean): void
   setBusy(value: boolean): void
   notify(message: string, tone?: 'error'): void
@@ -70,6 +71,8 @@ interface ActivePointerDrag {
 
 export function createLightboxCropActions(ports: LightboxCropPorts) {
   let activeDrag: ActivePointerDrag | null = null
+  /** 比例切换无损基准框：记录最近一次手动画框/缩放/平移后的选区，避免连切比例逐次缩水。 */
+  let ratioBaseRect: FusionRect | null = null
 
   const releaseActiveDrag = () => {
     const current = activeDrag
@@ -79,9 +82,9 @@ export function createLightboxCropActions(ports: LightboxCropPorts) {
     current.release()
   }
 
-  const beginPointerDrag = (
-    onMove: (point: { clientX: number; clientY: number }) => void,
-  ) => {
+  const resetRatioBase = () => { ratioBaseRect = null }
+
+  const beginPointerDrag = (onMove: (point: { clientX: number; clientY: number }) => void) => {
     releaseActiveDrag()
     const current: ActivePointerDrag = { active: true, release: () => undefined }
     activeDrag = current
@@ -95,18 +98,30 @@ export function createLightboxCropActions(ports: LightboxCropPorts) {
     if (!current.active) current.release()
   }
 
-  const pointAt = (
-    state: LightboxCropState,
-    clientX: number,
-    clientY: number,
-  ): { x: number; y: number } | null =>
+  const pointAt = (state: LightboxCropState, clientX: number, clientY: number) =>
     imagePointAt(clientX, clientY, state.natural, state.viewport, ports.stageRect())
 
-  const lockCrop = (rect: FusionRect): FusionRect => {
+  const lockCrop = (rect: FusionRect, overrideRatio?: number | null): FusionRect => {
     const state = ports.state()
     if (!state.natural) return rect
-    const locked = state.ratioValue ? fitRectToRatio(rect, state.ratioValue) : rect
-    return clampRect(locked, { w: state.natural.w, h: state.natural.h })
+    const targetRatio = overrideRatio !== undefined ? overrideRatio : state.ratioValue
+    return targetRatio
+      ? reframeRectToRatio(rect, targetRatio, state.natural, FUSION_MIN_EDGE)
+      : clampRect(rect, { w: state.natural.w, h: state.natural.h })
+  }
+
+  const selectRatio = (nextRatioLabel: string) => {
+    ports.setCropRatio?.(nextRatioLabel)
+    const state = ports.state()
+    if (!state.cropRect || !state.natural) return
+    const nextRatio = ratioValueOf(nextRatioLabel)
+    if (!nextRatio) {
+      ratioBaseRect = state.cropRect
+      return
+    }
+    const base = ratioBaseRect ?? state.cropRect
+    ratioBaseRect = base
+    ports.setCropRect(reframeRectToRatio(base, nextRatio, state.natural, FUSION_MIN_EDGE))
   }
 
   const startMove = (event: LightboxCropPointer) => {
@@ -116,36 +131,42 @@ export function createLightboxCropActions(ports: LightboxCropPorts) {
     event.preventDefault()
     ports.setMoved(true)
     const base = state.cropRect
+    const originCx = base.x + base.w / 2
+    const originCy = base.y + base.h / 2
+    const ratioSnapshot = ratioBaseRect
     const bounds = { w: state.natural.w, h: state.natural.h }
     const from = pointAt(state, event.clientX, event.clientY)
     if (!from) return
     beginPointerDrag((point) => {
       const current = pointAt(state, point.clientX, point.clientY)
       if (!current) return
-      ports.setCropRect(
-        movedCropRect(base, current.x - from.x, current.y - from.y, bounds),
-      )
+      const moved = movedCropRect(base, current.x - from.x, current.y - from.y, bounds)
+      ratioBaseRect = ratioSnapshot
+        ? {
+            ...ratioSnapshot,
+            x: Math.round(ratioSnapshot.x + (moved.x + moved.w / 2 - originCx)),
+            y: Math.round(ratioSnapshot.y + (moved.y + moved.h / 2 - originCy)),
+          }
+        : moved
+      ports.setCropRect(moved)
     })
   }
 
   const startCrop = (event: LightboxCropPointer) => {
     if (!isPrimaryPointer(event.button)) return
     const state = ports.state()
+    if (!state.natural) return
     const start = pointAt(state, event.clientX, event.clientY)
     if (!start) return
     event.stopPropagation()
     ports.setMoved(true)
+    const bounds = { w: state.natural.w, h: state.natural.h }
     beginPointerDrag((point) => {
       const current = pointAt(state, point.clientX, point.clientY)
       if (!current) return
-      const rect = {
-        x: Math.min(start.x, current.x),
-        y: Math.min(start.y, current.y),
-        w: Math.abs(current.x - start.x),
-        h: Math.abs(current.y - start.y),
-      }
-      const locked = state.ratioValue ? fitRectToRatio(rect, state.ratioValue) : rect
-      ports.setCropRect(clampRect(locked, { w: state.natural!.w, h: state.natural!.h }))
+      const next = drawnCropRect({ start, current, bounds, ratio: state.ratioValue })
+      ratioBaseRect = next
+      ports.setCropRect(next)
     })
   }
 
@@ -160,16 +181,9 @@ export function createLightboxCropActions(ports: LightboxCropPorts) {
     beginPointerDrag((point) => {
       const current = pointAt(state, point.clientX, point.clientY)
       if (!current) return
-      ports.setCropRect(
-        resizedCropRect({
-          base,
-          handle,
-          pointer: current,
-          bounds,
-          ratio: state.ratioValue,
-          minEdge: FUSION_MIN_EDGE,
-        }),
-      )
+      const next = resizedCropRect({ base, handle, pointer: current, bounds, ratio: state.ratioValue, minEdge: FUSION_MIN_EDGE })
+      ratioBaseRect = next
+      ports.setCropRect(next)
     })
   }
 
@@ -192,35 +206,16 @@ export function createLightboxCropActions(ports: LightboxCropPorts) {
     const targetNodeId = state.cropFor ?? state.ownerNodeId
     if (!targetNodeId) return
     ports.setBusy(true)
-    const input = {
-      nodeId: targetNodeId,
-      rect: state.cropRect,
-      ratio: state.cropRatio,
-    }
-    const outcome = state.plainCrop
-      ? await ports.crop(input)
-      : await ports.extract(input)
+    const input = { nodeId: targetNodeId, rect: state.cropRect, ratio: state.cropRatio }
+    const outcome = state.plainCrop ? await ports.crop(input) : await ports.extract(input)
     ports.setBusy(false)
     if (outcome.ok) {
       ports.close()
-      ports.notify(
-        state.plainCrop
-          ? '已裁剪：新图已生成在原图右侧（不带选区上下文）'
-          : '已提取选区：局部图已生成在原图右侧，并带上上下文',
-      )
+      ports.notify(state.plainCrop ? '已裁剪：新图已生成在原图右侧（不带选区上下文）' : '已提取选区：局部图已生成在原图右侧，并带上上下文')
     } else {
       ports.notify(outcome.reason, 'error')
     }
   }
 
-  const dispose = () => releaseActiveDrag()
-
-  return {
-    lockCrop,
-    startMove,
-    startCrop,
-    startResize,
-    confirmCrop,
-    dispose,
-  }
+  return { lockCrop, selectRatio, resetRatioBase, startMove, startCrop, startResize, confirmCrop, dispose: releaseActiveDrag }
 }
