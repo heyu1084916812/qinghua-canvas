@@ -110,6 +110,11 @@
   color: var(--danger);
 }
 
+.rowIdle .statusIcon {
+  background: var(--bg-subtle);
+  color: var(--text-3);
+}
+
 .rowBody {
   min-width: 0;
   flex: 1 1 auto;

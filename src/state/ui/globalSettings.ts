@@ -305,6 +305,7 @@ export function matchSettingsSections(query: string): GlobalSettingsEntry[] {
 }
 
 let state: GlobalSettingsState = { open: false, section: 'channels', agentTab: 'basic', channelId: null }
+let landingMode: 'overview' | 'section' = 'section'
 const listeners = new Set<() => void>()
 
 function notify(): void {
@@ -313,6 +314,10 @@ function notify(): void {
 
 export function getGlobalSettings(): GlobalSettingsState {
   return state
+}
+
+export function getGlobalSettingsLandingMode(): 'overview' | 'section' {
+  return landingMode
 }
 
 /**
@@ -328,8 +333,11 @@ export function openGlobalSettings(
 ): void {
   const normalizedSection: GlobalSettingsSection = section === 'agentMemory' ? 'agent' : section
   const normalizedTab = section === 'agentMemory' ? 'memory' : agentTab ?? state.agentTab
+  const wasOverview = landingMode === 'overview'
+  landingMode = 'section'
   if (
     state.open &&
+    !wasOverview &&
     state.section === normalizedSection &&
     state.agentTab === normalizedTab &&
     state.channelId === channelId
@@ -337,6 +345,19 @@ export function openGlobalSettings(
     return
   }
   state = { open: true, section: normalizedSection, agentTab: normalizedTab, channelId }
+  notify()
+}
+
+/**
+ * 从应用侧栏「全局设置」主入口打开：直接落到全宽暗房 Bento 总览仪表面板（#1377）。
+ *
+ * 不改变 `GlobalSettingsState` 的四字段契约，避免影响既有深链与 `openChannelSettings`。
+ */
+export function openGlobalSettingsOverview(): void {
+  const alreadyOverview = state.open && landingMode === 'overview'
+  landingMode = 'overview'
+  if (alreadyOverview) return
+  state = { ...state, open: true, channelId: null }
   notify()
 }
 
@@ -373,5 +394,6 @@ export const GLOBAL_SETTINGS_BRIDGE_KEY = '__QINGHUA_OPEN_SETTINGS__'
 /** 仅供测试：复位成「关着 + 模型服务」。 */
 export function __resetGlobalSettingsForTest(): void {
   state = { open: false, section: 'channels', agentTab: 'basic', channelId: null }
+  landingMode = 'section'
   notify()
 }

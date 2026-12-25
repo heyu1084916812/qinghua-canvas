@@ -5,9 +5,11 @@ import {
   __resetGlobalSettingsForTest,
   closeGlobalSettings,
   getGlobalSettings,
+  getGlobalSettingsLandingMode,
   matchSettingsSections,
   openChannelSettings,
   openGlobalSettings,
+  openGlobalSettingsOverview,
   subscribeGlobalSettings,
 } from './globalSettings'
 
@@ -27,6 +29,16 @@ describe('globalSettings · 全局设置浮层', () => {
     expect(getGlobalSettings().open).toBe(false)
     expect(getGlobalSettings().section).toBe('channels')
     expect(getGlobalSettings().agentTab).toBe('basic')
+  })
+
+  it('★★ openGlobalSettingsOverview：从侧栏打开直接落到暗房总览，深链打开落到指定栏目', () => {
+    openGlobalSettingsOverview()
+    expect(getGlobalSettings().open).toBe(true)
+    expect(getGlobalSettingsLandingMode()).toBe('overview')
+
+    openGlobalSettings('channels')
+    expect(getGlobalSettingsLandingMode()).toBe('section')
+    expect(getGlobalSettings().section).toBe('channels')
   })
 
   it('★ 默认落在「渠道配置」；也可以直接指定栏目', () => {

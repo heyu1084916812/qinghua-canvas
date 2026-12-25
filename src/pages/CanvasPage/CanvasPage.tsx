@@ -52,7 +52,7 @@ import {
 import { CanvasFlowTemplatesHost } from './CanvasFlowTemplatesHost'
 import { CanvasSkillLibraryHost } from './CanvasSkillLibraryHost'
 import { CanvasMcpQuickLauncher } from './CanvasMcpQuickLauncher'
-import { Command, Globe, Icon, Plug } from '../../ui/icon'
+import { Globe, Icon, Plug, Search } from '../../ui/icon'
 import styles from './CanvasPage.module.css'
 
 const loadCanvasCommandPalette = () =>
@@ -652,8 +652,9 @@ function CanvasProject({ projectId }: { projectId: string }) {
                 setCommandOpen((v) => !v)
               }}
             >
-              <Icon icon={Command} px={15} />
-              <span>命令</span>
+              <Icon icon={Search} px={14} />
+              <span>命令面板</span>
+              <kbd className={styles.topBtnKbd}>Ctrl+K</kbd>
             </button>
           </div>
           <CanvasMcpQuickLauncher
@@ -742,6 +743,13 @@ function CanvasProject({ projectId }: { projectId: string }) {
                 onOpenFlowTemplates={() => flowTemplatesDock.setOpen(true)}
                 onOpenMyAssets={() => myAssetsDock.setOpen(true)}
                 onOpenMcpLauncher={() => setMcpQuickOpen(true)}
+                onLaunchMcpClient={(clientId) => {
+                  if (mcpLaunchRef.current) {
+                    mcpLaunchRef.current(clientId)
+                  } else {
+                    setMcpQuickOpen(true)
+                  }
+                }}
               />
             </Suspense>
           ) : null}

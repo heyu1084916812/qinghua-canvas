@@ -86,6 +86,22 @@
   border-color: var(--accent);
 }
 
+.topBtnKbd {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--bg-subtle);
+  color: var(--text-3);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.topBtn[aria-pressed='true'] .topBtnKbd {
+  background: var(--bg-hover);
+  color: var(--text-1);
+}
+
 /* 多标签写入提示（产品文档 §2.4） */
 .externalBanner {
   position: absolute;

@@ -1,8 +1,5 @@
 /**
- * 全局设置浮层（对账 #259）。
- *
- * 层级取 `60`：**高于**所有页面内浮层（灯箱 50 / 素材页 40 / 画布顶栏 10）——
- * 用户的口径是"必须关掉才能点别的"，那就得压得住它们。
+ * 全局设置浮层（暗房 Bento 总览 + 面包屑下钻工作区，#1377）。
  */
 .scrim {
   position: fixed;
@@ -11,10 +8,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  /* 遮罩色走令牌：亮色 18% / 暗色 52%（与其它浮层同一来源） */
   background: var(--scrim);
   backdrop-filter: blur(6px);
-  /* 入场（#1161）：以前整套设置是"啪"地出现；遮罩淡入、面板跟上 */
   animation: scrimIn var(--dur-lightbox) var(--ease-out);
   user-select: none;
 }
@@ -28,20 +23,12 @@
   display: flex;
   flex-direction: column;
   animation: menuInkIn var(--dur-panel) var(--ease-panel);
-  /*
-   * 面板尺寸：留出四周的呼吸（与壳层留白同族），并给上下限 ——
-   * 小窗不至于把面板挤扁、大屏不至于铺成整屏（那就不像"浮层"了）。
-   */
-  /*
-   * 2026-11-15（用户：「挤在一个小小的设置页面去了」）：渠道后台已经是一整页
-   * 「渠道 / 应用与工作流 / 条目设置」，1240×852 装不下两栏卡片与节点图。
-   * 上限抬到 1480×940，小屏仍按视口留边。
-   */
-  width: min(1480px, calc(100vw - var(--space-6) * 2));
-  height: min(940px, calc(100vh - var(--space-6) * 2));
+  width: min(1320px, calc(100vw - var(--space-6) * 2));
+  height: min(860px, calc(100vh - var(--space-6) * 2));
   background: var(--bg-canvas);
-  border-radius: var(--radius-node);
-  box-shadow: var(--shadow-float);
+  border: 1px solid var(--stroke);
+  border-radius: 16px;
+  box-shadow: var(--palette-shadow);
   overflow: hidden;
 }
 
@@ -53,27 +40,55 @@
   flex: none;
   display: flex;
   align-items: center;
-  gap: var(--space-5);
-  padding: 0 var(--space-4) 0 var(--space-5);
-  height: 56px;
-  border-bottom: var(--border);
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 20px;
+  height: 54px;
+  border-bottom: 1px solid var(--stroke);
+  background: var(--bg-canvas);
+}
+
+.headLeft {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.headRight {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
 }
 
 .title {
-  font-size: var(--fs-nav);
+  font-size: 14px;
   font-weight: 600;
   color: var(--text-1);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.overviewBtn {
+.overviewHint {
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--bg-subtle);
+  color: var(--text-3);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.backBtn {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 28px;
+  height: 30px;
   padding: 0 10px;
-  border: 1px solid var(--stroke);
-  border-radius: var(--radius-control);
-  background: var(--bg-subtle);
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
   color: var(--text-2);
   font: inherit;
   font-size: 12.5px;
@@ -82,28 +97,186 @@
   transition: background var(--dur-hover) var(--ease-out), color var(--dur-hover) var(--ease-out);
 }
 
-.overviewBtn:hover {
+.backBtn:hover {
   background: var(--bg-hover);
   color: var(--text-1);
 }
 
-.overviewBtnOn {
-  background: var(--bg-selected);
-  border-color: var(--stroke-strong);
-  color: var(--text-1);
-  font-weight: 600;
+.crumbSep {
+  color: var(--text-3);
+  font-size: 13px;
 }
 
-.close {
-  margin-left: auto;
+.searchWrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 210px;
+}
+
+.searchIcon {
+  position: absolute;
+  left: 10px;
+  display: inline-flex;
+  color: var(--text-3);
+  pointer-events: none;
+}
+
+.searchInput {
+  width: 100%;
+  height: 30px;
+  box-sizing: border-box;
+  border: 1px solid var(--stroke);
+  border-radius: 8px;
+  background: var(--bg-subtle);
+  color: var(--text-1);
+  padding: 0 28px 0 30px;
+  font: inherit;
+  font-size: 12.5px;
+}
+
+.searchInput::placeholder {
+  color: var(--text-3);
+}
+
+.searchInput:focus {
+  outline: none;
+  border-color: var(--stroke-strong);
+  background: var(--bg-surface);
+}
+
+.searchClear {
+  position: absolute;
+  right: 4px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
-  border: none;
+  width: 22px;
+  height: 22px;
+  border: 0;
+  border-radius: 6px;
   background: transparent;
-  border-radius: var(--radius-control);
+  color: var(--text-3);
+  cursor: pointer;
+}
+
+.searchClear:hover {
+  background: var(--bg-hover);
+  color: var(--text-1);
+}
+
+.searchPopover {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  width: 260px;
+  max-height: 320px;
+  overflow-y: auto;
+  z-index: 30;
+  padding: 6px;
+  border: 1px solid var(--stroke-strong);
+  border-radius: 12px;
+  background: var(--bg-surface);
+  box-shadow: var(--palette-shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.searchResult {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-1);
+  font: inherit;
+  font-size: 12.5px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.searchResult:hover {
+  background: var(--bg-hover);
+}
+
+.searchResultLabel {
+  font-weight: 500;
+}
+
+.searchResultGroup {
+  font-size: 11px;
+  color: var(--text-3);
+}
+
+.searchEmpty {
+  margin: 0;
+  padding: 10px;
+  font-size: 12px;
+  color: var(--text-3);
+  text-align: center;
+}
+
+.netPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--stroke);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-2);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background var(--dur-hover) var(--ease-out), color var(--dur-hover) var(--ease-out);
+}
+
+.netPill:hover {
+  background: var(--bg-hover);
+  color: var(--text-1);
+}
+
+.netPillOn {
+  background: var(--bg-selected);
+  border-color: var(--stroke-strong);
+  color: var(--text-1);
+}
+
+.netDot {
+  width: 7px;
+  height: 7px;
+  border-radius: var(--radius-pill);
+  flex: none;
+}
+
+.netDotOk {
+  background: var(--success);
+}
+
+.netDotWarn {
+  background: var(--warn);
+}
+
+.netDotError {
+  background: var(--danger);
+}
+
+.close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
   color: var(--text-2);
   cursor: pointer;
   transition: background var(--dur-hover) var(--ease-out), color var(--dur-hover) var(--ease-out);
@@ -115,193 +288,72 @@
 }
 
 .close:focus-visible,
-.navItem:focus-visible,
+.backBtn:focus-visible,
+.netPill:focus-visible,
+.subTab:focus-visible,
 .searchClear:focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
+}
+
+.subTabs {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 20px;
+  border-bottom: 1px solid var(--stroke);
+  background: var(--bg-subtle);
+  overflow-x: auto;
+}
+
+.subTab {
+  height: 28px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-2);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background var(--dur-hover) var(--ease-out), color var(--dur-hover) var(--ease-out);
+}
+
+.subTab:hover:not(.subTabOn) {
+  background: var(--bg-hover);
+  color: var(--text-1);
+}
+
+.subTabOn {
+  background: var(--bg-surface);
+  border-color: var(--stroke);
+  color: var(--text-1);
+  font-weight: 600;
 }
 
 .body {
   flex: 1 1 auto;
   min-height: 0;
   display: flex;
-  /* 左导航 + 右内容（对账 #284）。原来是顶部一排标签，用户给的是参考图五那种形态 */
   overflow: hidden;
 }
 
-/*
- * 左侧一列导航。
- *
- * 定宽 200px、自己可滚（栏目将来变多也不会把面板撑坏）；
- * 与右侧之间只有一条 1px 分隔线 —— 内容区自带底色，不需要再加第二层卡片。
- */
-.nav {
-  flex: none;
-  width: 216px;
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  padding: var(--space-2) var(--space-3);
-  border-right: var(--border);
-  overflow-y: auto;
-}
-
-/*
- * 设置搜索（对账 #385）。
- *
- * 输入框用与设置页其它输入框同一套（`--bg-surface` 在浅灰导航上抬高一层 + 聚焦环），
- * 因为导航底色是 `--bg-subtle` —— 用透明底会让它看起来像一行文字而不是可输入的地方。
- */
-.search {
-  position: relative;
-  display: flex;
-  align-items: center;
-  margin-bottom: var(--space-2);
-}
-
-.searchInput {
-  flex: 1 1 auto;
-  min-width: 0;
-  height: var(--space-8);
-  box-sizing: border-box;
-  border: var(--border);
-  border-radius: var(--radius-control);
-  background: var(--bg-surface);
-  color: var(--text-1);
-  padding: 0 var(--space-3);
-  /* 右侧给清空按钮留位，免得长词被压在按钮下面 */
-  padding-right: 32px;
-  font: inherit;
-  font-size: var(--fs-nav);
-}
-
-.searchInput::placeholder {
-  color: var(--text-3);
-}
-
-.searchInput:focus {
-  outline: none;
-  border-color: var(--focus-ring);
-  box-shadow: 0 0 0 2px var(--focus-ring);
-}
-
-.searchClear {
-  position: absolute;
-  right: var(--space-1);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-  border: none;
-  border-radius: var(--radius-control);
-  background: transparent;
-  color: var(--text-3);
-  cursor: pointer;
-}
-
-.searchClear:hover {
-  background: var(--bg-hover);
-  color: var(--text-1);
-}
-
-/* 搜不到时的一句话：弱化，不装成错误（用户只是敲了个词） */
-.searchEmpty {
-  margin: 0;
-  padding: var(--space-2) var(--space-3);
-  font-size: var(--fs-nav);
-  color: var(--text-3);
-}
-
-.navItem {
-  min-height: 30px;
-  box-sizing: border-box;
-  border: none;
-  background: transparent;
-  border-radius: var(--radius-control);
-  padding: 0 var(--space-3);
-  /* 图标 + 标签同一行（用户 2026-10-10 #8）：图标列定宽，标签左对齐才不会一栏一个位置 */
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  font: inherit;
-  font-size: var(--fs-nav);
-  color: var(--text-2);
-  text-align: left;
-  cursor: pointer;
-  transition: background var(--dur-hover) var(--ease-out), color var(--dur-hover) var(--ease-out);
-}
-
-/* 图标列：宽度固定，长标签换行时标签仍在同一条左边线上 */
-.navIcon {
-  flex: 0 0 auto;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 18px;
-  height: 18px;
-  color: inherit;
-}
-
-/**
- * 设置分组（用户 2026-10-09，参考 Cherry 的组织逻辑）：
- * 组标题是**弱化的说明文字**，不做成可点的胶囊 —— 它只是分隔，不是栏目。
- * 组与组之间留 20px（比栏目之间的 2px 大一档），让"这是另一类设置"一眼可读。
- */
-.navGroup {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-}
-
-.navGroup + .navGroup {
-  margin-top: var(--space-2);
-}
-
-.navGroupTitle {
-  padding: 0 var(--space-3) 2px;
-  font-size: var(--fs-chip);
-  font-weight: var(--fw-chip);
-  color: var(--text-3);
-}
-
-.navItem:hover:not(.navItemOn) {
-  background: var(--bg-hover);
-  color: var(--text-1);
-}
-
-/* 选中态走 --bg-selected，避免暗色下 hover(--bg-hover) 与选中(--bg-subtle) 反转闪一下 */
-.navItemOn {
-  background: var(--bg-selected);
-  color: var(--text-1);
-  font-weight: 600;
-}
-
-/*
- * 右侧内容区 —— **这一层就是滚动容器**（用户报的「素材传输无法下拉」，对账 #284）。
- *
- * `HostingPage` 是照"整页工作区"写的：它自己**没有** `overflow`（靠外层壳滚）。
- * 放进浮层之后，外层是 `overflow: hidden` 的 flex ⇒ 多出来的字段被裁掉、滚轮无处可滚。
- * 这里给它一个真正能滚的父级即可（`min-height: 0` 是 flex 列子项能被压缩的前提，
- * 少了它这个盒子会被内容顶开、永远不出现滚动条）。
- *
- * `SettingsPage` 不受影响：它自己 `height: 100%` + 内部两栏各自滚，
- * 在这一层里高度仍是确定的。
- */
 .content {
   container-type: inline-size;
-  --settings-page-inset: var(--space-6);
+  --settings-page-inset: 20px;
   user-select: text;
-  --settings-title-size: 24px;
+  --settings-title-size: 20px;
   --settings-title-weight: 600;
   --settings-label-size: 14px;
   --settings-label-weight: 600;
   --settings-body-size: 13px;
   --settings-body-weight: 400;
-  --settings-body-line: 1.6;
+  --settings-body-line: 1.55;
   --settings-label-line: 1.45;
-  --settings-label-gap: 10px;
+  --settings-label-gap: 8px;
   --settings-card-padding: 16px;
   --settings-panel-gap: 12px;
   --settings-control-height: 32px;
@@ -309,45 +361,22 @@
   flex: 1 1 auto;
   min-width: 0;
   min-height: 0;
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
+  display: flex;
+  flex-direction: column;
   overflow: hidden;
-}
-
-.sectionHead {
-  flex: none;
-  padding: var(--space-4) var(--space-6) var(--space-3);
-  border-bottom: var(--border);
-}
-
-.sectionTitle {
-  margin: 0;
-  color: var(--text-1);
-  font-size: var(--settings-title-size);
-  font-weight: var(--settings-title-weight);
-  line-height: 1.25;
-}
-
-.sectionIntro {
-  max-width: 72ch;
-  margin: var(--space-1) 0 0;
-  color: var(--text-3);
-  font-size: var(--settings-body-size);
-  font-weight: var(--settings-body-weight);
-  line-height: var(--settings-body-line);
 }
 
 .sectionBody {
   position: relative;
   isolation: isolate;
+  flex: 1 1 auto;
   min-width: 0;
   min-height: 0;
   overflow-y: auto;
-  padding: var(--space-4) 0 var(--space-6);
+  padding: 20px 0 24px;
 }
 
 .sectionPane {
-  /* Measure against the whole right pane, including when a native scrollbar is visible. */
   margin-inline-start: var(--settings-page-inset);
   width: calc(100cqw - 2 * var(--settings-page-inset));
   min-width: 0;
@@ -363,123 +392,40 @@
   max-width: none;
 }
 
-/* 普通设置面板共用同一套页面节奏。模型服务是独立双栏工作区，单独处理。 */
-.sectionBody [data-settings-panel] {
+/* 保留传统设置子面板的基础卡片节奏；暗房 Bento / 实时预览页由自身精确控制 */
+.sectionBody [data-settings-panel]:not([data-darkroom-layout]) {
   display: flex;
   flex-direction: column;
   gap: var(--settings-panel-gap);
 }
 
-.sectionBody [data-settings-panel] > section {
+.sectionBody [data-settings-panel]:not([data-darkroom-layout]) > section {
   box-sizing: border-box;
   padding: var(--settings-card-padding);
-  border: 0;
-  border-radius: 8px;
-  background: var(--bg-subtle);
+  border: 1px solid var(--stroke);
+  border-radius: 12px;
+  background: var(--bg-surface);
 }
 
-.sectionBody [data-settings-panel] > section > :is(h3, h4) {
+.sectionBody [data-settings-panel]:not([data-darkroom-layout]) > section > :is(h3, h4) {
   margin: 0;
   font-size: var(--settings-label-size);
   font-weight: var(--settings-label-weight);
   line-height: 1.4;
 }
 
-.sectionBody [data-settings-panel] > section > p {
+.sectionBody [data-settings-panel]:not([data-darkroom-layout]) > section > p {
   margin: var(--settings-label-gap) 0 0;
   font-size: var(--settings-body-size);
-  font-weight: var(--settings-body-weight);
   line-height: var(--settings-body-line);
 }
 
-.sectionBody [data-settings-panel] > section > p + * {
+.sectionBody [data-settings-panel]:not([data-darkroom-layout]) > section > p + * {
   margin-top: var(--space-4);
 }
 
-.sectionBody [data-settings-panel] > section > :is(h3, h4) + :not(p) {
+.sectionBody [data-settings-panel]:not([data-darkroom-layout]) > section > :is(h3, h4) + :not(p) {
   margin-top: var(--space-3);
-}
-
-/*
- * 右栏只保留三档文字：栏目标题、分组 / 控件标签、正文。
- * 子面板可以继续用颜色表达状态，但字号与字重由这里统一收口。
- */
-.sectionBody :is(h2, h3, h4) {
-  font-size: var(--settings-label-size);
-  font-weight: var(--settings-label-weight);
-}
-
-.sectionBody :is(p, small) {
-  font-size: var(--settings-body-size);
-  font-weight: var(--settings-body-weight);
-  line-height: var(--settings-body-line);
-}
-
-.sectionBody :is(button, [role='button']) {
-  font-size: var(--settings-body-size);
-  font-weight: 500;
-}
-
-.sectionBody :is(button, [role='button'], summary, a):focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
-}
-
-.sectionBody :is(input, select, textarea) {
-  font-size: var(--settings-body-size);
-  font-weight: var(--settings-body-weight);
-  line-height: var(--settings-body-line);
-}
-
-.sectionBody [data-choice-picker] > button {
-  min-height: var(--settings-control-height);
-}
-
-.sectionBody :is(
-  dt,
-  code,
-  [class*="_badge_"],
-  [class*="_caption_"],
-  [class*="_count_"],
-  [class*="_current_"],
-  [class*="_fieldHint_"],
-  [class*="_hint_"],
-  [class*="_itemHint_"],
-  [class*="_meta_"],
-  [class*="_status_"],
-  [class*="_sub_"]
-) {
-  font-size: var(--settings-body-size);
-  font-weight: var(--settings-body-weight);
-  line-height: var(--settings-body-line);
-}
-
-.sectionBody :is(
-  [class*="_fieldLabel_"],
-  [class*="_itemName_"],
-  [class*="_label_"],
-  [class*="_rowLabel_"]
-) {
-  font-size: var(--settings-body-size);
-  font-weight: 500;
-  line-height: var(--settings-label-line);
-}
-
-.sectionBody dd {
-  font-size: var(--settings-body-size);
-  font-weight: var(--settings-body-weight);
-  line-height: var(--settings-body-line);
-}
-
-.sectionBody [class*="_cardTitle_"] {
-  font-size: var(--settings-label-size);
-  font-weight: var(--settings-label-weight);
-  line-height: var(--settings-label-line);
-}
-
-.sectionBody strong,
-.sectionBody b {
-  font-weight: var(--settings-label-weight);
 }
 
 @media (max-width: 1100px) {
@@ -488,21 +434,19 @@
     height: calc(100vh - var(--space-4) * 2);
   }
 
-  .nav {
-    width: 184px;
+  .overviewHint {
+    display: none;
+  }
+
+  .searchWrap {
+    width: 170px;
   }
 
   .content {
-    --settings-page-inset: var(--space-4);
-  }
-
-  .sectionHead {
-    padding-left: var(--space-4);
-    padding-right: var(--space-4);
+    --settings-page-inset: 16px;
   }
 }
 
-/* 入场动画（#1161）：CSS Modules 会给 animation-name 加哈希，故必须在本模块定义同名 keyframes。 */
 @keyframes menuInkIn {
   from {
     opacity: 0;
@@ -515,16 +459,10 @@
     transform: translateY(0) scale(1);
   }
 }
-/* 遮罩淡入（#1161）：只改透明度，不缩放。 */
 @keyframes scrimIn {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
-
 @keyframes menuInkOut {
   from { opacity: 1; transform: translateY(0) scale(1); }
   to { opacity: 0; transform: translateY(6px) scale(0.985); }

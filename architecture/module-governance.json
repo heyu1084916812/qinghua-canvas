@@ -19034,21 +19034,46 @@
       ],
       "publicApi": [
         "CommandCategory",
+        "CommandPreviewKind",
         "CanvasCommandExecution",
+        "CommandProjectMeta",
+        "CommandWorkflowMeta",
+        "CommandExternalMeta",
         "CanvasCommandItem",
         "COMMAND_CATEGORY_TABS",
+        "CommandProjectInput",
         "buildCanvasCommands",
         "matchCanvasCommands"
       ],
       "test": [
         "src/workbenches/canvas/palette/canvasCommandModel.test.ts"
       ],
-      "budget": 330
+      "budget": 450
+    },
+    {
+      "module": "src/workbenches/canvas/palette/CanvasCommandPreview.tsx",
+      "owner": "canvas-palette",
+      "responsibility": "渲染 Ctrl+K 命令面板右侧 272px 实时可视化预览（折角便签、导出摘要、工作流步骤、项目封面、画布记忆与 MCP 分屏示意）及命令图标映射。",
+      "owns": [
+        "CanvasCommandPreview 与 renderCommandIcon"
+      ],
+      "doesNotOwn": [
+        "命令筛选与键盘事件派发"
+      ],
+      "publicApi": [
+        "renderCommandIcon",
+        "CanvasCommandPreviewProps",
+        "CanvasCommandPreview"
+      ],
+      "test": [
+        "src/workbenches/canvas/palette/canvasCommandModel.test.ts"
+      ],
+      "budget": 310
     },
     {
       "module": "src/workbenches/canvas/palette/CanvasCommandPalette.tsx",
       "owner": "canvas-palette",
-      "responsibility": "在画布页面挂载 Ctrl+K 双栏快捷命令面板，支持模糊检索、分类切换、右侧实时说明预览与一键执行。",
+      "responsibility": "在画布页面挂载 Ctrl+K 双栏快捷命令面板，支持模糊检索、6 域切换、右侧实时视觉预览与一键执行。",
       "owns": [
         "CanvasCommandPalette 浮层交互、键盘导航与动作派发"
       ],
@@ -19062,12 +19087,12 @@
       "test": [
         "src/workbenches/canvas/palette/canvasCommandModel.test.ts"
       ],
-      "budget": 380
+      "budget": 440
     },
     {
       "module": "src/workbenches/canvas/palette/CanvasCommandPalette.module.css",
       "owner": "canvas-palette",
-      "responsibility": "定义画布 Ctrl+K 命令面板双栏布局、键帽、列表选中态与窄屏单栏自适应样式。",
+      "responsibility": "定义画布 Ctrl+K 命令面板磨砂暗房双栏布局、键帽、列表选中态与视觉预览样式。",
       "owns": [
         "CanvasCommandPalette 面板与预览区样式"
       ],
@@ -19082,7 +19107,7 @@
       "test": [
         "scripts/check-theme.mjs"
       ],
-      "budget": 320
+      "budget": 595
     },
     {
       "module": "src/features/settings/SettingsLiveCanvasPreview.tsx",
@@ -19100,22 +19125,22 @@
       "test": [
         "src/features/canvas/batchExportNodes.test.ts"
       ],
-      "budget": 240
+      "budget": 280
     },
     {
       "module": "src/features/settings/SettingsLiveCanvasPreview.module.css",
       "owner": "settings-ui",
-      "responsibility": "定义全局设置实时画布可视化预览舞台与缩略节点/便签的样式。",
+      "responsibility": "定义全局设置实时画布可视化预览舞台与缩略节点的样式。",
       "owns": [
-        "SettingsLiveCanvasPreview 舞台、信息栏与缩略卡片样式"
+        "SettingsLiveCanvasPreview 舞台与缩略卡片样式"
       ],
       "doesNotOwn": [
         "全局令牌定义"
       ],
       "publicApi": [
         "CSS_MODULE:SettingsLiveCanvasPreview",
-        "CSS_CLASS:wrap",
-        "CSS_CLASS:stage"
+        "CSS_CLASS:stage",
+        "CSS_CLASS:stageCompact"
       ],
       "test": [
         "scripts/check-theme.mjs"
@@ -19127,7 +19152,7 @@
       "owner": "settings-network",
       "responsibility": "执行本机存储、基础外网、国际节点、已启模型渠道（401/429/超时）与 MCP 网关诊断并输出通俗修复建议。",
       "owns": [
-        "runNetworkDiagnostics / summarizeDiagnostics 诊断逻辑"
+        "runNetworkDiagnostics / summarizeDiagnostics 诊断逻辑与结果缓存"
       ],
       "doesNotOwn": [
         "诊断面板 UI 渲染与渠道密钥修改"
@@ -19138,12 +19163,15 @@
         "DiagnosticSummary",
         "NetworkDiagnosticsDeps",
         "runNetworkDiagnostics",
-        "summarizeDiagnostics"
+        "summarizeDiagnostics",
+        "getLastDiagnosticResults",
+        "setLastDiagnosticResults",
+        "subscribeLastDiagnosticResults"
       ],
       "test": [
         "src/features/settings/networkDiagnostics.test.ts"
       ],
-      "budget": 340
+      "budget": 350
     },
     {
       "module": "src/features/settings/NetworkDiagnosticsPanel.tsx",
@@ -19199,7 +19227,7 @@
       "test": [
         "src/features/canvas/batchExportNodes.test.ts"
       ],
-      "budget": 240
+      "budget": 260
     },
     {
       "module": "src/features/settings/WorkspacePrefsPanel.tsx",
@@ -19240,11 +19268,30 @@
       "budget": 200
     },
     {
+      "module": "src/features/settings/SettingsBentoSecondaryCards.tsx",
+      "owner": "settings-ui",
+      "responsibility": "渲染暗房 Bento 总览第 2、3 行的 6 张状态卡片（网络诊断、启动分屏导出、网页渠道 CLI 图床、四色存储条、Agent 与扩展、日志快捷键关于）。",
+      "owns": [
+        "SettingsBentoSecondaryCards 网格卡片渲染"
+      ],
+      "doesNotOwn": [
+        "总览数据拉取与顶行通道/预览状态"
+      ],
+      "publicApi": [
+        "SettingsBentoSecondaryCardsProps",
+        "SettingsBentoSecondaryCards"
+      ],
+      "test": [
+        "src/state/ui/globalSettings.test.ts"
+      ],
+      "budget": 430
+    },
+    {
       "module": "src/features/settings/SettingsBentoOverview.tsx",
       "owner": "settings-ui",
-      "responsibility": "提供全局设置暗房 Bento 总览卡片网格，汇总画布实时预览、多 Key 分组、四色存储条、网络诊断、Agent 记忆与工作台偏好。",
+      "responsibility": "提供全局设置暗房 12 列 Bento 总览仪表面板，汇总渠道多 Key 分组、实时画布预览与 6 张状态卡片。",
       "owns": [
-        "SettingsBentoOverview 总览卡片聚合与栏目直达"
+        "SettingsBentoOverview 数据聚合与第 1 行核心卡片"
       ],
       "doesNotOwn": [
         "各详细设置子面板的内部表单状态"
@@ -19255,12 +19302,12 @@
       "test": [
         "src/state/ui/globalSettings.test.ts"
       ],
-      "budget": 320
+      "budget": 340
     },
     {
       "module": "src/features/settings/SettingsBentoOverview.module.css",
       "owner": "settings-ui",
-      "responsibility": "定义全局设置暗房 Bento 总览卡片网格、四色迷你存储条与快捷切换胶囊样式。",
+      "responsibility": "定义全局设置暗房 12 列 Bento 总览网格、渠道芯片、分屏条与四色存储条图例样式。",
       "owns": [
         "SettingsBentoOverview 网格与卡片视觉样式"
       ],
@@ -19275,7 +19322,7 @@
       "test": [
         "scripts/check-theme.mjs"
       ],
-      "budget": 260
+      "budget": 520
     }
   ]
 }

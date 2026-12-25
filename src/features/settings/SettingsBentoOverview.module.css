@@ -1,198 +1,437 @@
 .grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-3);
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.span7 {
+  grid-column: span 7;
+}
+
+.span6 {
+  grid-column: span 6;
+}
+
+.span5 {
+  grid-column: span 5;
+}
+
+.span4 {
+  grid-column: span 4;
+}
+
+.span3 {
+  grid-column: span 3;
 }
 
 .card {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: var(--space-4);
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px;
   border: 1px solid var(--stroke);
-  border-radius: var(--radius-node);
-  background: var(--bg-subtle);
+  border-radius: 12px;
+  background: var(--bg-surface);
   color: var(--text-1);
   text-align: left;
-  transition: border-color var(--dur-hover) var(--ease-out), background var(--dur-hover) var(--ease-out);
+  font: inherit;
+  box-sizing: border-box;
+  min-width: 0;
 }
 
-.span2 {
-  grid-column: span 2;
-}
-
-.cardInteractive {
+.cardClick {
   cursor: pointer;
+  transition: border-color var(--dur-hover) var(--ease-out),
+    background var(--dur-hover) var(--ease-out),
+    transform var(--dur-hover) var(--ease-out);
 }
 
-.cardInteractive:hover {
+.cardClick:hover {
   border-color: var(--stroke-strong);
-  background: var(--bg-hover);
+  background: var(--bg-subtle);
+  transform: translateY(-1px);
+}
+
+.cardClick:focus-visible,
+.ghostJump:focus-visible,
+.segBtn:focus-visible,
+.accentDot:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
 }
 
 .cardHead {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-2);
+  gap: 8px;
+  min-width: 0;
   color: var(--text-2);
 }
 
-.cardTitleGroup {
+.cardHeadTop {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
 }
 
-.eyebrow {
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--text-3);
-  letter-spacing: 0.03em;
+.titleWithIcon {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
 }
 
-.cardTitle {
-  margin: 0;
-  font-size: 15px;
-  font-weight: 600;
+.titleInline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
   color: var(--text-1);
 }
 
-.cardMetric {
-  margin: 0;
-  font-size: 13px;
-  color: var(--text-2);
-}
-
-.cardMetric strong {
-  color: var(--text-1);
-  font-variant-numeric: tabular-nums;
-}
-
-.cardDesc {
-  margin: 0;
-  font-size: 12.5px;
-  line-height: 1.55;
-  color: var(--text-2);
-}
-
-.iconBox {
-  width: 32px;
-  height: 32px;
+.plainIcon {
+  flex: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 9px;
-  border: 1px solid var(--stroke);
-  background: var(--bg-surface);
   color: var(--text-1);
 }
 
-.metricTag,
-.statusChip {
-  padding: 2px 8px;
-  border-radius: var(--radius-pill);
-  border: 1px solid var(--stroke);
-  background: var(--bg-surface);
-  font-size: 11.5px;
+.titleStack {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.cardTitle {
+  font-size: 14px;
   font-weight: 600;
+  color: var(--text-1);
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cardSub {
+  font-size: 12px;
+  color: var(--text-3);
+  line-height: 1.4;
+}
+
+.navAction {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 12px;
   color: var(--text-2);
-  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
-.statusChip {
-  background: var(--info-soft);
-  border-color: transparent;
-  color: var(--info);
+.ghostJump {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-2);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background var(--dur-hover) var(--ease-out), color var(--dur-hover) var(--ease-out);
 }
 
-.quickRow {
+.ghostJump:hover {
+  background: var(--bg-hover);
+  color: var(--text-1);
+}
+
+.channelChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 4px;
+  margin-bottom: auto;
+}
+
+.channelChip {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  flex-wrap: wrap;
-}
-
-.quickBtn,
-.jumpLink {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  height: 28px;
-  padding: 0 10px;
+  padding: 5px 10px;
   border: 1px solid var(--stroke);
-  border-radius: 7px;
-  background: var(--bg-surface);
+  border-radius: 8px;
+  background: var(--bg-subtle);
   color: var(--text-1);
   font-size: 12px;
-  font-weight: 500;
-  cursor: pointer;
+  max-width: 100%;
 }
 
-.quickBtn:hover,
-.jumpLink:hover {
-  background: var(--bg-hover);
+.channelChipName {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 150px;
 }
 
-.inlineControls {
+.channelChipGroup {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--text-3);
+}
+
+.chipMuted {
+  font-size: 12px;
+  color: var(--text-3);
+}
+
+.statusDot {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-pill);
+  flex: none;
+}
+
+.dotOk {
+  background: var(--success);
+}
+
+.dotDanger {
+  background: var(--danger);
+}
+
+.previewControls {
   display: flex;
-  align-items: center;
   flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
   gap: 8px;
 }
 
-.inlineLabel {
+.seg {
+  display: inline-flex;
+  padding: 2px;
+  border: 1px solid var(--stroke);
+  border-radius: 8px;
+  background: var(--bg-subtle);
+}
+
+.segBtn {
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-2);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.segBtnOn {
+  background: var(--bg-surface);
+  color: var(--text-1);
+  box-shadow: var(--shadow-float);
+}
+
+.accentDots {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.accentDot {
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 1px solid var(--stroke);
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+}
+
+.accentDotOn {
+  outline: 2px solid var(--text-1);
+  outline-offset: 2px;
+}
+
+.badge {
+  flex: none;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.badgeNeutral {
+  background: var(--bg-subtle);
+  color: var(--text-2);
+}
+
+.badgeOk {
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.badgeWarn {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+
+.badgeDanger {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.metricRows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
   font-size: 12px;
   color: var(--text-2);
 }
 
-.pillGroup {
-  display: inline-flex;
-  gap: 2px;
-  padding: 2px;
-  border: 1px solid var(--stroke);
-  border-radius: 7px;
-  background: var(--bg-surface);
-}
-
-.pill {
-  height: 24px;
-  padding: 0 8px;
-  border: none;
-  border-radius: 5px;
-  background: transparent;
-  color: var(--text-2);
-  font-size: 11.5px;
-  cursor: pointer;
-}
-
-.pill:hover {
-  background: var(--bg-hover);
-  color: var(--text-1);
-}
-
-.pillOn {
-  background: var(--bg-selected);
-  color: var(--text-1);
-  font-weight: 600;
-}
-
-.miniBar {
+.metricRow {
   display: flex;
-  height: 10px;
-  gap: 2px;
-  padding: 2px;
-  border-radius: var(--radius-pill);
-  border: 1px solid var(--stroke);
-  background: var(--bg-surface);
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.valOk {
+  color: var(--success);
+  white-space: nowrap;
+}
+
+.valWarn {
+  color: var(--warn);
+  white-space: nowrap;
+}
+
+.valDanger {
+  color: var(--danger);
+  white-space: nowrap;
+}
+
+.valMuted {
+  color: var(--text-3);
+  white-space: nowrap;
+}
+
+.monoVal {
+  font-family: var(--font-mono);
+  color: var(--text-1);
+}
+
+.cardFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--text-3);
+  padding-top: 2px;
+}
+
+.footLink {
+  color: var(--text-2);
+  white-space: nowrap;
+}
+
+.truncate {
+  min-width: 0;
+  white-space: nowrap;
   overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.noShrink {
+  flex: none;
+  white-space: nowrap;
+}
+
+.splitWrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.splitLabelRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--text-3);
+}
+
+.splitTrack {
+  display: flex;
+  gap: 4px;
+  height: 22px;
+  padding: 2px;
+  border: 1px solid var(--stroke);
+  border-radius: 6px;
+  background: var(--bg-subtle);
+  font-size: 10.5px;
+}
+
+.splitLeft {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  background: var(--bg-surface);
+  color: var(--text-1);
+  font-weight: 500;
+}
+
+.splitRight {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  background: var(--bg-selected);
+  color: var(--text-2);
+}
+
+.storageTotal {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+
+.storageBarWrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.storageBar {
+  display: flex;
+  gap: 2px;
+  height: 10px;
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+  background: var(--bg-subtle);
 }
 
 .barSeg {
   display: block;
   height: 100%;
-  min-width: 6px;
-  border-radius: var(--radius-pill);
 }
 
 .segAssets {
@@ -203,7 +442,7 @@
   background: var(--storage-seg-thumbs);
 }
 
-.segSnapshots {
+.segCache {
   background: var(--storage-seg-snapshots);
 }
 
@@ -211,12 +450,34 @@
   background: var(--storage-seg-db);
 }
 
-@media (max-width: 720px) {
-  .grid {
-    grid-template-columns: 1fr;
-  }
+.storageLegend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  font-size: 11px;
+  color: var(--text-3);
+}
 
-  .span2 {
-    grid-column: span 1;
+.legendItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.legendDot {
+  width: 7px;
+  height: 7px;
+  border-radius: var(--radius-pill);
+  flex: none;
+}
+
+@media (max-width: 960px) {
+  .span7,
+  .span6,
+  .span5,
+  .span4,
+  .span3 {
+    grid-column: span 12;
   }
 }

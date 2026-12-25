@@ -1,5 +1,6 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react'
 import { useCanvasStyle } from '../../app/providers/CanvasStyleProvider'
+import { useFonts } from '../../app/providers/FontProvider'
 import { useTheme } from '../../app/ThemeProvider'
 import { canvasTonePair } from '../../domain/project/canvasStyle'
 import {
@@ -8,21 +9,23 @@ import {
 } from '../../state/ui/workspacePrefs'
 import styles from './SettingsLiveCanvasPreview.module.css'
 
-const EDGE_STYLE_LABEL = {
-  bezier: '贝塞尔曲线',
-  step: '圆角折线',
-  straight: '极简直线',
-} as const
-
 /**
- * 外观与画布设置实时可视化预览舞台（#1377）。
+ * 外观、画布与连线实时可视化预览舞台（#1377）。
  *
- * 使用 HiDPI `<canvas>` 绘制真实比例的贝塞尔 / 折线 / 直线与流动虚线动效，
- * 让用户在全局设置内调整主题、画布色调、节点底色、连线样式与粗细时立刻看到效果，
- * 无需退出设置再切回画布确认。
+ * 与定稿蓝图 1:1 对齐：
+ * - `compact`（138px 高）：嵌入暗房 Bento 总览 5 列宽卡，展示错落节点、实时连线与小地图；
+ * - `inspector`（240px 高）：嵌入「外观 · 画布 · 连线手感」右侧粘性 336px LIVE 面板，
+ *   对角错落排布两枚节点，直观放大贝塞尔 / 直角折线 / 直线与粗细、吸附参考线、节点尺寸及小地图的变化。
  */
-export function SettingsLiveCanvasPreview({ compact = false }: { compact?: boolean }) {
+export function SettingsLiveCanvasPreview({
+  compact = false,
+  modelLabel = 'Nano Banana 2 · 3:4',
+}: {
+  compact?: boolean
+  modelLabel?: string
+}) {
   const { style: canvasStyle } = useCanvasStyle()
+  const { appearance } = useFonts()
   const { resolved: theme } = useTheme()
   const prefs = useSyncExternalStore(
     subscribeWorkspacePrefs,
@@ -39,6 +42,7 @@ export function SettingsLiveCanvasPreview({ compact = false }: { compact?: boole
   const customNode = canvasStyle.customNode[theme]
   const bg = customCanvas.background ?? tonePair.background
   const dot = customCanvas.dot ?? tonePair.dot
+  const shouldFlow = prefs.edgeFlowAnim && appearance.motion !== 'reduced'
 
   useEffect(() => {
     const el = canvasRef.current
@@ -54,7 +58,7 @@ export function SettingsLiveCanvasPreview({ compact = false }: { compact?: boole
     const draw = () => {
       if (!alive) return
       const rect = host.getBoundingClientRect()
-      const w = Math.max(240, Math.round(rect.width))
+      const w = Math.max(220, Math.round(rect.width))
       const h = Math.max(120, Math.round(rect.height))
       const dpr = Math.min(2, window.devicePixelRatio || 1)
       if (el.width !== Math.round(w * dpr) || el.height !== Math.round(h * dpr)) {
@@ -66,43 +70,61 @@ export function SettingsLiveCanvasPreview({ compact = false }: { compact?: boole
       ctx.clearRect(0, 0, w, h)
 
       const computed = getComputedStyle(document.documentElement)
-      const edgeColor = computed.getPropertyValue('--edge-highlight').trim() || '#888888'
-      const accentColor = computed.getPropertyValue('--accent').trim() || edgeColor
+      const edgeColor = computed.getPropertyValue('--edge').trim() || '#75757d'
+      const accentColor = computed.getPropertyValue('--accent').trim() || '#efefef'
 
-      const leftEl = leftNodeRef.current
-      const rightEl = rightNodeRef.current
-      const leftRect = leftEl?.getBoundingClientRect()
-      const rightRect = rightEl?.getBoundingClientRect()
-      const sx = leftRect ? leftRect.right - rect.left : Math.round(w * 0.3)
-      const sy = leftRect ? leftRect.top - rect.top + leftRect.height / 2 : Math.round(h * 0.5)
-      const tx = rightRect ? rightRect.left - rect.left : Math.round(w * 0.62)
-      const ty = rightRect ? rightRect.top - rect.top + rightRect.height / 2 : Math.round(h * 0.5)
-      const mx = (sx + tx) / 2
+      const leftRect = leftNodeRef.current?.getBoundingClientRect()
+      const rightRect = rightNodeRef.current?.getBoundingClientRect()
 
-      const strokeCurve = () => {
+      let sx: number
+      let sy: number
+      let tx: number
+      let ty: number
+
+      if (!compact) {
+        // 对角错落：从左上节点底边偏右连向右下节点顶边偏左，贝塞尔/折线/直线差异一眼可见
+        sx = leftRect
+          ? leftRect.left - rect.left + leftRect.width * 0.62
+          : Math.round(w * 0.44)
+        sy = leftRect ? leftRect.bottom - rect.top : Math.round(h * 0.36)
+        tx = rightRect
+          ? rightRect.left - rect.left + rightRect.width * 0.32
+          : Math.round(w * 0.56)
+        ty = rightRect ? rightRect.top - rect.top : Math.round(h * 0.62)
+      } else {
+        sx = leftRect ? leftRect.right - rect.left : Math.round(w * 0.4)
+        sy = leftRect
+          ? leftRect.top - rect.top + leftRect.height * 0.54
+          : Math.round(h * 0.42)
+        tx = rightRect ? rightRect.left - rect.left : Math.round(w * 0.58)
+        ty = rightRect
+          ? rightRect.top - rect.top + rightRect.height * 0.46
+          : Math.round(h * 0.62)
+      }
+
+      const traceEdge = () => {
         ctx.beginPath()
         ctx.moveTo(sx, sy)
         if (prefs.edgeStyle === 'straight') {
           ctx.lineTo(tx, ty)
         } else if (prefs.edgeStyle === 'step') {
-          const midY = sy - (compact ? 14 : 22)
-          ctx.lineTo(mx - 12, sy)
-          ctx.quadraticCurveTo(mx, sy, mx, sy - 10)
-          ctx.lineTo(mx, midY + 10)
-          ctx.quadraticCurveTo(mx, midY, mx + 12, midY)
-          ctx.lineTo(tx - 16, midY)
-          ctx.quadraticCurveTo(tx - 8, midY, tx - 8, midY + 10)
-          ctx.lineTo(tx - 8, ty - 6)
-          ctx.quadraticCurveTo(tx - 8, ty, tx, ty)
+          if (!compact) {
+            const midY = (sy + ty) / 2
+            ctx.lineTo(sx, midY)
+            ctx.lineTo(tx, midY)
+            ctx.lineTo(tx, ty)
+          } else {
+            const midX = (sx + tx) / 2
+            ctx.lineTo(midX, sy)
+            ctx.lineTo(midX, ty)
+            ctx.lineTo(tx, ty)
+          }
+        } else if (!compact) {
+          const span = Math.max(28, Math.abs(ty - sy) * 0.58)
+          ctx.bezierCurveTo(sx, sy + span, tx, ty - span, tx, ty)
         } else {
-          ctx.bezierCurveTo(
-            sx + (tx - sx) * 0.45,
-            sy - (compact ? 18 : 28),
-            tx - (tx - sx) * 0.45,
-            ty + (compact ? 18 : 28),
-            tx,
-            ty,
-          )
+          const midX = (sx + tx) / 2
+          ctx.bezierCurveTo(midX, sy, midX, ty, tx, ty)
         }
         ctx.stroke()
       }
@@ -112,17 +134,22 @@ export function SettingsLiveCanvasPreview({ compact = false }: { compact?: boole
       ctx.lineWidth = prefs.edgeWidth
       ctx.strokeStyle = edgeColor
       ctx.setLineDash([])
-      strokeCurve()
+      traceEdge()
 
-      if (prefs.edgeFlowAnim) {
-        ctx.lineWidth = Math.max(prefs.edgeWidth, 1.5)
-        ctx.strokeStyle = accentColor
-        ctx.setLineDash([5, 6])
+      ctx.save()
+      ctx.globalAlpha = shouldFlow ? 0.92 : 0.48
+      ctx.lineWidth = prefs.edgeWidth
+      ctx.strokeStyle = accentColor
+      if (shouldFlow) {
+        ctx.setLineDash([5, 4])
         ctx.lineDashOffset = -dashOffset
-        strokeCurve()
+      } else {
+        ctx.setLineDash([])
       }
+      traceEdge()
+      ctx.restore()
 
-      // 两端小端口圆点
+      const portRadius = Math.max(2.6, prefs.edgeWidth + 1.3)
       ctx.setLineDash([])
       ctx.fillStyle = accentColor
       for (const [px, py] of [
@@ -130,13 +157,13 @@ export function SettingsLiveCanvasPreview({ compact = false }: { compact?: boole
         [tx, ty],
       ] as const) {
         ctx.beginPath()
-        ctx.arc(px, py, 3.2, 0, Math.PI * 2)
+        ctx.arc(px, py, portRadius, 0, Math.PI * 2)
         ctx.fill()
       }
       ctx.restore()
 
-      if (prefs.edgeFlowAnim) {
-        dashOffset = (dashOffset + 0.45) % 22
+      if (shouldFlow) {
+        dashOffset = (dashOffset + 0.42) % 18
         rafId = requestAnimationFrame(draw)
       }
     }
@@ -150,68 +177,74 @@ export function SettingsLiveCanvasPreview({ compact = false }: { compact?: boole
       observer?.disconnect()
       if (rafId) cancelAnimationFrame(rafId)
     }
-  }, [prefs.edgeStyle, prefs.edgeWidth, prefs.edgeFlowAnim, theme, compact])
+  }, [
+    prefs.edgeStyle,
+    prefs.edgeWidth,
+    shouldFlow,
+    theme,
+    compact,
+    appearance.accent,
+    canvasStyle.density,
+  ])
 
   const bgImage =
     canvasStyle.background === 'solid'
       ? 'none'
       : canvasStyle.background === 'grid'
         ? `linear-gradient(to right, ${dot} 1px, transparent 1px), linear-gradient(to bottom, ${dot} 1px, transparent 1px)`
-        : `radial-gradient(${dot} 1.3px, transparent 1.3px)`
+        : `radial-gradient(${dot} 1.2px, transparent 1.2px)`
+
+  const densityClass =
+    canvasStyle.density === 'roomy'
+      ? styles.nodeSpacious
+      : canvasStyle.density === 'compact'
+        ? styles.nodeCompact
+        : styles.nodeStandard
 
   return (
     <div
-      className={compact ? `${styles.wrap} ${styles.wrapCompact}` : styles.wrap}
+      ref={stageRef}
+      className={compact ? `${styles.stage} ${styles.stageCompact}` : styles.stage}
       data-settings-live-canvas-preview
+      style={{
+        backgroundColor: bg,
+        backgroundImage: bgImage,
+        backgroundSize: canvasStyle.background === 'grid' ? '16px 16px' : '14px 14px',
+      }}
     >
-      <div className={styles.bar}>
-        <span className={styles.barTitle}>实时画布预览</span>
-        <div className={styles.chips}>
-          <span className={styles.chip}>{EDGE_STYLE_LABEL[prefs.edgeStyle]}</span>
-          <span className={styles.chip}>{prefs.edgeWidth.toFixed(1)}px</span>
-          <span className={styles.chip}>
-            {prefs.wheelMode === 'pan' ? '触控板平移' : '滚轮缩放'}
-          </span>
-        </div>
+      {!compact && prefs.snapGuides && (
+        <div className={styles.snapGuide} aria-hidden="true" />
+      )}
+
+      <canvas ref={canvasRef} className={styles.edgeCanvas} aria-hidden="true" />
+
+      <div
+        ref={leftNodeRef}
+        className={`${styles.miniNode} ${compact ? styles.nodeLeftCompact : styles.nodeLeftInspector} ${densityClass}`}
+        style={customNode ? { backgroundColor: customNode } : undefined}
+      >
+        <div className={styles.nodeTitle}>棚拍主提示词</div>
+        <div className={styles.nodeBody}>磨砂玻璃瓶，暖光微距水滴</div>
       </div>
 
       <div
-        ref={stageRef}
-        className={styles.stage}
-        style={{
-          backgroundColor: bg,
-          backgroundImage: bgImage,
-          backgroundSize: canvasStyle.background === 'grid' ? '20px 20px' : '16px 16px',
-        }}
+        ref={rightNodeRef}
+        className={`${styles.miniNode} ${styles.nodeAccent} ${compact ? styles.nodeRightCompact : styles.nodeRightInspector} ${densityClass}`}
+        style={customNode ? { backgroundColor: customNode } : undefined}
       >
-        <canvas ref={canvasRef} className={styles.edgeCanvas} aria-hidden="true" />
-
-        <div
-          ref={leftNodeRef}
-          className={`${styles.miniNode} ${styles.nodeLeft}`}
-          style={customNode ? { backgroundColor: customNode } : undefined}
-        >
-          <span className={styles.nodeTag}>提示词</span>
-          <span className={styles.nodeLine} />
-          <span className={styles.nodeLineShort} />
+        <div className={styles.nodeHead}>
+          <span className={styles.nodeTitle}>主图输出</span>
+          <span className={styles.nodeRunBadge}>生成</span>
         </div>
-
-        <div
-          ref={rightNodeRef}
-          className={`${styles.miniNode} ${styles.nodeRight}`}
-          style={customNode ? { backgroundColor: customNode } : undefined}
-        >
-          <span className={styles.nodeTag}>生成结果</span>
-          <div className={styles.nodeMedia} />
-        </div>
-
-        {!compact && (
-          <div className={styles.miniSticky} aria-hidden="true">
-            <span className={styles.miniStickyBand}>便签</span>
-            <span className={styles.miniStickyText}>暖调胶片感</span>
-          </div>
-        )}
+        <div className={styles.nodeMedia}>{modelLabel}</div>
       </div>
+
+      {appearance.showMinimap && (
+        <div className={styles.minimap} aria-hidden="true" title="小地图已开启">
+          <span className={styles.minimapNode} />
+          <span className={`${styles.minimapNode} ${styles.minimapNodeAccent}`} />
+        </div>
+      )}
     </div>
   )
 }

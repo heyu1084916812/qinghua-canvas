@@ -50,6 +50,7 @@ export {
   Combine,
   Command,
   Copy,
+  CornerDownLeft,
   CornerDownRight,
   CornerUpRight,
   Crop,

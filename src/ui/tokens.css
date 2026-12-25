@@ -359,6 +359,14 @@
   --storage-seg-snapshots: #c8862b;
   --storage-seg-db: #7d68c8;
 
+  /* 命令面板磨砂表面与项目/画布预览渐变（#1377） */
+  --palette-bg: rgba(255, 255, 255, 0.96);
+  --palette-shadow: 0 28px 72px rgba(23, 23, 22, 0.18), 0 0 0 1px rgba(23, 23, 22, 0.08);
+  --preview-cover-canvas: linear-gradient(135deg, #991b1b, #d97706);
+  --preview-cover-ecom: linear-gradient(135deg, #1e3a8a, #7c3aed);
+  --preview-cover-story: linear-gradient(135deg, #0f766e, #2563eb);
+  --preview-media-grad: linear-gradient(135deg, rgba(99, 102, 241, 0.22), rgba(236, 72, 153, 0.18));
+
   /* 叠在**素材之上**的浮层底色（角标 / 遮罩）：素材是用户内容，亮度不可控，
      故它不能跟着 --bg-surface 走明暗——亮色主题下是深底浅字，暗色下反过来。
      单独成 token，好让两种主题各自给一个「在任何图上都能看清」的值。 */
@@ -722,6 +730,14 @@
   --storage-seg-thumbs: #4ec493;
   --storage-seg-snapshots: #e4a94d;
   --storage-seg-db: #a48ff0;
+
+  /* 命令面板磨砂暗房表面与项目/画布预览渐变（#1377） */
+  --palette-bg: rgba(28, 28, 30, 0.94);
+  --palette-shadow: 0 32px 80px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(255, 255, 255, 0.08);
+  --preview-cover-canvas: linear-gradient(135deg, #991b1b, #d97706);
+  --preview-cover-ecom: linear-gradient(135deg, #1e3a8a, #7c3aed);
+  --preview-cover-story: linear-gradient(135deg, #0f766e, #2563eb);
+  --preview-media-grad: linear-gradient(135deg, rgba(99, 102, 241, 0.32), rgba(236, 72, 153, 0.26));
 
   /* 叠在素材上的浮层：反过来成「浅底深字」，压在亮图上照样读得清 */
   --overlay-scrim: rgba(239, 239, 239, 0.86);

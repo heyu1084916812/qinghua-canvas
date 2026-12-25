@@ -303,3 +303,22 @@ export function summarizeDiagnostics(results: readonly DiagnosticCheckResult[]):
     headline: `全部 ${passed} 项网络与通道检测通过，当前连接顺畅`,
   }
 }
+
+let lastDiagnosticResults: DiagnosticCheckResult[] | null = null
+const diagListeners = new Set<() => void>()
+
+export function getLastDiagnosticResults(): DiagnosticCheckResult[] | null {
+  return lastDiagnosticResults
+}
+
+export function setLastDiagnosticResults(results: DiagnosticCheckResult[]): void {
+  lastDiagnosticResults = results
+  for (const fn of diagListeners) fn()
+}
+
+export function subscribeLastDiagnosticResults(fn: () => void): () => void {
+  diagListeners.add(fn)
+  return () => {
+    diagListeners.delete(fn)
+  }
+}

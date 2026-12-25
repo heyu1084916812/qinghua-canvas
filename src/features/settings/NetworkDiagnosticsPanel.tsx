@@ -11,6 +11,7 @@ import {
   Activity,
   ArrowUpRight,
   Check,
+  Circle,
   CircleAlert,
   Icon,
   LoaderCircle,
@@ -19,11 +20,22 @@ import {
 } from '../../ui/icon'
 import { canUseCanvasMcpAdmin, fetchCanvasGatewayInfo } from './canvasMcpClientBridge'
 import {
+  getLastDiagnosticResults,
   runNetworkDiagnostics,
+  setLastDiagnosticResults,
   summarizeDiagnostics,
   type DiagnosticCheckResult,
 } from './networkDiagnostics'
 import styles from './NetworkDiagnosticsPanel.module.css'
+
+const IDLE_CHECKS: readonly { id: string; title: string; summary: string }[] = [
+  { id: 'storage', title: '本机共享权威库（shared-store）', summary: '检测本地 SQLite V2 数据库与素材读写通畅度。' },
+  { id: 'domestic', title: '国内基础网络与更新源', summary: '检测基础联网状态与国内模型中转直连可达性。' },
+  { id: 'international', title: '国际网络 / 代理通道（Google Flow · Gemini · OpenRouter）', summary: '检测本机系统代理是否可正常连通海外官方节点。' },
+  { id: 'channels', title: '已启用 API 渠道逐家探活', summary: '区分断网超时、Key 失效（401）与余额限流（429）。' },
+  { id: 'proxy', title: '本机代理配置核验', summary: '核查当前代理模式（跟随系统或手动自定义端口）。' },
+  { id: 'mcp', title: '外部 Agent 本地网关（MCP 25 工具）', summary: '检测 WorkBuddy / Codex / 豆包工作等本地 MCP 桥接就绪状态。' },
+]
 
 export function NetworkDiagnosticsPanel() {
   const platform = usePlatform()
@@ -40,7 +52,9 @@ export function NetworkDiagnosticsPanel() {
   )
 
   const [running, setRunning] = useState(false)
-  const [results, setResults] = useState<DiagnosticCheckResult[] | null>(null)
+  const [results, setResults] = useState<DiagnosticCheckResult[] | null>(
+    () => getLastDiagnosticResults(),
+  )
   const [proxyDraft, setProxyDraft] = useState(prefs.proxyUrl)
   const [proxySaved, setProxySaved] = useState(false)
 
@@ -76,6 +90,7 @@ export function NetworkDiagnosticsPanel() {
           : undefined,
       })
       setResults(next)
+      setLastDiagnosticResults(next)
     } finally {
       setRunning(false)
     }
@@ -84,22 +99,27 @@ export function NetworkDiagnosticsPanel() {
   const summary = results ? summarizeDiagnostics(results) : null
 
   return (
-    <div className={styles.panel} data-network-diagnostics-panel data-settings-panel>
+    <div
+      className={styles.panel}
+      data-network-diagnostics-panel
+      data-settings-panel
+      data-darkroom-layout
+    >
       <section className={styles.hero}>
         <div className={styles.heroLeft}>
           <div className={styles.heroBadge}>
             <Icon icon={Wifi} px={15} />
-            <span>一键网络与通道诊断</span>
+            <span>一键网络与链路诊断</span>
           </div>
           <h3 className={styles.heroTitle}>
             {running
-              ? '正在逐项检测本机存储、网络与模型渠道…'
+              ? '正在逐项体检本机库、外网代理与模型渠道…'
               : summary
                 ? summary.headline
                 : '不知道是网络、代理还是 API Key 出了问题？点一下立刻查清'}
           </h3>
           <p className={styles.heroDesc}>
-            会自动区分「断网 / 超时被墙 / Key 失效 401 / 余额限流 429 / 本机存储与网关」，直接告诉你该去哪修。
+            不需要懂代理或技术参数：生成失败、模型拉不到或连接超时时，自动排查 6 层链路并用大白话告诉你哪一环坏了。
           </p>
         </div>
         <button
@@ -109,71 +129,84 @@ export function NetworkDiagnosticsPanel() {
           data-network-diag-run
           onClick={() => void run()}
         >
-          <Icon icon={running ? LoaderCircle : Activity} px={16} />
-          <span>{running ? '检测中…' : results ? '重新测试' : '一键测试网络'}</span>
+          <Icon icon={running ? LoaderCircle : Activity} px={15} />
+          <span>{running ? '正在诊断…' : results ? '重新一键诊断' : '开始一键诊断'}</span>
         </button>
       </section>
 
-      {results && (
-        <section className={styles.list} data-network-diag-results>
-          {results.map((item) => (
-            <div
-              key={item.id}
-              className={`${styles.row} ${
-                item.status === 'error'
-                  ? styles.rowError
-                  : item.status === 'warn'
-                    ? styles.rowWarn
-                    : styles.rowOk
-              }`}
-              data-network-diag-item={item.id}
-              data-network-diag-status={item.status}
-            >
-              <span className={styles.statusIcon} aria-hidden="true">
-                <Icon
-                  icon={
-                    item.status === 'ok'
-                      ? Check
-                      : item.status === 'warn'
-                        ? TriangleAlert
-                        : CircleAlert
-                  }
-                  px={15}
-                />
-              </span>
-              <div className={styles.rowBody}>
-                <div className={styles.rowHead}>
-                  <strong className={styles.rowTitle}>{item.title}</strong>
-                  {typeof item.latencyMs === 'number' && (
-                    <span className={styles.latency}>{item.latencyMs} ms</span>
-                  )}
+      <section className={styles.list} data-network-diag-results>
+        {results
+          ? results.map((item) => (
+              <div
+                key={item.id}
+                className={`${styles.row} ${
+                  item.status === 'error'
+                    ? styles.rowError
+                    : item.status === 'warn'
+                      ? styles.rowWarn
+                      : styles.rowOk
+                }`}
+                data-network-diag-item={item.id}
+                data-network-diag-status={item.status}
+              >
+                <span className={styles.statusIcon} aria-hidden="true">
+                  <Icon
+                    icon={
+                      item.status === 'ok'
+                        ? Check
+                        : item.status === 'warn'
+                          ? TriangleAlert
+                          : CircleAlert
+                    }
+                    px={14}
+                  />
+                </span>
+                <div className={styles.rowBody}>
+                  <div className={styles.rowHead}>
+                    <strong className={styles.rowTitle}>{item.title}</strong>
+                    {typeof item.latencyMs === 'number' && (
+                      <span className={styles.latency}>{item.latencyMs} ms</span>
+                    )}
+                  </div>
+                  <p className={styles.rowSummary}>{item.summary}</p>
+                  {item.suggestion && <p className={styles.rowHint}>建议：{item.suggestion}</p>}
                 </div>
-                <p className={styles.rowSummary}>{item.summary}</p>
-                {item.suggestion && <p className={styles.rowHint}>建议：{item.suggestion}</p>}
+                {item.actionSection && item.actionLabel && (
+                  <button
+                    type="button"
+                    className={styles.jumpBtn}
+                    onClick={() => openGlobalSettings(item.actionSection!)}
+                  >
+                    <span>{item.actionLabel}</span>
+                    <Icon icon={ArrowUpRight} px={13} />
+                  </button>
+                )}
               </div>
-              {item.actionSection && item.actionLabel && (
-                <button
-                  type="button"
-                  className={styles.jumpBtn}
-                  onClick={() => openGlobalSettings(item.actionSection!)}
-                >
-                  <span>{item.actionLabel}</span>
-                  <Icon icon={ArrowUpRight} px={13} />
-                </button>
-              )}
-            </div>
-          ))}
-        </section>
-      )}
+            ))
+          : IDLE_CHECKS.map((item) => (
+              <div key={item.id} className={`${styles.row} ${styles.rowIdle}`}>
+                <span className={styles.statusIcon} aria-hidden="true">
+                  <Icon icon={Circle} px={12} />
+                </span>
+                <div className={styles.rowBody}>
+                  <div className={styles.rowHead}>
+                    <strong className={styles.rowTitle}>{item.title}</strong>
+                    <span className={styles.latency}>待检测</span>
+                  </div>
+                  <p className={styles.rowSummary}>{item.summary}</p>
+                </div>
+              </div>
+            ))}
+      </section>
 
       <details className={styles.advanced} data-network-proxy-advanced>
         <summary className={styles.advancedSummary}>
-          高级：自定义代理地址（选填，平常不用动）
+          可选高级项：手动指定本地代理地址（默认自动跟随系统，一般不用改）
         </summary>
         <div className={styles.advancedBody}>
           <p className={styles.advancedHint}>
-            默认跟随你的系统网络。只有在你明确需要手动指定本地代理端口（如{' '}
-            <code>http://127.0.0.1:7890</code>）时才填写；留空即自动跟随系统。
+            留空即自动跟随系统网络。如需手动指定本地代理端口（如{' '}
+            <code>http://127.0.0.1:7890</code>）时再填写。
           </p>
           <div className={styles.proxyRow}>
             <input

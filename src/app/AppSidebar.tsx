@@ -23,7 +23,7 @@ import {
 } from './AppSidebarIcons'
 import {
   getGlobalSettings,
-  openGlobalSettings,
+  openGlobalSettingsOverview,
   subscribeGlobalSettings,
 } from '../state/ui/globalSettings'
 import styles from './AppSidebar.module.css'
@@ -415,7 +415,7 @@ export function AppSidebar() {
           aria-haspopup="dialog"
           aria-expanded={settingsOpen}
           title="全局设置"
-          onClick={() => openGlobalSettings('channels')}
+          onClick={() => openGlobalSettingsOverview()}
         >
           <span className={styles.itemIcon} aria-hidden="true">
             <IconSettings size="lg" />

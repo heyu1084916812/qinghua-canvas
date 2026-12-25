@@ -1,58 +1,24 @@
-.wrap {
-  display: flex;
-  flex-direction: column;
-  border: 1px solid var(--stroke);
-  border-radius: var(--radius-control);
-  background: var(--bg-surface);
-  overflow: hidden;
-}
-
-.wrapCompact {
-  border-radius: 8px;
-}
-
-.bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  padding: 8px 12px;
-  border-bottom: 1px solid var(--stroke);
-  background: var(--bg-subtle);
-}
-
-.barTitle {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--text-1);
-}
-
-.chips {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  flex-wrap: wrap;
-}
-
-.chip {
-  padding: 1px 7px;
-  border-radius: var(--radius-pill);
-  border: 1px solid var(--stroke);
-  background: var(--bg-surface);
-  font-size: 11px;
-  color: var(--text-2);
-  font-variant-numeric: tabular-nums;
-}
-
 .stage {
   position: relative;
-  height: 158px;
-  width: 100%;
+  height: 240px;
+  border: 1px solid var(--stroke);
+  border-radius: 12px;
   overflow: hidden;
+  user-select: none;
 }
 
-.wrapCompact .stage {
-  height: 116px;
+.stageCompact {
+  height: 138px;
+}
+
+.snapGuide {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  border-left: 1px dashed var(--accent);
+  opacity: 0.35;
+  pointer-events: none;
 }
 
 .edgeCanvas {
@@ -65,88 +31,132 @@
 
 .miniNode {
   position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 26%;
-  min-width: 96px;
-  max-width: 150px;
-  padding: 8px 9px;
-  box-sizing: border-box;
-  border-radius: 9px;
   border: 1px solid var(--node-border);
+  border-radius: 9px;
   background: var(--node-fill);
   box-shadow: var(--shadow-float);
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 4px;
 }
 
-.nodeLeft {
-  left: 8%;
+.nodeAccent {
+  border-color: var(--accent);
 }
 
-.nodeRight {
-  left: 62%;
+.nodeCompact {
+  padding: 6px 8px;
 }
 
-.nodeTag {
-  font-size: 10.5px;
+.nodeStandard {
+  padding: 8px 10px;
+}
+
+.nodeSpacious {
+  padding: 10px 12px;
+}
+
+.nodeLeftCompact {
+  top: 16px;
+  left: 12px;
+  width: 136px;
+}
+
+.nodeRightCompact {
+  bottom: 14px;
+  right: 12px;
+  width: 150px;
+}
+
+.nodeLeftInspector {
+  top: 14px;
+  left: 14px;
+  width: 192px;
+}
+
+.nodeRightInspector {
+  bottom: 20px;
+  right: 14px;
+  width: 194px;
+}
+
+.nodeHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.nodeTitle {
+  font-size: 11px;
   font-weight: 600;
+  color: var(--text-1);
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.nodeBody {
+  font-size: 11px;
   color: var(--text-2);
+  line-height: 1.35;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.nodeLine,
-.nodeLineShort {
-  display: block;
-  height: 5px;
-  border-radius: 3px;
-  background: var(--bg-hover);
-}
-
-.nodeLine {
-  width: 86%;
-}
-
-.nodeLineShort {
-  width: 58%;
+.nodeRunBadge {
+  flex: none;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--accent);
+  color: var(--accent-text);
+  font-size: 9.5px;
+  font-weight: 600;
+  line-height: 1.4;
 }
 
 .nodeMedia {
-  height: 44px;
+  height: 26px;
   border-radius: 6px;
-  background: linear-gradient(135deg, var(--bg-hover), var(--bg-selected));
-  border: 1px solid var(--stroke);
-}
-
-.wrapCompact .nodeMedia {
-  height: 30px;
-}
-
-.miniSticky {
-  position: absolute;
-  right: 3%;
-  bottom: 10px;
-  width: 72px;
-  border-radius: 3px;
-  border: 1px solid var(--sticky-yellow-border);
-  background: var(--sticky-yellow-bg);
-  color: var(--sticky-yellow-ink);
-  box-shadow: 0 4px 10px var(--sticky-shadow);
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-}
-
-.miniStickyBand {
-  padding: 2px 6px;
-  font-size: 9.5px;
-  font-weight: 600;
-  background: var(--sticky-yellow-band);
-  color: var(--sticky-yellow-muted);
-}
-
-.miniStickyText {
-  padding: 4px 6px 6px;
+  background: var(--preview-media-grad);
+  color: var(--text-1);
   font-size: 10px;
-  line-height: 1.35;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.minimap {
+  position: absolute;
+  bottom: 8px;
+  left: 8px;
+  width: 44px;
+  height: 24px;
+  border-radius: 6px;
+  border: 1px solid var(--stroke);
+  background: var(--bg-surface);
+  opacity: 0.92;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+.minimapNode {
+  width: 12px;
+  height: 6px;
+  border-radius: 2px;
+  background: var(--text-3);
+}
+
+.minimapNodeAccent {
+  background: var(--accent);
 }
