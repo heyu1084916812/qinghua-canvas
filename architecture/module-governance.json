@@ -18836,6 +18836,69 @@
         "src/workbenches/canvas/agent/CanvasGatewayBridge.test.ts"
       ],
       "budget": 60
+    },
+    {
+      "module": "src/domain/ui/workspacePrefs.ts",
+      "owner": "ui-prefs",
+      "responsibility": "定义工作区连线外观、画布交互手感、启动分屏与批量导出命名的纯类型、默认值与归一化规则。",
+      "owns": [
+        "WorkspacePrefs 类型契约、边界夹紧归一化与批量导出文件名模板格式化"
+      ],
+      "doesNotOwn": [
+        "浏览器 localStorage 读写与 DOM 属性同步"
+      ],
+      "publicApi": [
+        "WorkspacePrefs",
+        "DEFAULT_WORKSPACE_PREFS",
+        "WORKSPACE_PREFS_STORAGE_KEY",
+        "normalizeWorkspacePrefs",
+        "formatBatchExportBaseName"
+      ],
+      "test": [
+        "src/features/canvas/batchExportNodes.test.ts"
+      ],
+      "budget": 180
+    },
+    {
+      "module": "src/state/ui/workspacePrefs.ts",
+      "owner": "ui-prefs",
+      "responsibility": "维护工作区偏好的模块级响应式 store，持久化至 localStorage 并同步根元素连线样式与线宽 CSS 变量。",
+      "owns": [
+        "getWorkspacePrefs / subscribeWorkspacePrefs / patchWorkspacePrefs 与 DOM 属性同步"
+      ],
+      "doesNotOwn": [
+        "具体设置界面渲染与领域校验算法"
+      ],
+      "publicApi": [
+        "getWorkspacePrefs",
+        "subscribeWorkspacePrefs",
+        "patchWorkspacePrefs",
+        "resetWorkspacePrefs"
+      ],
+      "test": [
+        "src/features/canvas/batchExportNodes.test.ts"
+      ],
+      "budget": 120
+    },
+    {
+      "module": "src/features/canvas/batchExportNodes.ts",
+      "owner": "canvas-export",
+      "responsibility": "收集多选画布节点（含分组与批量容器内子节点）的可导出素材，按命名模板单文件保存或零依赖打包为 UTF-8 ZIP 导出。",
+      "owns": [
+        "collectExportableNodeAssets 阅读序素材收集与 exportSelectedNodesBatch 打包下载编排"
+      ],
+      "doesNotOwn": [
+        "多选跟随栏 UI 渲染与平台底层文件对话框实现"
+      ],
+      "publicApi": [
+        "collectExportableNodeAssets",
+        "exportSelectedNodesBatch",
+        "BatchExportOutcome"
+      ],
+      "test": [
+        "src/features/canvas/batchExportNodes.test.ts"
+      ],
+      "budget": 380
     }
   ]
 }

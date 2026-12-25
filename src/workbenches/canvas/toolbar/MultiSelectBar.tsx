@@ -5,6 +5,8 @@ import { ARRANGE_MODES } from '../../../domain/canvas/layout/arrangeModes'
 import { useArrangeTools } from '../../../features/canvas/useArrangeTools'
 import { batchNodes, wrapSelection } from '../../../features/canvas/groupNodes'
 import { saveAssetToLibrary } from '../../../features/canvas/saveAssetToLibrary'
+import { exportSelectedNodesBatch } from '../../../features/canvas/batchExportNodes'
+import { getWorkspacePrefs } from '../../../state/ui/workspacePrefs'
 import { noOverlapDelta } from '../../../features/canvas/duplicatePlacement'
 import { sendSelectionToAgent } from '../../../features/canvas/agentHandoff'
 import { requestOpenSaveFlowTemplateModal } from '../../../features/canvas/flowTemplates'
@@ -39,6 +41,7 @@ export function MultiSelectBar({
   const platform = usePlatform()
   const { arrange, arrangeMode } = useArrangeTools(store)
   const [menuOpen, setMenuOpen] = useState(false)
+  const [exporting, setExporting] = useState(false)
 
   const nodes = selection
     .map((id) => graph.nodes.find((n) => n.id === id))
@@ -151,6 +154,39 @@ export function MultiSelectBar({
     })
   }, [nodes, store])
 
+  const batchExport = useCallback(async () => {
+    if (exporting || nodes.length === 0) return
+    setExporting(true)
+    try {
+      const snap = store.getSnapshot()
+      const projectRows = await platform.storage
+        .query('projects', { id: snap.projectId })
+        .catch(() => [])
+      const firstProject = projectRows[0] as unknown as { name?: unknown } | undefined
+      const projectName =
+        typeof firstProject?.name === 'string' ? firstProject.name : undefined
+      const outcome = await exportSelectedNodesBatch(
+        { assets: platform.assets, files: platform.files },
+        {
+          allNodes: snap.nodes,
+          selectedIds: selection,
+          projectName,
+          naming: getWorkspacePrefs().exportNaming,
+        },
+      )
+      if (outcome.ok) {
+        store.notify(outcome.message)
+      } else if (outcome.reason === 'empty' && onDownload) {
+        // 保持无素材节点点击反馈一致且零异常
+        store.notify(outcome.message, 'error')
+      } else if (outcome.reason !== 'cancelled') {
+        store.notify(outcome.message, 'error')
+      }
+    } finally {
+      setExporting(false)
+    }
+  }, [exporting, nodes.length, onDownload, platform.assets, platform.files, platform.storage, selection, store])
+
   if (selectionMode !== 'multi') return null
 
   /** 选区在**屏幕坐标**下的外框（与跟随栏同一套换算：屏幕 =（世界 − 视口）× zoom） */
@@ -216,9 +252,10 @@ export function MultiSelectBar({
         />
         <BarButton
           action="download"
-          label="下载"
+          label={exporting ? '导出中…' : '批量导出'}
           icon={<IconDownload size={16} />}
-          onClick={() => nodes.forEach((n) => onDownload?.(n.id))}
+          disabled={exporting}
+          onClick={() => void batchExport()}
         />
         <BarButton
           action="agent"
@@ -264,11 +301,13 @@ function BarButton({
   action,
   label,
   icon,
+  disabled,
   onClick,
 }: {
   action: string
   label: string
   icon: ReactNode
+  disabled?: boolean
   onClick: () => void
 }) {
   return (
@@ -278,6 +317,7 @@ function BarButton({
       title={label}
       aria-label={label}
       data-multi-action={action}
+      disabled={disabled}
       onClick={onClick}
     >
       <span className={styles.btnIcon} aria-hidden="true">
