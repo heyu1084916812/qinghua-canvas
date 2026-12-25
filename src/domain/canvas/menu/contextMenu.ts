@@ -62,6 +62,7 @@ export const CREATABLE_TYPES: readonly { type: NodeType; label: string; descript
   { type: 'batch', label: '批量节点', description: '收纳同类素材或文案，逐项批量出图' },
   { type: 'loop', label: '循环节点', description: '按次数展开变量提示词批量生成' },
   { type: 'fusion', label: '融合节点', description: '将局部重绘选区无缝融合回原图' },
+  { type: 'sticky', label: '纯文字便签', description: '自由记录灵感与批注，像纸质便签一样不参与模型连线' },
 ]
 
 /** 右键菜单里带「生成」项的类型（§4.1：生成节点 / 批量节点 / 音频节点） */
@@ -169,22 +170,25 @@ export function nodeMenuItems(
   items.push({
     id: 'rename',
     label: '重命名',
-    description: '修改节点上方标题便于 @ 引用',
+    description: type === 'sticky' ? '修改便签顶部标题' : '修改节点上方标题便于 @ 引用',
     action: { kind: 'rename' },
+    ...(type === 'sticky' ? { separatorAfter: true } : {}),
   })
   /**
    * 禁用 / 启用（§4.1 / §9.3）：只列另一侧那一项 —— 已经禁用的节点再列「禁用」
-   * 就是一个点了没反应的死项。它归「编辑 / 结构」那一组，删除仍单独置底。
+   * 就是一个点了没反应的死项。纯文字便签不参与执行与连线，无需禁用项。
    */
-  items.push({
-    id: opts.disabled ? 'enable' : 'disable',
-    label: opts.disabled ? '启用' : '禁用',
-    description: opts.disabled
-      ? '恢复本节点参与执行与下游传递'
-      : '跳过本节点执行，保留内容作参考',
-    action: { kind: 'toggleDisabled' },
-    separatorAfter: true,
-  })
+  if (type !== 'sticky') {
+    items.push({
+      id: opts.disabled ? 'enable' : 'disable',
+      label: opts.disabled ? '启用' : '禁用',
+      description: opts.disabled
+        ? '恢复本节点参与执行与下游传递'
+        : '跳过本节点执行，保留内容作参考',
+      action: { kind: 'toggleDisabled' },
+      separatorAfter: true,
+    })
+  }
   items.push({
     id: 'delete',
     label: '删除',

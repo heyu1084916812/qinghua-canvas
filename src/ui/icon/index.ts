@@ -141,6 +141,7 @@ export {
   SquareTerminal,
   SquareX,
   Star,
+  StickyNote,
   TextCursor,
   Trash2,
   TriangleAlert,

@@ -100,6 +100,18 @@
   border: 0;
 }
 
+/* 纯文字便签：外框完全退让给纸面与折角投影，选中态以紧凑描边环绕纸张（#1375） */
+.frame[data-node-type='sticky'] {
+  background: transparent;
+  border: 0;
+  border-radius: 4px;
+}
+
+.frame[data-node-type='sticky']::after {
+  inset: -2px;
+  border-radius: 5px;
+}
+
 /* 标题浮在节点**外**左上方（§6.6 通用规则）。
    绝对定位在 frame 上沿之外，因此不占用节点内部空间——节点框整体就是内容区。
    留在 DOM 里作 frame 的子元素：单击 / 双击仍冒泡到 frame 的 onPointerDown（选中 + 拖动）。 */
@@ -184,7 +196,8 @@
  */
 .body:has([data-group-body]),
 .body:has([data-loop-node]),
-.body:has([data-fusion-node]) {
+.body:has([data-fusion-node]),
+.body:has([data-sticky-node]) {
   overflow: visible;
 }
 

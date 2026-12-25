@@ -14,7 +14,7 @@
  */
 import type { ReactNode, SVGProps } from 'react'
 import type { NodeType } from '../../../domain/canvas/model/node'
-import { ArrowLeftRight, ArrowUp, AtSign, Bold, BookOpen, Box, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Columns2, Columns3, Combine, Copy, CornerUpRight, Crop, Download, Ellipsis, FlipHorizontal2, FlipVertical2, Globe, Grid3x3, Hand, Heading1, Heading2, Heading3, History, Icon, Image, Images, Italic, Layers, Lightbulb, Link, List, ListOrdered, LoaderCircle, Maximize2, MessageCircle, Minimize2, Minus, Music, Package, Palette, Pause, PenLine, Pencil, Pilcrow, Play, Plus, Power, Redo2, RefreshCw, Repeat2, RotateCcw, RotateCw, Rows3, Scan, Settings, SlidersHorizontal, Smile, Square, SquareDashed, Star, Trash2, Type, Undo2, Ungroup, Upload, WandSparkles, Waypoints, Workflow, X, ZoomIn } from '../../../ui/icon'
+import { ArrowLeftRight, ArrowUp, AtSign, Bold, BookOpen, Box, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Columns2, Columns3, Combine, Copy, CornerUpRight, Crop, Download, Ellipsis, FlipHorizontal2, FlipVertical2, Globe, Grid3x3, Hand, Heading1, Heading2, Heading3, History, Icon, Image, Images, Italic, Layers, Lightbulb, Link, List, ListOrdered, LoaderCircle, Maximize2, MessageCircle, Minimize2, Minus, Music, Package, Palette, Pause, PenLine, Pencil, Pilcrow, Play, Plus, Power, Redo2, RefreshCw, Repeat2, RotateCcw, RotateCw, Rows3, Scan, Settings, SlidersHorizontal, Smile, Square, SquareDashed, Star, StickyNote, Trash2, Type, Undo2, Ungroup, Upload, WandSparkles, Waypoints, Workflow, X, ZoomIn } from '../../../ui/icon'
 
 import {
   PRESET_GLYPH_STROKE_WIDTH,
@@ -523,6 +523,11 @@ export function IconDownstream({ size = 16, ...props }: IconProps) {
   return <Icon icon={Waypoints} px={size} {...props} />
 }
 
+/** 纯文字便签：纸质便签折角图标（#1375） */
+export function IconSticky({ size = 16, ...props }: IconProps) {
+  return <Icon icon={StickyNote} px={size} {...props} />
+}
+
 /** 新建节点类型到矢量图标的唯一映射，供工具栏、右键菜单与拖线菜单共用。 */
 export function nodeTypeIcon(type: NodeType, size = 16): ReactNode {
   switch (type) {
@@ -542,5 +547,7 @@ export function nodeTypeIcon(type: NodeType, size = 16): ReactNode {
       return <IconFusion size={size} />
     case 'group':
       return <IconGroup size={size} />
+    case 'sticky':
+      return <IconSticky size={size} />
   }
 }

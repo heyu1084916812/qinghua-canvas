@@ -9,6 +9,7 @@ export type NodeType =
   | 'loop'
   | 'fusion'
   | 'audio'
+  | 'sticky'
 
 /** 容器类节点：子节点用 parentId 归属（结果组不在 NodeType 内，见 model/resultGroup.ts） */
 export const CONTAINER_TYPES: ReadonlySet<NodeType> = new Set<NodeType>(['group', 'batch'])
@@ -467,6 +468,22 @@ export interface AudioData {
   inputOrder?: string[]
 }
 
+/** 纯文字便签纸张色卡（#1375） */
+export const STICKY_COLORS = ['yellow', 'blue', 'mint', 'rose', 'slate'] as const
+export type StickyColor = (typeof STICKY_COLORS)[number]
+
+/** 纯文字便签字号档位 */
+export type StickyFontSize = 'sm' | 'md' | 'lg'
+
+/**
+ * 纯文字便签数据（#1375）：纸质便签语义，完全不参与模型推理或连线执行。
+ */
+export interface StickyData {
+  text: string
+  color?: StickyColor
+  fontSize?: StickyFontSize
+}
+
 export type NodeData =
   | PromptData
   | GenerationData
@@ -476,6 +493,7 @@ export type NodeData =
   | LoopData
   | FusionData
   | AudioData
+  | StickyData
 
 export interface NodeSnapshot<TData extends NodeData = NodeData> extends NodeBase {
   data: TData

@@ -7,6 +7,7 @@ import { BatchNodeView } from './batch/BatchNodeView'
 import { LoopNodeView } from './loop/LoopNodeView'
 import { FusionNodeView } from './fusion/FusionNodeView'
 import { AudioNodeView } from './audio/AudioNodeView'
+import { StickyNodeView } from './sticky/StickyNodeView'
 
 /**
  * 注册全部节点渲染绑定。
@@ -25,6 +26,7 @@ export function registerAllViews(): void {
   registerView('loop', { View: LoopNodeView })
   registerView('fusion', { View: FusionNodeView })
   registerView('audio', { View: AudioNodeView })
+  registerView('sticky', { View: StickyNodeView })
   assertRegistryConsistent()
 }
 

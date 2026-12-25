@@ -49,8 +49,9 @@ describe('节点规格注册表', () => {
       'group',
       'loop',
       'prompt',
+      'sticky',
     ])
-    expect(allSpecs()).toHaveLength(8)
+    expect(allSpecs()).toHaveLength(9)
   })
 
   it('提示词节点默认数据可用，输入收集返回自身文本', () => {

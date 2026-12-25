@@ -66,7 +66,9 @@ export function nodeHeaderLabels(
     })
   }
 
-  return nodes.map((node) => {
+  return nodes
+    .filter((node) => node.type !== 'sticky')
+    .map((node) => {
     const previous = !node.parentId ? previousById.get(node.id) : null
     if (previous?.node === node && previous.label) return previous.label
     const pixels = assetPixelsOf(node)

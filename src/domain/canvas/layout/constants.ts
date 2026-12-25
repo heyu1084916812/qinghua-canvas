@@ -90,8 +90,13 @@ export const NODE_MINIMUMS: Record<NodeType, Size> = {
   fusion: { w: 280, h: 260 },
   /** 专有音频节点（方案 B · 极简音频胶囊）：扁平横向紧凑形态，防止波形与时间码截断 */
   audio: { w: 280, h: 78 },
+  /** 纯文字便签最小尺寸（#1375）：接近方形便签纸比例 */
+  sticky: { w: 196, h: 172 },
 }
 
 /** 音频节点新建/导入时的默认画布尺寸 */
 export const AUDIO_NODE_DEFAULT_SIZE: Size = { w: 324, h: 82 }
+
+/** 纯文字便签新建时的默认画布尺寸（接近经典 3×3 实体便签比例） */
+export const STICKY_NODE_DEFAULT_SIZE: Size = { w: 236, h: 224 }
 

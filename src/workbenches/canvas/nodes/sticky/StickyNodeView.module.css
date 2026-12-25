@@ -1,0 +1,290 @@
+.root {
+  --sticky-bg: var(--sticky-yellow-bg);
+  --sticky-band: var(--sticky-yellow-band);
+  --sticky-fold: var(--sticky-yellow-fold);
+  --sticky-border: var(--sticky-yellow-border);
+  --sticky-ink: var(--sticky-yellow-ink);
+  --sticky-muted: var(--sticky-yellow-muted);
+  --sticky-fs: 14px;
+  --sticky-lh: 1.6;
+
+  position: relative;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 6px 14px var(--sticky-shadow));
+  transition: filter var(--dur-hover) var(--ease-out);
+}
+
+.root.selected {
+  filter: drop-shadow(0 10px 22px var(--sticky-shadow-selected));
+}
+
+.root[data-sticky-color='blue'] {
+  --sticky-bg: var(--sticky-blue-bg);
+  --sticky-band: var(--sticky-blue-band);
+  --sticky-fold: var(--sticky-blue-fold);
+  --sticky-border: var(--sticky-blue-border);
+  --sticky-ink: var(--sticky-blue-ink);
+  --sticky-muted: var(--sticky-blue-muted);
+}
+
+.root[data-sticky-color='mint'] {
+  --sticky-bg: var(--sticky-mint-bg);
+  --sticky-band: var(--sticky-mint-band);
+  --sticky-fold: var(--sticky-mint-fold);
+  --sticky-border: var(--sticky-mint-border);
+  --sticky-ink: var(--sticky-mint-ink);
+  --sticky-muted: var(--sticky-mint-muted);
+}
+
+.root[data-sticky-color='rose'] {
+  --sticky-bg: var(--sticky-rose-bg);
+  --sticky-band: var(--sticky-rose-band);
+  --sticky-fold: var(--sticky-rose-fold);
+  --sticky-border: var(--sticky-rose-border);
+  --sticky-ink: var(--sticky-rose-ink);
+  --sticky-muted: var(--sticky-rose-muted);
+}
+
+.root[data-sticky-color='slate'] {
+  --sticky-bg: var(--sticky-slate-bg);
+  --sticky-band: var(--sticky-slate-band);
+  --sticky-fold: var(--sticky-slate-fold);
+  --sticky-border: var(--sticky-slate-border);
+  --sticky-ink: var(--sticky-slate-ink);
+  --sticky-muted: var(--sticky-slate-muted);
+}
+
+.root[data-sticky-font='sm'] {
+  --sticky-fs: 12.5px;
+  --sticky-lh: 1.55;
+}
+
+.root[data-sticky-font='lg'] {
+  --sticky-fs: 17px;
+  --sticky-lh: 1.52;
+}
+
+.paper {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  border-radius: 3px 3px 0 3px;
+  background: var(--sticky-bg);
+  border: 1px solid var(--sticky-border);
+  color: var(--sticky-ink);
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% calc(100% - 22px),
+    calc(100% - 22px) 100%,
+    0 100%
+  );
+  overflow: hidden;
+}
+
+.band {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  height: 32px;
+  flex: 0 0 32px;
+  padding: 0 10px 0 12px;
+  background: var(--sticky-band);
+  border-bottom: 1px solid color-mix(in srgb, var(--sticky-border) 70%, transparent);
+}
+
+.title {
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--sticky-muted);
+}
+
+.titleInput {
+  min-width: 0;
+  flex: 1 1 auto;
+  height: 22px;
+  padding: 0 6px;
+  border: 1px solid var(--sticky-border);
+  border-radius: 4px;
+  background: var(--sticky-bg);
+  color: var(--sticky-ink);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  outline: none;
+  user-select: text;
+}
+
+.tools {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: 0 0 auto;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-hover) var(--ease-out);
+}
+
+.root:hover .tools,
+.root.selected .tools,
+.root[data-sticky-editing='true'] .tools {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.swatches {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.swatch {
+  width: 12px;
+  height: 12px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--sticky-ink) 28%, transparent);
+  cursor: pointer;
+  transition: transform var(--dur-hover) var(--ease-out);
+}
+
+.swatch:hover {
+  transform: scale(1.18);
+}
+
+.swatchActive {
+  box-shadow: 0 0 0 1.5px var(--sticky-ink);
+}
+
+.swatch[data-sticky-swatch='yellow'] {
+  background: var(--sticky-yellow-band);
+}
+
+.swatch[data-sticky-swatch='blue'] {
+  background: var(--sticky-blue-band);
+}
+
+.swatch[data-sticky-swatch='mint'] {
+  background: var(--sticky-mint-band);
+}
+
+.swatch[data-sticky-swatch='rose'] {
+  background: var(--sticky-rose-band);
+}
+
+.swatch[data-sticky-swatch='slate'] {
+  background: var(--sticky-slate-band);
+}
+
+.toolBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 4px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--sticky-muted);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background var(--dur-hover) var(--ease-out), color var(--dur-hover) var(--ease-out);
+}
+
+.toolBtn:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--sticky-ink) 10%, transparent);
+  color: var(--sticky-ink);
+}
+
+.toolBtn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.bodyWrap {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+}
+
+.text,
+.editor {
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 12px 14px 8px 14px;
+  font-family: var(--font-sans);
+  font-size: var(--sticky-fs);
+  line-height: var(--sticky-lh);
+  color: var(--sticky-ink);
+  overflow-y: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.text {
+  cursor: text;
+}
+
+.editor {
+  border: none;
+  outline: none;
+  resize: none;
+  background: transparent;
+  user-select: text;
+}
+
+.editor::placeholder,
+.placeholder {
+  color: var(--sticky-muted);
+  opacity: 0.78;
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 24px;
+  flex: 0 0 24px;
+  padding: 0 28px 4px 14px;
+}
+
+.meta {
+  font-size: 11px;
+  color: var(--sticky-muted);
+  opacity: 0.78;
+  user-select: none;
+}
+
+/* 右下角真实纸张卷起折角（与 paper 的 22px clip-path 精确咬合） */
+.fold {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 22px;
+  height: 22px;
+  pointer-events: none;
+  background: linear-gradient(
+    135deg,
+    var(--sticky-fold) 0%,
+    var(--sticky-fold) 49.5%,
+    transparent 50.5%
+  );
+  border-top-left-radius: 3px;
+  box-shadow: -2px -2px 4px var(--sticky-fold-shadow);
+}
