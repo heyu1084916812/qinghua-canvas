@@ -257,14 +257,55 @@ describe('buildRunPlan（单点生成）', () => {
     store.dispatch({ kind: 'edge.connect', source: materialId, target: genId })
   }
 
-  it('★★ 自动标题会使用上游素材文件名（无预设）', () => {
-    const { store, genId } = setup()
+  it('★★ 自动标题在有提示词时优先按提示词命名，无提示词时回落上游素材文件名（#1362）', () => {
+    const { store, genId, promptId } = setup()
     withMaterialUpstream(store, genId)
 
-    const plan = buildRunPlan('node', { originNodeId: genId }, store.getSnapshot(), 'single')
-    expect(plan.tasks[0]!.materialTitle).toBe('婴儿奶瓶.png')
-    expect(plan.tasks[0]!.autoTitle).toBe('婴儿奶瓶')
-    expect(plan.tasks[0]!.request.inputs.filter((i) => i.kind === 'asset')).toHaveLength(1)
+    const withPrompt = buildRunPlan('node', { originNodeId: genId }, store.getSnapshot(), 'single')
+    expect(withPrompt.tasks[0]!.materialTitle).toBe('婴儿奶瓶.png')
+    expect(withPrompt.tasks[0]!.autoTitle).toBe('一只在屋顶的猫')
+    expect(withPrompt.tasks[0]!.request.inputs.filter((i) => i.kind === 'asset')).toHaveLength(1)
+
+    // 清空提示词（纯图生图/预设），回落使用有效上游素材文件名
+    store.dispatch({ kind: 'node.updateData', id: promptId, patch: { text: '' } })
+    store.dispatch({ kind: 'node.updateData', id: genId, patch: { preset: 'product-sheet' } })
+    const noPromptPreset = buildRunPlan('node', { originNodeId: genId }, store.getSnapshot(), 'single')
+    expect(noPromptPreset.tasks[0]!.autoTitle).toBe('图片-产品设定')
+
+    // 多条上游提示词并存时（全局风格词扇出多个生成节点 + 单卡专属提示词），无论连线先后均取专属提示词命名
+    store.dispatch({ kind: 'node.updateData', id: genId, patch: { preset: '' } })
+    store.dispatch({ kind: 'node.updateData', id: promptId, patch: { text: '## 第1页：首屏主视觉图\n描述' } })
+    store.dispatch({
+      kind: 'node.create',
+      projectId: 'p1',
+      type: 'prompt',
+      at: { x: 0, y: 200 },
+      id: 'n-shared-style',
+      title: '统一前置风格词',
+      data: { text: '柔和莫兰迪棚拍风', upstreamPromptLinked: false },
+    })
+    store.dispatch({
+      kind: 'node.create',
+      projectId: 'p1',
+      type: 'generation',
+      at: { x: 400, y: 200 },
+      id: 'n-gen-2',
+      data: genDefaults({ channelId: 'ch-mock', model: 'mock-image-1' }),
+    })
+    // 把共享风格词连到两个生成节点，且让它在 n-gen-2 上排在专属词之前
+    store.dispatch({ kind: 'edge.connect', source: 'n-shared-style', target: genId })
+    store.dispatch({ kind: 'edge.connect', source: 'n-shared-style', target: 'n-gen-2' })
+    store.dispatch({
+      kind: 'node.create',
+      projectId: 'p1',
+      type: 'prompt',
+      at: { x: 0, y: 360 },
+      id: 'n-prompt-2',
+      data: { text: '## 第2页：核心卖点图', upstreamPromptLinked: false },
+    })
+    store.dispatch({ kind: 'edge.connect', source: 'n-prompt-2', target: 'n-gen-2' })
+    const fanOutPlan = buildRunPlan('node', { originNodeId: 'n-gen-2' }, store.getSnapshot(), 'single')
+    expect(fanOutPlan.tasks[0]!.autoTitle).toBe('第2页：核心卖点图')
   })
 
   /**

@@ -28,11 +28,14 @@ export function planSurfaceClick(input: {
   parentId: string | null
   floatingTarget: boolean
   selection: readonly string[]
+  hasEdgeSelection?: boolean
   shiftKey: boolean
 }): SurfaceClickPlan {
   if (isClickAfterDrag(input.press, input.release)) return { kind: 'none' }
   if (!input.nodeId) {
-    if (input.floatingTarget || input.selection.length === 0) return { kind: 'none' }
+    if (input.floatingTarget || (input.selection.length === 0 && !input.hasEdgeSelection)) {
+      return { kind: 'none' }
+    }
     return { kind: 'clear', selection: [] }
   }
   if (!input.parentId) return { kind: 'none' }

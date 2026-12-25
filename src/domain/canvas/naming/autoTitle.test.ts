@@ -148,4 +148,43 @@ describe('普通画布自动命名', () => {
     ])
     expect(migrateLegacyGeneratedTitles(migrated.nodes).updates).toHaveLength(0)
   })
+
+  it('#1362 有提示词时优先按提示词命名（剥离 Markdown 标题符号），并识别融合结果与 8 位导出哈希名', () => {
+    expect(isGenericGenerationTitle('融合结果 6dd75842')).toBe(true)
+    expect(isGenericGenerationTitle('融合结果-6dd75842')).toBe(true)
+    expect(isGenericGenerationTitle('融合结果 6dd75842-02')).toBe(true)
+    expect(titleStemFromMaterial('融合结果-6dd75842.png')).toBe('')
+    expect(titleStemFromMaterial('婴儿奶瓶-6dd75842.png')).toBe('婴儿奶瓶')
+    expect(titleStemFromPrompt('## 第1页：首屏主视觉图\n\n- 页面作用：建立吸引力', 'image')).toBe(
+      '第1页：首屏主视觉',
+    )
+
+    // 有提示词时优先按提示词命名，不被共享参考图文件名覆盖
+    expect(
+      generatedNodeTitle({
+        prompt: '## 第1页：首屏主视觉图\n\n- 页面作用：建立吸引力',
+        mode: 'image',
+        slotKind: 'reuse',
+        sourceTitle: '生成',
+        targetTitle: '融合结果 6dd75842',
+        materialTitle: '独角兽泳圈.png',
+        index: 0,
+        total: 1,
+      }),
+    ).toBe('第1页：首屏主视觉')
+
+    // 无提示词时继续回落到有效素材文件名
+    expect(
+      generatedNodeTitle({
+        prompt: '',
+        mode: 'image',
+        slotKind: 'reuse',
+        sourceTitle: '生成',
+        targetTitle: '生成',
+        materialTitle: '婴儿奶瓶.png',
+        index: 0,
+        total: 1,
+      }),
+    ).toBe('婴儿奶瓶')
+  })
 })

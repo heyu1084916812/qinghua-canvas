@@ -20,6 +20,8 @@ export const FLOATING_SELECTORS = [
   '[data-canvas-toolbar]',
   '[data-flow-node-header]',
   '[data-edge]',
+  '[data-child-edge-hit]',
+  '[data-edge-delete]',
   '.react-flow__edge',
   '.react-flow__handle',
   '[data-flow-port-hit]',

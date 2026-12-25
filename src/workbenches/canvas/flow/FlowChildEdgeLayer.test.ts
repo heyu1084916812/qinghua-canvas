@@ -42,14 +42,23 @@ const fixture = vi.hoisted(() => {
     makeGraph,
     graph: makeGraph(0, 0),
     draggingId: null as string | null,
+    selection: [] as string[],
+    edgeSelection: [] as string[],
+    dispatch: vi.fn(),
+    setEdgeSelection: vi.fn(),
   }
 })
 
 vi.mock('../storeContext', () => ({
   useGraph: () => fixture.graph,
-  useSelection: () => [],
+  useSelection: () => fixture.selection,
+  useEdgeSelection: () => fixture.edgeSelection,
   useViewportState: () => ({ x: 0, y: 0, zoom: 1 }),
-  useCanvasStore: () => ({ dispatch: vi.fn(), getDraggingId: () => fixture.draggingId }),
+  useCanvasStore: () => ({
+    dispatch: fixture.dispatch,
+    setEdgeSelection: fixture.setEdgeSelection,
+    getDraggingId: () => fixture.draggingId,
+  }),
 }))
 
 import { FlowChildEdgeLayer } from './FlowChildEdgeLayer'
@@ -60,6 +69,10 @@ describe('FlowChildEdgeLayer anchors', () => {
   afterEach(() => {
     fixture.graph = fixture.makeGraph(0, 0)
     fixture.draggingId = null
+    fixture.selection = []
+    fixture.edgeSelection = []
+    fixture.dispatch.mockReset()
+    fixture.setEdgeSelection.mockReset()
   })
 
   it('puts the real edge id on the visual path used by the knife', () => {
@@ -134,6 +147,40 @@ describe('FlowChildEdgeLayer anchors', () => {
 
     act(() => {
       renderer.unmount()
+    })
+  })
+
+  it('#1361 supports single-click selection, selected highlight, and midpoint × delete on child edges', () => {
+    let hitRenderer!: TestRenderer.ReactTestRenderer
+    act(() => {
+      hitRenderer = TestRenderer.create(createElement(FlowChildEdgeLayer, { hitOnly: true }))
+    })
+    const hitPath = hitRenderer.root.find((n) => n.props['data-child-edge-hit'] === 'child-edge')
+    const stopPtr = vi.fn()
+    const stopClick = vi.fn()
+    hitPath.props.onPointerDown({ stopPropagation: stopPtr })
+    hitPath.props.onClick({ stopPropagation: stopClick })
+    expect(stopPtr).toHaveBeenCalledTimes(1)
+    expect(stopClick).toHaveBeenCalledTimes(1)
+    expect(fixture.setEdgeSelection).toHaveBeenCalledWith(['child-edge'])
+
+    // Once selected, visual path carries data-edge-selected="true" and hit layer renders midpoint × button
+    fixture.edgeSelection = ['child-edge']
+    const visualHtml = renderToStaticMarkup(createElement(FlowChildEdgeLayer))
+    expect(visualHtml).toContain('data-edge-selected="true"')
+
+    act(() => {
+      hitRenderer.update(createElement(FlowChildEdgeLayer, { hitOnly: true }))
+    })
+    const delBtn = hitRenderer.root.find((n) => n.props['data-edge-delete'] === 'child-edge')
+    const stopDel = vi.fn()
+    delBtn.props.onClick({ stopPropagation: stopDel })
+    expect(stopDel).toHaveBeenCalledTimes(1)
+    expect(fixture.dispatch).toHaveBeenCalledWith({ kind: 'edge.remove', id: 'child-edge' })
+    expect(fixture.setEdgeSelection).toHaveBeenLastCalledWith([])
+
+    act(() => {
+      hitRenderer.unmount()
     })
   })
 })

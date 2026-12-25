@@ -18,12 +18,14 @@ describe('FlowSurface 指针与框选几何', () => {
       '[data-audio-subpanel]',
       '[data-minimap]',
       '[data-flow-node-header]',
+      '[data-child-edge-hit]',
+      '[data-edge-delete]',
       '[data-flow-port-hit]',
     ]) {
       expect(FLOATING_SELECTORS).toContain(selector)
     }
     expect(FLOATING_SELECTORS).not.toContain('[data-empty-canvas-guide]')
-    expect(FLOATING_SELECTORS.split(', ')).toHaveLength(18)
+    expect(FLOATING_SELECTORS.split(', ')).toHaveLength(20)
   })
 
   it('屏幕坐标按 surface 与 store 视口换算为世界坐标', () => {

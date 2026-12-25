@@ -370,6 +370,7 @@ function FlowSurfaceInner({
         parentId: node?.parentId ?? null,
         floatingTarget: !!target.closest(FLOATING_SELECTORS),
         selection: store.getSelection(),
+        hasEdgeSelection: store.getEdgeSelection().length > 0,
         shiftKey: e.shiftKey,
       })
       if (plan.kind !== 'none' && plan.selection) {
@@ -842,6 +843,11 @@ function FlowSurfaceInner({
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && store.getUpstreamPick()) {
         store.endUpstreamPick()
+        e.preventDefault()
+        return
+      }
+      if (e.key === 'Escape' && store.getEdgeSelection().length > 0 && !isTextEntryElement(e.target as HTMLElement | null)) {
+        store.setEdgeSelection([])
         e.preventDefault()
         return
       }

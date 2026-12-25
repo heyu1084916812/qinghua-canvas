@@ -165,6 +165,7 @@ export async function runCanvasWorkflow(
     for (let waveIndex = 0; waveIndex < wavePlan.waves.length; waveIndex += 1) {
       if (signal.aborted) break
       const wave = wavePlan.waves[waveIndex]!
+      const waveAssignedTitles: string[] = []
       ports.onProgress?.({
         entryId,
         done,
@@ -265,8 +266,12 @@ export async function runCanvasWorkflow(
                 reuseOriginNode: count === 1,
                 excludeOriginSelfAsset: hasUpstreamEdge,
                 reservedNodeIds: ports.activeRunNodeIds(),
+                extraExistingTitles: waveAssignedTitles,
               },
             )
+            if (plan.tasks.length > 0) {
+              waveAssignedTitles.push(...plan.tasks.map((t) => t.autoTitle))
+            }
             if (plan.tasks.length === 0) {
               failedIds.add(item.nodeId)
               ports.updateRunStates((prev) =>

@@ -180,6 +180,34 @@ function mergeContextAssets(
   })
 }
 
+function namingPromptOf(
+  effectiveNode: NodeSnapshot,
+  inputs: readonly NodeInput[],
+  graph: GraphSnapshot,
+): string {
+  const own = ((effectiveNode.data as Partial<GenerationData>).prompt ?? '').trim()
+  if (own) return own
+  const texts = inputs.filter(
+    (item): item is Extract<NodeInput, { kind: 'text' }> =>
+      item.kind === 'text' && Boolean(item.text.trim()),
+  )
+  // 无用户/上游提示词时返回空串，不读取含系统 presetPromptSuffix 模板句的 request.prompt
+  if (texts.length === 0) return ''
+  if (texts.length === 1) return texts[0]!.text
+  // 多条上游提示词并存时（如「统一前置风格词」扇出到全部 13 节点 + 各节点专属分屏词），
+  // 优先选下游扇出数最少的专属提示词节点，不因连线先后被共享风格词盖掉（#1362）。
+  let best = texts[0]!
+  let bestFanOut = Number.MAX_SAFE_INTEGER
+  for (const item of texts) {
+    const fanOut = graph.edges.reduce((n, edge) => (edge.source === item.nodeId ? n + 1 : n), 0)
+    if (fanOut < bestFanOut) {
+      bestFanOut = fanOut
+      best = item
+    }
+  }
+  return best.text
+}
+
 /**
  * 执行计划（架构 §5.5）。纯函数：不读时间、不产生副作用、可脱离 React 单测。
  *
@@ -210,6 +238,8 @@ export function buildRunPlan(
     reservedNodeIds?: ReadonlySet<string>
     /** Agent 本轮绑定的项目套件素材；仅用于这次请求，不改写手动创建的节点。 */
     contextAssets?: readonly GenerationContextAsset[]
+    /** 同一波次并发任务已预占的标题，避免并发生成落出重名节点（#1362）。 */
+    extraExistingTitles?: readonly string[]
   } = {},
 ): RunPlan {
   const newDownstream = mode === 'single-alt'
@@ -529,9 +559,12 @@ export function buildRunPlan(
               : (index.get(slot.nodeId)?.title ?? ''),
           materialTitle,
           presetName,
-          existingTitles: working.nodes
-            .filter((candidate) => !(slot.kind === 'reuse' && candidate.id === slot.nodeId))
-            .map((candidate) => candidate.title),
+          existingTitles: [
+            ...working.nodes
+              .filter((candidate) => !(slot.kind === 'reuse' && candidate.id === slot.nodeId))
+              .map((candidate) => candidate.title),
+            ...(opts.extraExistingTitles ?? []),
+          ],
           autoTitle: '',
           outputIndex: 0,
           outputTotal: 1,
@@ -566,11 +599,21 @@ export function buildRunPlan(
   }
   const outputSeen = new Map<string, number>()
   const assignedTitles: string[] = []
+  const namingPromptByTaskId = new Map<string, string>()
+  for (const task of tasks) {
+    const srcNode = index.get(task.nodeId)
+    namingPromptByTaskId.set(
+      task.id,
+      srcNode
+        ? namingPromptOf(srcNode, task.request.inputs, graph)
+        : task.request.prompt,
+    )
+  }
   const titledTasks = tasks.map((task) => {
     const outputIndex = outputSeen.get(task.nodeId) ?? 0
     outputSeen.set(task.nodeId, outputIndex + 1)
     const nextTitle = generatedNodeTitle({
-      prompt: task.request.prompt,
+      prompt: namingPromptByTaskId.get(task.id) ?? task.request.prompt,
       mode: task.request.kind === 'video' ? 'video' : 'image',
       slotKind: task.slot.kind,
       sourceTitle: task.sourceTitle,

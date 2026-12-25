@@ -21,6 +21,12 @@ const GENERIC_TITLES = new Set([
   '视频',
   '提示词',
   '结果',
+  '融合结果',
+  '局部融合',
+  '融合',
+  '融合图',
+  '参考素材',
+  '上传产品图',
   '未命名',
   'image',
   'img',
@@ -32,6 +38,8 @@ const GENERIC_TITLES = new Set([
 
 /** 承载节点自动追加的一段：「的输出1」「output 2」「-03」。 */
 const AUTO_OUTPUT_SUFFIX = /(?:\s*(?:的?输出|output)\s*\d+|\s*-?\s*\d+)\s*$/iu
+/** 轻画导出时拼接的 8 位内容哈希（要求至少含 1 位数字，避免误伤普通英文词）。 */
+const EXPORT_HASH_SUFFIX = /[\s_-]+(?=[a-f0-9]*\d)[a-f0-9]{8}$/iu
 
 /** 上传素材常见的泛化名；这些名字对识别内容没有帮助，应继续看提示词。 */
 const GENERIC_MATERIAL =
@@ -182,9 +190,13 @@ export function isGenericGenerationTitle(title: string): boolean {
   let value = stripDecorations(title)
   if (GENERIC_TITLES.has(value)) return true
   let stripped = false
-  // 链可以重复多层：image的输出1的输出2-01。
+  // 链可以重复多层：image的输出1的输出2-01、融合结果 6dd75842-02。
+  // 必须先剥 8 位导出哈希再剥纯数字序号，避免 `6dd75842` 末尾数字先被切半留下 `6dd`。
   for (let i = 0; i < 20; i += 1) {
-    const next = value.replace(AUTO_OUTPUT_SUFFIX, '').trim()
+    const next = value
+      .replace(EXPORT_HASH_SUFFIX, '')
+      .replace(AUTO_OUTPUT_SUFFIX, '')
+      .trim()
     if (next === value) break
     value = next
     stripped = true
@@ -195,8 +207,8 @@ export function isGenericGenerationTitle(title: string): boolean {
 /**
  * 从上传文件名提取主体。
  *
- * 只保留真正能认出内容的文件名；`IMG_9134`、`截图`、纯 hash 等泛化名返回空串，
- * 让调用方继续看提示词，而不是把一个无意义的文件名放到画布上。
+ * 只保留真正能认出内容的文件名；`IMG_9134`、`截图`、纯 hash、系统导出名（如 `融合结果-6dd75842`）
+ * 等泛化名返回空串，让调用方继续看提示词，而不是把无意义文件名放到画布上。
  */
 export function titleStemFromMaterial(name: string | undefined): string {
   const raw = (name ?? '').trim()
@@ -207,11 +219,12 @@ export function titleStemFromMaterial(name: string | undefined): string {
   let stem = KNOWN_EXTENSIONS.has(ext) ? basename.slice(0, dot) : basename
   if (!stem || HASH_ONLY.test(stem) || isGenericGenerationTitle(stem)) return ''
   stem = stem
+    .replace(EXPORT_HASH_SUFFIX, '')
     .replace(/[_-]+/gu, ' ')
     .replace(TRAILING_COPY_SUFFIX, '')
     .replace(/^\s+|\s+$/gu, '')
     .replace(/\s+/gu, ' ')
-  if (!stem || GENERIC_MATERIAL.test(stem)) return ''
+  if (!stem || GENERIC_MATERIAL.test(stem) || isGenericGenerationTitle(stem)) return ''
   return truncateVisual(stripDecorations(stem), 18)
 }
 
@@ -222,23 +235,27 @@ function refocusEnglishRequest(value: string): string {
   return match?.[1]?.trim() || value
 }
 
-/**
- * 从提示词首句提取短标题。
- *
- * 会跳过「高清 / 纯色背景 / 4K」这类不构成主体描述的首句，并优先取第一段
- * 有内容的从句。规则仍是确定性的，不做语义总结。
- */
-export function titleStemFromPrompt(prompt: string, mode: 'image' | 'video'): string {
+function meaningfulPromptStem(prompt: string): string {
   const normalized = prompt
     .replace(/\r\n?/g, '\n')
     .replace(/@\[[^\]]*\]\([^)]*\)/gu, ' ')
     .replace(/```[\s\S]*?```/gu, ' ')
-    .replace(/\s+/gu, ' ')
     .trim()
-  if (!normalized) return mode === 'video' ? '视频' : '图片'
+  if (!normalized) return ''
 
   const firstSentence =
-    normalized.split(/[\n。！？!?；;]/u).find((part) => part.trim())?.trim() ?? normalized
+    normalized
+      .split(/[\n。！？!?；;]/u)
+      .map((part) =>
+        part
+          .trim()
+          .replace(/^(?:#{1,6}\s+|[-*•]\s+|\d+\.\s+)+/u, '')
+          .replace(/[*_`]+/gu, '')
+          .replace(/\s+/gu, ' ')
+          .trim(),
+      )
+      .find(Boolean) ?? ''
+  if (!firstSentence) return ''
   const clauses = firstSentence
     .split(/[，,]/u)
     .map((part) => part.trim())
@@ -260,9 +277,19 @@ export function titleStemFromPrompt(prompt: string, mode: 'image' | 'video'): st
       .replace(/\s*(?:--ar|--style|--v)\s+\S+.*$/iu, ''),
     ),
   )
-  if (!cleaned) return mode === 'video' ? '视频' : '图片'
+  if (!cleaned) return ''
   const truncated = truncateTitleText(cleaned, 18)
-  return trimTruncatedConnector(cleaned, truncated) || (mode === 'video' ? '视频' : '图片')
+  return trimTruncatedConnector(cleaned, truncated)
+}
+
+/**
+ * 从提示词首句提取短标题。
+ *
+ * 会跳过「高清 / 纯色背景 / 4K」这类不构成主体描述的首句，剥离 Markdown 标题/列表符号，
+ * 并优先取第一段有内容的从句。规则仍是确定性的，不做语义总结。
+ */
+export function titleStemFromPrompt(prompt: string, mode: 'image' | 'video'): string {
+  return meaningfulPromptStem(prompt) || (mode === 'video' ? '视频' : '图片')
 }
 
 function compactPresetName(name: string | undefined): string {
@@ -290,14 +317,14 @@ function nextAvailableTitle(base: string, startOrdinal: number, existing: Set<st
 }
 
 /**
- * 最终节点标题。
+ * 最终节点标题（#1362 提示词优先）。
  *
  * 标题优先级：
- * 1. 用户已有的明确标题
- * 2. 素材文件名
- * 3. 业务用途 / 预设
- * 4. 提示词首段
- * 5. 图片 / 视频
+ * 1. 用户已有的明确标题（非系统默认名 / 非系统导出哈希名）
+ * 2. 提示词首段摘要（存在有效提示词时优先按提示词命名，不被共享产品参考图文件名覆盖）
+ * 3. 素材文件名（纯图生图 / 无提示词预设场景兜底）
+ * 4. 业务用途 / 预设（追加为 `-预设`）
+ * 5. 图片 / 视频兜底
  *
  * 多张结果使用 `-01`、`-02`；重名时顺延到下一个未占用序号。
  */
@@ -310,9 +337,9 @@ export function generatedNodeTitle(input: GeneratedNodeTitleInput): string {
 
   let base = stripDecorations(manual)
   if (!hasManual) {
+    const promptStem = meaningfulPromptStem(input.prompt)
     const material = titleStemFromMaterial(input.materialTitle)
-    const prompt = titleStemFromPrompt(input.prompt, input.mode)
-    base = material || prompt || (input.mode === 'video' ? '视频' : '图片')
+    base = promptStem || material || (input.mode === 'video' ? '视频' : '图片')
 
     const purpose = compactPresetName(input.usageLabel || input.presetName)
     if (purpose) base = appendPart(base, purpose)

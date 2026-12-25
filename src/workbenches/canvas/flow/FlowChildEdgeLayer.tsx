@@ -1,6 +1,5 @@
 import { memo, useId, useMemo, useRef } from 'react'
-import { useGraph, useSelection, useViewportState } from '../storeContext'
-import { useCanvasStore } from '../storeContext'
+import { useCanvasStore, useEdgeSelection, useGraph, useSelection, useViewportState } from '../storeContext'
 import { childEdgeIdSet, childEdgePaths } from './childEdges'
 import { childEdgeHitClip } from './childEdgeHitClip'
 import styles from './FlowChildEdgeLayer.module.css'
@@ -9,12 +8,8 @@ import styles from './FlowChildEdgeLayer.module.css'
  * 牵涉**容器子节点**的边的绘制层（屏幕空间 SVG）。
  *
  * 数据侧（`canConnect` + `useEdgeDrag.expandContainers`）保证这类边建得出来，
- * 这一层保证它**看得见**：从组端点拉出来的线是"组内每个成员各一条"，
- * 不画出来用户只会看到"拖了一下、什么都没发生"（用户 2026-10-06 第 13 批第 5 条
- * 要的就是"把组内的下游都拉一条线出来"）。
- *
- * 分两段算（与 `FlowPortLayer` 同一条手法）：**路径只跟图与选中走**，
- * 视口换算挂在一个 `transform` 上 —— 平移 / 缩放帧只改一个属性，子树的 props 不变。
+ * 这一层保证它**看得见、选得中、删得掉**：与普通 RF 连线（`QhEdge`）保持完全一致的
+ * 单击选中高亮、中点 `×` 删除按钮、Delete/Backspace 键删除、双击删除与美工刀切割（#1361）。
  */
 export function FlowChildEdgeLayer({
   hitOnly = false, isDomDragActive, flowingEdgeIds,
@@ -30,19 +25,30 @@ export function FlowChildEdgeLayer({
   if (!freezeForDirectDrag) frozenGraphRef.current = sourceGraph
   const graph = freezeForDirectDrag ? frozenGraphRef.current : sourceGraph
   const selection = useSelection()
+  const edgeSelection = useEdgeSelection()
   const hasChildEdges = useMemo(() => childEdgeIdSet(graph).size > 0, [graph])
   if (!hasChildEdges) return null
-  return <ChildEdgeViewport graph={graph} selection={selection} hitOnly={hitOnly} flowingEdgeIds={flowingEdgeIds} />
+  return (
+    <ChildEdgeViewport
+      graph={graph}
+      selection={selection}
+      edgeSelection={edgeSelection}
+      hitOnly={hitOnly}
+      flowingEdgeIds={flowingEdgeIds}
+    />
+  )
 }
 
 const ChildEdgeViewport = memo(function ChildEdgeViewport({
   graph,
   selection,
+  edgeSelection,
   hitOnly,
   flowingEdgeIds,
 }: {
   graph: ReturnType<typeof useGraph>
   selection: ReturnType<typeof useSelection>
+  edgeSelection: readonly string[]
   hitOnly: boolean
   flowingEdgeIds?: ReadonlySet<string>
 }) {
@@ -55,9 +61,13 @@ const ChildEdgeViewport = memo(function ChildEdgeViewport({
     [graph, viewport, selection],
   )
   if (drawn.length === 0) return null
+  const removeChildEdge = (id: string) => {
+    store.dispatch({ kind: 'edge.remove', id })
+    if (edgeSelection.includes(id)) store.setEdgeSelection([])
+  }
   return (
     <svg
-      className={styles.svg}
+      className={hitOnly ? `${styles.svg} ${styles.svgHit}` : styles.svg}
       aria-hidden={hitOnly}
       data-flow-child-edge-hit-layer={hitOnly ? '1' : undefined}
     >
@@ -69,33 +79,72 @@ const ChildEdgeViewport = memo(function ChildEdgeViewport({
         </defs>
       )}
       <g clipPath={clip ? `url(#${clipId})` : undefined}>
-        {drawn.map((p) => hitOnly ? (
-          <path
-            key={p.id}
-            className={styles.hit}
-            d={p.d}
-            vectorEffect="non-scaling-stroke"
-            data-child-edge-hit={p.id}
-            onDoubleClick={() => store.dispatch({ kind: 'edge.remove', id: p.id })}
-          />
-        ) : (
-          <path
-            key={p.id}
-            className={[
-              styles.edge,
-              p.related ? styles.edgeActive : '',
-              flowingEdgeIds?.has(p.id) ? styles.edgeFlowing : '',
-            ].filter(Boolean).join(' ')}
-            d={p.d}
-            vectorEffect="non-scaling-stroke"
-            data-edge={p.id}
-            data-child-edge={p.id}
-            data-edge-source={p.source}
-            data-edge-target={p.target}
-            data-edge-flowing={flowingEdgeIds?.has(p.id) ? 'true' : undefined}
-          />
-        ))}
+        {drawn.map((p) => {
+          const selected = edgeSelection.includes(p.id)
+          const active = selected || p.related
+          return hitOnly ? (
+            <path
+              key={p.id}
+              className={styles.hit}
+              d={p.d}
+              vectorEffect="non-scaling-stroke"
+              data-child-edge-hit={p.id}
+              onPointerDown={(event) => event.stopPropagation()}
+              onClick={(event) => {
+                event.stopPropagation()
+                store.setEdgeSelection([p.id])
+              }}
+              onDoubleClick={(event) => {
+                event.stopPropagation()
+                removeChildEdge(p.id)
+              }}
+            />
+          ) : (
+            <path
+              key={p.id}
+              className={[
+                styles.edge,
+                active ? styles.edgeActive : '',
+                flowingEdgeIds?.has(p.id) ? styles.edgeFlowing : '',
+              ].filter(Boolean).join(' ')}
+              d={p.d}
+              vectorEffect="non-scaling-stroke"
+              data-edge={p.id}
+              data-child-edge={p.id}
+              data-edge-selected={selected ? 'true' : undefined}
+              data-edge-source={p.source}
+              data-edge-target={p.target}
+              data-edge-flowing={flowingEdgeIds?.has(p.id) ? 'true' : undefined}
+            />
+          )
+        })}
       </g>
+      {/* 选中连线或选中任一端节点时，在命中层顶层绘制中点 × 删除按钮（不被节点裁剪） */}
+      {hitOnly
+        ? drawn.map((p) => {
+            const active = edgeSelection.includes(p.id) || p.related
+            if (!active) return null
+            return (
+              <g
+                key={`del:${p.id}`}
+                className={styles.deleteBtn}
+                data-edge-delete={p.id}
+                transform={`translate(${p.midX}, ${p.midY})`}
+                onPointerDown={(event) => event.stopPropagation()}
+                onClick={(event) => {
+                  event.stopPropagation()
+                  removeChildEdge(p.id)
+                }}
+              >
+                <circle className={styles.deleteCircle} r={9} />
+                <path
+                  className={styles.deleteCross}
+                  d="M -3.5 -3.5 L 3.5 3.5 M 3.5 -3.5 L -3.5 3.5"
+                />
+              </g>
+            )
+          })
+        : null}
     </svg>
   )
 })

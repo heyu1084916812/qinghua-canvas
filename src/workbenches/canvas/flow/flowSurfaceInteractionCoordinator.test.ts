@@ -65,6 +65,18 @@ describe('FlowSurface interaction coordinator', () => {
         shiftKey: false,
       }),
     ).toEqual({ kind: 'none' })
+    expect(
+      planSurfaceClick({
+        press: { x: 0, y: 0 },
+        release: { x: 1, y: 0 },
+        nodeId: null,
+        parentId: null,
+        floatingTarget: false,
+        selection: [],
+        hasEdgeSelection: true,
+        shiftKey: false,
+      }),
+    ).toEqual({ kind: 'clear', selection: [] })
   })
 
   it('routes child clicks through the existing parent-removal selection rule', () => {

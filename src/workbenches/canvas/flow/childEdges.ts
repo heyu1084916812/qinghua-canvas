@@ -42,6 +42,9 @@ export interface ChildEdgePath {
   target: string
   /** SVG path（**屏幕坐标**，与 `FlowDraftLayer` 同一套换算） */
   d: string
+  /** 贝塞尔中点（**屏幕坐标**），供选中/相关态居中放置删除按钮（与 `QhEdge` 同源） */
+  midX: number
+  midY: number
   /** 两端里有被选中的节点（与 RF 边的 `related` 高亮同一条判据） */
   related: boolean
 }
@@ -117,11 +120,21 @@ export function childEdgePaths(
      */
     const from = portAnchorWorld(toWorldRectInGraph(src, graph), srcDecl)
     const to = portAnchorWorld(toWorldRectInGraph(tgt, graph), tgtDecl)
+    const [bezier, labelX, labelY] = getBezierPath({
+      sourceX: from.x,
+      sourceY: from.y,
+      sourcePosition: srcDecl.side === 'left' ? Position.Left : Position.Right,
+      targetX: to.x,
+      targetY: to.y,
+      targetPosition: tgtDecl.side === 'right' ? Position.Right : Position.Left,
+    })
     out.push({
       id: e.id,
       source: e.source,
       target: e.target,
-      d: toScreenPath(flowEdgeBezierPath(from, to, srcDecl.side, tgtDecl.side), viewport, zoom),
+      d: toScreenPath(bezier, viewport, zoom),
+      midX: Math.round((labelX - viewport.x) * zoom * 1000) / 1000,
+      midY: Math.round((labelY - viewport.y) * zoom * 1000) / 1000,
       related: selection.includes(e.source) || selection.includes(e.target),
     })
   }

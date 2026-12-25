@@ -58,6 +58,10 @@
   animation: none;
 }
 
+.svgHit {
+  z-index: 11;
+}
+
 /* 透明加宽命中区（与 `FlowEdge` 的 `.hit` 同一条：线太细不好点） */
 .hit {
   fill: none;
@@ -65,4 +69,26 @@
   stroke-width: 14px;
   pointer-events: stroke;
   cursor: pointer;
+}
+
+.deleteBtn {
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.deleteCircle {
+  fill: var(--bg-surface);
+  stroke: var(--stroke);
+  stroke-width: 1px;
+}
+
+.deleteCross {
+  stroke: var(--text-1);
+  stroke-width: 1.5px;
+  stroke-linecap: round;
+  fill: none;
+}
+
+.deleteBtn:hover .deleteCircle {
+  fill: var(--bg-hover);
 }
