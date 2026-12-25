@@ -142,7 +142,22 @@ describe('HomePage Studio Launchpad', () => {
     expect(root.findAllByProps({ 'data-new-card': true })).toHaveLength(0)
 
     const subtitle = root.findByProps({ 'data-home-subtitle': true })
-    expect(collectText(subtitle)).toBe('给图片与视频生成用的无限画布')
+    expect(collectText(subtitle)).toBe('让每一次创作都变得轻松')
+    const featuredCard = root.findByProps({ 'data-home-featured-project': proj.id })
+    const featuredMeta = featuredCard.findByProps({ 'data-home-featured-meta': true })
+    const featuredMetaText = collectText(featuredMeta)
+    expect(featuredMetaText).toContain('无限画布')
+    expect(featuredMetaText).toContain('1 个节点')
+    expect(featuredMetaText).not.toContain('继续上次创作')
+    expect(collectText(featuredCard)).not.toContain('继续编辑')
+    expect(collectText(featuredCard.findByProps({ 'data-home-featured-title': true }))).toBe(
+      '赛博咖啡概念',
+    )
+    for (const wbId of ['canvas', 'ecommerce', 'storyboard'] as const) {
+      const wbCard = root.findByProps({ 'data-home-workbench': wbId })
+      const wbSvg = wbCard.find((node) => node.type === 'svg' && node.props['data-icon-px'] === 24)
+      expect(wbSvg).toBeTruthy()
+    }
     expect(root.findByProps({ 'data-home-cat-pet': true })).toBeTruthy()
     expect(root.findByProps({ 'data-home-cat-bubble': true })).toBeTruthy()
     const submit = root.findByProps({ 'data-home-agent-submit': true })
@@ -1008,6 +1023,41 @@ describe('HomePage Studio Launchpad', () => {
       'doubao-work',
     ])
     expect(strip.findByProps({ 'data-home-mcp-manage': true })).toBeTruthy()
+    expect(strip.find((n) => n.type === 'svg' && n.props['data-icon-px'] === 18)).toBeTruthy()
+
+    await act(async () => {
+      tree.unmount()
+    })
+  })
+
+  it('#1373 首页最近作品卡左上角展示类型/更新时间/节点数且移除右上角重复按钮，电商空节点不误显 0 个节点', async () => {
+    const platform = createMemoryPlatform()
+    const repo = createProjectRepository(platform.storage)
+    const ecom = await repo.create({ name: '春季鞋靴上新', workbench: 'ecommerce' })
+
+    let tree!: TestRenderer.ReactTestRenderer
+    await act(async () => {
+      tree = TestRenderer.create(
+        createElement(
+          PlatformProvider,
+          { create: () => platform },
+          createElement(
+            MemoryRouter,
+            { initialEntries: ['/'] },
+            createElement(HomePage),
+          ),
+        ),
+      )
+    })
+    await flush()
+
+    const card = tree.root.findByProps({ 'data-home-featured-project': ecom.id })
+    const metaText = collectText(card.findByProps({ 'data-home-featured-meta': true }))
+    expect(metaText).toContain('电商工作台')
+    expect(metaText).not.toContain('0 个节点')
+    expect(metaText).not.toContain('继续上次创作')
+    expect(collectText(card)).not.toContain('继续编辑')
+    expect(collectText(card.findByProps({ 'data-home-featured-title': true }))).toBe('春季鞋靴上新')
 
     await act(async () => {
       tree.unmount()

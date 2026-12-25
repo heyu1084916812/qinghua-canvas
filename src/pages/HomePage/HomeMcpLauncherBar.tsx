@@ -98,7 +98,7 @@ export function HomeMcpLauncherBar() {
       <div className={styles.bar}>
         <div className={styles.lead}>
           <span className={styles.leadIcon} aria-hidden="true">
-            <Icon icon={Plug} px={15} />
+            <Icon icon={Plug} px={18} />
           </span>
           <span className={styles.leadTitle}>外部 Agent</span>
           <span className={styles.leadSub}>MCP 一键连画布</span>

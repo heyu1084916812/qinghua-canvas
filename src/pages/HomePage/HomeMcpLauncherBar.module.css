@@ -30,14 +30,10 @@
 }
 
 .leadIcon {
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
-  border: 1px solid var(--stroke);
-  background: var(--bg-subtle);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   color: var(--text-1);
-  display: grid;
-  place-items: center;
   flex: none;
 }
 
@@ -58,15 +54,15 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 4px;
 }
 
 .clientBtn {
   height: 32px;
-  padding: 0 11px 0 9px;
+  padding: 0 10px 0 8px;
   border-radius: 9px;
-  border: 1px solid var(--stroke);
-  background: var(--bg-subtle);
+  border: 1px solid transparent;
+  background: transparent;
   color: var(--text-1);
   font: inherit;
   font-size: var(--fs-label);
@@ -78,14 +74,11 @@
   white-space: nowrap;
   transition:
     background var(--dur-hover) var(--ease-out),
-    border-color var(--dur-hover) var(--ease-out),
-    transform var(--dur-hover) var(--ease-out);
+    color var(--dur-hover) var(--ease-out);
 }
 
 .clientBtn:hover:not(:disabled) {
   background: var(--bg-hover);
-  border-color: var(--stroke-strong);
-  transform: translateY(-1px);
 }
 
 .clientBtn:disabled {
@@ -186,9 +179,9 @@
     gap: 6px;
   }
 
-  .leadIcon {
-    width: 24px;
-    height: 24px;
+  .leadIcon svg {
+    width: 16px;
+    height: 16px;
   }
 
   .leadTitle {
@@ -200,7 +193,7 @@
   }
 
   .clients {
-    gap: 6px;
+    gap: 2px;
   }
 
   .clientBtn {

@@ -30,6 +30,7 @@ import {
 
 interface IconProps {
   size?: IconSize
+  px?: number
 }
 
 /** 首页 */
@@ -48,8 +49,8 @@ export function IconProjects({ size = 'lg' }: IconProps) {
  * 为什么不复用「画布」那个节点图标：两个入口是**同级但不同形态**的工作台
  * （一个是节点图、一个是表单出图），图标一样会让人以为是同一个页面。
  */
-export function IconEcommerce({ size = 'lg' }: IconProps) {
-  return <Icon icon={ShoppingBag} size={size} />
+export function IconEcommerce({ size = 'lg', px }: IconProps) {
+  return <Icon icon={ShoppingBag} size={size} px={px} />
 }
 
 /**
@@ -58,13 +59,13 @@ export function IconEcommerce({ size = 'lg' }: IconProps) {
  * 为什么不用"胶片"：胶片更像播放器；场记板一眼是"开拍前的那张表"，
  * 与这个工作台正在做的事（剧本 → 分集 → 分镜）对得上。
  */
-export function IconStoryboard({ size = 'lg' }: IconProps) {
-  return <Icon icon={Clapperboard} size={size} />
+export function IconStoryboard({ size = 'lg', px }: IconProps) {
+  return <Icon icon={Clapperboard} size={size} px={px} />
 }
 
 /** 画布：节点与连线（用户 2026-11-13 从 Workflow 改选 Network） */
-export function IconCanvas({ size = 'lg' }: IconProps) {
-  return <Icon icon={Network} size={size} />
+export function IconCanvas({ size = 'lg', px }: IconProps) {
+  return <Icon icon={Network} size={size} px={px} />
 }
 
 /** 技能库：一本打开的书 */

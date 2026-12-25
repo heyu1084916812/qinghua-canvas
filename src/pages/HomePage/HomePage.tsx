@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
+import { Fragment, useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { IconCanvas, IconEcommerce, IconStoryboard } from '../../app/AppSidebarIcons'
 import { CatLogo } from '../../app/CatLogo'
@@ -13,14 +13,14 @@ import {
 } from '../../domain/shared/workbench'
 import { subscribeProjectsChanged } from '../../state/project/projectEvents'
 import { createProjectRepository } from '../../state/project/repository'
-import { ArrowUpRight, Icon, Plus } from '../../ui/icon'
+import { Icon, Plus } from '../../ui/icon'
 import { ProjectsPage } from '../ProjectsPage/ProjectsPage'
 import { HomeAgentComposer } from './HomeAgentComposer'
 import { HomeFeaturedMedia } from './HomeFeaturedMedia'
 import { HomeMcpLauncherBar } from './HomeMcpLauncherBar'
 import styles from './HomePage.module.css'
 
-const HOME_TAGLINE = '给图片与视频生成用的无限画布'
+const HOME_TAGLINE = '让每一次创作都变得轻松'
 const HOME_TAGLINE_CHARS = [...HOME_TAGLINE]
 
 const WORKBENCH_COPY: Record<WorkbenchId, string> = {
@@ -30,9 +30,9 @@ const WORKBENCH_COPY: Record<WorkbenchId, string> = {
 }
 
 const WORKBENCH_ICON: Record<WorkbenchId, () => ReactNode> = {
-  canvas: () => <IconCanvas size="md" />,
-  ecommerce: () => <IconEcommerce size="md" />,
-  storyboard: () => <IconStoryboard size="md" />,
+  canvas: () => <IconCanvas px={24} />,
+  ecommerce: () => <IconEcommerce px={24} />,
+  storyboard: () => <IconStoryboard px={24} />,
 }
 
 function formatUpdatedLabel(timestamp: number): string {
@@ -44,6 +44,16 @@ function formatUpdatedLabel(timestamp: number): string {
   if (diffHour < 24) return `${diffHour} 小时前`
   const d = new Date(timestamp)
   return `${d.getMonth() + 1}/${d.getDate()}`
+}
+
+function formatFeaturedMetaParts(project: ProjectListItem): string[] {
+  const parts: string[] = [WORKBENCHES[project.workbench].label]
+  const updated = formatUpdatedLabel(project.updatedAt)
+  if (updated) parts.push(updated)
+  if (project.workbench === 'canvas' || project.nodeCount > 0) {
+    parts.push(`${project.nodeCount} 个节点`)
+  }
+  return parts
 }
 
 /**
@@ -190,24 +200,21 @@ export function HomePage() {
           >
             <HomeFeaturedMedia project={latestProject} onMediaChange={setFeaturedHasMedia} />
             <div className={styles.featuredTop}>
-              <span className={styles.eyebrow}>
-                <span>{latestProject ? '继续上次创作' : '新建首个画布'}</span>
-                {latestProject && (
-                  <>
-                    <span>·</span>
-                    <span>{WORKBENCHES[latestProject.workbench].label}</span>
-                    <span>·</span>
-                    <span>{formatUpdatedLabel(latestProject.updatedAt)}</span>
-                  </>
+              <span className={styles.eyebrow} data-home-featured-meta>
+                {latestProject ? (
+                  formatFeaturedMetaParts(latestProject).map((part, idx) => (
+                    <Fragment key={idx}>
+                      {idx > 0 ? <span aria-hidden="true">·</span> : null}
+                      <span>{part}</span>
+                    </Fragment>
+                  ))
+                ) : (
+                  <span>新建首个画布</span>
                 )}
-              </span>
-              <span className={styles.featuredAction}>
-                <span>{latestProject ? '继续编辑' : '立即创建'}</span>
-                <Icon icon={ArrowUpRight} size="sm" />
               </span>
             </div>
             <div className={styles.featuredBottom}>
-              <h2 className={styles.featuredTitle}>
+              <h2 className={styles.featuredTitle} data-home-featured-title>
                 {latestProject ? latestProject.name : '开始第一个轻画项目'}
               </h2>
             </div>
