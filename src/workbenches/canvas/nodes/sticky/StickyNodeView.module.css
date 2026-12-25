@@ -6,17 +6,11 @@
   --sticky-ink: var(--sticky-yellow-ink);
   --sticky-muted: var(--sticky-yellow-muted);
   --sticky-fs: 14px;
-  --sticky-lh: 1.6;
+  --sticky-lh: 1.65;
 
   position: relative;
   width: 100%;
   height: 100%;
-  filter: drop-shadow(0 6px 14px var(--sticky-shadow));
-  transition: filter var(--dur-hover) var(--ease-out);
-}
-
-.root.selected {
-  filter: drop-shadow(0 10px 22px var(--sticky-shadow-selected));
 }
 
 .root[data-sticky-color='blue'] {
@@ -57,88 +51,36 @@
 
 .root[data-sticky-font='sm'] {
   --sticky-fs: 12.5px;
-  --sticky-lh: 1.55;
+  --sticky-lh: 1.58;
 }
 
 .root[data-sticky-font='lg'] {
   --sticky-fs: 17px;
-  --sticky-lh: 1.52;
+  --sticky-lh: 1.54;
 }
 
-.paper {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  height: 100%;
-  box-sizing: border-box;
-  border-radius: 3px 3px 0 3px;
-  background: var(--sticky-bg);
-  border: 1px solid var(--sticky-border);
-  color: var(--sticky-ink);
-  clip-path: polygon(
-    0 0,
-    100% 0,
-    100% calc(100% - 22px),
-    calc(100% - 22px) 100%,
-    0 100%
-  );
-  overflow: hidden;
-}
-
-.band {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  height: 32px;
-  flex: 0 0 32px;
-  padding: 0 10px 0 12px;
-  background: var(--sticky-band);
-  border-bottom: 1px solid color-mix(in srgb, var(--sticky-border) 70%, transparent);
-}
-
-.title {
-  min-width: 0;
-  flex: 1 1 auto;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.01em;
-  color: var(--sticky-muted);
-}
-
-.titleInput {
-  min-width: 0;
-  flex: 1 1 auto;
-  height: 22px;
-  padding: 0 6px;
-  border: 1px solid var(--sticky-border);
-  border-radius: 4px;
-  background: var(--sticky-bg);
-  color: var(--sticky-ink);
-  font-family: var(--font-sans);
-  font-size: 12px;
-  font-weight: 600;
-  outline: none;
-  user-select: text;
-}
-
-.tools {
+/* 悬浮工具胶囊：贴于纸面右上角内侧（规避 React Flow paint containment 裁切），常态隐身、悬停/选中显现 */
+.floatingTools {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 6;
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  flex: 0 0 auto;
+  height: 26px;
+  padding: 0 7px;
+  border: 1px solid var(--sticky-border);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--sticky-band) 84%, var(--sticky-bg));
   opacity: 0;
   pointer-events: none;
   transition: opacity var(--dur-hover) var(--ease-out);
 }
 
-.root:hover .tools,
-.root.selected .tools,
-.root[data-sticky-editing='true'] .tools {
+.root:hover .floatingTools,
+.root.selected .floatingTools,
+.root[data-sticky-editing='true'] .floatingTools {
   opacity: 1;
   pointer-events: auto;
 }
@@ -146,45 +88,52 @@
 .swatches {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
 }
 
 .swatch {
-  width: 12px;
-  height: 12px;
+  width: 13px;
+  height: 13px;
   padding: 0;
-  border-radius: 50%;
-  border: 1px solid color-mix(in srgb, var(--sticky-ink) 28%, transparent);
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--stroke-strong);
   cursor: pointer;
   transition: transform var(--dur-hover) var(--ease-out);
 }
 
 .swatch:hover {
-  transform: scale(1.18);
+  transform: scale(1.16);
 }
 
 .swatchActive {
-  box-shadow: 0 0 0 1.5px var(--sticky-ink);
+  outline: 2px solid var(--text-1);
+  outline-offset: 1px;
 }
 
 .swatch[data-sticky-swatch='yellow'] {
-  background: var(--sticky-yellow-band);
+  background: var(--sticky-yellow-fold);
 }
 
 .swatch[data-sticky-swatch='blue'] {
-  background: var(--sticky-blue-band);
+  background: var(--sticky-blue-fold);
 }
 
 .swatch[data-sticky-swatch='mint'] {
-  background: var(--sticky-mint-band);
+  background: var(--sticky-mint-fold);
 }
 
 .swatch[data-sticky-swatch='rose'] {
-  background: var(--sticky-rose-band);
+  background: var(--sticky-rose-fold);
 }
 
 .swatch[data-sticky-swatch='slate'] {
-  background: var(--sticky-slate-band);
+  background: var(--sticky-slate-fold);
+}
+
+.toolSep {
+  width: 1px;
+  height: 13px;
+  background: var(--stroke);
 }
 
 .toolBtn {
@@ -194,8 +143,8 @@
   min-width: 20px;
   height: 20px;
   padding: 0 4px;
-  border: none;
-  border-radius: 4px;
+  border: 0;
+  border-radius: 5px;
   background: transparent;
   color: var(--sticky-muted);
   font-family: var(--font-sans);
@@ -215,6 +164,62 @@
   cursor: default;
 }
 
+/* 纸面本体：纯圆角 + 原生 box-shadow，无 clip-path / drop-shadow，任意缩放顺滑零残影 */
+.paper {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  border-radius: 12px;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--sticky-band) 42%, var(--sticky-bg)) 0%,
+    var(--sticky-bg) 28%
+  );
+  border: 1px solid var(--sticky-border);
+  box-shadow: 0 8px 22px var(--sticky-shadow);
+  color: var(--sticky-ink);
+  overflow: hidden;
+  transition: box-shadow var(--dur-hover) var(--ease-out);
+}
+
+.root.selected .paper {
+  box-shadow: 0 12px 28px var(--sticky-shadow-selected);
+}
+
+.titleRow {
+  flex: none;
+  padding: 12px 142px 0 16px;
+}
+
+.title {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--sticky-muted);
+}
+
+.titleInput {
+  width: 100%;
+  box-sizing: border-box;
+  height: 24px;
+  padding: 0 6px;
+  border: 1px solid var(--sticky-border);
+  border-radius: 6px;
+  background: var(--sticky-bg);
+  color: var(--sticky-ink);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  outline: none;
+  user-select: text;
+}
+
 .bodyWrap {
   position: relative;
   flex: 1 1 auto;
@@ -227,7 +232,7 @@
   width: 100%;
   height: 100%;
   box-sizing: border-box;
-  padding: 12px 14px 8px 14px;
+  padding: 36px 17px 16px;
   font-family: var(--font-sans);
   font-size: var(--sticky-fs);
   line-height: var(--sticky-lh);
@@ -235,6 +240,11 @@
   overflow-y: auto;
   white-space: pre-wrap;
   word-break: break-word;
+}
+
+.titleRow + .bodyWrap .text,
+.titleRow + .bodyWrap .editor {
+  padding-top: 10px;
 }
 
 .text {
@@ -252,39 +262,22 @@
 .editor::placeholder,
 .placeholder {
   color: var(--sticky-muted);
-  opacity: 0.78;
+  opacity: 0.8;
 }
 
-.footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  height: 24px;
-  flex: 0 0 24px;
-  padding: 0 28px 4px 14px;
-}
-
-.meta {
-  font-size: 11px;
-  color: var(--sticky-muted);
-  opacity: 0.78;
-  user-select: none;
-}
-
-/* 右下角真实纸张卷起折角（与 paper 的 22px clip-path 精确咬合） */
+/* 右下角轻柔纸角高光提示（不挖黑洞、不抢缩放手柄视觉） */
 .fold {
   position: absolute;
   right: 0;
   bottom: 0;
-  width: 22px;
-  height: 22px;
+  width: 18px;
+  height: 18px;
   pointer-events: none;
   background: linear-gradient(
     135deg,
-    var(--sticky-fold) 0%,
-    var(--sticky-fold) 49.5%,
-    transparent 50.5%
+    transparent 48%,
+    color-mix(in srgb, var(--sticky-fold) 55%, transparent) 52%,
+    color-mix(in srgb, var(--sticky-band) 72%, transparent) 100%
   );
-  border-top-left-radius: 3px;
-  box-shadow: -2px -2px 4px var(--sticky-fold-shadow);
+  border-bottom-right-radius: 11px;
 }

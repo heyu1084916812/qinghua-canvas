@@ -199,7 +199,6 @@ export function SettingsBentoOverview({
 
         <div className={styles.cardFoot}>
           <span>共享同一请求地址 Base URL · 支持同渠道多 Key 分组与独立选路优先级</span>
-          <span className={styles.footLink}>管理渠道 →</span>
         </div>
       </button>
 

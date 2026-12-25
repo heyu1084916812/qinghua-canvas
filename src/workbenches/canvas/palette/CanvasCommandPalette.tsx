@@ -339,7 +339,6 @@ export function CanvasCommandPalette({
               {tab.label}
             </button>
           ))}
-          <span className={styles.tabHint}>Tab 切域</span>
         </div>
 
         <div className={styles.body}>

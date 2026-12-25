@@ -415,28 +415,26 @@ export function GlobalSettingsOverlay() {
               )}
             </div>
 
-            <button
-              type="button"
-              className={
-                !overviewMode && effectiveTab === 'network'
-                  ? `${styles.netPill} ${styles.netPillOn}`
-                  : styles.netPill
-              }
-              data-global-settings-network-pill
-              onClick={() => jumpToSection('network')}
-            >
-              <span
-                className={`${styles.netDot} ${
-                  diagSummary?.overall === 'error'
-                    ? styles.netDotError
-                    : diagSummary?.overall === 'warn'
-                      ? styles.netDotWarn
-                      : styles.netDotOk
-                }`}
-                aria-hidden="true"
-              />
-              <span>网络体检</span>
-            </button>
+            {!overviewMode && effectiveTab !== 'network' && (
+              <button
+                type="button"
+                className={styles.netPill}
+                data-global-settings-network-pill
+                onClick={() => jumpToSection('network')}
+              >
+                <span
+                  className={`${styles.netDot} ${
+                    diagSummary?.overall === 'error'
+                      ? styles.netDotError
+                      : diagSummary?.overall === 'warn'
+                        ? styles.netDotWarn
+                        : styles.netDotOk
+                  }`}
+                  aria-hidden="true"
+                />
+                <span>网络体检</span>
+              </button>
+            )}
 
             <button
               type="button"

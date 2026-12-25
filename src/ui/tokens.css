@@ -314,44 +314,44 @@
   --info: #2d5fa8;
   --info-soft: #e6eef9;
 
-  /* —— 纯文字便签（#1375：五套纸张色卡，含纸面/顶部胶条/折角/墨色/次级墨色/阴影） —— */
-  --sticky-shadow: rgba(23, 23, 22, 0.14);
-  --sticky-shadow-selected: rgba(23, 23, 22, 0.22);
-  --sticky-fold-shadow: rgba(23, 23, 22, 0.12);
-  --sticky-yellow-bg: #fef6bd;
-  --sticky-yellow-band: #f7e994;
-  --sticky-yellow-fold: #e5d26f;
-  --sticky-yellow-border: #e7d983;
-  --sticky-yellow-ink: #382f12;
-  --sticky-yellow-muted: #75652d;
+  /* —— 纯文字便签（#1375：五套纸张色卡，含纸面/柔光顶晕/折角/墨色/次级墨色/阴影） —— */
+  --sticky-shadow: rgba(23, 23, 22, 0.1);
+  --sticky-shadow-selected: rgba(23, 23, 22, 0.18);
+  --sticky-fold-shadow: rgba(23, 23, 22, 0.1);
+  --sticky-yellow-bg: #fff7c2;
+  --sticky-yellow-band: #f8eb9a;
+  --sticky-yellow-fold: #ebdc7f;
+  --sticky-yellow-border: #efe292;
+  --sticky-yellow-ink: #362d10;
+  --sticky-yellow-muted: #7e6c2e;
 
-  --sticky-blue-bg: #def0ff;
-  --sticky-blue-band: #c7e3fc;
-  --sticky-blue-fold: #9cc5eb;
-  --sticky-blue-border: #b8d8f5;
-  --sticky-blue-ink: #16314c;
-  --sticky-blue-muted: #45688a;
+  --sticky-blue-bg: #e0f1ff;
+  --sticky-blue-band: #cbe5fd;
+  --sticky-blue-fold: #afd4f6;
+  --sticky-blue-border: #c2ddf7;
+  --sticky-blue-ink: #152e47;
+  --sticky-blue-muted: #4a6e91;
 
-  --sticky-mint-bg: #ddf6e8;
-  --sticky-mint-band: #c3ebd6;
-  --sticky-mint-fold: #93cfa9;
-  --sticky-mint-border: #b3dfc6;
-  --sticky-mint-ink: #163b27;
-  --sticky-mint-muted: #417056;
+  --sticky-mint-bg: #dcf7e9;
+  --sticky-mint-band: #c4eed8;
+  --sticky-mint-fold: #a3dfbe;
+  --sticky-mint-border: #bbe5ce;
+  --sticky-mint-ink: #153a26;
+  --sticky-mint-muted: #437258;
 
-  --sticky-rose-bg: #fde3e8;
-  --sticky-rose-band: #f9cbd4;
-  --sticky-rose-fold: #e5a0ad;
-  --sticky-rose-border: #f0bcc6;
-  --sticky-rose-ink: #4a1c26;
-  --sticky-rose-muted: #824753;
+  --sticky-rose-bg: #ffe4ea;
+  --sticky-rose-band: #fad0da;
+  --sticky-rose-fold: #f0b2c1;
+  --sticky-rose-border: #f5c4d0;
+  --sticky-rose-ink: #481a25;
+  --sticky-rose-muted: #874957;
 
-  --sticky-slate-bg: #f5f3ed;
-  --sticky-slate-band: #e8e4da;
-  --sticky-slate-fold: #cbc5b7;
-  --sticky-slate-border: #dcd7cb;
-  --sticky-slate-ink: #292724;
-  --sticky-slate-muted: #68635a;
+  --sticky-slate-bg: #f6f4ee;
+  --sticky-slate-band: #eae6dc;
+  --sticky-slate-fold: #dad4c6;
+  --sticky-slate-border: #e3ded3;
+  --sticky-slate-ink: #262421;
+  --sticky-slate-muted: #6e695f;
 
   /* 储存构成条四色令牌（#1377 全局设置暗房条状视图） */
   --storage-seg-assets: #3b7ddd;
@@ -687,43 +687,43 @@
   --info-soft: #18283e;
 
   /* —— 纯文字便签（深色主题：低刺眼暖暗纸张色卡，保证文字 AA 对比度） —— */
-  --sticky-shadow: rgba(0, 0, 0, 0.44);
-  --sticky-shadow-selected: rgba(0, 0, 0, 0.58);
-  --sticky-fold-shadow: rgba(0, 0, 0, 0.34);
-  --sticky-yellow-bg: #36301b;
-  --sticky-yellow-band: #433b21;
-  --sticky-yellow-fold: #594f2c;
-  --sticky-yellow-border: #524829;
-  --sticky-yellow-ink: #f6ecc6;
-  --sticky-yellow-muted: #c2b583;
+  --sticky-shadow: rgba(0, 0, 0, 0.36);
+  --sticky-shadow-selected: rgba(0, 0, 0, 0.52);
+  --sticky-fold-shadow: rgba(0, 0, 0, 0.28);
+  --sticky-yellow-bg: #3a331b;
+  --sticky-yellow-band: #473e21;
+  --sticky-yellow-fold: #66592f;
+  --sticky-yellow-border: #5a4f2b;
+  --sticky-yellow-ink: #faf0c8;
+  --sticky-yellow-muted: #cbb97b;
 
-  --sticky-blue-bg: #1b2c3d;
-  --sticky-blue-band: #22384e;
-  --sticky-blue-fold: #2f4d6b;
-  --sticky-blue-border: #2c4762;
-  --sticky-blue-ink: #dcedff;
-  --sticky-blue-muted: #92b2d4;
+  --sticky-blue-bg: #1e2e42;
+  --sticky-blue-band: #253952;
+  --sticky-blue-fold: #38577d;
+  --sticky-blue-border: #324c6b;
+  --sticky-blue-ink: #e0f0ff;
+  --sticky-blue-muted: #92b6dc;
 
-  --sticky-mint-bg: #183024;
-  --sticky-mint-band: #203f30;
-  --sticky-mint-fold: #2d5742;
-  --sticky-mint-border: #294f3c;
-  --sticky-mint-ink: #d6f5e3;
-  --sticky-mint-muted: #8bbb9f;
+  --sticky-mint-bg: #1a3327;
+  --sticky-mint-band: #224232;
+  --sticky-mint-fold: #34664d;
+  --sticky-mint-border: #2f5944;
+  --sticky-mint-ink: #d8f7e6;
+  --sticky-mint-muted: #8cc4a5;
 
-  --sticky-rose-bg: #381f26;
-  --sticky-rose-band: #472730;
-  --sticky-rose-fold: #623642;
-  --sticky-rose-border: #57303b;
-  --sticky-rose-ink: #fce0e5;
-  --sticky-rose-muted: #c8939e;
+  --sticky-rose-bg: #3c232d;
+  --sticky-rose-band: #4b2c38;
+  --sticky-rose-fold: #704355;
+  --sticky-rose-border: #633a4a;
+  --sticky-rose-ink: #ffe5ec;
+  --sticky-rose-muted: #d49aae;
 
-  --sticky-slate-bg: #2a2a2d;
-  --sticky-slate-band: #333337;
-  --sticky-slate-fold: #47474c;
-  --sticky-slate-border: #424247;
-  --sticky-slate-ink: #eeedea;
-  --sticky-slate-muted: #a6a39c;
+  --sticky-slate-bg: #2a2927;
+  --sticky-slate-band: #343330;
+  --sticky-slate-fold: #52504b;
+  --sticky-slate-border: #474540;
+  --sticky-slate-ink: #f2f0eb;
+  --sticky-slate-muted: #aba79e;
 
   /* 储存构成条四色令牌（深色主题提亮一档） */
   --storage-seg-assets: #5c9cf5;

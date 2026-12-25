@@ -28,10 +28,10 @@ const FONT_LABEL: Record<StickyFontSize, string> = {
 /**
  * 纯文字便签节点视图（#1375）。
  *
- * 定位为实体纸质便签：
- * - 无输入输出端点、无创作面板、绝不参与模型推理；
- * - 纸面采用 5 色温纸卡 + 顶部胶带区 + 右下折角卷边；
- * - 点击空白便签或双击正文即进入节点内编辑，编辑态完整拦截拖拽与滚轮事件。
+ * 极简纸面设计：
+ * - 未悬停/未选中时呈现完整纯净的纸质便签，无常驻顶条与多余底部标注；
+ * - 悬停或选中时在纸张正上方轻浮出紧凑工具胶囊（5 色切换 / 字号 / 复制）；
+ * - 零端口、绝不参与模型推理，采用原生圆角与柔影确保任意缩放零残影。
  */
 export function StickyNodeView(props: NodeViewProps) {
   const store = useCanvasStore()
@@ -139,9 +139,14 @@ export function StickyNodeView(props: NodeViewProps) {
       setCopied(true)
       window.setTimeout(() => setCopied(false), 1400)
     } catch {
-      // 静默兜底，避免剪贴板权限受限时报错
+      // 静默兜底
     }
   }
+
+  const hasCustomTitle =
+    props.node.title.trim().length > 0 &&
+    props.node.title.trim() !== '便签' &&
+    props.node.title.trim() !== '纯文字便签'
 
   return (
     <div
@@ -155,9 +160,63 @@ export function StickyNodeView(props: NodeViewProps) {
         if (editing || renaming) e.stopPropagation()
       }}
     >
+      {/* 悬浮紧凑工具胶囊：悬停/选中时浮现于纸张正上方，保持纸面纯净 */}
+      <div
+        className={`${styles.floatingTools} nodrag`}
+        data-sticky-tools
+        onPointerDown={(e) => e.stopPropagation()}
+        onMouseDown={(e) => e.stopPropagation()}
+      >
+        <span className={styles.swatches} role="group" aria-label="便签纸色">
+          {STICKY_COLORS.map((c) => (
+            <button
+              key={c}
+              type="button"
+              className={`${styles.swatch} ${c === color ? styles.swatchActive : ''}`}
+              data-sticky-swatch={c}
+              aria-label={COLOR_LABELS[c]}
+              aria-pressed={c === color}
+              title={COLOR_LABELS[c]}
+              onClick={(e) => {
+                e.stopPropagation()
+                pickColor(c)
+              }}
+            />
+          ))}
+        </span>
+        <span className={styles.toolSep} aria-hidden="true" />
+        <button
+          type="button"
+          className={styles.toolBtn}
+          data-sticky-font-toggle
+          title={`切换字号（当前：${FONT_LABEL[fontSize]}）`}
+          aria-label={`切换字号（当前：${FONT_LABEL[fontSize]}）`}
+          onClick={(e) => {
+            e.stopPropagation()
+            cycleFontSize()
+          }}
+        >
+          {fontSize === 'sm' ? 'A-' : fontSize === 'lg' ? 'A+' : 'A'}
+        </button>
+        <button
+          type="button"
+          className={styles.toolBtn}
+          data-sticky-copy
+          disabled={!text.trim()}
+          title={copied ? '已复制' : '复制便签文字'}
+          aria-label="复制便签文字"
+          onClick={(e) => {
+            e.stopPropagation()
+            void copyText()
+          }}
+        >
+          <Icon icon={copied ? Check : Copy} px={12} />
+        </button>
+      </div>
+
       <div className={styles.paper}>
-        <div className={styles.band}>
-          {renaming ? (
+        {renaming ? (
+          <div className={styles.titleRow}>
             <input
               ref={titleInputRef}
               className={`${styles.titleInput} nodrag`}
@@ -174,7 +233,9 @@ export function StickyNodeView(props: NodeViewProps) {
               }}
               aria-label="便签标题"
             />
-          ) : (
+          </div>
+        ) : hasCustomTitle ? (
+          <div className={styles.titleRow}>
             <span
               className={styles.title}
               data-sticky-title
@@ -184,62 +245,10 @@ export function StickyNodeView(props: NodeViewProps) {
                 store.beginRename(props.node.id)
               }}
             >
-              {props.node.title || '便签'}
+              {props.node.title}
             </span>
-          )}
-
-          <div
-            className={`${styles.tools} nodrag`}
-            data-sticky-tools
-            onPointerDown={(e) => e.stopPropagation()}
-            onMouseDown={(e) => e.stopPropagation()}
-          >
-            <span className={styles.swatches} role="group" aria-label="便签纸色">
-              {STICKY_COLORS.map((c) => (
-                <button
-                  key={c}
-                  type="button"
-                  className={`${styles.swatch} ${c === color ? styles.swatchActive : ''}`}
-                  data-sticky-swatch={c}
-                  aria-label={COLOR_LABELS[c]}
-                  aria-pressed={c === color}
-                  title={COLOR_LABELS[c]}
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    pickColor(c)
-                  }}
-                />
-              ))}
-            </span>
-            <button
-              type="button"
-              className={styles.toolBtn}
-              data-sticky-font-toggle
-              title={`切换字号（当前：${FONT_LABEL[fontSize]}）`}
-              aria-label={`切换字号（当前：${FONT_LABEL[fontSize]}）`}
-              onClick={(e) => {
-                e.stopPropagation()
-                cycleFontSize()
-              }}
-            >
-              {fontSize === 'sm' ? 'A-' : fontSize === 'lg' ? 'A+' : 'A'}
-            </button>
-            <button
-              type="button"
-              className={styles.toolBtn}
-              data-sticky-copy
-              disabled={!text.trim()}
-              title={copied ? '已复制' : '复制便签文字'}
-              aria-label="复制便签文字"
-              onClick={(e) => {
-                e.stopPropagation()
-                void copyText()
-              }}
-            >
-              <Icon icon={copied ? Check : Copy} px={12} />
-            </button>
           </div>
-        </div>
+        ) : null}
 
         <div className={styles.bodyWrap}>
           {editing ? (
@@ -269,7 +278,6 @@ export function StickyNodeView(props: NodeViewProps) {
               className={styles.text}
               data-sticky-text
               onClick={(e) => {
-                // 空便签单击即写，已选中的便签也可单击进入编辑，降低记录门槛
                 if (!text || props.selected) {
                   e.stopPropagation()
                   setEditing(true)
@@ -280,23 +288,13 @@ export function StickyNodeView(props: NodeViewProps) {
                 setEditing(true)
               }}
             >
-              {text ? (
-                text
-              ) : (
-                <span className={styles.placeholder}>点击记下灵感或批注…</span>
-              )}
+              {text ? text : <span className={styles.placeholder}>点击记下灵感或批注…</span>}
             </div>
           )}
         </div>
 
-        <div className={styles.footer}>
-          <span className={styles.meta} data-sticky-count>
-            {text.length > 0 ? `${text.length} 字` : '纯文字便签'}
-          </span>
-        </div>
+        <span className={styles.fold} aria-hidden="true" />
       </div>
-
-      <span className={styles.fold} aria-hidden="true" />
     </div>
   )
 }

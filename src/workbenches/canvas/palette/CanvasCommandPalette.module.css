@@ -1,11 +1,11 @@
 .scrim {
-  position: fixed;
+  position: absolute;
   inset: 0;
   z-index: 65;
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: center;
-  padding: 58px 16px 24px;
+  padding: 24px 16px;
   background: var(--scrim);
   animation: cmdFadeIn var(--dur-menu) var(--ease-out);
 }
@@ -55,10 +55,10 @@
 
 .escKey {
   flex: none;
-  padding: 2px 7px;
-  border: 1px solid var(--stroke);
-  border-radius: 6px;
-  background: var(--bg-subtle);
+  padding: 2px 4px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
   color: var(--text-3);
   font-family: var(--font-mono);
   font-size: 11px;
@@ -68,7 +68,6 @@
 
 .escKey:hover {
   color: var(--text-1);
-  background: var(--bg-hover);
 }
 
 .tabs {
@@ -206,14 +205,13 @@
 }
 
 .kbd {
-  padding: 1px 6px;
-  border: 1px solid var(--stroke);
-  border-radius: 5px;
-  background: var(--bg-subtle);
-  color: var(--text-2);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-3);
   font-family: var(--font-mono);
-  font-size: 10px;
-  line-height: 1.5;
+  font-size: 11px;
+  line-height: 1.4;
 }
 
 .returnHint {

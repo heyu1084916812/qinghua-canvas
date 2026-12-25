@@ -100,16 +100,20 @@
   border: 0;
 }
 
-/* 纯文字便签：外框完全退让给纸面与折角投影，选中态以紧凑描边环绕纸张（#1375） */
+/* 纯文字便签：外框完全退让给纸面与柔光阴影，描边严格收敛在框内避免缩放残影（#1375） */
 .frame[data-node-type='sticky'] {
   background: transparent;
   border: 0;
-  border-radius: 4px;
+  border-radius: 12px;
 }
 
 .frame[data-node-type='sticky']::after {
-  inset: -2px;
-  border-radius: 5px;
+  inset: 0;
+  border-radius: 12px;
+}
+
+.frame[data-node-type='sticky'] .resizeHandle:hover {
+  background: transparent;
 }
 
 /* 标题浮在节点**外**左上方（§6.6 通用规则）。
