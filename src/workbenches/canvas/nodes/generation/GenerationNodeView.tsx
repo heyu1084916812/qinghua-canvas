@@ -5,6 +5,7 @@ import type { NodeViewProps } from '../registry'
 import { useAssetThumb } from '../../../../features/shared/assets/index'
 import { AudioCapsulePlayer } from '../../media/AudioCapsulePlayer'
 import { VideoNodePlayer } from '../../media/VideoNodePlayer'
+import { getWorkspacePrefs } from '../../../../state/ui/workspacePrefs'
 import { AssetHistoryMenu } from '../../panels/AssetHistoryMenu'
 import { AssetMenu } from '../../panels/AssetMenu'
 import { IconHistory, IconReplace } from '../../toolbar/icons'
@@ -180,7 +181,10 @@ export function GenerationNodeView(props: NodeViewProps) {
               draggable={false}
               data-node-asset
               onLoad={(e) => reportNatural(e.currentTarget.naturalWidth, e.currentTarget.naturalHeight)}
-              onDoubleClick={() => props.emit({ type: 'openLightbox', assetHash: data.assetHash! })}
+              onDoubleClick={() => {
+                if (!getWorkspacePrefs().doubleClickLightbox) return
+                props.emit({ type: 'openLightbox', assetHash: data.assetHash! })
+              }}
             />
           )
         ) : (

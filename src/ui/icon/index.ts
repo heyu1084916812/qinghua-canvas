@@ -17,6 +17,7 @@ export {
 export type { LucideIcon as IconGlyph } from 'lucide-react'
 
 export {
+  Activity,
   ArrowDown,
   ArrowLeft,
   ArrowLeftRight,
@@ -47,6 +48,7 @@ export {
   Columns2,
   Columns3,
   Combine,
+  Command,
   Copy,
   CornerDownRight,
   CornerUpRight,
@@ -100,6 +102,7 @@ export {
   MessageCircle,
   Minimize2,
   Minus,
+  Moon,
   MousePointer2,
   Move,
   Music,
@@ -143,6 +146,7 @@ export {
   SquareX,
   Star,
   StickyNote,
+  Sun,
   TextCursor,
   Trash2,
   TriangleAlert,
@@ -156,6 +160,7 @@ export {
   VolumeX,
   WandSparkles,
   Waypoints,
+  Wifi,
   Workflow,
   X,
   ZoomIn,

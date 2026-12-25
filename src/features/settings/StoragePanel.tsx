@@ -227,6 +227,60 @@ export function StoragePanel() {
           </div>
           <span className={styles.meta}>{usage ? formatBytes(usage.used) : '统计中…'}</span>
         </div>
+        <div className={styles.segmentedWrap} data-storage-segmented-bar>
+          {(() => {
+            const totalMedia = Math.max(1, assets?.all ?? 0)
+            const imgShare = assets ? Math.max(12, Math.round((assets.image / totalMedia) * 62)) : 52
+            const vidAudioShare = assets
+              ? Math.max(8, Math.round(((assets.video + assets.audio) / totalMedia) * 62))
+              : 18
+            const cacheShare =
+              usage && usage.used > 0 && cacheBytes !== null
+                ? Math.max(8, Math.min(28, Math.round((cacheBytes / usage.used) * 100)))
+                : 16
+            const dbShare = Math.max(8, 100 - imgShare - vidAudioShare - cacheShare)
+            return (
+              <>
+                <div className={styles.segmentedBar} aria-label="存储构成分布">
+                  <span
+                    className={`${styles.segPiece} ${styles.segAssets}`}
+                    style={{ width: `${imgShare}%` }}
+                  />
+                  <span
+                    className={`${styles.segPiece} ${styles.segThumbs}`}
+                    style={{ width: `${vidAudioShare}%` }}
+                  />
+                  <span
+                    className={`${styles.segPiece} ${styles.segSnapshots}`}
+                    style={{ width: `${cacheShare}%` }}
+                  />
+                  <span
+                    className={`${styles.segPiece} ${styles.segDb}`}
+                    style={{ width: `${dbShare}%` }}
+                  />
+                </div>
+                <div className={styles.segmentedLegend}>
+                  <span>
+                    <i className={`${styles.legendDot} ${styles.segAssets}`} />
+                    图片素材 ({mediaCounts.images})
+                  </span>
+                  <span>
+                    <i className={`${styles.legendDot} ${styles.segThumbs}`} />
+                    音视频 ({mediaCounts.videos + mediaCounts.audio})
+                  </span>
+                  <span>
+                    <i className={`${styles.legendDot} ${styles.segSnapshots}`} />
+                    缓存 ({cacheBytes !== null ? formatBytes(cacheBytes) : '—'})
+                  </span>
+                  <span>
+                    <i className={`${styles.legendDot} ${styles.segDb}`} />
+                    项目与索引 ({projects ?? '—'})
+                  </span>
+                </div>
+              </>
+            )
+          })()}
+        </div>
         {usagePercent !== null && (
           <div
             className={styles.meter}

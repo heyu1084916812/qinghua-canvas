@@ -23,18 +23,18 @@
 .edge {
   fill: none;
   stroke: var(--edge);
-  stroke-width: 1.5px;
-  transition: stroke var(--dur-edge) var(--ease-out);
+  stroke-width: var(--canvas-edge-width, 1.5px);
+  transition: stroke var(--dur-edge) var(--ease-out), stroke-width var(--dur-edge) var(--ease-out);
 }
 
 .edgeActive {
   stroke: var(--edge-highlight);
-  stroke-width: 2px;
+  stroke-width: var(--canvas-edge-width-highlight, 2px);
 }
 
 .edgeFlowing {
   stroke: var(--accent);
-  stroke-width: 2px;
+  stroke-width: var(--canvas-edge-width-highlight, 2px);
   stroke-dasharray: 6 6;
   animation: childEdgeFlowDash 0.9s linear infinite;
 }

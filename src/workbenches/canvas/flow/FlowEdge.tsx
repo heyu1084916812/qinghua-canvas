@@ -1,9 +1,15 @@
-import { memo } from 'react'
+import { memo, useSyncExternalStore } from 'react'
 import {
   getBezierPath,
+  getSmoothStepPath,
+  getStraightPath,
   useStore,
   type EdgeProps,
 } from '@xyflow/react'
+import {
+  getWorkspacePrefs,
+  subscribeWorkspacePrefs,
+} from '../../../state/ui/workspacePrefs'
 import styles from './FlowEdge.module.css'
 
 /** 边上的附加事实（由 FlowSurface 装配时注入：视图层不读图，架构 §4.7） */
@@ -36,17 +42,28 @@ export interface QhEdgeData extends Record<string, unknown> {
  */
 function QhEdgeInner(props: EdgeProps) {
   const data = props.data as QhEdgeData | undefined
-  // 第 2 个返回值就是贝塞尔 t=0.5 的点（标签位置），正好是删除按钮该待的地方
-  const [path, midX, midY] = getBezierPath({
+  const prefs = useSyncExternalStore(
+    subscribeWorkspacePrefs,
+    getWorkspacePrefs,
+    getWorkspacePrefs,
+  )
+  const pathParams = {
     sourceX: props.sourceX,
     sourceY: props.sourceY,
     sourcePosition: props.sourcePosition,
     targetX: props.targetX,
     targetY: props.targetY,
     targetPosition: props.targetPosition,
-  })
+  }
+  // 第 2 个返回值就是路径中点（标签位置），正好是删除按钮该待的地方
+  const [path, midX, midY] =
+    prefs.edgeStyle === 'step'
+      ? getSmoothStepPath({ ...pathParams, borderRadius: 12 })
+      : prefs.edgeStyle === 'straight'
+        ? getStraightPath(pathParams)
+        : getBezierPath(pathParams)
   const active = !!props.selected || !!data?.related
-  const flowing = !!data?.flowing
+  const flowing = !!data?.flowing && prefs.edgeFlowAnim
   return (
     <>
       <path

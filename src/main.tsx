@@ -1,11 +1,13 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { App } from './app/App'
+import { getWorkspacePrefs } from './state/ui/workspacePrefs'
 import { installScrollActivity } from './ui/scrollActivity'
 import './ui/tokens.css'
 import './ui/base.css'
 
 installScrollActivity()
+getWorkspacePrefs()
 
 const container = document.getElementById('root')
 if (container) {

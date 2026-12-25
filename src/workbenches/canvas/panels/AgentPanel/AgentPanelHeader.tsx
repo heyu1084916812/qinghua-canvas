@@ -171,9 +171,11 @@ export function AgentPanelHeader({
               className={`${memoryStyles.headerMemBtn} ${memoryOpen ? memoryStyles.headerMemBtnOpen : ''}`}
               onClick={onToggleMemory}
               title={
-                memoryCount > 0
-                  ? `当前画布生效记忆 ${memoryCount} 条（点击查看与管理）`
-                  : '当前画布长期记忆'
+                memoryOpen
+                  ? undefined
+                  : memoryCount > 0
+                    ? `当前画布生效记忆 ${memoryCount} 条（点击查看与管理）`
+                    : '当前画布长期记忆'
               }
               aria-label="当前画布长期记忆"
               aria-pressed={memoryOpen}

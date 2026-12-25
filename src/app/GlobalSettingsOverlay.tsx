@@ -13,12 +13,14 @@ import {
   IconKeyboard,
   IconLogs,
   IconMemory,
+  IconNetwork,
   IconNotify,
   IconPacks,
   IconPalette,
   IconSnapshot,
   IconStorage,
   IconTypography,
+  IconWorkspace,
 } from './SettingsIcons'
 import type { IconSize } from '../ui/icon'
 import {
@@ -107,6 +109,21 @@ const NotifyPanel = lazy(() =>
 const BackupPanel = lazy(() =>
   import('../features/settings/BackupPanel').then((m) => ({ default: m.BackupPanel })),
 )
+const NetworkDiagnosticsPanel = lazy(() =>
+  import('../features/settings/NetworkDiagnosticsPanel').then((m) => ({
+    default: m.NetworkDiagnosticsPanel,
+  })),
+)
+const WorkspacePrefsPanel = lazy(() =>
+  import('../features/settings/WorkspacePrefsPanel').then((m) => ({
+    default: m.WorkspacePrefsPanel,
+  })),
+)
+const SettingsBentoOverview = lazy(() =>
+  import('../features/settings/SettingsBentoOverview').then((m) => ({
+    default: m.SettingsBentoOverview,
+  })),
+)
 
 /**
  * 栏目 → 图标（用户 2026-10-10 #8）。
@@ -135,6 +152,8 @@ const SECTION_ICONS: Record<GlobalSettingsSection, ComponentType<{ size?: IconSi
   help: IconHelp,
   shortcuts: IconKeyboard,
   about: IconAbout,
+  network: IconNetwork,
+  workspace: IconWorkspace,
 }
 
 const SECTION_INTROS: Record<GlobalSettingsSection, string> = {
@@ -157,6 +176,8 @@ const SECTION_INTROS: Record<GlobalSettingsSection, string> = {
   help: '查看帮助与新手引导。',
   shortcuts: '查看快捷键。',
   about: '版本、更新与隐私。',
+  network: '一键排查本机存储、外网代理、模型渠道 Key 401/429 与 MCP 网关。',
+  workspace: '配置启动落点、外部 Agent 自动分屏比例、批量导出命名与默认参数。',
 }
 
 /**
@@ -198,6 +219,7 @@ export function GlobalSettingsOverlay() {
    * 上一次搜的词留在框里、下次一进来只剩一栏，会让人以为设置丢了。
    */
   const [query, setQuery] = useState('')
+  const [overviewMode, setOverviewMode] = useState(false)
   const [rendered, setRendered] = useState(open)
   const [closing, setClosing] = useState(false)
   const activeSection = useDeferredValue(section)
@@ -244,6 +266,7 @@ export function GlobalSettingsOverlay() {
   useEffect(() => {
     if (open) {
       setQuery('')
+      setOverviewMode(false)
       if (typeof window !== 'undefined') window.getSelection?.()?.removeAllRanges()
     }
   }, [open])
@@ -272,6 +295,16 @@ export function GlobalSettingsOverlay() {
       >
         <header className={styles.head}>
           <span className={styles.title}>全局设置</span>
+          <button
+            type="button"
+            className={overviewMode ? `${styles.overviewBtn} ${styles.overviewBtnOn}` : styles.overviewBtn}
+            data-global-settings-overview-toggle
+            aria-pressed={overviewMode}
+            onClick={() => setOverviewMode((v) => !v)}
+          >
+            <IconWorkspace size="sm" />
+            <span>暗房总览</span>
+          </button>
           <button
             type="button"
             className={styles.close}
@@ -338,13 +371,16 @@ export function GlobalSettingsOverlay() {
                         key={item.id}
                         type="button"
                         className={
-                          currentSection?.id === item.id
+                          !overviewMode && currentSection?.id === item.id
                             ? `${styles.navItem} ${styles.navItemOn}`
                             : styles.navItem
                         }
                         data-global-settings-tab={item.id}
-                        aria-pressed={currentSection?.id === item.id}
-                        onClick={() => openGlobalSettings(item.id)}
+                        aria-pressed={!overviewMode && currentSection?.id === item.id}
+                        onClick={() => {
+                          setOverviewMode(false)
+                          openGlobalSettings(item.id)
+                        }}
                       >
                         <span className={styles.navIcon} aria-hidden>
                           <Icon size="md" />
@@ -373,19 +409,32 @@ export function GlobalSettingsOverlay() {
           <div className={styles.content} data-global-settings-content>
             <header className={styles.sectionHead} data-settings-section-head>
               <h2 className={styles.sectionTitle} data-settings-section-title>
-                {currentSection?.label ?? '全局设置'}
+                {overviewMode ? '暗房总览' : currentSection?.label ?? '全局设置'}
               </h2>
               <p className={styles.sectionIntro} data-settings-section-intro>
-                {SECTION_INTROS[currentSection?.id ?? section]}
+                {overviewMode
+                  ? '高频设置一屏直览：实时画布与连线预览、多 Key 分组状态、四色存储分布与一键网络诊断。'
+                  : SECTION_INTROS[currentSection?.id ?? section]}
               </p>
             </header>
             <div className={styles.sectionBody} data-settings-section-body>
               <Suspense fallback={null}>
+                {overviewMode ? (
+                  <div key="overview" className={styles.sectionPane}>
+                    <SettingsBentoOverview
+                      onSelectSection={(target) => {
+                        setOverviewMode(false)
+                        openGlobalSettings(target)
+                      }}
+                    />
+                  </div>
+                ) : (
                 <div key={activeSection} className={styles.sectionPane}>
                   {activeSection === 'channels' && <SettingsPage key="channels" embedded />}
                   {activeSection === 'cli' && <CliPanel key="cli" />}
                   {activeSection === 'webChannels' && <WebChannelsPanel key="webChannels" />}
                   {activeSection === 'hosting' && <HostingPage key="hosting" />}
+                  {activeSection === 'network' && <NetworkDiagnosticsPanel key="network" />}
                   {activeSection === 'storage' && <StoragePanel key="storage" />}
                   {activeSection === 'allLogs' && <AllLogsPanel key="allLogs" />}
                   {activeSection === 'appearance' && <ThemePanel key="appearance" />}
@@ -414,7 +463,9 @@ export function GlobalSettingsOverlay() {
                   {activeSection === 'shortcuts' && <ShortcutsPanel key="shortcuts" />}
                   {/* 「关于与隐私」（对账 #386 的 E6）：五段如实说明 + 隐私声明 */}
                   {activeSection === 'about' && <AboutPanel key="about" />}
+                  {activeSection === 'workspace' && <WorkspacePrefsPanel key="workspace" />}
                 </div>
+                )}
               </Suspense>
             </div>
           </div>

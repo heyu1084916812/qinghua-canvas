@@ -10,6 +10,8 @@ import {
   nodeDensityLabel,
 } from '../../domain/project/canvasStyle'
 import { ColorPickerPopover } from '../shared/colorPicker/ColorPickerPopover'
+import { CanvasFeelSettings } from './CanvasFeelSettings'
+import { SettingsLiveCanvasPreview } from './SettingsLiveCanvasPreview'
 import styles from './CanvasLookPanel.module.css'
 import { SettingsRow } from './SettingsRow'
 
@@ -156,6 +158,8 @@ export function CanvasLookPanel() {
 
   return (
     <div className={styles.panel} data-canvas-look-panel data-settings-panel>
+      <SettingsLiveCanvasPreview />
+
       <section className={styles.block}>
         <div className={styles.head}>
           <h3 className={styles.title}>画布</h3>
@@ -303,9 +307,11 @@ export function CanvasLookPanel() {
 
       {disabled ? (
         <p className={styles.hint} data-canvas-look-hint>
-          打开项目后可调整。
+          打开项目后可调整项目专属背景与节点底色；下方连线与手感偏好随时可改。
         </p>
       ) : null}
+
+      <CanvasFeelSettings />
     </div>
   )
 }

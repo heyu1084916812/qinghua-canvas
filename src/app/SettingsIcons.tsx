@@ -28,6 +28,7 @@ import {
   ImageUp,
   Info,
   Keyboard,
+  LayoutDashboard,
   List,
   NotebookText,
   Package,
@@ -41,6 +42,7 @@ import {
   SquareTerminal,
   Trash2,
   Type,
+  Wifi,
   X,
   type IconSize,
 } from '../ui/icon'
@@ -142,6 +144,16 @@ export function IconTypography({ size = 'md' }: IconProps) {
 /** 关于与隐私：信息圈 */
 export function IconAbout({ size = 'md' }: IconProps) {
   return <Icon icon={Info} size={size} />
+}
+
+/** 网络诊断：无线信号图标（#1377） */
+export function IconNetwork({ size = 'md' }: IconProps) {
+  return <Icon icon={Wifi} size={size} />
+}
+
+/** 工作台与导出：工作区总览格图标（#1377） */
+export function IconWorkspace({ size = 'md' }: IconProps) {
+  return <Icon icon={LayoutDashboard} size={size} />
 }
 
 /** 编辑服务名称与连接配置。 */

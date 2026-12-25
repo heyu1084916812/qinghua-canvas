@@ -65,6 +65,35 @@
   color: var(--text-1);
 }
 
+.overviewBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--stroke);
+  border-radius: var(--radius-control);
+  background: var(--bg-subtle);
+  color: var(--text-2);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background var(--dur-hover) var(--ease-out), color var(--dur-hover) var(--ease-out);
+}
+
+.overviewBtn:hover {
+  background: var(--bg-hover);
+  color: var(--text-1);
+}
+
+.overviewBtnOn {
+  background: var(--bg-selected);
+  border-color: var(--stroke-strong);
+  color: var(--text-1);
+  font-weight: 600;
+}
+
 .close {
   margin-left: auto;
   display: inline-flex;

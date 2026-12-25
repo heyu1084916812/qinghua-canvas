@@ -52,8 +52,16 @@ import {
 import { CanvasFlowTemplatesHost } from './CanvasFlowTemplatesHost'
 import { CanvasSkillLibraryHost } from './CanvasSkillLibraryHost'
 import { CanvasMcpQuickLauncher } from './CanvasMcpQuickLauncher'
-import { Globe, Icon, Plug } from '../../ui/icon'
+import { Command, Globe, Icon, Plug } from '../../ui/icon'
 import styles from './CanvasPage.module.css'
+
+const loadCanvasCommandPalette = () =>
+  import('../../workbenches/canvas/palette/CanvasCommandPalette')
+const CanvasCommandPalette = lazy(() =>
+  loadCanvasCommandPalette().then((module) => ({
+    default: module.CanvasCommandPalette,
+  })),
+)
 
 const loadLightboxLayer = () => import('../../workbenches/canvas/lightbox/LightboxLayer')
 const LightboxLayer = lazy(() =>
@@ -118,6 +126,7 @@ function CanvasProject({ projectId }: { projectId: string }) {
   const seededRef = useRef(false)
   const [externalEdit, setExternalEdit] = useState(false)
   const [logOpen, setLogOpen] = useState(false)
+  const [commandOpen, setCommandOpen] = useState(false)
   const [mcpQuickOpen, setMcpQuickOpen] = useState(false)
   const [mcpModalOpen, setMcpModalOpen] = useState(false)
   const mcpBtnRef = useRef<HTMLButtonElement | null>(null)
@@ -140,6 +149,19 @@ function CanvasProject({ projectId }: { projectId: string }) {
   useEffect(() => {
     if (projectId !== 'demo') rememberActiveCanvas(projectId)
   }, [projectId])
+
+  // 画布 Ctrl+K / ⌘+K 快捷命令面板（#1377）
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === 'k') {
+        event.preventDefault()
+        void loadCanvasCommandPalette()
+        setCommandOpen((open) => !open)
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [])
   /** 要聚焦的节点（对账 #424）：`?focus=<nodeId>`，没有就是普通打开 */
   const focusId = new URLSearchParams(location.search).get('focus')
   /** 落地后是否直接进入带上下文的提取选区（电商结果卡的「局部重绘」） */
@@ -614,6 +636,25 @@ function CanvasProject({ projectId }: { projectId: string }) {
               <Icon icon={Plug} px={15} />
               <span>连接 Agent</span>
             </button>
+            <button
+              type="button"
+              className={styles.topBtn}
+              data-canvas-command-open
+              aria-pressed={commandOpen}
+              aria-label="画布快捷命令面板 (Ctrl+K)"
+              title="画布命令面板 (Ctrl+K)"
+              onPointerEnter={() => void loadCanvasCommandPalette()}
+              onClick={() => {
+                void loadCanvasCommandPalette()
+                myAssetsDock.setOpen(false)
+                flowTemplatesDock.setOpen(false)
+                setMcpQuickOpen(false)
+                setCommandOpen((v) => !v)
+              }}
+            >
+              <Icon icon={Command} px={15} />
+              <span>命令</span>
+            </button>
           </div>
           <CanvasMcpQuickLauncher
             projectId={projectId}
@@ -687,6 +728,20 @@ function CanvasProject({ projectId }: { projectId: string }) {
               <CanvasMcpModal
                 onClose={() => setMcpModalOpen(false)}
                 onLaunchClient={(clientId) => mcpLaunchRef.current?.(clientId)}
+              />
+            </Suspense>
+          ) : null}
+          {commandOpen ? (
+            <Suspense fallback={null}>
+              <CanvasCommandPalette
+                open={commandOpen}
+                projectId={projectId}
+                onClose={() => setCommandOpen(false)}
+                onCreateNode={addNodeAtCenter}
+                onImportAsset={() => void importAssetAtCenter()}
+                onOpenFlowTemplates={() => flowTemplatesDock.setOpen(true)}
+                onOpenMyAssets={() => myAssetsDock.setOpen(true)}
+                onOpenMcpLauncher={() => setMcpQuickOpen(true)}
               />
             </Suspense>
           ) : null}

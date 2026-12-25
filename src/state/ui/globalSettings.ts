@@ -89,6 +89,10 @@ export type GlobalSettingsSection =
    * 东西在哪；都不改生成行为（三档全关也照常出图）。
    */
   | 'notify'
+  /** 一键网络诊断与连通测试（#1377） */
+  | 'network'
+  /** 工作台启动、外部 Agent 分屏与多选批量导出设置（#1377） */
+  | 'workspace'
 
 export interface GlobalSettingsState {
   open: boolean
@@ -195,7 +199,7 @@ export const GLOBAL_SETTINGS_SECTIONS: {
     id: 'canvasLook',
     label: '画布',
     group: '外观',
-    keywords: ['画布', '画布外观', '背景色', '画布底色', '节点底色', '节点字号', '节点尺寸', '点阵', '网格', '纯色'],
+    keywords: ['画布', '画布外观', '背景色', '画布底色', '节点底色', '节点字号', '节点尺寸', '点阵', '网格', '纯色', '连线', '粗细', '贝塞尔', '折线', '手感', '滚轮', '吸附'],
   },
   // 「备份与恢复」（用户 2026-10-09）：全量备份导出 / 导入（#378）
   {
@@ -263,6 +267,18 @@ export const GLOBAL_SETTINGS_SECTIONS: {
     label: '通知',
     group: '数据',
     keywords: ['通知', '提醒', '弹窗', '完成', '失败', '进度', '系统通知'],
+  },
+  {
+    id: 'network',
+    label: '网络诊断',
+    group: '连接',
+    keywords: ['网络', '诊断', '测速', '测试网络', '代理', 'proxy', '连通', '超时', '401', '429', '报错', '排查', 'ping'],
+  },
+  {
+    id: 'workspace',
+    label: '工作台与导出',
+    group: '系统',
+    keywords: ['工作台', '启动', '托盘', '外部 agent', '分屏', '批量导出', '命名', '默认参数', '手感'],
   },
 ]
 

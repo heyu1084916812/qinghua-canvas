@@ -5,10 +5,8 @@ import {
   useSyncExternalStore,
   type KeyboardEvent as ReactKeyboardEvent,
 } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { useChannels } from '../../app/providers/ChannelStoreProvider'
 import { usePlatform } from '../../app/providers/PlatformProvider'
-import { useSkillsOptional } from '../../app/providers/SkillStoreProvider'
 import {
   capabilityOfLogical,
   channelIdForLogical,
@@ -22,11 +20,7 @@ import {
   type AgentToolCategory,
 } from '../../domain/agent/toolRegistry'
 import { createPresetStore } from '../../state/project/presetStore'
-import {
-  closeGlobalSettings,
-  openGlobalSettings,
-  type AgentSettingsTab,
-} from '../../state/ui/globalSettings'
+import { type AgentSettingsTab } from '../../state/ui/globalSettings'
 import {
   getAgentDeliveryMode,
   setAgentDeliveryMode,
@@ -54,13 +48,11 @@ import { ChoicePicker } from '../shared/choicePicker/ChoicePicker'
 import { SettingsRow } from './SettingsRow'
 import styles from './AgentSettingsPanel.module.css'
 
+/** 精简移除 3 个零配置空壳页签（model / skills / advanced），视觉验收模型并入基础页（#1377） */
 const TABS: readonly { id: AgentSettingsTab; label: string }[] = [
-  { id: 'basic', label: '基础' },
-  { id: 'model', label: '模型' },
-  { id: 'tools', label: '工具' },
-  { id: 'skills', label: '技能' },
-  { id: 'memory', label: '记忆' },
-  { id: 'advanced', label: '高级' },
+  { id: 'basic', label: '基础与验收' },
+  { id: 'tools', label: '工具权限' },
+  { id: 'memory', label: '长期记忆' },
 ]
 
 const TOOL_GROUP_DETAILS: Record<AgentToolCategory, string> = {
@@ -383,8 +375,8 @@ export function AgentSettingsPanel({
   tab: AgentSettingsTab
   onTabChange: (tab: AgentSettingsTab) => void
 }) {
-  const navigate = useNavigate()
-  const skills = useSkillsOptional()
+  const effectiveTab: AgentSettingsTab =
+    tab === 'tools' || tab === 'memory' ? tab : 'basic'
   const canvasReviewEnabled = useSyncExternalStore(
     subscribeAgentCanvasReview,
     getAgentCanvasReview,
@@ -400,6 +392,7 @@ export function AgentSettingsPanel({
       })),
     [canvasReviewEnabled],
   )
+  const totalTools = visibleToolGroups.reduce((sum, g) => sum + g.tools.length, 0)
 
   const onTabKeyDown = (
     event: ReactKeyboardEvent<HTMLButtonElement>,
@@ -428,10 +421,10 @@ export function AgentSettingsPanel({
             id={`agent-settings-tab-${item.id}`}
             type="button"
             role="tab"
-            aria-selected={tab === item.id}
+            aria-selected={effectiveTab === item.id}
             aria-controls="agent-settings-panel"
-            tabIndex={tab === item.id ? 0 : -1}
-            className={tab === item.id ? styles.tabOn : styles.tab}
+            tabIndex={effectiveTab === item.id ? 0 : -1}
+            className={effectiveTab === item.id ? styles.tabOn : styles.tab}
             data-agent-settings-tab={item.id}
             onClick={() => onTabChange(item.id)}
             onKeyDown={(event) => onTabKeyDown(event, index)}
@@ -445,145 +438,50 @@ export function AgentSettingsPanel({
         id="agent-settings-panel"
         className={styles.tabBody}
         role="tabpanel"
-        aria-labelledby={`agent-settings-tab-${tab}`}
+        aria-labelledby={`agent-settings-tab-${effectiveTab}`}
         tabIndex={0}
       >
-        {tab === 'basic' ? (
+        {effectiveTab === 'basic' ? (
           <div className={styles.basicStack}>
             <DeliverySettings />
             <ContextMemorySettings />
+            <ReviewModelSettings />
           </div>
         ) : null}
 
-        {tab === 'model' ? (
-          <section className={styles.section} data-agent-settings-model>
-            <div className={styles.sectionHead}>
-              <h3>模型与路由</h3>
-              <p>Agent 使用现有模型服务；请求按已启用渠道和已勾选 Key 分组进入 RoutePlan。</p>
-            </div>
-            <dl className={styles.facts}>
-              <div>
-                <dt>唯一入口</dt>
-                <dd>全局设置 → 模型服务</dd>
-              </div>
-              <div>
-                <dt>Agent 内部提供者</dt>
-                <dd>
-                  <code>qinghua-local</code>
-                </dd>
-              </div>
-              <div>
-                <dt>参与范围</dt>
-                <dd>只使用已启用渠道和已勾选 Key 分组</dd>
-              </div>
-            </dl>
-            <ReviewModelSettings />
-            <button
-              type="button"
-              className={styles.inlineButton}
-              onClick={() => openGlobalSettings('channels')}
-            >
-              打开模型服务
-            </button>
-          </section>
-        ) : null}
-
-        {tab === 'tools' ? (
+        {effectiveTab === 'tools' ? (
           <section className={styles.section} data-agent-settings-tools>
             <div className={styles.sectionHead}>
               <h3>工具权限</h3>
-              <p>工具按来源分组；所有调用都经过 ToolRegistry 的权限与确认检查。</p>
+              <p>所有调用都经过权限与确认检查；可按需开关画布巡检与联网搜索。</p>
             </div>
             <CanvasReviewSettings />
             <AgentWebSearchSettings />
-            <div className={styles.toolGroups}>
-              {visibleToolGroups.map((group) => (
-                <section key={group.title} className={styles.toolGroup}>
-                  <div className={styles.toolHead}>
-                    <h4>{group.title}</h4>
-                    <span>{group.tools.length}</span>
-                  </div>
-                  <p>{group.detail}</p>
-                  <div className={styles.toolNames}>
-                    {group.tools.map((tool) => (
-                      <code key={tool}>{tool}</code>
-                    ))}
-                  </div>
-                </section>
-              ))}
-            </div>
+            <details className={styles.toolDisclosure} data-agent-tool-catalog-details>
+              <summary className={styles.toolDisclosureSummary}>
+                查看已登记的底层工具清单（共 {totalTools} 项）
+              </summary>
+              <div className={styles.toolGroups}>
+                {visibleToolGroups.map((group) => (
+                  <section key={group.title} className={styles.toolGroup}>
+                    <div className={styles.toolHead}>
+                      <h4>{group.title}</h4>
+                      <span>{group.tools.length}</span>
+                    </div>
+                    <p>{group.detail}</p>
+                    <div className={styles.toolNames}>
+                      {group.tools.map((tool) => (
+                        <code key={tool}>{tool}</code>
+                      ))}
+                    </div>
+                  </section>
+                ))}
+              </div>
+            </details>
           </section>
         ) : null}
 
-        {tab === 'skills' ? (
-          <section className={styles.section} data-agent-settings-skills>
-            <div className={styles.sectionHead}>
-              <h3>技能</h3>
-              <p>技能决定 Agent 用哪套流程规划画布，不复制正文到 Agent 设置。</p>
-            </div>
-            <dl className={styles.facts}>
-              <div>
-                <dt>可用技能</dt>
-                <dd>{skills.loading ? '读取中…' : `${skills.skills.length} 个`}</dd>
-              </div>
-              <div>
-                <dt>来源</dt>
-                <dd>全局技能库 + 用户导入</dd>
-              </div>
-            </dl>
-            <button
-              type="button"
-              className={styles.inlineButton}
-              onClick={() => {
-                closeGlobalSettings()
-                navigate('/skills')
-              }}
-            >
-              打开技能库
-            </button>
-          </section>
-        ) : null}
-
-        {tab === 'memory' ? <AgentMemoryPanel /> : null}
-
-        {tab === 'advanced' ? (
-          <section className={styles.section} data-agent-settings-advanced>
-            <div className={styles.sectionHead}>
-              <h3>运行与诊断</h3>
-              <p>运行记录、路由与存储仍由轻画统一管理。</p>
-            </div>
-            <dl className={styles.facts}>
-              <div>
-                <dt>付费请求</dt>
-                <dd>只由现有路由与执行器发送；超时或结果不明不自动重发</dd>
-              </div>
-              <div>
-                <dt>对话记录</dt>
-                <dd>按项目与会话隔离，重启后保留</dd>
-              </div>
-              <div>
-                <dt>运行日志</dt>
-                <dd>记录渠道、Key 分组、实际模型、尝试阶段与失败原因</dd>
-              </div>
-            </dl>
-            <div className={styles.buttonRow}>
-              <button
-                type="button"
-                className={styles.inlineButton}
-                onClick={() => openGlobalSettings('allLogs')}
-              >
-                打开日志
-              </button>
-              <button
-                type="button"
-                className={styles.inlineButton}
-                onClick={() => openGlobalSettings('storage')}
-              >
-                打开存储
-              </button>
-            </div>
-          </section>
-        ) : null}
+        {effectiveTab === 'memory' ? <AgentMemoryPanel /> : null}
       </div>
     </div>
   )

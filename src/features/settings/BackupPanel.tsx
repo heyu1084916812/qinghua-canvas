@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { usePlatform } from '../../app/providers/PlatformProvider'
 import {
   describeBackup,
@@ -33,23 +33,6 @@ export function BackupPanel() {
   const [strategy, setStrategy] = useState<'merge' | 'skip'>('merge')
   /** 导入完成后的摘要（让用户看到"到底导进来什么"） */
   const [lastImport, setLastImport] = useState('')
-  /** 共享权威库位置（对账 #571；浏览器端没有这一项入口） */
-  const [profileBackup, setProfileBackup] = useState<{ dir: string; keep: number } | null>(null)
-
-  useEffect(() => {
-    let cancelled = false
-    void (async () => {
-      try {
-        const info = await platform.storageAdmin?.profileBackupInfo?.()
-        if (!cancelled && info) setProfileBackup(info)
-      } catch {
-        // 壳端能力探测失败不影响其他备份功能
-      }
-    })()
-    return () => {
-      cancelled = true
-    }
-  }, [platform])
 
   const runExport = async () => {
     if (busy) return
@@ -104,29 +87,6 @@ export function BackupPanel() {
 
   return (
     <div className={styles.panel} data-backup-panel data-settings-panel>
-      {profileBackup ? (
-        <section className={styles.block}>
-          <h3 className={styles.title}>共享权威库</h3>
-          <p className={styles.caption}>调试壳、release 壳与浏览器共用，实时写入。</p>
-          <div data-profile-backup>
-            <SettingsRow
-              label="数据目录"
-              description={profileBackup.dir}
-              control={
-                <button
-                  type="button"
-                  className={styles.btn}
-                  data-profile-backup-open
-                  onClick={() => void platform.storageAdmin?.openDir(profileBackup.dir)}
-                >
-                  打开共享库目录
-                </button>
-              }
-            />
-          </div>
-        </section>
-      ) : null}
-
       <section className={styles.block}>
         <h3 className={styles.title}>全量备份</h3>
         <p className={styles.caption}>包含项目、素材、技能、协议与预设。</p>

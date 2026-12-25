@@ -159,6 +159,8 @@ describe('globalSettings · 全局设置浮层', () => {
       'shortcuts',
       'about',
       'notify',
+      'network',
+      'workspace',
     ])
     expect(GLOBAL_SETTINGS_SECTIONS.map((s) => s.label)).toEqual([
       '模型服务',
@@ -178,6 +180,8 @@ describe('globalSettings · 全局设置浮层', () => {
       '快捷键',
       '关于',
       '通知',
+      '网络诊断',
+      '工作台与导出',
     ])
   })
 
@@ -204,6 +208,8 @@ describe('globalSettings · 全局设置浮层', () => {
     expect(byId.get('canvasLook')).toBe('外观')
     expect(byId.get('snapshots')).toBe('数据')
     expect(byId.get('shortcuts')).toBe('系统')
+    expect(byId.get('network')).toBe('连接')
+    expect(byId.get('workspace')).toBe('系统')
     // 组顺序 = 界面渲染顺序，不能随手调
     expect(GLOBAL_SETTINGS_GROUPS).toEqual(['连接', '生成', '外观', '数据', '系统'])
   })

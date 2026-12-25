@@ -77,6 +77,69 @@
   background: var(--bg-hover);
 }
 
+/* 暗房四色条状存储构成视图（#1377） */
+.segmentedWrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.segmentedBar {
+  display: flex;
+  height: 11px;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-surface);
+  border: 1px solid var(--stroke);
+  overflow: hidden;
+}
+
+.segPiece {
+  display: block;
+  height: 100%;
+  min-width: 6px;
+  border-radius: var(--radius-pill);
+}
+
+.segAssets {
+  background: var(--storage-seg-assets);
+}
+
+.segThumbs {
+  background: var(--storage-seg-thumbs);
+}
+
+.segSnapshots {
+  background: var(--storage-seg-snapshots);
+}
+
+.segDb {
+  background: var(--storage-seg-db);
+}
+
+.segmentedLegend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  font-size: 12px;
+  color: var(--text-2);
+}
+
+.segmentedLegend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+.legendDot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
 .meterFill {
   display: block;
   width: 100%;

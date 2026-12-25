@@ -5,6 +5,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type CSSProperties,
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
@@ -49,6 +50,10 @@ import { useCanvasStyle } from '../../../app/providers/CanvasStyleProvider'
 import { useTheme } from '../../../app/ThemeProvider'
 import { canvasTonePair } from '../../../domain/project/canvasStyle'
 import { useFonts } from '../../../app/providers/FontProvider'
+import {
+  getWorkspacePrefs,
+  subscribeWorkspacePrefs,
+} from '../../../state/ui/workspacePrefs'
 import { useEdgeDrag } from '../../../features/canvas/useEdgeDrag'
 import { useKnifeOn, useKnifeShortcut } from '../../../features/canvas/useKnifeMode'
 import { FlowEdgeCutLayer } from './FlowEdgeCutLayer'
@@ -157,6 +162,11 @@ function FlowSurfaceInner({
   onOpenSkills?: () => void
 }) {
   const store = useCanvasStore()
+  const workspacePrefs = useSyncExternalStore(
+    subscribeWorkspacePrefs,
+    getWorkspacePrefs,
+    getWorkspacePrefs,
+  )
   const graph = useGraph()
   const selection = useSelection()
   const draggingRef = useRef<string | null>(null)
@@ -246,8 +256,9 @@ function FlowSurfaceInner({
         })
       },
       setSnapHints: (hints: Parameters<typeof store.setSnapHints>[0]) => {
-        if (sameFlowSnapHints(store.getSnapHints(), hints)) return
-        store.setSnapHints(hints)
+        const effective = getWorkspacePrefs().snapGuides ? hints : null
+        if (sameFlowSnapHints(store.getSnapHints(), effective)) return
+        store.setSnapHints(effective)
       },
       markDragMoved: (moved: boolean) => { dragMovedRef.current = moved },
       moveNodes: (ids: string[], dx: number, dy: number, phase: 'begin' | 'move' | 'end') => {
@@ -1004,7 +1015,7 @@ function FlowSurfaceInner({
       <FlowChildEdgeLayer isDomDragActive={isNodeDragDomActive} flowingEdgeIds={flowingEdgeIds} />
       <FlowDraftLayer draft={edgeDrag.draft} />
       {/* 吸附提示（对账 #257）：参考线 + 间距数字。屏幕空间、不吃指针，拖动结束即消失 */}
-      <FlowSnapLayer />
+      {workspacePrefs.snapGuides ? <FlowSnapLayer /> : null}
       {/* 切断动画（#1159）：被切的那条线在删除前的 260ms 里由这一层"顶着"播分离淡出 */}
       <FlowEdgeCutLayer ref={preview} />
       {/* 刀光与火花（#1159）：独立 canvas + rAF，高频瞬态不进 React */}
@@ -1025,21 +1036,15 @@ function FlowSurfaceInner({
          * - Shift = 增/减选中（默认是 ⌘/Ctrl，这里改掉）
          */
         selectionKeyCode={['Control', 'Meta']}
-        /* 空格已归美工刀（#1159）：不让 RF 也把空格当"按住平移"，否则按一下空格就开始平移 */
+        /* 空格默认归美工刀（#1159），不让 RF 把空格当按住平移 */
         panActivationKeyCode={null}
         multiSelectionKeyCode={['Shift']}
-        /*
-         * 框选「碰到就选中」（用户 2026-10-06 第 13 批第 10 条：「多选功能不需要把节点全部选中，
-         * 只需要触碰到就能多选」）。
-         *
-         * React Flow 默认是 `'full'`：矩形必须**完全包住**节点才算选中 —— 于是"拖一个框划过去"
-         * 经常一个都选不上，用户读到的是"框选坏了"（第 3 条报的"两个上游选不上"大概率就是这一条：
-         * 包不严 = 没选中，与"有没有下游连线"无关）。
-         */
         selectionMode={SelectionMode.Partial}
         selectNodesOnDrag={false}
-        /* §6.3：中键拖拽也平移（左键拖拽是默认行为，空格 + 拖拽由 React Flow 自带） */
-        panOnDrag={[0, 1]}
+        /* §6.3 + #1377 画布手感偏好：滚轮缩放 vs 触控板平移；左键+中键拖拽 vs 仅中键平移 */
+        panOnScroll={workspacePrefs.wheelMode === 'pan'}
+        zoomOnScroll={workspacePrefs.wheelMode !== 'pan'}
+        panOnDrag={workspacePrefs.panMode === 'middle-only' ? [1] : [0, 1]}
         /*
          * **关掉 RF 的三处自动平移**（拖线 / 拖节点 / 框选时指针贴边就自己滚画布）。
          * 老表面没有这个行为，而它会以两种方式咬人：
