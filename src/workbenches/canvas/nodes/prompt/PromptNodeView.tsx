@@ -312,6 +312,16 @@ export function PromptNodeView(props: NodeViewProps) {
           {tools.error}
         </div>
       )}
+      {!isRunning && props.queued && (
+        <div className={styles.queuedOverlay} data-node-status="queued">
+          <div className={styles.queued} data-node-queued-indicator>
+            <span className={styles.queuedPill}>
+              <span className={styles.queuedDot} aria-hidden="true" />
+              等待上游完成
+            </span>
+          </div>
+        </div>
+      )}
       {isRunning && (
         <div className={styles.runningOverlay} data-node-status="running" data-node-running>
           {promptSkeletonRowsFor(props.node.h).map((row, idx) => (

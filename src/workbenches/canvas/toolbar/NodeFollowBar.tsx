@@ -205,6 +205,7 @@ export function NodeFollowBar({ onClose, onOpenSettings, onDownload }: NodeFollo
       <div ref={barRef} className={styles.bar}>
 
       <NodeActions
+        key={node.id}
         node={node}
         batchChildCount={batchChildCount}
         running={exec.isRunning}
@@ -252,6 +253,8 @@ function NodeActions({
   const [splitMenu, setSplitMenu] = useState<'none' | 'presets' | 'custom'>('none')
   const [customR, setCustomR] = useState(2)
   const [customC, setCustomC] = useState(2)
+  // 必须放在按节点类型 early-return 之前，避免解组或跨类型切换时 hook 数量变化引发整页黑屏（#1356）
+  useEffect(() => () => clearCanvasHoverPreview({ entryId: node.id }), [node.id])
 
   /**
    * 提示词节点走**正文格式工具栏**（用户 2026-09-21），而不是下面那套
@@ -342,7 +345,6 @@ function NodeActions({
 
   const wf = wfExec?.workflowProgressOf?.(node.id) ?? (wfExec?.workflowProgress?.entryId === node.id ? wfExec.workflowProgress : null)
   const wfRunningHere = Boolean(wf)
-  useEffect(() => () => clearCanvasHoverPreview({ entryId: node.id }), [node.id])
 
   return (
     <div className={styles.actions} data-follow-media-kind={mediaKind}>

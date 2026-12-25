@@ -245,6 +245,72 @@ describe('followBarAnchor / 跟随栏锚点', () => {
       await act(async () => {
         faceBar.unmount()
       })
+      store.closeLightbox()
+
+      // #1356 同一挂载的 NodeFollowBar 内直接跨类型切选（generation → group → 解组单子节点回 generation → prompt）绝不因 hook 数量变化崩溃
+      const { groupNodes } = await import('../../../features/canvas/groupNodes')
+      const { ungroupNodes } = await import('../../../features/canvas/ungroupNodes')
+      store.dispatch({
+        kind: 'node.create',
+        projectId: 'p1',
+        type: 'generation',
+        id: 'n-solo-gen',
+        at: { x: 100, y: 400 },
+        data: { mode: 'image', prompt: 'solo', thumbOrder: [], upstreamHidden: [], channelId: '', model: '' },
+      })
+      store.dispatch({
+        kind: 'node.create',
+        projectId: 'p1',
+        type: 'prompt',
+        id: 'n-switch-prompt',
+        at: { x: 400, y: 400 },
+        data: { text: '提示词', draft: '', upstreamPromptLinked: false, channelId: '', model: '' },
+      })
+      const soloGroupId = groupNodes(store, ['n-solo-gen'])!
+      store.setSelection(['n-root'])
+      let liveTree!: ReturnType<typeof TestRenderer.create>
+      await act(async () => {
+        liveTree = TestRenderer.create(
+          createElement(
+            PlatformProvider,
+            { create: () => platform },
+            createElement(ChannelStoreProvider, {
+              children: createElement(CanvasStoreProvider, {
+                store,
+                children: createElement(CanvasExecutionProvider, {
+                  children: createElement(NodeFollowBar, { onDownload: () => {}, onOpenSettings: () => {} } as Record<string, unknown>),
+                }),
+              }),
+            }),
+          ),
+        )
+      })
+      const liveActions = () =>
+        liveTree.root
+          .findAll((el) => typeof el.props['data-follow-action'] === 'string')
+          .map((el) => String(el.props['data-follow-action']))
+
+      expect(liveActions()).toContain('run')
+      await act(async () => {
+        store.setSelection([soloGroupId])
+      })
+      expect(liveActions()).toContain('group-ungroup')
+      await act(async () => {
+        ungroupNodes(store, soloGroupId)
+      })
+      expect(store.getSelection()).toEqual(['n-solo-gen'])
+      expect(liveActions()).toContain('run')
+      await act(async () => {
+        store.setSelection(['n-switch-prompt'])
+      })
+      expect(liveTree.toJSON()).not.toBeNull()
+      await act(async () => {
+        store.setSelection(['n-solo-gen'])
+      })
+      expect(liveActions()).toContain('run')
+      await act(async () => {
+        liveTree.unmount()
+      })
     } finally {
       if (prevWin === undefined) delete g.window
       else g.window = prevWin

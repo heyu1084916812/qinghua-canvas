@@ -100,6 +100,8 @@ export function ungroupNodes(store: CanvasStore, groupId: string): number {
 
   if (ordered.length === 0) {
     store.dispatch({ kind: 'node.delete', ids: [groupId] })
+    store.setSelection([])
+    void store.flush().catch(() => undefined)
     return 0
   }
 
@@ -120,5 +122,6 @@ export function ungroupNodes(store: CanvasStore, groupId: string): number {
    */
   store.dispatch({ kind: 'node.delete', ids: [groupId] }, tx)
   store.setSelection(ordered)
+  void store.flush().catch(() => undefined)
   return ordered.length
 }

@@ -32,13 +32,14 @@ registerAllSpecs()
  * 用 SSR 渲染（项目测试环境是 node，无 testing-library）：崩了会直接抛异常，
  * 比断言 DOM 更早、更明确地失败。
  */
-function render(data: unknown, running = false): string {
+function render(data: unknown, running = false, queued = false): string {
   const props = {
     node: { id: 'n1', type: 'prompt', x: 0, y: 0, w: 240, h: 160, parentId: null, data },
     size: { w: 240, h: 160 },
     scale: 1,
     selected: false,
     running,
+    queued,
     globalRunning: false,
     runMode: undefined,
     error: null,
@@ -225,5 +226,16 @@ describe('PromptNodeView · 小倍率滚轮交还画布', () => {
     expect(tallRows.some((r) => r.paraBreak)).toBe(true)
     expect(tallRows.at(-1)?.isLast).toBe(true)
     expect(tallRows.filter((r) => r.isLast)).toHaveLength(1)
+  })
+
+  it('#1359 queued=true 且非运行中时显示居中「等待上游完成」胶囊，运行中切为撰写骨架', () => {
+    const queuedHtml = stripComments(render({ text: '', upstreamPromptLinked: false }, false, true))
+    expect(queuedHtml).toContain('data-node-status="queued"')
+    expect(queuedHtml).toContain('data-node-queued-indicator')
+    expect(queuedHtml).toContain('等待上游完成')
+
+    const runningHtml = stripComments(render({ text: '', upstreamPromptLinked: false }, true, true))
+    expect(runningHtml).toContain('data-node-status="running"')
+    expect(runningHtml).not.toContain('data-node-queued-indicator')
   })
 })

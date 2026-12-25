@@ -120,6 +120,32 @@ describe('端点拖线（§6.14）', () => {
       /** 命中半径 = 半直径 + 8（与看得见的命中方块同一份），超出就不算 */
       expect(nodeAtPoint({ x: anchor.x - (PORT_HIT_RADIUS + 6), y: anchor.y }, graph)).toBe(null)
     })
+
+    it('#1357 建组后外层 group 在 nodes 数组靠后时，落点与端口命中仍优先命中组内子节点而非外层 group', () => {
+      // 模拟真实 groupNodes() 顺序：子节点先存在，外层 group 后创建排在数组末尾
+      const childInB: NodeSnapshot = {
+        ...n('childB', 20, 44, 'generation', 'grpB'),
+        w: 200,
+        h: 160,
+      }
+      const grpB: NodeSnapshot = {
+        ...n('grpB', 400, 100, 'group', null),
+        w: 240,
+        h: 224,
+      }
+      const graph = g([childInB, grpB])
+      // 落在子节点本体中心（世界坐标 420+100=520, 144+80=224）→ 命中 childB
+      expect(nodeAtPoint({ x: 520, y: 224 }, graph)).toBe('childB')
+      // 落在子节点左侧输入端口外侧 10px（仍在 grpB padding 区域内：420-10=410）→ 仍优先命中 childB
+      expect(nodeAtPoint({ x: 410, y: 224 }, graph)).toBe('childB')
+      // 落在 grpB 远离任何子节点的顶部标题空隙 → 回落命中 grpB
+      expect(nodeAtPoint({ x: 420, y: 110 }, graph)).toBe('grpB')
+
+      // 批量容器的子节点不能抢走 batch 本体的落点
+      const batchChild: NodeSnapshot = { ...n('bc', 20, 20, 'generation', 'b1'), w: 120, h: 120 }
+      const batchBox: NodeSnapshot = { ...n('b1', 0, 0, 'batch', null), w: 240, h: 200 }
+      expect(nodeAtPoint({ x: 60, y: 60 }, g([batchBox, batchChild]))).toBe('b1')
+    })
   })
 })
 
@@ -206,5 +232,24 @@ describe('容器端点拉线：展开成成员（#317 ⑤）', () => {
     expect(wired.every((w) => w.source === upstream)).toBe(true)
     expect(wired.every((w) => w.targetPort === 'input')).toBe(true)
     expect(wired.some((w) => w.target === gid)).toBe(false)
+  })
+
+  it('#1357 组 A 内单个子节点拉线可直接连到外部组 B 内子节点', () => {
+    const s = store()
+    const a = add(s, 'prompt', 0)
+    const b = add(s, 'generation', 600)
+    groupNodes(s, [a])
+    groupNodes(s, [b])
+
+    const graph = s.getSnapshot()
+    const bNode = graph.nodes.find((x) => x.id === b)!
+    const bGroup = graph.nodes.find((x) => x.id === bNode.parentId)!
+    const dropPoint = { x: bGroup.x + bNode.x + bNode.w / 2, y: bGroup.y + bNode.y + bNode.h / 2 }
+    const hovered = nodeAtPoint(dropPoint, graph)
+    expect(hovered).toBe(b)
+
+    const wired = wireAll(s, a, 'output', [], hovered!, dropPoint)
+    expect(wired).toHaveLength(1)
+    expect(wired[0]).toMatchObject({ source: a, target: b, sourcePort: 'output', targetPort: 'input' })
   })
 })

@@ -66,7 +66,8 @@ export function FlowPortLayer({
   const hits = useMemo<PortHit[]>(() => {
     const byId = new Map(graph.nodes.map((node) => [node.id, node]))
     const nextCache = new Map<string, PortHitCacheEntry>()
-    const all: PortHit[] = []
+    const groupHits: PortHit[] = []
+    const leafHits: PortHit[] = []
     for (const node of graph.nodes) {
       const selected = selection.includes(node.id)
       if (multi && selected) continue
@@ -79,8 +80,11 @@ export function FlowPortLayer({
           ? previous.hits
           : portHitsOfNode(node, graph, selection)
       nextCache.set(node.id, { node, parent, selected, hits: nodeHits })
-      all.push(...nodeHits)
+      // 分组背景排在叶节点之前，选中组内子节点时其端口优先级高于外层分组（#1357）
+      if (node.type === 'group') groupHits.push(...nodeHits)
+      else leafHits.push(...nodeHits)
     }
+    const all: PortHit[] = [...groupHits, ...leafHits]
     if (multi) {
       const members = selection.flatMap(id => byId.get(id) ?? [])
       all.push(...selectionPortHits(members, graph))

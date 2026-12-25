@@ -392,46 +392,55 @@ export function nodeAtPoint(point: { x: number; y: number }, graph: GraphSnapsho
   // id → 节点 索引：toWorldRect 需要的是「父节点本体」；
   // 若误建 parentId → 子节点 的映射，子节点世界矩形会双重偏移、永远命中不到（G21 冒烟教训）
   const index = new Map(graph.nodes.map((n) => [n.id, n] as const))
-  for (let i = graph.nodes.length - 1; i >= 0; i--) {
-    const n = graph.nodes[i]
-    /**
-     * 父节点不在 nodes 表里的节点**不参与命中**。
-     *
-     * 典型就是结果组子节点（`parentId` 指向 resultGroups 表里的组）：它的 x/y
-     * 是组内 local 坐标，拿不到父级偏移就只能当世界坐标用，于是在画布原点
-     * 占下一块隐形命中区——用户把线松在提示词节点上，连上的却是它。
-     * 「这个节点连不了」由 domain 的 canConnect 判（它在那儿定死），
-     * 这里要的是「它压根不该挡在光标下面」，否则落点会被一个看不见的东西吃掉。
-     */
-    if (n.parentId && !index.has(n.parentId)) continue
-    const r = toWorldRect(n, n.parentId ? index.get(n.parentId) : null)
-    if (point.x >= r.x && point.x <= r.x + r.w && point.y >= r.y && point.y <= r.y + r.h) {
-      return n.id
+  const isHitLeaf = (n: GraphSnapshot['nodes'][number]): boolean => {
+    if (n.parentId) {
+      const parent = index.get(n.parentId)
+      // 跳过结果组子节点（不在 nodes 表）与批量子节点（外部连线目标是 batch 容器本体）
+      return Boolean(parent && parent.type === 'group')
     }
+    return n.type !== 'group'
   }
-
-  /**
-   * 第二遍（**兜底**）：端点命中区也算"落在它身上"。
-   *
-   * 端点停在节点**外面** 20px（用户 2026-10-06 第 14 批第 4 条），而"把线拖到对方的端点
-   * 上松手"是最自然的连线手势 —— 只判矩形的话那一下会落进"空白"：既连不上、
-   * 还会弹出空白松手菜单（实测：G71 的「批量 → 生成节点」就是这么断的）。
-   *
-   * ⚠️ 必须是**兜底**、不能和矩形混在同一遍里：端点停在框外，那一圈 15px 会越出节点、
-   * 盖到**旁边的**节点身上。混在一起、又按"后添加的在上层"往回找，就会出现
-   * 「上游的端点把落在下游节点上的落点抢走」（实测：G92 的「生成 → 融合左口」有一条边
-   * 就是这么丢的）。先矩形、后端点，两条判据互不抢。
-   */
-  for (let i = graph.nodes.length - 1; i >= 0; i--) {
-    const n = graph.nodes[i]
-    if (n.parentId) continue
-    const r = toWorldRect(n, null)
+  const hitRect = (n: GraphSnapshot['nodes'][number]): boolean => {
+    const r = toWorldRect(n, n.parentId ? index.get(n.parentId) : null)
+    return point.x >= r.x && point.x <= r.x + r.w && point.y >= r.y && point.y <= r.y + r.h
+  }
+  const hitPort = (n: GraphSnapshot['nodes'][number]): boolean => {
     const spec = getSpec(n.type)
-    if (!spec) continue
+    if (!spec) return false
+    const r = toWorldRect(n, n.parentId ? index.get(n.parentId) : null)
     for (const decl of portDeclsOf(spec.ports)) {
       const a = portAnchorWorld(r, decl)
-      if (Math.hypot(a.x - point.x, a.y - point.y) <= PORT_HIT_RADIUS) return n.id
+      if (Math.hypot(a.x - point.x, a.y - point.y) <= PORT_HIT_RADIUS) return true
     }
+    return false
+  }
+
+  // 第一遍：可连线叶节点矩形（顶层非分组 + 分组内子节点）优先于分组背景框（#1357）
+  // 建组后 group 往往位于 nodes 数组末尾，若不分层优先，外层 group 会吃掉组内子节点的落点。
+  for (let i = graph.nodes.length - 1; i >= 0; i--) {
+    const n = graph.nodes[i]
+    if (!isHitLeaf(n)) continue
+    if (hitRect(n)) return n.id
+  }
+
+  // 第二遍（兜底）：叶节点端点命中区（含组内子节点浮在 padding 内的左/右端口）
+  // 排在叶节点矩形之后（防邻居端点抢节点本体，G92），排在分组背景框之前（防外层分组吞掉子节点端口）。
+  for (let i = graph.nodes.length - 1; i >= 0; i--) {
+    const n = graph.nodes[i]
+    if (!isHitLeaf(n)) continue
+    if (hitPort(n)) return n.id
+  }
+
+  // 第三遍：仅当未命中任何子节点或子节点端口时，才回落到分组容器本身
+  for (let i = graph.nodes.length - 1; i >= 0; i--) {
+    const n = graph.nodes[i]
+    if (n.parentId || n.type !== 'group') continue
+    if (hitRect(n)) return n.id
+  }
+  for (let i = graph.nodes.length - 1; i >= 0; i--) {
+    const n = graph.nodes[i]
+    if (n.parentId || n.type !== 'group') continue
+    if (hitPort(n)) return n.id
   }
   return null
 }

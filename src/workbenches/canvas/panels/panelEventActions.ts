@@ -358,6 +358,7 @@ export function handlePanelEvent(
       break
     case 'run':
       clearCanvasHoverPreview({ sourceNodeId: node.id })
+      clearCanvasHoverPreview({ entryId: node.id })
       void exec.runNode(node.id)
       break
     case 'runSameSource':

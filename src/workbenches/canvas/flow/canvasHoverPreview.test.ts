@@ -6,6 +6,7 @@ import { createMemoryPlatform } from '../../../platform/memory'
 import { createCanvasStore } from '../../../state/workbenches/canvas/store'
 import {
   buildLoopHoverPreview,
+  buildPromptHoverPreview,
   buildSpawnHoverPreview,
   buildWorkflowHoverPreview,
   clearCanvasHoverPreview,
@@ -240,5 +241,53 @@ describe('canvasHoverPreview 悬停预演状态与计算 (#1327)', () => {
 
     expect(buildSpawnHoverPreview(store.getSnapshot(), 'p-1', 'derive')).toBeNull()
     expect(buildSpawnHoverPreview(store.getSnapshot(), 'p-1', 'sameSource')).toBeNull()
+  })
+
+  it('#1358 提示词节点悬停自身发送按钮显示「刷新文案」且不生成虚线新节点框，配置缺失时标预警', () => {
+    const platform = createMemoryPlatform()
+    const store = createCanvasStore({ platform, projectId: 'p1', debounceMs: 0 })
+    store.dispatch({
+      kind: 'node.create',
+      projectId: 'p1',
+      type: 'group',
+      id: 'grp-p',
+      at: { x: 0, y: 0 },
+      data: { childIds: ['p-in-grp'], hiddenIds: [], hiddenPromptIds: [] } as never,
+    })
+    store.dispatch({
+      kind: 'node.create',
+      projectId: 'p1',
+      type: 'prompt',
+      id: 'p-in-grp',
+      parentId: 'grp-p',
+      at: { x: 20, y: 44 },
+      data: { ...promptSpec.createDefaultData(), draft: '提取文案', channelId: 'c1', model: 'chat' },
+    })
+
+    const ok = buildPromptHoverPreview(store.getSnapshot(), 'p-in-grp')
+    expect(ok).toEqual({
+      kind: 'workflow',
+      entryId: 'p-in-grp',
+      entryKind: 'downstream',
+      badges: { 'p-in-grp': { role: 'wave', badge: '刷新文案' } },
+      keepIds: ['p-in-grp', 'grp-p'],
+    })
+    expect(ok?.spawnCells).toBeUndefined()
+
+    const warn = buildPromptHoverPreview(store.getSnapshot(), 'p-in-grp', {
+      validateNodeConfig: () => '请先配置模型',
+    })
+    expect(warn?.badges['p-in-grp']).toMatchObject({
+      role: 'error',
+      badge: '⚠ 待完善配置',
+      reason: '请先配置模型',
+    })
+
+    setCanvasHoverPreview(ok)
+    clearCanvasHoverPreview({ entryId: 'p-in-grp' })
+    expect(getCanvasHoverPreview()).toBeNull()
+
+    store.dispatch({ kind: 'node.setDisabled', ids: ['p-in-grp'], disabled: true })
+    expect(buildPromptHoverPreview(store.getSnapshot(), 'p-in-grp')).toBeNull()
   })
 })

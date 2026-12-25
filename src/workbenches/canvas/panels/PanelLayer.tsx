@@ -15,10 +15,15 @@ import { useWorkflowPanelSources } from './creation/useWorkflowPanelSources'
 import { EmotionPanel } from './EmotionPanel'
 import { promptReferenceThumb, shouldShowSelfAssetThumb, type PanelEvent, type PanelModel, type PanelThumb } from './panelModel'
 import { handlePanelEvent } from './panelEventActions'
-import { buildSpawnHoverPreview, clearCanvasHoverPreview, setCanvasHoverPreview } from '../flow/canvasHoverPreview'
+import {
+  buildPromptHoverPreview,
+  buildSpawnHoverPreview,
+  clearCanvasHoverPreview,
+  setCanvasHoverPreview,
+} from '../flow/canvasHoverPreview'
 import type { MentionCandidate } from '../text/mentionValue'
 import { useGraph, useViewportStateWhen, useCanvasStore, useSelection, useSelectionMode } from '../storeContext'
-import { useCanvasExecution } from '../execution/CanvasExecutionProvider'
+import { useCanvasExecution, useCanvasWorkflowExecution } from '../execution/CanvasExecutionProvider'
 import { usePromptTools } from '../../../features/shared/promptTools/usePromptTools'
 import { useChannels } from '../../../app/providers/ChannelStoreProvider'
 import { usePlatform } from '../../../app/providers/PlatformProvider'
@@ -78,6 +83,7 @@ export function PanelLayer({
   const selectionMode = useSelectionMode()
   const store = useCanvasStore()
   const exec = useCanvasExecution()
+  const wfExec = useCanvasWorkflowExecution()
   /** 情绪那条流水线要读素材字节（裁局部）——平台端口在这一层拿 */
   const platform = usePlatform()
   /** 配方记忆（用户 2026-09-23）：面板里改完参数即写回该渠道的配方 */
@@ -102,7 +108,15 @@ const workflowSources = useWorkflowPanelSources()
   const panelRef = useRef<HTMLDivElement>(null)
   const panelMotionRef = useRef<HTMLDivElement>(null)
   useHudMotion(panelMotionRef, 'panel', closing, visibleNode?.id ?? '')
-  useEffect(() => () => { if (visibleNode) clearCanvasHoverPreview({ sourceNodeId: visibleNode.id }) }, [visibleNode?.id])
+  useEffect(
+    () => () => {
+      if (visibleNode) {
+        clearCanvasHoverPreview({ sourceNodeId: visibleNode.id })
+        clearCanvasHoverPreview({ entryId: visibleNode.id })
+      }
+    },
+    [visibleNode?.id],
+  )
   const viewport = useViewportStateWhen(visibleNode !== null)
   // 提示词节点的「优化 / 翻译」工具（§6.7）：面板是纯视图，状态由本层持有
   const promptData = selectedNode?.type === 'prompt' ? (selectedNode.data as PromptData) : null
@@ -272,14 +286,21 @@ const workflowSources = useWorkflowPanelSources()
           Boolean((visibleNode.data as { assetHash?: unknown }).assetHash) &&
           graph.edges.some((edge) => edge.target === visibleNode.id)
         }
-        onPreviewSpawn={
-          visibleNode.type === 'prompt'
-            ? undefined
-            : (kind) => {
-                if (!kind) clearCanvasHoverPreview({ sourceNodeId: visibleNode.id })
-                else setCanvasHoverPreview(buildSpawnHoverPreview(graph, visibleNode.id, kind))
-              }
-        }
+        onPreviewSpawn={(kind) => {
+          if (visibleNode.type === 'prompt') {
+            if (!kind) clearCanvasHoverPreview({ entryId: visibleNode.id })
+            else {
+              setCanvasHoverPreview(
+                buildPromptHoverPreview(graph, visibleNode.id, {
+                  validateNodeConfig: wfExec?.validateNodeConfig,
+                }),
+              )
+            }
+            return
+          }
+          if (!kind) clearCanvasHoverPreview({ sourceNodeId: visibleNode.id })
+          else setCanvasHoverPreview(buildSpawnHoverPreview(graph, visibleNode.id, kind))
+        }}
         promptTools={promptTools}
         onOpenSkills={() => {
           const onSelect = (skillId: string) =>

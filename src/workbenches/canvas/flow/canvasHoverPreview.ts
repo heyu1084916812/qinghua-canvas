@@ -390,6 +390,34 @@ export function buildWorkflowHoverPreview(
   }
 }
 
+/** 悬停提示词节点自身创作面板发送按钮（↑）时，仅在本节点标出「刷新文案」或配置预警，不生成虚线衍生框（#1358）。 */
+export function buildPromptHoverPreview(
+  graph: GraphSnapshot,
+  nodeId: string,
+  opts?: { validateNodeConfig?: WorkflowWavePlanOptions['validateNodeConfig'] },
+): HoverWorkflowPreview | null {
+  const index = new Map(graph.nodes.map((n) => [n.id, n]))
+  const node = index.get(nodeId)
+  if (!node || node.type !== 'prompt' || node.disabled) return null
+  const reason = opts?.validateNodeConfig?.(node, 'prompt', graph) ?? null
+  const badge: HoverWorkflowNodeBadge = reason
+    ? { role: 'error', badge: '⚠ 待完善配置', reason }
+    : { role: 'wave', badge: '刷新文案' }
+  const keepSet = new Set<string>([node.id])
+  let cur = node.parentId ?? null
+  while (cur && !keepSet.has(cur)) {
+    keepSet.add(cur)
+    cur = index.get(cur)?.parentId ?? null
+  }
+  return {
+    kind: 'workflow',
+    entryId: node.id,
+    entryKind: 'downstream',
+    badges: { [node.id]: badge },
+    keepIds: [...keepSet],
+  }
+}
+
 /** 悬停循环节点「开始循环 / 开始并发」按钮时构建虚线生成预览（#1349）。 */
 export function buildLoopHoverPreview(
   graph: GraphSnapshot,

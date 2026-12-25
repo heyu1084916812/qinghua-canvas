@@ -14,13 +14,17 @@ import { broadcastWrite, flushOnPageHide } from './session'
  * 这正是本项目反复吃亏的那类洞 ——「同一个应用里两种手感 = 会被当成坏了」（见 INVARIANTS）。
  */
 export function useProjectWriteSafety(projectId: string, store: CanvasStore): void {
-  /** ① 离开前台（`visibilitychange=hidden`）/ 关闭（`beforeunload`）前强制 flush —— 双保险 */
+  /** ① 离开前台（`visibilitychange=hidden`）/ 关闭（`beforeunload`）/ 卸载前强制 flush —— 双保险 */
   useEffect(() => {
     if (projectId === 'demo') return
-    return flushOnPageHide(() => {
+    const off = flushOnPageHide(() => {
       void store.flush()
       broadcastWrite(projectId)
     })
+    return () => {
+      off()
+      void store.flush().catch(() => undefined)
+    }
   }, [store, projectId])
 
   /** ② 落库后即广播（不只页面隐藏时）：两个窗口并排时也能收到"别处改过"的提示 */

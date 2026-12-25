@@ -275,9 +275,60 @@
   }
 }
 
+.queuedOverlay {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-3);
+  background: color-mix(in srgb, var(--node-inset) 76%, transparent);
+  box-sizing: border-box;
+}
+
+.queued {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.queuedPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--warn) 16%, transparent);
+  border: 1px solid color-mix(in srgb, var(--warn) 46%, transparent);
+  color: var(--warn);
+  font-size: var(--fs-label);
+  font-weight: var(--fw-chip);
+  white-space: nowrap;
+}
+
+.queuedDot {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--warn);
+  animation: promptQueuedPulse 1.6s ease-in-out infinite;
+}
+
+@keyframes promptQueuedPulse {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .skelBar,
-  .caret {
+  .caret,
+  .queuedDot {
     animation: none;
   }
 }
