@@ -91,8 +91,8 @@
   --node-inset: #ffffff;
   --node-control: #dfdfdf;
   --node-control-hover: #d5d5d5;
-  --node-border: #cfcfcf;
-  --node-border-inner: #c8c8c8;
+  --node-border: #d7d7d7;
+  --node-border-inner: #d0d0d0;
   --node-action: var(--accent);
   --node-action-text: var(--accent-text);
   --node-action-hover: color-mix(in srgb, var(--accent) 88%, var(--bg-surface));
@@ -513,13 +513,13 @@
   --bg-hover: #2a2a2a;
   --bg-selected: #333333;
 
-  /* 深色不靠亮白描边区分层级：画布(#161616) → 分组底(#191a1d) → 节点卡(#2a2a2d/#2d2d31) 三层明确拉开（#1365）。 */
-  --node-fill: #2a2a2d;
-  --node-inset: #2d2d31;
-  --node-control: #36363a;
-  --node-control-hover: #404045;
-  --node-border: #44444a;
-  --node-border-inner: #4f4f56;
+  /* 深色不靠亮白描边区分层级：面、舞台、控件保持原定明度梯度（#1365 仅调整分组底色，不动节点底色）。 */
+  --node-fill: #222222;
+  --node-inset: #222222;
+  --node-control: #2b2b2b;
+  --node-control-hover: #353535;
+  --node-border: #353535;
+  --node-border-inner: #3e3e3e;
   --node-action: var(--accent);
   --node-action-text: var(--accent-text);
   --node-action-hover: color-mix(in srgb, var(--accent) 88%, var(--bg-surface));
@@ -527,13 +527,13 @@
   --node-contrast-text: var(--accent-text);
   --node-contrast-hover: color-mix(in srgb, var(--accent) 88%, var(--bg-surface));
 
-  /* 容器背景六档（深色，#1365）：压低为下沉低明度分组托盘，与 #2a2a2d/#2d2d31 未上传空节点拉开清晰明度差。 */
-  --group-bg-slate: #191a1d;
-  --group-bg-blue: #131c2b;
-  --group-bg-green: #121f1a;
-  --group-bg-amber: #231c11;
-  --group-bg-rose: #24161a;
-  --group-bg-violet: #1b1628;
+  /* 容器背景六档（深色，#1365）：保持原节点 #222222 不变，将分组底色下沉为更深托盘（通道差 ≥ 17/255）配虚线边框，使未上传空节点清晰浮出。 */
+  --group-bg-slate: #111214;
+  --group-bg-blue: #0e1726;
+  --group-bg-green: #0e1a15;
+  --group-bg-amber: #1e160c;
+  --group-bg-rose: #1f1115;
+  --group-bg-violet: #161024;
 
   --stroke: #3a3a3a;
   --stroke-strong: #4d4d4d;
