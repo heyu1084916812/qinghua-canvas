@@ -177,6 +177,10 @@ describe('viteCanvasMcpBridge config helpers', () => {
         uri: 'workbuddy://',
         promptPrefilled: false,
       })
+      expect(buildDevLaunchUri('doubao-work', '')).toEqual({
+        uri: 'doubaowork://flow/chat/chat_page',
+        promptPrefilled: false,
+      })
 
       const updated = JSON.parse(readFileSync(cursorPath, 'utf8'))
       expect(updated.mcpServers.other.command).toBe('uvx')

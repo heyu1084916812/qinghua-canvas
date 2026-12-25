@@ -67,7 +67,7 @@ pub fn build_launch_uri(
                 ),
                 true,
             )),
-            None => Some(("doubaowork://".to_string(), false)),
+            None => Some(("doubaowork://flow/chat/chat_page".to_string(), false)),
         },
         "antigravity" => match clean_prompt {
             Some(text) => Some((
@@ -481,6 +481,17 @@ mod tests {
         let (wb_uri, wb_pre) = build_launch_uri("workbuddy", prompt, false).unwrap();
         assert!(!wb_pre);
         assert_eq!(wb_uri, "workbuddy://");
+    }
+
+    #[test]
+    fn doubao_work_without_prompt_targets_chat_page_not_browser() {
+        let (uri_none, pre_none) = build_launch_uri("doubao-work", None, false).unwrap();
+        assert!(!pre_none);
+        assert_eq!(uri_none, "doubaowork://flow/chat/chat_page");
+
+        let (uri_blank, pre_blank) = build_launch_uri("doubao-work", Some("   "), false).unwrap();
+        assert!(!pre_blank);
+        assert_eq!(uri_blank, "doubaowork://flow/chat/chat_page");
     }
 
     #[cfg(windows)]

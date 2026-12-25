@@ -96,6 +96,27 @@ pub fn expand_visible_rect_for_insets(visible: PixelRect, insets: FrameInsets) -
     }
 }
 
+/// 判断窗口标题是否属于应跳过的同进程附属/浏览器窗口（如豆包工作内置的「豆包工作浏览器」）。
+pub fn should_ignore_window_title(client_id: &str, title: &str) -> bool {
+    if client_id == "doubao-work" {
+        let trimmed = title.trim();
+        return trimmed == "新标签页"
+            || trimmed.contains("豆包工作浏览器")
+            || trimmed.ends_with("- 新标签页");
+    }
+    false
+}
+
+/// 判断窗口标题是否命中目标客户端主工作区（同进程多窗时优先选中聊天主窗）。
+pub fn is_preferred_window_title(client_id: &str, title: &str) -> bool {
+    if client_id == "doubao-work" {
+        let trimmed = title.trim();
+        return trimmed == "豆包工作"
+            || (trimmed.contains("豆包工作") && !trimmed.contains("豆包工作浏览器"));
+    }
+    false
+}
+
 /// 唤醒外部客户端后在后台线程自动排布为「左 2/3 轻画 + 右 1/3 外部软件」（兼容 Win10/Win11）。
 pub fn arrange_split_screen_async(app: &AppHandle, client_id: &str) {
     #[cfg(windows)]
@@ -202,6 +223,7 @@ mod win32_split {
         fn IsWindowVisible(hwnd: *mut c_void) -> i32;
         fn GetWindow(hwnd: *mut c_void, u_cmd: u32) -> *mut c_void;
         fn GetWindowLongW(hwnd: *mut c_void, n_index: i32) -> i32;
+        fn GetWindowTextW(hwnd: *mut c_void, lp_string: *mut u16, n_max_count: i32) -> i32;
         fn GetWindowThreadProcessId(hwnd: *mut c_void, lpdw_process_id: *mut u32) -> u32;
         fn GetForegroundWindow() -> *mut c_void;
         fn SetForegroundWindow(hwnd: *mut c_void) -> i32;
@@ -378,12 +400,23 @@ mod win32_split {
         map
     }
 
+    fn window_title(hwnd: *mut c_void) -> String {
+        let mut buf = [0u16; 256];
+        let len = unsafe { GetWindowTextW(hwnd, buf.as_mut_ptr(), buf.len() as i32) };
+        if len <= 0 {
+            return String::new();
+        }
+        String::from_utf16_lossy(&buf[..(len as usize).min(buf.len())])
+    }
+
     struct EnumSearchState<'a> {
+        client_id: &'a str,
         wanted_names: &'a [&'a str],
         pid_map: &'a HashMap<u32, String>,
         exclude_pid: u32,
         foreground: *mut c_void,
         best_foreground: Option<*mut c_void>,
+        best_preferred: Option<*mut c_void>,
         best_visible: Option<*mut c_void>,
         best_minimized: Option<*mut c_void>,
     }
@@ -416,9 +449,14 @@ mod win32_split {
             return 1;
         }
 
+        let title = window_title(hwnd);
+        if should_ignore_window_title(state.client_id, &title) {
+            return 1;
+        }
+
         let iconic = unsafe { IsIconic(hwnd) != 0 };
         if iconic {
-            if state.best_minimized.is_none() {
+            if state.best_minimized.is_none() || is_preferred_window_title(state.client_id, &title) {
                 state.best_minimized = Some(hwnd);
             }
             return 1;
@@ -435,6 +473,9 @@ mod win32_split {
             state.best_foreground = Some(hwnd);
             return 0;
         }
+        if is_preferred_window_title(state.client_id, &title) && state.best_preferred.is_none() {
+            state.best_preferred = Some(hwnd);
+        }
         if state.best_visible.is_none() {
             state.best_visible = Some(hwnd);
         }
@@ -448,11 +489,13 @@ mod win32_split {
         }
         let pid_map = pid_exe_map();
         let mut state = EnumSearchState {
+            client_id,
             wanted_names,
             pid_map: &pid_map,
             exclude_pid: std::process::id(),
             foreground: unsafe { GetForegroundWindow() },
             best_foreground: None,
+            best_preferred: None,
             best_visible: None,
             best_minimized: None,
         };
@@ -464,6 +507,7 @@ mod win32_split {
         }
         state
             .best_foreground
+            .or(state.best_preferred)
             .or(state.best_visible)
             .or(state.best_minimized)
     }
@@ -478,8 +522,8 @@ mod win32_split {
         // 先让轻画立刻贴左占 2/3，让出右侧空间
         let _ = apply_visible_rect(qinghua_hwnd, left_rect);
 
-        // 后台轮询等待外部软件主窗口出现（覆盖已运行切换与冷启动）
-        let deadline = Instant::now() + Duration::from_secs(6);
+        // 后台轮询等待外部软件主窗口出现（覆盖已运行切换与较慢的 Chromium 冷启动）
+        let deadline = Instant::now() + Duration::from_secs(10);
         let mut external_hwnd: Option<*mut c_void> = None;
         while Instant::now() < deadline {
             if let Some(found) = find_target_window(client_id) {
@@ -495,14 +539,21 @@ mod win32_split {
 
         // 稍作短暂稳态缓冲（防止冷启动首帧立刻自改尺寸），再把外部窗口贴右占 1/3
         std::thread::sleep(Duration::from_millis(120));
+        let mut final_right = right_rect;
         if apply_visible_rect(ext_hwnd, right_rect) {
             if let Some((actual_right, _)) = visible_bounds(ext_hwnd) {
                 if let Some((adj_left, adj_right)) =
                     reconcile_rects_for_actual_right(work, right_rect, actual_right)
                 {
+                    final_right = adj_right;
                     let _ = apply_visible_rect(ext_hwnd, adj_right);
                     let _ = apply_visible_rect(qinghua_hwnd, adj_left);
                 }
+            }
+            // 部分 Chromium 客户端冷启动首帧后会按上次记忆自动恢复最大化（show_state=3），复查并二次贴右
+            std::thread::sleep(Duration::from_millis(220));
+            if unsafe { IsZoomed(ext_hwnd) != 0 } {
+                let _ = apply_visible_rect(ext_hwnd, final_right);
             }
             unsafe {
                 SetForegroundWindow(ext_hwnd);
@@ -593,5 +644,23 @@ mod tests {
                 bottom: 807,
             }
         );
+    }
+
+    #[test]
+    fn filters_doubao_browser_windows_and_prefers_workspace_window() {
+        assert!(should_ignore_window_title("doubao-work", "新标签页"));
+        assert!(should_ignore_window_title(
+            "doubao-work",
+            "新标签页 - 豆包工作浏览器"
+        ));
+        assert!(!should_ignore_window_title("doubao-work", "豆包工作"));
+        assert!(!should_ignore_window_title("workbuddy", "新标签页"));
+
+        assert!(is_preferred_window_title("doubao-work", "豆包工作"));
+        assert!(!is_preferred_window_title(
+            "doubao-work",
+            "新标签页 - 豆包工作浏览器"
+        ));
+        assert!(!is_preferred_window_title("workbuddy", "豆包工作"));
     }
 }

@@ -172,7 +172,7 @@ export function buildDevLaunchUri(clientId, prompt = '') {
     case 'doubao-work':
       return enc
         ? { uri: `doubaowork://flow/chat/chat_page?open_new_conversation=1&input_text=${enc}`, promptPrefilled: true }
-        : { uri: 'doubaowork://', promptPrefilled: false }
+        : { uri: 'doubaowork://flow/chat/chat_page', promptPrefilled: false }
     case 'antigravity':
       return enc
         ? { uri: `antigravity://open?prompt=${enc}`, promptPrefilled: true }
