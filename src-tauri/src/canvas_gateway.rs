@@ -260,7 +260,9 @@ pub fn canvas_mcp_launch_client(
 ) -> Result<McpLaunchResult, String> {
     let home = user_home_dir()?;
     refresh_persist_info_if_started(&app);
-    launch_external_client(&client_id, prompt.as_deref(), &home)
+    let result = launch_external_client(&client_id, prompt.as_deref(), &home)?;
+    crate::canvas_mcp_split::arrange_split_screen_async(&app, &client_id);
+    Ok(result)
 }
 
 #[tauri::command]

@@ -104,11 +104,11 @@ pub fn build_launch_uri(
     }
 }
 
-fn process_names_for_client(client_id: &str) -> &'static [&'static str] {
+pub(crate) fn process_names_for_client(client_id: &str) -> &'static [&'static str] {
     match client_id {
         "workbuddy" => &["workbuddy.exe", "workbuddy-app.exe"],
         "antigravity" => &["antigravity.exe"],
-        "codex" => &["codex.exe"],
+        "codex" => &["codex.exe", "chatgpt.exe"],
         "claude-code" => &["claude.exe"],
         "doubao-work" => &["doubaowork.exe"],
         "cursor" => &["cursor.exe"],

@@ -23,6 +23,7 @@ mod browser_view_input;
 mod browser_view_rules;
 mod canvas_gateway;
 mod canvas_mcp_launcher;
+mod canvas_mcp_split;
 mod clipper_receiver;
 mod clipper_update;
 mod credential_vault;
