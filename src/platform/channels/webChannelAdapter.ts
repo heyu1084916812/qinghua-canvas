@@ -126,7 +126,7 @@ export function createWebChannelAdapter(config: ResolvedChannelConfig, deps: Cha
     return { ...fallbackSite, ...(config.baseUrl ? { url: config.baseUrl } : {}) }
   }
 
-  const execute = async (kind: WebChannelCapability, modelId: string, prompt: string, params: Record<string, unknown>, inputs: readonly NodeInput[], signal: AbortSignal): Promise<RawAsyncOutput> => {
+  const execute = async (kind: WebChannelCapability, modelId: string, prompt: string, params: Record<string, unknown>, inputs: readonly NodeInput[], signal: AbortSignal, requestTimeoutMs?: number): Promise<RawAsyncOutput> => {
     if (signal.aborted) throw new DOMException('已取消', 'AbortError')
     const viewRunner = deps.browserView?.runAsync
     const agentRunner = deps.agentBrowser?.runAsync
@@ -156,7 +156,8 @@ export function createWebChannelAdapter(config: ResolvedChannelConfig, deps: Cha
     const config = webRunConfig(model, params)
     const { resolution, size } = config
     const needsUpscale = (kind === 'image' && (resolution === '2K' || resolution === '4K')) || (kind === 'video' && (size === '1080p' || size === '4K' || size === '270p-gif'))
-    const scriptTimeoutMs = kind === 'video' ? (needsUpscale ? 240_000 : 180_000) : (needsUpscale ? 180_000 : 110_000)
+    const baseScriptTimeoutMs = kind === 'video' ? (needsUpscale ? 240_000 : 180_000) : kind === 'chat' ? 120_000 : (needsUpscale ? 180_000 : 110_000)
+    const scriptTimeoutMs = Math.max(baseScriptTimeoutMs, requestTimeoutMs ?? 0)
     // Deadline includes the history lookup, settings, 40s submit gate, uploads and deferred rename.
     const runTimeoutMs = scriptTimeoutMs + 120_000 + (site.id === 'flow' ? 180_000 * imageInputs.length : imageInputs.length ? 90_000 : 0)
     const effectivePrompt = formatWebRunPrompt(site.id, prompt, model, config)
@@ -344,7 +345,7 @@ export function createWebChannelAdapter(config: ResolvedChannelConfig, deps: Cha
       return materializeAssets(out, 'video', request.prompt, signal)
     },
     async completeText(request, signal) {
-      const out = await execute('chat', request.model, request.prompt, request.params, request.inputs, signal)
+      const out = await execute('chat', request.model, request.prompt, request.params, request.inputs, signal, request.timeoutMs)
       if (!out.text?.trim()) throw validationError(`${fallbackSite.name} 未返回有效文本回复`)
       return { text: out.text, finishReason: 'stop' }
     },

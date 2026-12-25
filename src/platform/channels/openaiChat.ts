@@ -883,7 +883,7 @@ export function createOpenAiChatAdapter(config: OpenAiChatConfig, deps: ChannelD
       },
       /**
        * 调用方可以自带等待上限（Agent 多轮比普通文本重，见 `RunRequestBase.timeoutMs`）；
-       * 不给就还是 60 秒。
+       * 不给就按 `CHAT_TIMEOUT_MS`（120 秒）。
        */
       timeoutMs: request.timeoutMs ?? CHAT_TIMEOUT_MS,
     }

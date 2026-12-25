@@ -34,8 +34,12 @@ export interface CanvasTextRequest {
   text: string
   inputs?: NodeInput[]
   params?: Record<string, unknown>
+  timeoutMs?: number
   signal: AbortSignal
 }
+
+/** 画布提示词节点默认等待上限：120 秒（#1360，长策划与思考模型不再 60 秒熔断） */
+const CANVAS_TEXT_TIMEOUT_MS = 120_000
 
 export type CanvasCompleteText = (request: CanvasTextRequest) => Promise<string>
 
@@ -92,7 +96,7 @@ export async function completeCanvasText(
       signal,
       call: async (callSignal) => {
         const result = await ports.generation.completeText(
-          { channel, model: webParsed.modelId, request: { kind: 'text', prompt, inputs: inputs ?? [], params: request.params ?? {} }, hints: { operationId } },
+          { channel, model: webParsed.modelId, request: { kind: 'text', prompt, inputs: inputs ?? [], params: request.params ?? {}, timeoutMs: request.timeoutMs ?? CANVAS_TEXT_TIMEOUT_MS }, hints: { operationId } },
           callSignal,
         )
         return result.text
@@ -135,6 +139,7 @@ export async function completeCanvasText(
             prompt,
             inputs: inputs ?? [],
             params: {},
+            timeoutMs: request.timeoutMs ?? CANVAS_TEXT_TIMEOUT_MS,
           },
           hints: { operationId },
         },

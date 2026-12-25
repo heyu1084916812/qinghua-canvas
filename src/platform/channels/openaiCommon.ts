@@ -28,8 +28,8 @@ export const IMAGE_GENERATE_TIMEOUT_MS = 300_000
 export const IMAGE_TASK_POLL_TIMEOUT_MS = 60_000
 /** 上游已出图后的 URL 下载不该再等五分钟；超时后还有壳回落与内联备用源。 */
 export const IMAGE_ASSET_DOWNLOAD_TIMEOUT_MS = 60_000
-/** 聊天比出图快得多，且中转常对长连接掐得更早，单独给一个更短的超时 */
-export const CHAT_TIMEOUT_MS = 60_000
+/** 提示词策划与思考模型常超过 60 秒，默认聊天超时放宽到 120 秒（#1360） */
+export const CHAT_TIMEOUT_MS = 120_000
 
 /** mime → 上传文件名后缀；未知类型回落到 png（多数图床按内容嗅探，后缀只作提示） */
 export function fileExtensionOf(mime: string): string {

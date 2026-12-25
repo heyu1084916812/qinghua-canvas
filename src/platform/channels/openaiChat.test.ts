@@ -952,4 +952,21 @@ describe('openaiChat adapter / 多轮消息', () => {
     expect(readSpy).toHaveBeenCalledTimes(1)
     expect(bodies).toHaveLength(2)
   })
+
+  it('#1360 默认聊天超时提升至 120 秒且允许调用方显式覆盖', async () => {
+    const seenTimeouts: Array<number | undefined> = []
+    const net = createMemoryNetwork({
+      handler: async (req) => {
+        seenTimeouts.push(req.timeoutMs)
+        return resp(200, { choices: [{ message: { content: 'ok' }, finish_reason: 'stop' }] })
+      },
+    })
+    const adapter = createOpenAiChatAdapter(cfg, {
+      network: net,
+      assets: platformWith([]).assets,
+    })
+    await adapter.completeText(request([]), signal)
+    await adapter.completeText({ ...request([]), timeoutMs: 150_000 }, signal)
+    expect(seenTimeouts).toEqual([120_000, 150_000])
+  })
 })

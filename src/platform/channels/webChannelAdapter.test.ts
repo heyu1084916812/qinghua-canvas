@@ -376,6 +376,7 @@ describe('webChannelAdapter', () => {
     expect(res.text).toBe('优化后的中文提示词')
     const chatScript = (browser.runAsync as ReturnType<typeof vi.fn>).mock.calls[0]?.[2] as string
     expect(chatScript).toContain('"modelId":"chat-thinking"')
+    expect(chatScript).toContain('"timeoutMs":120000')
 
     const doubaoImgBrowser = browserMock({
       status: 'ok',

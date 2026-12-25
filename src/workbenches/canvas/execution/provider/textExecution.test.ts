@@ -70,9 +70,26 @@ describe('canvas text execution', () => {
       prompt: 'system\n\ndraft',
       inputs: [],
       params: {},
+      timeoutMs: 120_000,
     })
     expect(request.hints).toHaveProperty('operationId')
     expect(callSignal.aborted).toBe(signal.aborted)
+  })
+
+  it('#1360 允许显式覆盖提示词节点请求超时时间', async () => {
+    const { generation, ports, signal } = setup()
+    await completeCanvasText({
+      channelId: 'ch-valid',
+      model: 'chat-model',
+      subjectId: 'prompt-1',
+      purpose: 'compose',
+      system: '',
+      text: 'draft',
+      timeoutMs: 180_000,
+      signal,
+    }, ports)
+    const [req] = generation.completeText.mock.calls[0] as unknown as [Record<string, unknown>]
+    expect(req.request).toMatchObject({ timeoutMs: 180_000 })
   })
 
   it('缺可用模型时零付费请求', async () => {
