@@ -96,6 +96,7 @@ export async function generateImage(
           prepared.spec!,
           await toDataUris(core, request),
           signal,
+          prepared.background,
         )
       : prepared.files.length > 0
         ? postEdits(

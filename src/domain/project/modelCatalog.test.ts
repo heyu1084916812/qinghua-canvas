@@ -328,9 +328,9 @@ describe('panelModelOptions', () => {
   it('★ 固定显示名即使渠道里没有同名模型，也能取到分类（切类别不被误清）', () => {
     const channels = [ch({ id: 'A', models: [cap('mock-image-1')] })]
     // 渠道里根本没有 GPT Image 2.5 Flare，但它是固定生图名
-    expect(categoryOfLogical(channels, 'GPT Image 2.5 Flare', 'A')).toBe('image')
-    expect(categoryOfLogical(channels, 'GPT-6 Astra', 'A')).toBe('chat')
-    expect(categoryOfLogical(channels, '即梦 2.5', 'A')).toBe('video')
+    expect(categoryOfLogical(channels, 'GPT Image 2.5 Fast', 'A')).toBe('image')
+    expect(categoryOfLogical(channels, 'GPT-6.3', 'A')).toBe('chat')
+    expect(categoryOfLogical(channels, 'Seedance 2.5', 'A')).toBe('video')
   })
 })
 
@@ -355,10 +355,10 @@ describe('channelIdForLogical', () => {
       ch({
         id: 'comfly',
         models: [cap('mock-image-1')],
-        modelMap: { 'Nano Banana 2': 'gemini-3.1-flash-image' },
+        modelMap: { 'Nano Banana 2.1': 'gemini-nano-banana-2.1' },
       }),
     ]
-    expect(channelIdForLogical(channels, 'Nano Banana 2', 'ch_builtin_modelscope')).toBe('comfly')
+    expect(channelIdForLogical(channels, 'Nano Banana 2.1', 'ch_builtin_modelscope')).toBe('comfly')
   })
 
   it('★ 渠道勾的是已知上游别名时也能按展示名找到', () => {

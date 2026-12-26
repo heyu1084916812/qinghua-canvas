@@ -63,5 +63,13 @@ describe('statusToFailure · 429', () => {
       expect(toModelCapability(id).category).toBe('video')
     }
     expect(toModelCapability('gemini-nano-banana-3').category).toBe('image')
+    expect(toModelCapability('gpt-image-2.6-flare').category).toBe('image')
+    expect(toModelCapability('gpt-image-2.6-sunburst').category).toBe('image')
+    expect(toModelCapability('doubao-seedream-5.5').category).toBe('image')
+    expect(toModelCapability('gemini-4-neon').category).toBe('chat')
+    expect(toModelCapability('gemini-4-carbon').category).toBe('chat')
+    expect(toModelCapability('gemini-helium').category).toBe('chat')
+    expect(toModelCapability('gemini-4-hydrogen').category).toBe('chat')
+    expect(toModelCapability('gpt-6.3-astra').category).toBe('chat')
   })
 })

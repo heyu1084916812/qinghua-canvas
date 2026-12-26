@@ -366,6 +366,7 @@ const ALIASES: Record<string, string> = {
   'Agnes Video 2.0': 'agnes-video-v2.0',
   'Agnes Video 2.5': 'agnes-video-2.5',
   'Agnes Video 2.5 Flash': 'agnes-video-2.5-flash',
+  'Seedance 2.5': 'seedance-2.5',
   '即梦 2.5': 'seedance-2.5',
   'doubao-seedance-2.5': 'seedance-2.5',
   'doubao-seedance-2.0': 'seedance-2.0',

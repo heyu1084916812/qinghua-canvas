@@ -88,8 +88,30 @@ export function presetDisplayName(model: Pick<PresetModel, 'id' | 'label'>): str
  * `GPT-Image-2.5 Flare`）—— 前端显示名由用户拍板，映射表负责对上真实 ID。
  */
 export const PRESET_IMAGE_MODELS: readonly PresetModel[] = [
-  { id: 'GPT Image 2.5 Flare', category: 'image', vendor: 'openai' },
-  { id: 'GPT Image 2.5 Sunburst', category: 'image', vendor: 'openai' },
+  {
+    id: 'GPT Image 2.6 Fast',
+    category: 'image',
+    vendor: 'openai',
+    aliases: ['gpt-image-2.6-fast', 'gpt-image-2.6-flare'],
+  },
+  {
+    id: 'GPT Image 2.6 Pro',
+    category: 'image',
+    vendor: 'openai',
+    aliases: ['gpt-image-2.6-pro', 'gpt-image-2.6-sunburst'],
+  },
+  {
+    id: 'GPT Image 2.5 Fast',
+    category: 'image',
+    vendor: 'openai',
+    aliases: ['gpt-image-2.5-fast', 'gpt-image-2.5-flare', 'GPT Image 2.5 Flare'],
+  },
+  {
+    id: 'GPT Image 2.5 Pro',
+    category: 'image',
+    vendor: 'openai',
+    aliases: ['gpt-image-2.5-pro', 'gpt-image-2.5-sunburst', 'GPT Image 2.5 Sunburst'],
+  },
   /** 用户点名的那个：前端必须是 `GPT Image 2`，不是 `gpt-image-2` */
   { id: 'GPT Image 2', category: 'image', vendor: 'openai', aliases: ['gpt-image-2'] },
   {
@@ -105,56 +127,31 @@ export const PRESET_IMAGE_MODELS: readonly PresetModel[] = [
     vendor: 'google',
     aliases: ['gemini-nano-banana-2.1'],
   },
-  { id: 'Nano Banana 2', category: 'image', vendor: 'google', aliases: ['gemini-3.1-flash-image'] },
+  {
+    id: 'Seedream 5.5',
+    category: 'image',
+    vendor: 'jimeng',
+    aliases: ['doubao-seedream-5.5', 'doubao-seedream-5-5', 'seedream-5.5', 'seedream-5-5'],
+  },
   { id: 'Midjourney', category: 'image', vendor: 'midjourney' },
 ]
 
-/**
- * 对话四个（用户 2026-09-27 拍板：OpenAI 三个全要，Google 只留 Gemini 3.8 Flash）。
- *
- * 「最新」的判据是官方文档（OpenAI models 页 / Google Gemini API models 页）
- * 的发布顺序，不是榜单排名 —— 用户要的是「最新的前三个」，不是「最强的三个」。
- */
 export const PRESET_CHAT_MODELS: readonly PresetModel[] = [
-  { id: 'GPT-6 Astra', category: 'chat', vendor: 'openai', aliases: ['gpt-6-astra'] },
-  { id: 'GPT-6 Sol', category: 'chat', vendor: 'openai', aliases: ['gpt-6-sol'] },
-  { id: 'GPT-6 Luna', category: 'chat', vendor: 'openai', aliases: ['gpt-6-luna'] },
-  { id: 'Gemini 3.8 Flash', category: 'chat', vendor: 'google', aliases: ['gemini-3.8-flash'] },
-  /**
-   * 用户 2026-10-15 点名补的三个对话模型（对账 #519）。
-   *
-   * 上游 ID 取自 `154.19.242.25:7863/v1/models` 实测：`cn:` / `global:` 两套前缀
-   * **都写成别名** —— 少写一套，渠道上报另一套时它就会以「另一个模型」的身份
-   * 漏回下拉（同一个模型在界面上出现两行）。
-   */
+  { id: 'Gemini Neon', category: 'chat', vendor: 'google', aliases: ['gemini-4-neon', 'gemini-neon'] },
+  { id: 'Gemini Carbon', category: 'chat', vendor: 'google', aliases: ['gemini-4-carbon', 'gemini-carbon'] },
+  { id: 'Gemini Helium', category: 'chat', vendor: 'google', aliases: ['gemini-helium', 'gemini-4-helium'] },
+  { id: 'Gemini Hydrogen', category: 'chat', vendor: 'google', aliases: ['gemini-4-hydrogen', 'gemini-hydrogen'] },
+  { id: 'GPT-6.3', category: 'chat', vendor: 'openai', aliases: ['gpt-6.3', 'gpt-6.3-astra', 'gpt-6-3'] },
   {
     id: 'Deepseek 4.1 Flash',
     category: 'chat',
     vendor: 'deepseek',
     aliases: ['cn:deepseek-v4.1-flash', 'global:deepseek-v4.1-flash', 'global:deepseek-v4.1-flash-sg'],
   },
-  {
-    id: 'GLM 5.3 Flash',
-    category: 'chat',
-    vendor: 'zhipu',
-    aliases: ['cn:glm-5.3-flash', 'global:glm-5.3-flash'],
-  },
-  {
-    id: 'HY 4',
-    category: 'chat',
-    vendor: 'tencent',
-    aliases: ['cn:hy4-preview', 'cn:hy4-preview-f', 'global:hy4-preview', 'global:hy4-preview-f'],
-  },
 ]
 
-/**
- * 视频五个（用户 2026-09-27：「视频只要前五个先」）。
- *
- * 顺序 = 我给用户的候选顺序：榜单未收录但官方已发的两个放在最前，
- * 其后是 Artificial Analysis Video Arena 文生/图生两张榜的综合前十里的前几名。
- */
 export const PRESET_VIDEO_MODELS: readonly PresetModel[] = [
-  { id: '即梦 2.5', category: 'video', vendor: 'bytedance', aliases: ['seedance-2.5'] },
+  { id: 'Seedance 2.5', category: 'video', vendor: 'bytedance', aliases: ['seedance-2.5', '即梦 2.5'] },
   {
     id: 'Seedance 2.5 Flash',
     category: 'video',
@@ -169,7 +166,6 @@ export const PRESET_VIDEO_MODELS: readonly PresetModel[] = [
   },
   { id: 'Minimax H3 Max', category: 'video', vendor: 'fal' },
   { id: 'MiniMax H3', category: 'video', vendor: 'minimax' },
-  { id: 'Wan 3.0', category: 'video', vendor: 'alibaba' },
   {
     id: 'HappyWan-Prime',
     category: 'video',
@@ -231,28 +227,8 @@ export const PRESET_AUDIO_MODELS: readonly PresetModel[] = [
  *   - 生图 → `agnes-image-2.5-flash`（官方写明综合超越 2.1 Flash，当前免费）
  *   - 视频 → `agnes-video-2.5-flash`（官方当前限时免费；旧的 2.0 显示名继续作为别名归一）
  */
-export const PRESET_AGNES_MODELS: readonly PresetModel[] = [
-  {
-    id: 'Agnes 2.5 Flash',
-    category: 'chat',
-    vendor: 'agnes',
-    /** 上游 id + **旧显示名**都当别名：老会话 / 老映射 / 渠道上报的旧名字一并归一 */
-    aliases: ['agnes-2.5-flash', 'Agnes 2.0 Flash', 'agnes-2.0-flash'],
-  },
-  { id: 'Agnes 3.0 Flash', category: 'chat', vendor: 'agnes', aliases: ['agnes-3.0-flash'] },
-  {
-    id: 'Agnes Image 2.5 Flash',
-    category: 'image',
-    vendor: 'agnes',
-    aliases: ['agnes-image-2.5-flash'],
-  },
-  {
-    id: 'Agnes Video 2.5 Flash',
-    category: 'video',
-    vendor: 'agnes',
-    aliases: ['agnes-video-2.5-flash', 'Agnes Video 2.0', 'agnes-video-v2.0'],
-  },
-]
+/** Agnes 预设已按用户 2026-12-26 要求清出内置目录（保留空导出维持兼容）。 */
+export const PRESET_AGNES_MODELS: readonly PresetModel[] = []
 
 export const PRESET_MODELS: readonly PresetModel[] = [
   ...PRESET_AGNES_MODELS,

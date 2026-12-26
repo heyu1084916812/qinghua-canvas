@@ -263,9 +263,11 @@ export const IMAGE_PARAM_SPECS: Record<string, ImageParamSpec> = {
       [
         /** 基础三档 */
         ['gpt-image-2', OPENAI_IMAGE_QUALITIES],
-        /** 2.5 那两档多 `xhigh` / `max`（官方规范点名） */
+        /** 2.5 / 2.6 的 Fast(flare) 与 Pro(sunburst) 均支持五档画质 */
         ['gpt-image-2.5-flare', OPENAI_IMAGE_QUALITIES_25],
         ['gpt-image-2.5-sunburst', OPENAI_IMAGE_QUALITIES_25],
+        ['gpt-image-2.6-flare', OPENAI_IMAGE_QUALITIES_25],
+        ['gpt-image-2.6-sunburst', OPENAI_IMAGE_QUALITIES_25],
       ] as const
     ).map(([id, qualities]) => [
       id,
@@ -280,6 +282,16 @@ export const IMAGE_PARAM_SPECS: Record<string, ImageParamSpec> = {
       },
     ]),
   ),
+  /** **即梦 Seedream 5.5（`doubao-seedream-5.5`）**：1K/1.5K/2K/3K/4K、8 档画幅、透明底、最多 10 张参考图 */
+  'doubao-seedream-5.5': {
+    sizes: ['1K', '1.5K', '2K', '3K', '4K'],
+    ratios: AGNES_IMAGE_RATIOS,
+    qualities: [],
+    backgrounds: OPENAI_IMAGE_BACKGROUNDS,
+    counts: IMAGE_COUNTS,
+    maxReferenceImages: 10,
+    dialect: 'tier',
+  },
   /**
    * **Nano Banana Pro（`gemini-3-pro-image`）** —— 参数全部来自 Google 官方文档
    * 《图片生成》（2026-10-16 复读官方尺寸表）：宽高比 **10 档**、
@@ -373,8 +385,20 @@ const ALIASES: Record<string, string> = {
   'Agnes Image 2.1 Flash': 'agnes-image-2.1-flash',
   'Agnes Image 2.5 Flash': 'agnes-image-2.5-flash',
   'GPT Image 2': 'gpt-image-2',
+  'GPT Image 2.5 Fast': 'gpt-image-2.5-flare',
+  'GPT Image 2.5 Pro': 'gpt-image-2.5-sunburst',
   'GPT Image 2.5 Flare': 'gpt-image-2.5-flare',
   'GPT Image 2.5 Sunburst': 'gpt-image-2.5-sunburst',
+  'gpt-image-2.5-fast': 'gpt-image-2.5-flare',
+  'gpt-image-2.5-pro': 'gpt-image-2.5-sunburst',
+  'GPT Image 2.6 Fast': 'gpt-image-2.6-flare',
+  'GPT Image 2.6 Pro': 'gpt-image-2.6-sunburst',
+  'gpt-image-2.6-fast': 'gpt-image-2.6-flare',
+  'gpt-image-2.6-pro': 'gpt-image-2.6-sunburst',
+  'Seedream 5.5': 'doubao-seedream-5.5',
+  'doubao-seedream-5-5': 'doubao-seedream-5.5',
+  'seedream-5.5': 'doubao-seedream-5.5',
+  'seedream-5-5': 'doubao-seedream-5.5',
   'Nano Banana 3': 'gemini-nano-banana-3',
   'Nano Banana Pro': 'gemini-3-pro-image',
   'Nano Banana 2.1': 'gemini-nano-banana-2.1',
@@ -394,6 +418,11 @@ export function imageParamsFor(model: string): ImageParamSpec | undefined {
    * 见用户渠道里那 50 个缓存模型），它们**参数口径一样**，按前缀归一即可 ——
    * 逐个列举迟早漏，漏了就退回通用档位、又变成「通用设置」。
    */
+  if (/^gpt-image-2\.6-(?:flare|fast)/i.test(name)) return IMAGE_PARAM_SPECS['gpt-image-2.6-flare']
+  if (/^gpt-image-2\.6-(?:sunburst|pro)/i.test(name)) return IMAGE_PARAM_SPECS['gpt-image-2.6-sunburst']
+  if (/^gpt-image-2\.5-(?:flare|fast)/i.test(name)) return IMAGE_PARAM_SPECS['gpt-image-2.5-flare']
+  if (/^gpt-image-2\.5-(?:sunburst|pro)/i.test(name)) return IMAGE_PARAM_SPECS['gpt-image-2.5-sunburst']
+  if (/^(?:doubao-)?seedream-5[.-]5(?:-|$)/i.test(name)) return IMAGE_PARAM_SPECS['doubao-seedream-5.5']
   if (/^gemini-3-pro-image/.test(name)) return IMAGE_PARAM_SPECS['gemini-3-pro-image']
   if (/^nano-banana-pro(?:-|$)/.test(name)) {
     return IMAGE_PARAM_SPECS['gemini-3-pro-image']

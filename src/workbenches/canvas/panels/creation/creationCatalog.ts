@@ -70,5 +70,5 @@ export function backgroundLabelOf(value: string): string {
 }
 
 export function resolutionValueOf(size: string): string {
-  return /^\d+k$/i.test(size) ? size.toLowerCase() : size
+  return /^\d+(?:\.\d+)?k$/i.test(size) ? size.toLowerCase() : size
 }

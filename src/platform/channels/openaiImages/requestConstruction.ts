@@ -136,6 +136,7 @@ export function postSpecGenerations(
   spec: ImageParamSpec,
   images: readonly string[],
   signal: AbortSignal,
+  background?: string | null,
 ) {
   const wantedRatio = typeof request.params.ratio === 'string' ? request.params.ratio : ''
   const ratio = spec.ratios.includes(wantedRatio) ? wantedRatio : spec.ratios[0]
@@ -152,6 +153,7 @@ export function postSpecGenerations(
         prompt: request.prompt,
         size,
         ...(spec.dialect === 'tier' && ratio ? { ratio } : {}),
+        ...(background ? { background } : {}),
         ...(images.length > 0 ? { image: images } : {}),
         response_format: core.imageResponseFormat,
       },

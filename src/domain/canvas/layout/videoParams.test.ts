@@ -73,15 +73,16 @@ describe('videoParamsFor · 视频模型各自的参数能力', () => {
    * 这些档位不是我们推断的：它们就是该站点创作面板上**真实可选**的档位，
    * 所以「面板多摆一格 / 少摆一格」都是可测的事实。
    */
-  it('★★ 即梦 2.5（Seedance 2.5）：8 个模式 / 4–30 秒 / 三个清晰度 / 有音频与数量', () => {
-    const spec = videoParamsFor('即梦 2.5')
+  it('★★ Seedance 2.5（含旧名 即梦 2.5）：8 个模式 / 4–30 秒 / 三个清晰度 / 有音频与数量', () => {
+    const spec = videoParamsFor('Seedance 2.5')
     expect(spec?.modes).toHaveLength(8)
     expect(spec?.disabledModes).toEqual(['video-edit'])
     expect(spec?.seconds).toEqual({ min: 4, max: 30, default: 5 })
     expect(spec?.sizes).toEqual(['480P', '720P', '1080P'])
     expect(spec?.supportsAudio).toBe(true)
     expect(spec?.counts).toEqual([1, 2, 4])
-    /** 上游 ID 也要命中同一份规格，否则面板与适配器会各发一套 */
+    /** 上游 ID 与旧名都要命中同一份规格，否则面板与适配器会各发一套 */
+    expect(videoParamsFor('即梦 2.5')).toBe(spec)
     expect(videoParamsFor('doubao-seedance-2.5')?.modes).toHaveLength(8)
   })
 

@@ -21,19 +21,19 @@ describe('resolveUpstreamModel', () => {
   it('show-name rename keeps the existing alias mapping', () => {
     expect(
       resolveUpstreamModel(
-        { 'Agnes Video 2.0': 'agnes-video-2.5-flash' },
-        'Agnes Video 2.5 Flash',
+        { 'GPT Image 2.5 Flare': 'gpt-image-2.5-flare' },
+        'GPT Image 2.5 Fast',
       ),
-    ).toBe('agnes-video-2.5-flash')
+    ).toBe('gpt-image-2.5-flare')
   })
 
   it('explicitly clearing the current show-name does not revive a legacy alias', () => {
     expect(
       resolveUpstreamModel(
-        { 'Agnes Video 2.5 Flash': '', 'Agnes Video 2.0': 'agnes-video-2.5-flash' },
-        'Agnes Video 2.5 Flash',
+        { 'GPT Image 2.5 Fast': '', 'GPT Image 2.5 Flare': 'gpt-image-2.5-flare' },
+        'GPT Image 2.5 Fast',
       ),
-    ).toBe('Agnes Video 2.5 Flash')
+    ).toBe('GPT Image 2.5 Fast')
   })
 
   it('★ 显式配成空串 = 未配，退回恒等（不是「映射成空 ID」）', () => {

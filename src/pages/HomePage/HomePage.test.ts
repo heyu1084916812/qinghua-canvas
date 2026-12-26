@@ -287,8 +287,8 @@ describe('HomePage Studio Launchpad', () => {
       },
     ]
     ch.modelMap = {
-      'Gemini 3.8 Flash': 'vendor-gemini-3-8',
-      'GPT-6 Astra': 'vendor-gpt-6',
+      'Gemini Neon': 'vendor-gemini-3-8',
+      'GPT-6.3': 'vendor-gpt-6',
     }
     await platform.storage.put('channels', { ...ch })
 
@@ -321,7 +321,7 @@ describe('HomePage Studio Launchpad', () => {
     })
     await flush()
 
-    expect(collectText(root.findByProps({ 'data-home-agent-model': true }))).toBe('GPT-6 Astra')
+    expect(collectText(root.findByProps({ 'data-home-agent-model': true }))).toBe('Gemini Neon')
 
     await act(async () => {
       root.findByProps({ 'data-home-cat-pet': true }).props.onContextMenu({
@@ -341,13 +341,13 @@ describe('HomePage Studio Launchpad', () => {
     expect(getPixelCatPrefs().skinId).toBe('wizard')
 
     await act(async () => {
-      root.findByProps({ 'data-home-model-option': 'Gemini 3.8 Flash' }).props.onClick()
+      root.findByProps({ 'data-home-model-option': 'GPT-6.3' }).props.onClick()
     })
     await flush()
 
-    expect(collectText(root.findByProps({ 'data-home-agent-model': true }))).toBe('Gemini 3.8 Flash')
+    expect(collectText(root.findByProps({ 'data-home-agent-model': true }))).toBe('GPT-6.3')
     const saved = await presetStore.loadAgentDefault()
-    expect(saved?.model).toBe('Gemini 3.8 Flash')
+    expect(saved?.model).toBe('GPT-6.3')
 
     const chip = root.findAllByProps({ 'data-home-prompt-chip': true })[0]
     await act(async () => {
@@ -361,7 +361,7 @@ describe('HomePage Studio Launchpad', () => {
     const locNode = root.find((node) => typeof node.props['data-test-location'] === 'string')
     const createdId = String(locNode.props['data-test-location']).replace('/canvas/', '')
     const handoff = takePromptAgentHandoff(createdId)
-    expect(handoff?.model).toBe('Gemini 3.8 Flash')
+    expect(handoff?.model).toBe('GPT-6.3')
     clearAgentHandoff(createdId)
 
     await act(async () => {
@@ -387,8 +387,8 @@ describe('HomePage Studio Launchpad', () => {
       { id: 'chat-ds', category: 'chat', inputTypes: ['text'] },
     ]
     ch.modelMap = {
-      'Nano Banana 2': 'img-flux',
-      '即梦 2.5': 'vid-veo',
+      'Nano Banana 2.1': 'img-flux',
+      'Seedance 2.5': 'vid-veo',
       'ElevenLabs V3': 'aud-eleven',
       'Deepseek 4.1 Flash': 'chat-ds',
     }
@@ -436,7 +436,7 @@ describe('HomePage Studio Launchpad', () => {
       root.findByProps({ 'data-param-chip': 'home-gen-model' }).props.onClick()
     })
     await act(async () => {
-      root.findByProps({ 'data-source-option': 'api::Nano Banana 2' }).props.onClick()
+      root.findByProps({ 'data-source-option': 'api::Nano Banana 2.1' }).props.onClick()
     })
     await act(async () => {
       root.findByProps({ 'data-param-chip': 'home-gen-model' }).props.onClick()
@@ -445,7 +445,7 @@ describe('HomePage Studio Launchpad', () => {
       root.findByProps({ 'data-source-media-mode': 'video' }).props.onClick()
     })
     await act(async () => {
-      root.findByProps({ 'data-source-option': 'api::即梦 2.5' }).props.onClick()
+      root.findByProps({ 'data-source-option': 'api::Seedance 2.5' }).props.onClick()
     })
     await act(async () => {
       root.findByProps({ 'data-param-chip': 'home-gen-model' }).props.onClick()
@@ -481,10 +481,10 @@ describe('HomePage Studio Launchpad', () => {
     const createdId = String(locNode.props['data-test-location']).replace('/canvas/', '')
     const handoff = takePromptAgentHandoff(createdId)
     expect(handoff).toMatchObject({
-      text: `${HOME_AUTO_EXAMPLES[0]} @[Nano Banana 2](model:Nano Banana 2) @[即梦 2.5](model:即梦 2.5) @[ElevenLabs V3](model:ElevenLabs V3)`,
+      text: `${HOME_AUTO_EXAMPLES[0]} @[Nano Banana 2.1](model:Nano Banana 2.1) @[Seedance 2.5](model:Seedance 2.5) @[ElevenLabs V3](model:ElevenLabs V3)`,
       model: 'Deepseek 4.1 Flash',
-      imageModel: 'Nano Banana 2',
-      videoModel: '即梦 2.5',
+      imageModel: 'Nano Banana 2.1',
+      videoModel: 'Seedance 2.5',
       audioModel: 'ElevenLabs V3',
       autoRun: true,
       autoSend: true,
@@ -836,7 +836,7 @@ describe('HomePage Studio Launchpad', () => {
       { id: 'chat-ds', category: 'chat', inputTypes: ['text'] },
     ]
     ch.modelMap = {
-      'Nano Banana 2': 'img-flux',
+      'Nano Banana 2.1': 'img-flux',
       'Deepseek 4.1 Flash': 'chat-ds',
     }
     await platform.storage.put('channels', { ...ch })
@@ -926,7 +926,7 @@ describe('HomePage Studio Launchpad', () => {
     })
     await flush()
     await act(async () => {
-      root.findByProps({ 'data-source-option': 'api::Nano Banana 2' }).props.onClick()
+      root.findByProps({ 'data-source-option': 'api::Nano Banana 2.1' }).props.onClick()
     })
     await act(async () => {
       root.findByProps({ 'data-param-chip': 'home-gen-model' }).props.onClick()
@@ -963,7 +963,7 @@ describe('HomePage Studio Launchpad', () => {
     const editorVal = String(
       root.findByProps({ 'data-home-agent-input': 'true' }).props['data-home-agent-value'],
     )
-    expect(editorVal).toContain('@[Nano Banana 2](model:Nano Banana 2)')
+    expect(editorVal).toContain('@[Nano Banana 2.1](model:Nano Banana 2.1)')
     expect(editorVal).toContain('@[豆包 · Seedream 5.5](model:web:doubao:seedream-5.5)')
     expect(editorVal).toContain('@[分镜拆解](skill:sk-board)')
     expect(editorVal).toContain('@[胶片影调](skill:sk-style)')

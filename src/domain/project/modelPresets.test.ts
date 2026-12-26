@@ -27,80 +27,75 @@ describe('固定模型目录', () => {
     expect(presetDisplayName({ id: 'logic-id' })).toBe('logic-id')
   })
 
-  it('★ 生图七个：Nano Banana 2.1 要、Nano Banana 2 Lite 不要、GPT Image 2 要', () => {
+  it('★ 图片十个：GPT Image 2.6/2.5 Fast & Pro + GPT Image 2 + Nano Banana + Seedream 5.5 + Midjourney', () => {
     expect(PRESET_IMAGE_MODELS.map((m) => m.id)).toEqual([
-      'GPT Image 2.5 Flare',
-      'GPT Image 2.5 Sunburst',
+      'GPT Image 2.6 Fast',
+      'GPT Image 2.6 Pro',
+      'GPT Image 2.5 Fast',
+      'GPT Image 2.5 Pro',
       'GPT Image 2',
       'Nano Banana 3',
       'Nano Banana Pro',
       'Nano Banana 2.1',
-      'Nano Banana 2',
+      'Seedream 5.5',
       'Midjourney',
     ])
     expect(PRESET_IMAGE_MODELS.some((m) => m.id.includes('Lite'))).toBe(false)
+    expect(PRESET_IMAGE_MODELS.map((m) => m.id)).not.toContain('Nano Banana 2')
+    expect(presetIdForUpstream('gpt-image-2.6-flare')).toBe('GPT Image 2.6 Fast')
+    expect(presetIdForUpstream('gpt-image-2.6-sunburst')).toBe('GPT Image 2.6 Pro')
+    expect(presetIdForUpstream('GPT Image 2.5 Flare')).toBe('GPT Image 2.5 Fast')
+    expect(presetIdForUpstream('GPT Image 2.5 Sunburst')).toBe('GPT Image 2.5 Pro')
+    expect(presetIdForUpstream('doubao-seedream-5.5')).toBe('Seedream 5.5')
   })
 
-  it('★ 对话七个：OpenAI 三个 + Gemini 3.8 Flash + 用户点名的国产三个（#519）', () => {
+  it('★ 对话六个：Gemini 4 元素四款 + GPT-6.3 + Deepseek 4.1 Flash', () => {
     expect(PRESET_CHAT_MODELS.map((m) => m.id)).toEqual([
-      'GPT-6 Astra',
-      'GPT-6 Sol',
-      'GPT-6 Luna',
-      'Gemini 3.8 Flash',
+      'Gemini Neon',
+      'Gemini Carbon',
+      'Gemini Helium',
+      'Gemini Hydrogen',
+      'GPT-6.3',
       'Deepseek 4.1 Flash',
-      'GLM 5.3 Flash',
-      'HY 4',
     ])
-    // 图 4 里的旧名字不该还在（用户明确说「这些是旧的了」）
     const ids = PRESET_CHAT_MODELS.map((m) => m.id)
-    expect(ids).not.toContain('Gemini 3.1 Pro')
-    expect(ids).not.toContain('GPT 5.5')
-    expect(ids).not.toContain('GPT 5.6 Terra')
+    expect(ids).not.toContain('GPT-6 Astra')
+    expect(ids).not.toContain('Gemini 3.8 Flash')
+    expect(ids).not.toContain('GLM 5.3 Flash')
+    expect(ids).not.toContain('HY 4')
+    expect(presetIdForUpstream('gemini-4-neon')).toBe('Gemini Neon')
+    expect(presetIdForUpstream('gemini-4-carbon')).toBe('Gemini Carbon')
+    expect(presetIdForUpstream('gemini-helium')).toBe('Gemini Helium')
+    expect(presetIdForUpstream('gemini-4-hydrogen')).toBe('Gemini Hydrogen')
+    expect(presetIdForUpstream('gpt-6.3-astra')).toBe('GPT-6.3')
   })
 
-  /**
-   * 对账 #519：这三个显示名的**别名必须覆盖 `cn:` 与 `global:` 两套前缀**。
-   *
-   * 中转站 `/v1/models` 里的 id 就是这两种形态（实测 51 个模型两种都有）。
-   * 少写一套，渠道上报另一套时它就会以「另一个模型」的身份漏回下拉
-   * （同一个模型在界面上出现两行）。
-   */
-  it('★★ 国产三个的别名覆盖 cn: 与 global: 两套前缀（#519）', () => {
-    const aliasesOf = (id: string): readonly string[] => {
-      const hit = PRESET_CHAT_MODELS.find((m) => m.id === id)!
-      return hit.aliases ?? []
-    }
-    expect(aliasesOf('Deepseek 4.1 Flash')).toEqual([
+  it('★★ Deepseek 4.1 Flash 的别名覆盖 cn: 与 global: 两套前缀', () => {
+    const hit = PRESET_CHAT_MODELS.find((m) => m.id === 'Deepseek 4.1 Flash')!
+    expect(hit.aliases).toEqual([
       'cn:deepseek-v4.1-flash',
       'global:deepseek-v4.1-flash',
       'global:deepseek-v4.1-flash-sg',
     ])
-    expect(aliasesOf('GLM 5.3 Flash')).toEqual(['cn:glm-5.3-flash', 'global:glm-5.3-flash'])
-    expect(aliasesOf('HY 4')).toEqual([
-      'cn:hy4-preview',
-      'cn:hy4-preview-f',
-      'global:hy4-preview',
-      'global:hy4-preview-f',
-    ])
-    /** 归一显示：上游 ID 进来要能映射到显示名（界面不出现两行） */
-    for (const a of [...aliasesOf('Deepseek 4.1 Flash'), ...aliasesOf('GLM 5.3 Flash'), ...aliasesOf('HY 4')]) {
-      expect(presetIdForUpstream(a)).not.toBe(a)
+    for (const a of hit.aliases ?? []) {
+      expect(presetIdForUpstream(a)).toBe('Deepseek 4.1 Flash')
     }
   })
 
-  it('★ 视频五个（用户：「只要前五个先」）', () => {
+  it('★ 视频九个：Seedance 2.5 英文名 + 其余保留项（已移除 Agnes 与 Wan 3.0）', () => {
     expect(PRESET_VIDEO_MODELS.map((m) => m.id)).toEqual([
-      '即梦 2.5',
+      'Seedance 2.5',
       'Seedance 2.5 Flash',
       'Gemini Omni Flash 1.1',
       'Minimax H3 Max',
       'MiniMax H3',
-      'Wan 3.0',
       'HappyWan-Prime',
       'HappyWan',
       'MAGI-2',
       'Kling 4.5 Preview',
     ])
+    expect(presetIdForUpstream('seedance-2.5')).toBe('Seedance 2.5')
+    expect(presetIdForUpstream('即梦 2.5')).toBe('Seedance 2.5')
     expect(presetIdForUpstream('gemini-nano-banana-3')).toBe('Nano Banana 3')
     expect(presetIdForUpstream('seedance-2.5-flash')).toBe('Seedance 2.5 Flash')
     expect(presetIdForUpstream('happywan/video-prime')).toBe('HappyWan-Prime')
@@ -109,12 +104,9 @@ describe('固定模型目录', () => {
     expect(presetIdForUpstream('video/kling/kling-4-5-preview')).toBe('Kling 4.5 Preview')
   })
 
-  it('Agnes video defaults to the currently free 2.5 Flash preset', () => {
-    const video = PRESET_AGNES_MODELS.find((m) => m.category === 'video')
-    expect(video?.id).toBe('Agnes Video 2.5 Flash')
-    expect(video?.aliases).toContain('agnes-video-2.5-flash')
-    expect(presetIdForUpstream('agnes-video-2.5-flash')).toBe('Agnes Video 2.5 Flash')
-    expect(presetIdForUpstream('agnes-video-v2.0')).toBe('Agnes Video 2.5 Flash')
+  it('Agnes 预设已从内置目录清出', () => {
+    expect(PRESET_AGNES_MODELS).toEqual([])
+    expect(PRESET_MODELS.some((m) => m.vendor === 'agnes')).toBe(false)
   })
 
   it('每个显示名只出现一次（跨分类也不重名）', () => {
@@ -170,12 +162,12 @@ describe('上游 ID ↔ 显示名', () => {
     expect(presetIdForUpstream('gpt-image-2')).toBe('GPT Image 2')
   })
 
-  it('★ 其余三家也各自归一', () => {
+  it('★ 其余几家也各自归一', () => {
     expect(presetIdForUpstream('gemini-3-pro-image')).toBe('Nano Banana Pro')
     expect(presetIdForUpstream('gemini-nano-banana-2.1')).toBe('Nano Banana 2.1')
-    expect(presetIdForUpstream('gemini-3.1-flash-image')).toBe('Nano Banana 2')
-    expect(presetIdForUpstream('gpt-6-astra')).toBe('GPT-6 Astra')
-    expect(presetIdForUpstream('seedance-2.5')).toBe('即梦 2.5')
+    expect(presetIdForUpstream('doubao-seedream-5.5')).toBe('Seedream 5.5')
+    expect(presetIdForUpstream('gpt-6.3-astra')).toBe('GPT-6.3')
+    expect(presetIdForUpstream('seedance-2.5')).toBe('Seedance 2.5')
     expect(presetIdForUpstream('gemini-omni-1.1-flash')).toBe('Gemini Omni Flash 1.1')
   })
 
@@ -213,9 +205,9 @@ describe('上游 ID ↔ 显示名', () => {
   })
 
   it('isPresetModelOfCategory 按类别收口（对话名不会被当成视频名）', () => {
-    expect(isPresetModelOfCategory('GPT-6 Astra', 'chat')).toBe(true)
-    expect(isPresetModelOfCategory('GPT-6 Astra', 'video')).toBe(false)
-    expect(isPresetModelOfCategory('GPT-6 Astra')).toBe(true)
+    expect(isPresetModelOfCategory('GPT-6.3', 'chat')).toBe(true)
+    expect(isPresetModelOfCategory('GPT-6.3', 'video')).toBe(false)
+    expect(isPresetModelOfCategory('GPT-6.3')).toBe(true)
     expect(isPresetModelOfCategory('advanced-voice', 'chat')).toBe(false)
   })
 })

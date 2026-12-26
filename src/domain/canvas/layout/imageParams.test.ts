@@ -228,4 +228,33 @@ describe('imageParamsFor · 图片模型各自的参数能力', () => {
       expect(spec?.counts).toEqual([1, 2, 4])
     }
   })
+
+  it('#1395 GPT Image 2.6/2.5 Fast & Pro 与 Seedream 5.5 官方参数规格', () => {
+    for (const name of [
+      'GPT Image 2.6 Fast',
+      'GPT Image 2.6 Pro',
+      'gpt-image-2.6-flare',
+      'gpt-image-2.6-sunburst',
+      'GPT Image 2.5 Fast',
+      'GPT Image 2.5 Pro',
+    ]) {
+      const spec = imageParamsFor(name)
+      expect(spec?.dialect).toBe('openai-images')
+      expect(spec?.sizes).toEqual(['1K', '2K', '4K'])
+      expect(spec?.ratios).toHaveLength(13)
+      expect(spec?.qualities).toEqual(['low', 'medium', 'high', 'xhigh', 'max'])
+      expect(spec?.backgrounds).toEqual(['auto', 'transparent'])
+      expect(spec?.counts).toEqual([1, 2, 4])
+    }
+    for (const name of ['Seedream 5.5', 'doubao-seedream-5.5', 'doubao-seedream-5-5', 'seedream-5.5']) {
+      const spec = imageParamsFor(name)
+      expect(spec?.dialect).toBe('tier')
+      expect(spec?.sizes).toEqual(['1K', '1.5K', '2K', '3K', '4K'])
+      expect(spec?.ratios).toHaveLength(8)
+      expect(spec?.qualities).toEqual([])
+      expect(spec?.backgrounds).toEqual(['auto', 'transparent'])
+      expect(spec?.maxReferenceImages).toBe(10)
+      expect(spec?.counts).toEqual([1, 2, 4])
+    }
+  })
 })
