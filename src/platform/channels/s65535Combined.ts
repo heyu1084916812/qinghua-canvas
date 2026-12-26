@@ -76,10 +76,11 @@ function missingKey(kind: 'chat' | 'image'): ChannelError {
   return new ChannelError({
     kind: 'http',
     status: 400,
+    verbatim: true,
     body:
       kind === 'chat'
-        ? '这条 65535 渠道还没填「对话 Key（OpenAi系）」，暂时不能做对话或提示词优化。'
-        : '这条 65535 渠道还没填「生图 Key（image2专用分组）」，暂时不能生图。',
+        ? '这条 65535 渠道还没填「对话 Key（按模型选分组）」，暂时不能做对话或提示词优化。'
+        : '这条 65535 渠道还没填「生图 Key（任务专用分组）」，暂时不能生图。',
   })
 }
 

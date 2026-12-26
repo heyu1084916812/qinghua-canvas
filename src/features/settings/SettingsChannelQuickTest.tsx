@@ -85,12 +85,26 @@ export function SettingsChannelQuickTest({
     try {
       /** 读 Key 失败（没存 / 存了坏数据）一律当「没有 Key」，下面给同一句人话 */
       let apiKey: string | null = null
-      try {
-        apiKey = groupId
-          ? await channels.loadCredentialGroupToken(channel.id, groupId)
-          : await channels.loadToken(channel.id)
-      } catch {
-        apiKey = null
+      let altApiKey: string | null = null
+      if (groupId) {
+        try {
+          apiKey = await channels.loadCredentialGroupToken(channel.id, groupId)
+        } catch {
+          apiKey = null
+        }
+      } else {
+        try {
+          apiKey = await channels.loadToken(channel.id)
+        } catch {
+          apiKey = null
+        }
+        if (channel.altCredentialRef) {
+          try {
+            altApiKey = await channels.loadToken(channel.id, 'alt')
+          } catch {
+            altApiKey = null
+          }
+        }
       }
       /**
        * 没 Key 就**在本地先说清楚**。
@@ -99,7 +113,7 @@ export function SettingsChannelQuickTest({
        * "The provided data is too small"），用户完全不知道该怎么办 ——
        * 而这里九成情况就是「还没填 Key」。
        */
-      if (!apiKey && !protocolNeedsNoToken(channel.protocol, platform.cli !== undefined)) {
+      if (!apiKey && !altApiKey && !protocolNeedsNoToken(channel.protocol, platform.cli !== undefined)) {
         throw new Error('这条渠道还没存 API Key —— 先在上面填好 Key，再回来测试')
       }
       const outcome = await runChannelQuickTest({
@@ -107,6 +121,8 @@ export function SettingsChannelQuickTest({
         channel,
         catalog: channels.protocolCatalog(),
         apiKey,
+        altApiKey,
+        fromCredentialGroup: Boolean(groupId),
         model,
         category,
         prompt: content,

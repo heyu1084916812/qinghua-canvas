@@ -480,7 +480,11 @@ export function createChannelStore(
     const group =
       ch.credentialGroups.length > 0 ? credentialGroupOf(ch, groupId) : undefined
     const groupKey = group ? await credentials.loadByRef(group.credentialRef) : null
-    const { apiKey: legacyApiKey, altApiKey } = await loadKeys(ch)
+    const { apiKey: legacyApiKey, altApiKey: legacyAltApiKey } = await loadKeys(ch)
+    const altApiKey =
+      ch.protocol === '65535' && group?.models.every((model) => model.category !== 'chat')
+        ? (groupKey ?? legacyAltApiKey)
+        : legacyAltApiKey
     const config: ResolvedChannelConfig = {
       ...toSafeConfig(ch, catalog()),
       ...(group

@@ -370,7 +370,7 @@ export function createGenerationClient(
     const is65535NonText = channel.protocol === '65535' && kind !== 'text'
     const apiKey = is65535NonText ? null : ordinaryPrimaryKey
     const altApiKey = is65535NonText
-      ? (ordinaryPrimaryKey ?? selected.altToken)
+      ? (selected.group ? (ordinaryPrimaryKey ?? selected.altToken) : selected.altToken)
       : selected.altToken
 
     const baseConfig = resolvedChannelConfig(

@@ -255,6 +255,41 @@ describe('公共 GenerationClient', () => {
     })
   })
 
+  it('65535 双槽模式（无分组）生图取备用槽 altApiKey，不误发主槽对话 Key', async () => {
+    let seenConfig: { apiKey: string | null; altApiKey?: string | null } | null = null
+    const client = createGenerationClient({
+      platform: createMemoryPlatform(),
+      catalog: () => BUILTIN_CATALOG,
+      loadToken: async (ref) =>
+        ({ cred_chat: 'chat-key', cred_alt: 'image-slot-key' })[ref] ?? null,
+      createAdapter: (config) => {
+        seenConfig = { apiKey: config.apiKey, altApiKey: config.altApiKey }
+        return stubAdapter()
+      },
+    })
+    const ch = channel({
+      protocol: '65535',
+      credentialRef: 'cred_chat',
+      altCredentialRef: 'cred_alt',
+      credentialGroups: [],
+      models: [{ id: 'gpt-image-2.6-sunburst', category: 'image', inputTypes: ['text'] }],
+    })
+
+    await client.generateImage(
+      {
+        channel: ch,
+        model: 'gpt-image-2.6-sunburst',
+        request: { kind: 'image', prompt: 'run', inputs: [], params: {} },
+      },
+      new AbortController().signal,
+    )
+
+    expect(seenConfig).toMatchObject({
+      apiKey: null,
+      altApiKey: 'image-slot-key',
+    })
+  })
+
   it('★★ 65535 对话只取模型所属的对话分组，并把该组 Key 放主槽', async () => {
     let seenConfig: { apiKey: string | null; altApiKey?: string | null } | null = null
     let seenGroup = ''

@@ -28,6 +28,10 @@ export interface QuickTestInput {
   catalog: ProtocolCatalog
   /** 明文 Key（分组 Key 由调用方按分组取；没有 Key 的协议传 null） */
   apiKey: string | null
+  /** 备用槽明文 Key（无分组的 65535 合并渠道用于生图） */
+  altApiKey?: string | null
+  /** 是否取自某个凭据分组；65535 合并渠道分组测生图时需将组 Key 送进备用槽 */
+  fromCredentialGroup?: boolean
   model: string
   category: QuickTestCategory
   prompt: string
@@ -45,8 +49,16 @@ export function quickTestCategory(raw: string): QuickTestCategory | null {
 }
 
 export async function runChannelQuickTest(input: QuickTestInput): Promise<QuickTestOutcome> {
-  const config = resolvedChannelConfig(input.channel, input.catalog, null, null)
-  const adapter = createChannelAdapter({ ...config, apiKey: input.apiKey }, input.platform)
+  const is65535GroupNonChat =
+    input.channel.protocol === '65535' &&
+    input.category !== 'chat' &&
+    input.fromCredentialGroup === true
+  const apiKey = is65535GroupNonChat ? null : input.apiKey
+  const altApiKey = is65535GroupNonChat
+    ? (input.apiKey ?? input.altApiKey ?? null)
+    : (input.altApiKey ?? null)
+  const config = resolvedChannelConfig(input.channel, input.catalog, apiKey, altApiKey)
+  const adapter = createChannelAdapter(config, input.platform)
   /** 一次最小请求：不带素材、不带厂商参数覆盖 —— 测的是「这条渠道现在能不能出东西」 */
   const request = {
     channelId: input.channel.id,

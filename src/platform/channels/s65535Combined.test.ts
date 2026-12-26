@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { errorTextOf } from '../../shared/result'
 import { createMemoryPlatform } from '../memory'
 import type { NetworkRequest, NetworkResponse } from '../ports'
 import { createChannelAdapter } from './registry'
@@ -151,13 +152,14 @@ describe('65535 合并渠道适配器', () => {
     expect(calls[0]).toBe('POST https://task-api-1-cn.65535.space/v1/tasks')
   })
 
-  it('只填对话 Key 时生图明确报“缺生图 Key”，不偷偷换能力', async () => {
+  it('只填对话 Key 时生图明确报“缺生图 Key”，不偷偷换能力且不伪装成服务端 HTTP 400', async () => {
     const adapter = createS65535CombinedAdapter(
       { ...config, altApiKey: null } as never,
       createMemoryPlatform(),
     )
-    await expect(
-      adapter.generateImage(
+    let caught: unknown = null
+    try {
+      await adapter.generateImage(
         {
           kind: 'image',
           channelId: 'c1',
@@ -167,8 +169,14 @@ describe('65535 合并渠道适配器', () => {
           params: {},
         },
         new AbortController().signal,
-      ),
-    ).rejects.toThrow(ChannelError)
+      )
+    } catch (e) {
+      caught = e
+    }
+    expect(caught).toBeInstanceOf(ChannelError)
+    const msg = errorTextOf(caught)
+    expect(msg).toContain('生图 Key（任务专用分组）')
+    expect(msg).not.toContain('服务端返回错误')
   })
 
   it('verify / listModels 合并两条能力目录', async () => {
