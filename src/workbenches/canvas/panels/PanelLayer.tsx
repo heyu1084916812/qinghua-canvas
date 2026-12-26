@@ -356,10 +356,13 @@ function buildPanelModel(node: NodeSnapshot, graph: ReturnType<typeof useGraph>)
   if (node.type === 'batch') {
     const b = node.data as BatchData
     const hidden = new Set(b.hiddenIds ?? [])
+    const upstreamHidden = new Set(b.upstreamHidden ?? [])
     const thumbs: PanelThumb[] = []
+    const seenIds = new Set<string>()
     for (const id of childIdsOf(node as NodeSnapshot<BatchData>, graph)) {
       const child = index.get(id)
       if (!child) continue
+      seenIds.add(child.id)
       if (child.type === 'prompt') {
         thumbs.push({
           owner: 'self',
@@ -378,6 +381,42 @@ function buildPanelModel(node: NodeSnapshot, graph: ReturnType<typeof useGraph>)
           assetMime: childData.assetMime,
           title: child.title,
           visible: !hidden.has(child.id),
+        })
+      }
+    }
+    // 外部连线进来的素材/提示词与执行侧 batchSpec.collectInputs 同一口径，一并呈现在批量面板缩略图条（#1382）
+    for (const id of directUpstream(node.id, graph.edges)) {
+      if (seenIds.has(id)) continue
+      const up = index.get(id)
+      if (!up) continue
+      const edgeId = graph.edges.find((e) => e.source === up.id && e.target === node.id)?.id
+      const visible = !upstreamHidden.has(up.id) && !hidden.has(up.id)
+      if (up.type === 'prompt') {
+        thumbs.push(
+          promptReferenceThumb({
+            id: up.id,
+            text: String((up.data as PromptData).text ?? ''),
+            edgeId,
+            visible,
+          }),
+        )
+        continue
+      }
+      const upData = up.data as Partial<GenerationData>
+      if (upData.assetHash) {
+        const upMime =
+          up.type === 'audio'
+            ? (upData.assetMime ?? 'audio/mpeg')
+            : (upData.assetMime ?? (upData.mode === 'video' ? 'video/mp4' : undefined))
+        thumbs.push({
+          owner: 'upstream',
+          id: up.id,
+          assetHash: upData.assetHash,
+          assetMime: upMime,
+          title: up.title,
+          visible,
+          removable: true,
+          edgeId,
         })
       }
     }
@@ -411,22 +450,46 @@ function buildPanelModel(node: NodeSnapshot, graph: ReturnType<typeof useGraph>)
     }
     if (up.type === 'batch') {
       const b = up.data as BatchData
+      const allBatchInputs = [
+        ...batchItemsOf(up as NodeSnapshot<BatchData>, graph),
+        ...externalInputsOf(up as NodeSnapshot<BatchData>, graph).filter((i) => i.kind === 'asset'),
+      ]
+      const previews = allBatchInputs.slice(0, 8).map((item) => {
+        const src = index.get(item.nodeId)
+        if (item.kind === 'text') {
+          return {
+            id: item.nodeId,
+            text: item.text,
+            title: src?.title,
+          }
+        }
+        if (item.kind !== 'asset') {
+          return { id: item.nodeId, title: src?.title }
+        }
+        const srcData = src?.data as Partial<GenerationData> | undefined
+        const mime =
+          srcData?.assetMime ??
+          (srcData?.mode === 'video' ? 'video/mp4' : item.mime)
+        return {
+          id: item.nodeId,
+          assetHash: item.assetHash,
+          assetMime: mime,
+          title: src?.title,
+        }
+      })
       collections.push({
         id: up.id,
         /**
          * 集合数量 = 内部素材 **+ 外部连线的素材**。
          *
          * 与执行侧 `batchSpec.collectInputs` 同一口径：外部素材也会逐张展开。
-         * 此前只数内部，于是「批量节点是空的、两张素材从外面连进来」时卡上显示 0
-         * ——面板看起来「没有素材输入」，而实际会跑 2 次。卡片数字与实际行为对不上，
-         * 比没有卡片更误导。
          */
-        count:
-          batchItemsOf(up as NodeSnapshot<BatchData>, graph).length +
-          externalInputsOf(up as NodeSnapshot<BatchData>, graph).filter((i) => i.kind === 'asset')
-            .length,
+        count: allBatchInputs.length,
         kind: b.contentType ?? 'media',
         visible: !upstreamHidden.has(up.id),
+        title: up.title || '批量',
+        edgeId: graph.edges.find((e) => e.source === up.id && e.target === node.id)?.id,
+        previews,
       })
       continue
     }

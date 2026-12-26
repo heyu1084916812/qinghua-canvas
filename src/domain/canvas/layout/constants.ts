@@ -24,7 +24,7 @@ export const RESULT_GROUP_GAP = 16
  * （内容 + 四边等距 20px，见 `packContainer.ts`），故不再有 `CONTAINER_ASPECT`。
  */
 export const PACKED_CELL: Size = { w: 200, h: 160 }
-export const PACKED_MAX_COLUMNS = 3
+export const PACKED_MAX_COLUMNS = 4
 
 /** 结果组内结果节点单元 */
 export const RESULT_CELL: Size = { w: 200, h: 200 }

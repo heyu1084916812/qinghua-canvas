@@ -803,6 +803,8 @@ export function CreationPanel(props: CreationPanelProps) {
           onDragStart={setDragIndex}
           onDrop={reorderThumb}
           onToggleCollection={(id) => onEvent({ type: 'toggleCollection', id })}
+          onRemoveCollection={(id) => onEvent({ type: 'removeThumb', owner: 'upstream', id })}
+          onFocusCollection={(id) => onEvent({ type: 'focusNode', id })}
           onToggleThumb={(owner, id) => onEvent({ type: 'toggleThumb', owner, id })}
           onRemoveThumb={(owner, id) => onEvent({ type: 'removeThumb', owner, id })}
           onFocusThumb={(id) => onEvent({ type: 'focusNode', id })}

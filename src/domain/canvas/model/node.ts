@@ -156,6 +156,8 @@ export interface GenerationData extends WebChatParams {
    * 只用于展示，不覆盖子项自己的 assetHash（它仍可能是下一次生成的输入图）。
    */
   batchResultHash?: string
+  /** 批量运行时投影结果对应的下游输出节点 id（点击跳转 & 下游删除时自动隐藏，#1382）。 */
+  batchResultNodeId?: string
   prompt: string
   linkedPromptNodeIds: string[]
   channelId: string

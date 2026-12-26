@@ -103,39 +103,7 @@
   text-overflow: ellipsis;
 }
 
-/*
- * 集合卡（§6.12）：批量节点作为上游时替代展开的缩略图。
- * 与缩略图同高（30px）的横向小胶囊：数量 + 「集合/素材」两行小字，宽度随内容。
- */
-.collection {
-  position: relative;
-  height: var(--assets-row-h, 60px);
-  box-sizing: border-box;
-  padding: 0 10px;
-  border: 1px solid var(--stroke);
-  border-radius: 8px;
-  background: var(--bg-subtle);
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  cursor: grab;
-  animation: assetCardIn 180ms var(--ease-panel) both;
-}
-
-.collectionBadge {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--text-1);
-  line-height: 1;
-}
-
-.collectionText {
-  font-size: 9px;
-  font-weight: 600;
-  color: var(--text-3);
-  text-align: center;
-  line-height: 1.15;
-}
+/* 集合卡样式已迁至独立模块 CollectionCardView.module.css（#1382） */
 
 /*
  * 缩略图**外层**：只负责定位与「允许子元素探出」，**不做裁切**。
@@ -416,8 +384,7 @@
   color: var(--accent);
 }
 @media (prefers-reduced-motion: reduce) {
-  .thumb,
-  .collection {
+  .thumb {
     animation: none;
   }
 }

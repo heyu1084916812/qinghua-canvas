@@ -1,12 +1,13 @@
 import type { Rect, Size } from '../geometry/rect'
+import { rectUnion } from '../geometry/rect'
 import { toWorldRect, type NodeLike } from '../geometry/coords'
+import { columnsForCarrier } from './carrierPlacement'
 import {
   CONTAINER_GAP,
   CONTAINER_HEADER,
   CONTAINER_PADDING,
   GROUP_PADDING_TOP,
   PACKED_CELL,
-  PACKED_MAX_COLUMNS,
   NODE_MINIMUMS,
 } from './constants'
 
@@ -68,14 +69,15 @@ export function packContainerChildren(
   reserveTitleRow = false,
 ): PackResult {
   const count = Math.max(0, Math.floor(childCount))
-  const columns = count === 0 ? 0 : Math.min(count, PACKED_MAX_COLUMNS)
-  const rows = count === 0 ? 0 : Math.ceil(count / PACKED_MAX_COLUMNS)
+  // 对齐生成结果承载网格（§6.9 / #1382）：1~3 单行，4 为 2×2，≥5 最多 4 列
+  const columns = count === 0 ? 0 : columnsForCarrier(count)
+  const rows = count === 0 ? 0 : Math.ceil(count / columns)
   const titleRow = reserveTitleRow ? CONTAINER_HEADER : 0
 
   const positions: { x: number; y: number }[] = []
   for (let i = 0; i < count; i += 1) {
-    const col = i % PACKED_MAX_COLUMNS
-    const row = Math.floor(i / PACKED_MAX_COLUMNS)
+    const col = i % columns
+    const row = Math.floor(i / columns)
     positions.push({
       x: CONTAINER_PADDING + col * (PACKED_CELL.w + CONTAINER_GAP),
       y: CONTAINER_PADDING + titleRow + row * (PACKED_CELL.h + titleRow + CONTAINER_GAP),
@@ -105,11 +107,17 @@ export function packContainerChildren(
   return { columns, rows, cellSize: { ...PACKED_CELL }, containerMin, positions }
 }
 
-/** 第 index 个单元在容器内的 local 坐标（3×3 行优先）；与 packContainerChildren 同一套数学 */
-export function packedCellAt(index: number, reserveTitleRow = true): { x: number; y: number } {
+/** 第 index 个单元在容器内的 local 坐标（与 packContainerChildren 同一套列数口径） */
+export function packedCellAt(
+  index: number,
+  reserveTitleRow = true,
+  totalCount?: number,
+): { x: number; y: number } {
   const i = Math.max(0, Math.floor(index))
-  const col = i % PACKED_MAX_COLUMNS
-  const row = Math.floor(i / PACKED_MAX_COLUMNS)
+  const total = Math.max(i + 1, Math.floor(totalCount ?? i + 1))
+  const columns = columnsForCarrier(total)
+  const col = i % columns
+  const row = Math.floor(i / columns)
   const titleRow = reserveTitleRow ? CONTAINER_HEADER : 0
   return {
     x: CONTAINER_PADDING + col * (PACKED_CELL.w + CONTAINER_GAP),
@@ -206,4 +214,12 @@ export function visualWorldRectInGraph(
     w: PACKED_CELL.w * k,
     h: PACKED_CELL.h * k,
   }
+}
+
+/** 多选节点在画布上的视觉世界包围盒（支持批量/分组内部多选锚定，#1382）。 */
+export function visualSelectionWorldBounds(
+  nodes: readonly VisualRectNodeLike[],
+  graph: { nodes: readonly VisualRectNodeLike[] },
+): Rect | null {
+  return rectUnion(nodes.map((node) => visualWorldRectInGraph(node, graph)))
 }

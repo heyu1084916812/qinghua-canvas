@@ -6,6 +6,7 @@ import {
   containerMinSize,
   containerScale,
   visualWorldRectInGraph,
+  visualSelectionWorldBounds,
   groupFitSize,
 } from './packContainer'
 import {
@@ -24,13 +25,17 @@ describe('分组 / 批量打包', () => {
     expect(r.containerMin).toEqual(NODE_MINIMUMS.group)
   })
 
-  it('3 列行优先，超过 3 个换行', () => {
+  it('对齐生成承载网格口径：1~3 单行，4 为 2×2，≥5 最多 4 列', () => {
     expect(packContainerChildren(2).columns).toBe(2)
+    expect(packContainerChildren(3).columns).toBe(3)
     expect(packContainerChildren(3).rows).toBe(1)
-    expect(packContainerChildren(4).columns).toBe(3)
+    expect(packContainerChildren(4).columns).toBe(2)
     expect(packContainerChildren(4).rows).toBe(2)
+    expect(packContainerChildren(5).columns).toBe(4)
+    expect(packContainerChildren(5).rows).toBe(2)
+    expect(packContainerChildren(9).columns).toBe(4)
     expect(packContainerChildren(9).rows).toBe(3)
-    expect(packContainerChildren(10).rows).toBe(4)
+    expect(packContainerChildren(10).rows).toBe(3)
   })
 
   it('单元位置不重叠且保持 16px 间距', () => {
@@ -56,7 +61,6 @@ describe('分组 / 批量打包', () => {
       const maxY = Math.max(...r.positions.map((p) => p.y + PACKED_CELL.h))
       expect(r.containerMin.w).toBeGreaterThanOrEqual(maxX)
       expect(r.containerMin.h).toBeGreaterThanOrEqual(maxY)
-      // 四周留白相等 —— 这正是用户第 13 批第 7 条要的"保持四周的边距"
       expect(r.containerMin.w - maxX).toBe(CONTAINER_PADDING)
       expect(r.containerMin.h - maxY).toBe(CONTAINER_PADDING)
       expect(Math.min(...r.positions.map((p) => p.x))).toBe(CONTAINER_PADDING)
@@ -77,7 +81,7 @@ describe('分组 / 批量打包', () => {
   it('多行批量节点为每行标题预留独立标题带，不压住上一行图片', () => {
     const r = packContainerChildren(4, undefined, true)
     const first = r.positions[0]!
-    const secondRow = r.positions[3]!
+    const secondRow = r.positions[2]!
 
     expect(first.y).toBe(CONTAINER_PADDING + CONTAINER_HEADER)
     expect(secondRow.y - (first.y + PACKED_CELL.h)).toBe(
@@ -91,15 +95,24 @@ describe('分组 / 批量打包', () => {
 
 describe('packedCellAt / packedMinSize（§6.11 尺寸）', () => {
   it('packedCellAt 与 packContainerChildren 的位置完全一致', () => {
-    const r = packContainerChildren(7, undefined, true)
-    for (let i = 0; i < 7; i += 1) expect(packedCellAt(i)).toEqual(r.positions[i])
+    for (const total of [1, 2, 3, 4, 5, 7]) {
+      const r = packContainerChildren(total, undefined, true)
+      for (let i = 0; i < total; i += 1) {
+        expect(packedCellAt(i, true, total)).toEqual(r.positions[i])
+      }
+    }
   })
 
-  it('packedCellAt 行优先：第 4 个回到第 2 行第 1 列', () => {
-    const first = packedCellAt(0)
-    const fourth = packedCellAt(3)
-    expect(fourth.x).toBe(first.x)
-    expect(fourth.y).toBeGreaterThan(first.y)
+  it('packedCellAt 4 项 2×2 第 3 个换行，5 项 4 列第 5 个换行', () => {
+    const first4 = packedCellAt(0, true, 4)
+    const third4 = packedCellAt(2, true, 4)
+    expect(third4.x).toBe(first4.x)
+    expect(third4.y).toBeGreaterThan(first4.y)
+
+    const first5 = packedCellAt(0, true, 5)
+    const fifth5 = packedCellAt(4, true, 5)
+    expect(fifth5.x).toBe(first5.x)
+    expect(fifth5.y).toBeGreaterThan(first5.y)
   })
 
   it('有内容时容器最小尺寸不小于能容纳内容；空容器用类型最小尺寸', () => {
@@ -113,14 +126,9 @@ describe('packedCellAt / packedMinSize（§6.11 尺寸）', () => {
     const four = packedMinSize(4)
     expect(four.w).toBeGreaterThan(240)
     expect(four).toEqual(containerMinSize('batch', 4))
-    // 2 个单元：456×200（而不是 5:4 归一后的 456×365）
     expect(packedMinSize(2)).toEqual({ w: 456, h: 222 })
   })
 
-  /**
-   * ★★ 放大容器 ⇒ **里面同步等比放大**（用户第 15 批 #335-①：
-   * 「放大批量节点的话，里面的子节点和素材同步放大，这样才能保持留白规则」）。
-   */
   describe('containerScale（放大时单元与素材一起放大）', () => {
     it('★ 正好等于基准网格 ⇒ 1（缩不到更小）', () => {
       const base = containerMinSize('batch', 2)
@@ -140,7 +148,7 @@ describe('packedCellAt / packedMinSize（§6.11 尺寸）', () => {
     })
   })
 
-  describe('visualWorldRectInGraph（批量子节点按视觉格位锚定，#1229）', () => {
+  describe('visualWorldRectInGraph / visualSelectionWorldBounds（批量子节点按视觉格位锚定）', () => {
     it('批量子节点忽略进批量前的原图大尺寸，按容器网格格位 × 缩放系数返回视觉矩形', () => {
       const base = containerMinSize('batch', 2)
       const batch = {
@@ -155,14 +163,20 @@ describe('packedCellAt / packedMinSize（§6.11 尺寸）', () => {
       const c1 = { id: 'c1', type: 'generation', parentId: 'b1', x: 10, y: 10, w: 360, h: 480 }
       const c2 = { id: 'c2', type: 'generation', parentId: 'b1', x: 400, y: 10, w: 360, h: 480 }
       const graph = { nodes: [batch, c1, c2] }
-      const secondCell = packedCellAt(1, true)
+      const secondCell = packedCellAt(1, true, 2)
       expect(visualWorldRectInGraph(c2, graph)).toEqual({
         x: 100 + secondCell.x,
         y: 200 + secondCell.y,
         w: PACKED_CELL.w,
         h: PACKED_CELL.h,
       })
-      expect(visualWorldRectInGraph(c2, graph).h).toBe(PACKED_CELL.h)
+      const bounds = visualSelectionWorldBounds([c1, c2], graph)
+      expect(bounds).toEqual({
+        x: 100 + CONTAINER_PADDING,
+        y: 200 + CONTAINER_PADDING + CONTAINER_HEADER,
+        w: PACKED_CELL.w * 2 + CONTAINER_GAP,
+        h: PACKED_CELL.h,
+      })
     })
   })
 })

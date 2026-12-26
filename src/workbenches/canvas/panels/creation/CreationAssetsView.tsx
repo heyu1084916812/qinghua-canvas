@@ -18,6 +18,8 @@ interface CreationAssetsViewProps {
   onDragStart: (index: number) => void
   onDrop: (index: number) => void
   onToggleCollection: (id: string) => void
+  onRemoveCollection?: (id: string) => void
+  onFocusCollection?: (id: string) => void
   onToggleThumb: (owner: PanelModel['thumbs'][number]['owner'], id: string) => void
   onRemoveThumb: (owner: PanelModel['thumbs'][number]['owner'], id: string) => void
   onFocusThumb: (id: string) => void
@@ -40,6 +42,8 @@ export function CreationAssetsView({
   onDragStart,
   onDrop,
   onToggleCollection,
+  onRemoveCollection,
+  onFocusCollection,
   onToggleThumb,
   onRemoveThumb,
   onFocusThumb,
@@ -58,6 +62,8 @@ export function CreationAssetsView({
                   key={`collection:${collection.id}`}
                   collection={collection}
                   onToggle={() => onToggleCollection(collection.id)}
+                  onRemove={onRemoveCollection ? () => onRemoveCollection(collection.id) : undefined}
+                  onFocus={onFocusCollection ? () => onFocusCollection(collection.id) : undefined}
                 />
               ))}
               {thumbs.map((thumb, index) => (

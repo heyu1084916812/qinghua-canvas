@@ -126,9 +126,17 @@
   border-radius: 7px;
   background: var(--overlay-scrim);
   color: var(--overlay-text);
+  font-family: var(--font-sans);
   font-size: 9px;
   line-height: 1;
-  pointer-events: none;
+  pointer-events: auto;
+  cursor: pointer;
+  transition: transform var(--dur-hover) var(--ease-out), border-color var(--dur-hover) var(--ease-out);
+}
+
+.batchResult:hover {
+  transform: translateY(-1px);
+  border-color: var(--text-1);
 }
 
 .batchResult img {

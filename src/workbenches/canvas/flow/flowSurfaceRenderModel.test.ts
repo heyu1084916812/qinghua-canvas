@@ -40,6 +40,7 @@ function derived(): NodeDerivedMaps {
     upstreamImageInputs: new Map(),
     inputPortAssets: new Map(),
     excluded: new Set(),
+    batchResultTargets: new Map(),
   }
 }
 
@@ -79,6 +80,7 @@ describe('FlowSurface render model', () => {
       inputPortAssets: undefined,
       excluded: false,
       upstreamPickDimmed: false,
+      batchResultTarget: null,
     })
   })
 

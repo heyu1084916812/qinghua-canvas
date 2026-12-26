@@ -108,16 +108,30 @@ describe('FlowSurface interaction coordinator', () => {
     })
   })
 
-  it('Shift child pointerdown only toggles selection and never drags or reparents', () => {
+  it('Shift child pointerdown only toggles selection and strips parent container id', () => {
     expect(
       planChildPointerDown({
         selection: ['a', 'child'],
         childId: 'child',
+        parentId: 'batch',
         shiftKey: true,
         batchSlot: { parentId: 'batch', at: { x: 10, y: 20 } },
       }),
     ).toEqual({
       selection: ['a'],
+      reparent: null,
+      beginDrag: false,
+    })
+    expect(
+      planChildPointerDown({
+        selection: ['batch'],
+        childId: 'child',
+        parentId: 'batch',
+        shiftKey: true,
+        batchSlot: { parentId: 'batch', at: { x: 10, y: 20 } },
+      }),
+    ).toEqual({
+      selection: ['child'],
       reparent: null,
       beginDrag: false,
     })

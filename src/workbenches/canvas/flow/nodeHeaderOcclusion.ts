@@ -1,4 +1,5 @@
 import type { NodeSnapshot } from '../../../domain/canvas/model/node'
+import { visualWorldRectInGraph } from '../../../domain/canvas/layout/packContainer'
 import {
   NODE_HEADER_HEIGHT,
   NODE_HEADER_SIDE_INSET,
@@ -80,12 +81,10 @@ function isStrictlyAbove(candidate: StackEntry, target: StackEntry): boolean {
 
 function worldBoxOf(
   node: NodeSnapshot,
-  byId: ReadonlyMap<string, NodeSnapshot>,
+  nodes: readonly NodeSnapshot[],
 ): Box {
-  const parent = node.parentId ? byId.get(node.parentId) : null
-  const x = parent?.type === 'group' ? parent.x + node.x : node.x
-  const y = parent?.type === 'group' ? parent.y + node.y : node.y
-  return { x1: x, y1: y, x2: x + node.w, y2: y + node.h }
+  const rect = visualWorldRectInGraph(node, { nodes })
+  return { x1: rect.x, y1: rect.y, x2: rect.x + rect.w, y2: rect.y + rect.h }
 }
 
 /**
@@ -119,7 +118,7 @@ export function nodeHeaderOcclusions(
       topIndex,
       childSelected: selectedSet.has(node.id) ? 1 : 0,
       childIndex: index,
-      worldBox: worldBoxOf(node, byId),
+      worldBox: worldBoxOf(node, nodes),
     }
   })
   const entryById = new Map(entries.map((entry) => [entry.node.id, entry]))

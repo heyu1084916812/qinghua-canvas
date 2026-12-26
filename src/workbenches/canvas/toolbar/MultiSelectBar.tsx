@@ -13,7 +13,8 @@ import { requestOpenSaveFlowTemplateModal } from '../../../features/canvas/flowT
 import { lightboxSourceRectForNode } from '../../../features/canvas/lightboxSourceRect'
 import { createId } from '../../../shared/id'
 import { useCanvasStore, useGraph, useSelection, useSelectionMode, useViewportStateWhen } from '../storeContext'
-import { selectionWorldBounds } from '../../../domain/canvas/geometry/coords'
+import { visualSelectionWorldBounds } from '../../../domain/canvas/layout/packContainer'
+import { mediaKindOfFollowNode } from './NodeFollowBar'
 import { FOLLOW_BAR_GAP, FOLLOW_BAR_HEIGHT } from './followBarAnchor'
 import {
   IconDownload,
@@ -131,27 +132,23 @@ export function MultiSelectBar({
   }, [nodes.length])
 
   const openGallery = useCallback(() => {
-    const mediaIds = nodes.flatMap((node) => {
+    const visualNodes = nodes.filter((node) => {
+      if (mediaKindOfFollowNode(node) === 'audio') return false
       const hash = (node.data as { assetHash?: unknown }).assetHash
-      return typeof hash === 'string' && hash ? [node.id] : []
+      return typeof hash === 'string' && hash.length > 0
     })
-    if (mediaIds.length < 2) {
+    if (visualNodes.length < 2) {
       store.notify('选中的节点里至少要有两张图片或视频', 'error')
       return
     }
-    const first = nodes.find((node) => {
-      const hash = (node.data as { assetHash?: unknown }).assetHash
-      return typeof hash === 'string' && hash
-    })
-    const firstHash = (
-      first?.data as { assetHash?: string } | undefined
-    )?.assetHash
-    store.openLightboxGallery(mediaIds, {
-      sourceRect:
-        first && firstHash
-          ? lightboxSourceRectForNode(first.id, firstHash)
-          : undefined,
-    })
+    const first = visualNodes[0]
+    const firstHash = (first.data as { assetHash?: string }).assetHash
+    store.openLightboxGallery(
+      visualNodes.map((n) => n.id),
+      {
+        sourceRect: firstHash ? lightboxSourceRectForNode(first.id, firstHash) : undefined,
+      },
+    )
   }, [nodes, store])
 
   const batchExport = useCallback(async () => {
@@ -189,8 +186,8 @@ export function MultiSelectBar({
 
   if (selectionMode !== 'multi') return null
 
-  /** 选区在**屏幕坐标**下的外框（与跟随栏同一套换算：屏幕 =（世界 − 视口）× zoom） */
-  const bounds = selectionWorldBounds(nodes, graph)
+  /** 选区在**屏幕坐标**下的外框（与跟随栏同一套换算：支持批量缩放子格视觉矩形，#1382） */
+  const bounds = visualSelectionWorldBounds(nodes, graph)
   if (!bounds) return null
   const left = (bounds.x - viewport.x) * viewport.zoom
   const top = (bounds.y - viewport.y) * viewport.zoom

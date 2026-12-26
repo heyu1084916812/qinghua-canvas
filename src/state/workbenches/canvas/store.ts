@@ -802,16 +802,18 @@ export function createCanvasStore(opts: CanvasStoreOptions): CanvasStore {
         panelDismissed: true,
       }),
     openLightboxGallery: (nodeIds, opts) => {
-      const ids = new Set(nodeIds)
-      const gallery = store
-        .getState()
-        .graph.nodes.filter((node) => ids.has(node.id))
-        .flatMap((node) => {
-          const hash = (node.data as { assetHash?: unknown }).assetHash
-          return typeof hash === 'string' && hash
-            ? [{ assetHash: hash, nodeId: node.id, title: node.title || '未命名素材' }]
-            : []
-        })
+      const byId = new Map(store.getState().graph.nodes.map((node) => [node.id, node]))
+      const seen = new Set<string>()
+      const gallery = nodeIds.flatMap((id) => {
+        if (seen.has(id)) return []
+        seen.add(id)
+        const node = byId.get(id)
+        if (!node) return []
+        const hash = (node.data as { assetHash?: unknown }).assetHash
+        return typeof hash === 'string' && hash
+          ? [{ assetHash: hash, nodeId: node.id, title: node.title || '未命名素材' }]
+          : []
+      })
       const first = gallery[0]
       if (!first) return
       store.setState({

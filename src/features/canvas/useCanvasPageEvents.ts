@@ -5,6 +5,8 @@ import type { NodeViewEvent } from '../../workbenches/canvas/nodes/registry'
 import { deleteAssetHistoryVersion, removeCurrentAsset, restoreAssetHistory } from '../../domain/canvas/model/assetHistory'
 import type { GenerationData } from '../../domain/canvas/model/node'
 import { assetNodeSize, ratioNodeSize } from '../../domain/canvas/layout/assetNodeSize'
+import { fitViewport } from '../../domain/canvas/geometry/transform'
+import { visualWorldRectInGraph } from '../../domain/canvas/layout/packContainer'
 import { uploadAssetToNode } from './importAsset'
 import { openNodeLightbox } from './lightboxOpen'
 
@@ -122,6 +124,28 @@ export function useCanvasPageEvents(store: CanvasStore, onOpenSettings?: () => v
           // 纯导航：不派发命令、不改图，交回页面容器（节点不知道路由，架构 §4.7）
           onOpenSettings?.()
           break
+        case 'focusNode': {
+          const graph = store.getSnapshot()
+          const target = graph.nodes.find((n) => n.id === event.targetNodeId)
+          if (!target) break
+          store.setSelection([target.id])
+          if (typeof document !== 'undefined') {
+            const el = document.querySelector<HTMLElement>('[data-canvas-surface]')
+            if (el) {
+              const r = el.getBoundingClientRect()
+              if (r.width > 0 && r.height > 0) {
+                store.setViewport(
+                  fitViewport(
+                    [visualWorldRectInGraph(target, graph)],
+                    { x: r.left, y: r.top, w: r.width, h: r.height },
+                    128,
+                  ),
+                )
+              }
+            }
+          }
+          break
+        }
       }
     },
     [store, onOpenSettings, handleUpload],

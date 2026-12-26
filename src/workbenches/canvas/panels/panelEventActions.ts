@@ -14,6 +14,7 @@ import type { usePlatform } from '../../../app/providers/PlatformProvider'
 import type { usePromptTools } from '../../../features/shared/promptTools/usePromptTools'
 import type { useCanvasExecution } from '../execution/CanvasExecutionProvider'
 import { clearCanvasHoverPreview, resolveFollowSourceRatio } from '../flow/canvasHoverPreview'
+import { focusCanvasNode } from '../surface/fitView'
 import type { useCanvasStore } from '../storeContext'
 import type { PanelEvent, PanelThumb, RecipeSnapshot } from './panelModel'
 
@@ -342,6 +343,7 @@ export function handlePanelEvent(
       toggleGroupPrompt(node, store)
       break
     case 'focusNode':
+      focusCanvasNode(store, event.id)
       store.setSelection([event.id])
       break
     case 'beginUpstreamPick':

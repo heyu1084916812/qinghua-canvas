@@ -47,7 +47,13 @@ export function GenerationNodeView(props: NodeViewProps) {
    * 灯箱要原图，它自己用 `useAssetMeta`，与此无关。
    */
   const { url, mime, missing, expectedPath } = useAssetThumb(data.assetHash)
-  const batchResult = useAssetThumb(data.batchResultHash)
+  const resolvedBatchResult =
+    props.batchResultTarget !== undefined
+      ? props.batchResultTarget
+      : data.batchResultHash
+        ? { nodeId: data.batchResultNodeId ?? '', assetHash: data.batchResultHash }
+        : null
+  const batchResult = useAssetThumb(resolvedBatchResult?.assetHash)
   const [dropping, setDropping] = useState(false)
   /**
    * 素材操作菜单（清除 / 替换）挂在**本体那张图的右上角**（用户 2026-09-18 明确位置）。
@@ -280,11 +286,25 @@ export function GenerationNodeView(props: NodeViewProps) {
         </div>
       )}
 
-      {batchResult.url ? (
-        <div className={styles.batchResult} data-generation-batch-result>
+      {resolvedBatchResult && batchResult.url ? (
+        <button
+          type="button"
+          className={`${styles.batchResult} nodrag`}
+          data-generation-batch-result
+          data-batch-result-target={resolvedBatchResult.nodeId || undefined}
+          title="点击跳转到对应的输出图片"
+          aria-label="跳转到对应的输出图片"
+          onPointerDown={(e) => e.stopPropagation()}
+          onClick={(e) => {
+            e.stopPropagation()
+            if (resolvedBatchResult.nodeId) {
+              props.emit({ type: 'focusNode', targetNodeId: resolvedBatchResult.nodeId })
+            }
+          }}
+        >
           <img src={batchResult.url} alt="" draggable={false} />
           <span>输出</span>
-        </div>
+        </button>
       ) : null}
 
       {/*

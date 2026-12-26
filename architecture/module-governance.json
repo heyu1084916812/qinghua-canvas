@@ -19439,6 +19439,67 @@
         "scripts/check-theme.mjs"
       ],
       "budget": 600
+    },
+    {
+      "module": "src/workbenches/canvas/panels/creation/CollectionCardView.tsx",
+      "owner": "canvas-panel-ui",
+      "responsibility": "渲染创作面板上游批量集合卡（方案 B 立体叠牌扇面 + 悬停预览抽屉、小眼睛开关与移除连线）。",
+      "owns": [
+        "CollectionCard"
+      ],
+      "doesNotOwn": [
+        "画布图遍历或命令派发"
+      ],
+      "publicApi": [
+        "CollectionCard"
+      ],
+      "test": [
+        "src/workbenches/canvas/panels/creation/CreationAssetViews.test.ts"
+      ],
+      "budget": 200
+    },
+    {
+      "module": "src/workbenches/canvas/panels/creation/CollectionCardView.module.css",
+      "owner": "canvas-panel-ui",
+      "responsibility": "定义创作面板集合卡立体叠牌扇面、计数胶囊与悬停预览抽屉的令牌化样式。",
+      "owns": [
+        "CollectionCard 叠牌与悬停抽屉视觉样式"
+      ],
+      "doesNotOwn": [
+        "全局令牌定义"
+      ],
+      "publicApi": [
+        "CSS_MODULE:CollectionCardView",
+        "CSS_CLASS:collection",
+        "CSS_CLASS:collectionDeck",
+        "CSS_CLASS:collectionDrawer"
+      ],
+      "test": [
+        "scripts/check-theme.mjs"
+      ],
+      "budget": 320
+    },
+    {
+      "module": "src/workbenches/canvas/toolbar/containerLightbox.ts",
+      "owner": "canvas-toolbar-ui",
+      "responsibility": "按节点媒体类型过滤并收集批量/分组容器内可预览的图片与视频成员，并统一打开单图或画廊灯箱。",
+      "owns": [
+        "mediaKindOfFollowNode",
+        "collectContainerVisualMediaNodes",
+        "openContainerLightbox"
+      ],
+      "doesNotOwn": [
+        "灯箱组件渲染与画布节点布局"
+      ],
+      "publicApi": [
+        "mediaKindOfFollowNode",
+        "collectContainerVisualMediaNodes",
+        "openContainerLightbox"
+      ],
+      "test": [
+        "src/workbenches/canvas/toolbar/NodeFollowBar.test.ts"
+      ],
+      "budget": 100
     }
   ]
 }

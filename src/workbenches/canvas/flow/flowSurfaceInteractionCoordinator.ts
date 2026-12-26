@@ -57,14 +57,14 @@ export interface ChildPointerPlan {
 export function planChildPointerDown(input: {
   selection: readonly string[]
   childId: string
+  parentId?: string | null
   shiftKey: boolean
   batchSlot: { parentId: string; at: Point } | null
 }): ChildPointerPlan {
   if (input.shiftKey) {
+    const base = input.parentId ? input.selection.filter((id) => id !== input.parentId) : input.selection
     return {
-      selection: input.selection.includes(input.childId)
-        ? input.selection.filter((id) => id !== input.childId)
-        : [...input.selection, input.childId],
+      selection: base.includes(input.childId) ? base.filter((id) => id !== input.childId) : [...base, input.childId],
       reparent: null,
       beginDrag: false,
     }

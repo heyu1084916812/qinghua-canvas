@@ -1,5 +1,5 @@
 import { fitViewport } from '../../../domain/canvas/geometry/transform'
-import { toWorldRectInGraph } from '../../../domain/canvas/geometry/coords'
+import { visualWorldRectInGraph } from '../../../domain/canvas/layout/packContainer'
 import type { Rect } from '../../../domain/canvas/geometry/rect'
 import type { CanvasStore } from '../../../state/workbenches/canvas/store'
 
@@ -60,6 +60,6 @@ export function focusCanvasNode(store: CanvasStore, nodeId: string): boolean {
   const graph = store.getSnapshot()
   const node = graph.nodes.find((n) => n.id === nodeId)
   if (!node) return false
-  store.setViewport(fitViewport([toWorldRectInGraph(node, graph)], rect, FIT_PADDING))
+  store.setViewport(fitViewport([visualWorldRectInGraph(node, graph)], rect, FIT_PADDING))
   return true
 }

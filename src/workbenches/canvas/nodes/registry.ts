@@ -84,6 +84,10 @@ export interface NodeViewProps<TData extends NodeData = NodeData> {
    * 子节点坐标归零，交由容器网格定位（分组 / 批量用）。
    */
   renderChild?: (child: NodeSnapshot) => ReactNode
+  /**
+   * 批量运行时投影给该节点的下游输出目标（经图级实时校验，下游删除时为 null，#1382）。
+   */
+  batchResultTarget?: { nodeId: string; assetHash: string } | null
   children?: ReactNode
 }
 
@@ -169,6 +173,8 @@ compareWith?: string
    * 与 requestPanel 一样是**宿主级**语义事件：节点只上报，导航由页面容器做。
    */
   | { type: 'openSettings' }
+  /** 跳转到画布上的指定节点（选中并居中视口，#1382） */
+  | { type: 'focusNode'; targetNodeId: string }
 
 export interface NodeViewBinding<TData extends NodeData = NodeData> {
   View: ComponentType<NodeViewProps<TData>>

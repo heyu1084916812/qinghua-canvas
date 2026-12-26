@@ -142,6 +142,7 @@ describe('canvas placement carrier provenance', () => {
     expect(projection).toMatchObject({
       patch: {
         batchResultHash: 'output-hash',
+        batchResultNodeId: 'carrier-1',
         lastRunPrompt: '统一要求',
       },
       transient: true,

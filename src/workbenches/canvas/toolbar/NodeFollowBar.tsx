@@ -35,7 +35,9 @@ import { toPlainText } from '../../../domain/canvas/text/markdownRender'
 import {
   IconChevronDown,
   IconDownstream,
+  IconGallery,
   IconGridArrange,
+  IconPackage,
   IconRotate,
   IconExpand,
   IconAnnotate,
@@ -51,15 +53,21 @@ import {
   IconStop,
   IconMention,
   IconPalette,
-  IconTidy,
   IconUngroup,
 } from './icons'
 import { sendSelectionToAgent } from '../../../features/canvas/agentHandoff'
+import { requestOpenSaveFlowTemplateModal } from '../../../features/canvas/flowTemplates'
 import { useOverlayExit } from '../overlay/useOverlayExit'
 import { useHudMotion } from '../overlay/useHudMotion'
 import { lightboxSourceRectForNode } from '../../../features/canvas/lightboxSourceRect'
 import { openNodeLightbox } from '../../../features/canvas/lightboxOpen'
+import {
+  collectContainerVisualMediaNodes,
+  mediaKindOfFollowNode,
+  openContainerLightbox,
+} from './containerLightbox'
 import { createId } from '../../../shared/id'
+export { collectContainerVisualMediaNodes, mediaKindOfFollowNode }
 
 /**
  * 出现跟随栏的节点类型。
@@ -97,16 +105,6 @@ export interface NodeFollowBarProps {
 /** 生成与提示词节点都应保留直达渠道设置的入口。 */
 export function hasChannelSettingsEntry(nodeType: NodeType): boolean {
   return nodeType === 'generation' || nodeType === 'prompt' || nodeType === 'audio'
-}
-
-/** 按节点类型与 MIME 识别当前跟随栏应收敛到哪种媒体工具集（#1307）。 */
-export function mediaKindOfFollowNode(node: Pick<NodeSnapshot, 'type' | 'data'>): 'audio' | 'video' | 'image' {
-  if (node.type === 'audio') return 'audio'
-  const data = node.data as { assetMime?: unknown; mode?: unknown } | undefined
-  const mime = typeof data?.assetMime === 'string' ? data.assetMime.toLowerCase() : ''
-  if (mime.startsWith('audio/')) return 'audio'
-  if (mime.startsWith('video/') || data?.mode === 'video') return 'video'
-  return 'image'
 }
 
 export function NodeFollowBar({ onClose, onOpenSettings, onDownload }: NodeFollowBarProps = {}) {
@@ -370,6 +368,14 @@ function NodeActions({
           icon={busy ? <IconStop /> : <IconPlay />}
           label={busy ? '取消生成' : '生成'}
           onClick={onRun}
+        />
+      )}
+      {node.type === 'batch' && (
+        <FollowButton
+          action="batch-gallery"
+          icon={<IconGallery />}
+          label="灯箱"
+          onClick={() => openContainerLightbox(store, node, graph)}
         />
       )}
       {node.type === 'batch' && batchChildCount > 0 && (
@@ -772,7 +778,7 @@ function GroupActions({
       <span className={styles.splitAnchor}>
         <FollowButton
           action="group-arrange"
-          icon={<IconTidy />}
+          icon={<IconGridArrange />}
           label="排列与整理"
           onClick={() => setArrangeOpen((v) => !v)}
         />
@@ -815,6 +821,18 @@ function GroupActions({
         }}
       />
       <FollowButton action="group-ungroup" icon={<IconUngroup />} label="解组" onClick={ungroup} />
+      <FollowButton
+        action="group-gallery"
+        icon={<IconGallery />}
+        label="灯箱"
+        onClick={() => openContainerLightbox(store, node, graph)}
+      />
+      <FollowButton
+        action="group-save-workflow"
+        icon={<IconPackage />}
+        label="存为工作流"
+        onClick={() => requestOpenSaveFlowTemplateModal()}
+      />
       <FollowButton action="group-download" icon={<IconDownload />} label="下载" onClick={download} />
       <span className={styles.divider} />
       <FollowButton action="close" icon={<IconChevronDown />} label="关闭" onClick={onClose} />

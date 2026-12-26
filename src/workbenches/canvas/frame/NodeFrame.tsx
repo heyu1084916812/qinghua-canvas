@@ -309,6 +309,7 @@ export function NodeFrame(props: NodeFrameProps) {
        */
       data-node-selected={selected ? '' : undefined}
       onPointerDown={props.onFramePointerDown}
+      onClick={inContainer ? (e) => { if (e.shiftKey) e.stopPropagation() } : undefined}
       onDragStart={(e) => e.preventDefault()}
     >
       {/*

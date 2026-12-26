@@ -338,24 +338,23 @@ function FlowSurfaceInner({
   const onChildPointerDown = useCallback(
     (e: ReactPointerEvent, childId: string) => {
       if (e.button !== 0) return
+      const snap = store.getSnapshot()
+      const child = snap.nodes.find((item) => item.id === childId)
       const plan = planChildPointerDown({
         selection: store.getSelection(),
         childId,
+        parentId: child?.parentId ?? null,
         shiftKey: e.shiftKey,
-        batchSlot: batchSlotOf(childId, store.getSnapshot()),
+        batchSlot: batchSlotOf(childId, snap),
       })
+      if (e.shiftKey) e.stopPropagation()
       if (plan.selection) {
-        if (e.shiftKey) store.setSelectionAsMulti(plan.selection)
+        if (e.shiftKey && plan.selection.length >= 2) store.setSelectionAsMulti(plan.selection)
         else applySurfaceSelection(plan.selection)
       }
       if (plan.reparent) {
         store.dispatch(
-          {
-            kind: 'node.reparent',
-            id: childId,
-            toParent: plan.reparent.parentId,
-            at: plan.reparent.at,
-          },
+          { kind: 'node.reparent', id: childId, toParent: plan.reparent.parentId, at: plan.reparent.at },
           { mode: 'coalesce', groupId: `move:${childId}`, label: '移动节点' },
         )
       }

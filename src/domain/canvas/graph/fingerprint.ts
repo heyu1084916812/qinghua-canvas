@@ -25,6 +25,7 @@ const DATA_EXCLUDED: ReadonlySet<string> = new Set([
   'lastRoundPrompt',
   'lastRoundAssets',
   'batchResultHash',
+  'batchResultNodeId',
   'batchResultHashes',
   'upstreamHidden', // 显示开关
   'hiddenIds',

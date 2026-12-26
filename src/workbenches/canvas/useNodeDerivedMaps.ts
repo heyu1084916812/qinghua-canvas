@@ -1,6 +1,6 @@
 import { useRef } from 'react'
 import type { GraphSnapshot } from '../../domain/canvas/model/graph'
-import type { NodeSnapshot, PromptData } from '../../domain/canvas/model/node'
+import type { GenerationData, NodeSnapshot, PromptData } from '../../domain/canvas/model/node'
 import { indexNodes } from '../../domain/canvas/model/graph'
 import { indexEdgesByTarget, upstreamsFrom } from '../../domain/canvas/graph/upstreamOf'
 import { upstreamImagesOf } from '../../domain/canvas/graph/resultImages'
@@ -70,6 +70,8 @@ export interface NodeDerivedMaps {
   inputPortAssets: Map<string, Record<string, InputPortAsset[]>>
   /** 被某个消费者排除在本次输入之外的节点（对账 #1160；画布上按「未参与」置灰） */
   excluded: Set<string>
+  /** 批量输入节点对应的下游输出节点目标（下游删除或清空素材时自动消失，#1382） */
+  batchResultTargets: Map<string, { nodeId: string; assetHash: string }>
 }
 
 export function useNodeDerivedMaps(graph: GraphSnapshot): NodeDerivedMaps {
@@ -181,6 +183,39 @@ export function useNodeDerivedMaps(graph: GraphSnapshot): NodeDerivedMaps {
 
   const excluded = useStableGraphMemo(graph, (g) => excludedNodeIds(g))
 
+  const batchResultTargets = useStableGraphMemo(graph, (g) => {
+    const idx = indexNodes(g.nodes)
+    const byHash = new Map<string, NodeSnapshot[]>()
+    for (const n of g.nodes) {
+      const h = (n.data as Partial<GenerationData>).assetHash
+      if (typeof h === 'string' && h) {
+        const list = byHash.get(h)
+        if (list) list.push(n)
+        else byHash.set(h, [n])
+      }
+    }
+    const out = new Map<string, { nodeId: string; assetHash: string }>()
+    for (const n of g.nodes) {
+      if (n.type !== 'generation') continue
+      const data = n.data as Partial<GenerationData>
+      if (typeof data.batchResultNodeId === 'string' && data.batchResultNodeId) {
+        const target = idx.get(data.batchResultNodeId)
+        const targetHash = (target?.data as Partial<GenerationData> | undefined)?.assetHash
+        if (target && typeof targetHash === 'string' && targetHash) {
+          out.set(n.id, { nodeId: target.id, assetHash: targetHash })
+        }
+        continue
+      }
+      if (typeof data.batchResultHash === 'string' && data.batchResultHash) {
+        const match = (byHash.get(data.batchResultHash) ?? []).find((other) => other.id !== n.id)
+        if (match) {
+          out.set(n.id, { nodeId: match.id, assetHash: data.batchResultHash })
+        }
+      }
+    }
+    return out
+  })
+
   return {
     upstreamHashes,
     upstreamPromptCounts,
@@ -188,5 +223,6 @@ export function useNodeDerivedMaps(graph: GraphSnapshot): NodeDerivedMaps {
     upstreamImageInputs,
     inputPortAssets,
     excluded,
+    batchResultTargets,
   }
 }

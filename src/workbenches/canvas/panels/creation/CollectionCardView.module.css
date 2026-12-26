@@ -1,0 +1,295 @@
+/* 集合卡（§6.12 / #1382 方案 B：立体叠牌扇面 + 悬停预览条） */
+@keyframes collectionCardIn {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.collection {
+  position: relative;
+  flex: 0 0 auto;
+  width: 58px;
+  height: var(--thumb-size, 52px);
+  overflow: visible;
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+  user-select: none;
+  animation: collectionCardIn 180ms var(--ease-panel) both;
+}
+
+.collectionDeck {
+  position: relative;
+  width: 58px;
+  height: var(--thumb-size, 52px);
+}
+
+.deckLayer {
+  position: absolute;
+  top: 2px;
+  width: 46px;
+  height: 48px;
+  border-radius: 7px;
+  border: 1px solid var(--stroke);
+  background: var(--bg-subtle);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform-origin: bottom left;
+  transition:
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color var(--dur-hover) var(--ease-out);
+}
+
+.deckLayer img,
+.deckLayer video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.deckBack2 {
+  left: 10px;
+  transform: rotate(6deg) scale(0.92);
+  opacity: 0.65;
+}
+
+.deckBack1 {
+  left: 6px;
+  transform: rotate(3deg) scale(0.96);
+  opacity: 0.86;
+}
+
+.deckFront {
+  top: 0;
+  left: 0;
+  width: 48px;
+  height: var(--thumb-size, 52px);
+  border-color: var(--stroke-strong);
+  box-shadow: var(--shadow-float);
+  z-index: 3;
+}
+
+.collection:hover .deckBack2,
+.collection:focus-within .deckBack2 {
+  transform: translate(3px, -1px) rotate(11deg) scale(0.93);
+}
+
+.collection:hover .deckBack1,
+.collection:focus-within .deckBack1 {
+  transform: translate(2px, -1px) rotate(5.5deg) scale(0.97);
+}
+
+.collection:hover .deckFront,
+.collection:focus-within .deckFront {
+  transform: translateY(-1px);
+  border-color: var(--text-2);
+}
+
+.collectionPill {
+  position: absolute;
+  left: 4px;
+  bottom: 4px;
+  z-index: 4;
+  height: 16px;
+  padding: 0 5px;
+  border-radius: 4px;
+  background: var(--overlay-scrim);
+  border: 1px solid var(--stroke-strong);
+  color: var(--overlay-text);
+  font-size: 10px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.deckEmpty {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--text-3);
+}
+
+.deckPrompt {
+  width: 100%;
+  height: 100%;
+  padding: 6px 6px 20px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.deckPromptKicker {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: var(--text-2);
+  line-height: 1;
+}
+
+.deckPromptLines {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.deckPromptLine {
+  height: 2.5px;
+  width: 90%;
+  border-radius: 2px;
+  background: var(--text-3);
+  opacity: 0.6;
+}
+
+.deckPromptLineShort {
+  width: 62%;
+}
+
+.collectionDrawer {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 10px);
+  z-index: 25;
+  min-width: 164px;
+  max-width: 312px;
+  padding: 8px 9px;
+  border-radius: 10px;
+  border: 1px solid var(--stroke-strong);
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-float);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  opacity: 0;
+  transform: translateY(4px);
+  pointer-events: none;
+  transition:
+    opacity 150ms var(--ease-out),
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.collection:hover .collectionDrawer,
+.collection:focus-within .collectionDrawer {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.collectionDrawerHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 11px;
+  line-height: 1.2;
+}
+
+.collectionDrawerTitle {
+  font-weight: 600;
+  color: var(--text-1);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.collectionDrawerCount {
+  flex: 0 0 auto;
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.collectionDrawerStrip {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.collectionDrawerThumb {
+  width: 36px;
+  height: 44px;
+  flex: 0 0 auto;
+  border-radius: 5px;
+  overflow: hidden;
+  border: 1px solid var(--stroke);
+  background: var(--bg-subtle);
+}
+
+.collectionDrawerThumb img,
+.collectionDrawerThumb video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.collectionDrawerOverflow {
+  min-width: 28px;
+  height: 44px;
+  padding: 0 6px;
+  border-radius: 5px;
+  border: 1px dashed var(--stroke-strong);
+  background: var(--bg-subtle);
+  color: var(--text-2);
+  font-size: 11px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.collectionDrawerPrompts {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 260px;
+}
+
+.collectionDrawerPromptRow {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--text-2);
+}
+
+.collectionDrawerPromptIndex {
+  flex: 0 0 auto;
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.collectionDrawerPromptText {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.collectionDrawerMore,
+.collectionDrawerEmpty {
+  font-size: 11px;
+  color: var(--text-3);
+}
+
+.collection:hover .collectionEye,
+.collection:focus-within .collectionEye,
+.collection:hover .collectionDelete,
+.collection:focus-within .collectionDelete {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .collection {
+    animation: none;
+  }
+}

@@ -3,10 +3,11 @@ import { useEffect } from 'react'
 import { useAsset, useAssetThumb } from '../../../../features/shared/assets/index'
 import { Icon, Music, Play } from '../../../../ui/icon'
 import { IconClose } from '../../toolbar/icons'
-import type { PanelCollection, PanelThumb } from '../panelModel'
+import type { PanelThumb } from '../panelModel'
 import { creationStyles as styles } from './creationStyles'
 import audioThumbStyles from './AudioReferenceThumb.module.css'
 import promptThumbStyles from './PromptReferenceThumb.module.css'
+export { CollectionCard } from './CollectionCardView'
 
 export function MentionThumb({ hash }: { hash: string | undefined }) {
   const { url, mime } = useAssetThumb(hash)
@@ -174,44 +175,6 @@ export function Thumb({
           <IconClose size={12} />
         </button>
       )}
-    </div>
-  )
-}
-
-export function CollectionCard({
-  collection,
-  onToggle,
-}: {
-  collection: PanelCollection
-  onToggle: () => void
-}) {
-  const label = collection.kind === 'prompt' ? '提示词' : '素材'
-  return (
-    <div
-      className={`${styles.collection} ${collection.visible ? '' : styles.thumbHidden}`}
-      data-panel-collection={collection.id}
-      data-panel-collection-count={collection.count}
-      title={`集合：${collection.count} 个${label}`}
-    >
-      <span className={styles.collectionBadge}>{collection.count}</span>
-      <span className={styles.collectionText}>
-        集合
-        <br />
-        {label}
-      </span>
-      <button
-        type="button"
-        className={styles.eye}
-        title={collection.visible ? '本次生成包含该集合' : '本次生成跳过该集合'}
-        aria-label={collection.visible ? '跳过该集合' : '启用该集合'}
-        aria-pressed={collection.visible}
-        onClick={(e) => {
-          e.stopPropagation()
-          onToggle()
-        }}
-      >
-        {collection.visible ? '👁' : '⃠'}
-      </button>
     </div>
   )
 }

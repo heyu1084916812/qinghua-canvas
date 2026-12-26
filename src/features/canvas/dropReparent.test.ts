@@ -144,8 +144,8 @@ describe('拖拽落点归属 · 批量（网格位吸附）', () => {
 })
 
 describe('容器动态最小尺寸与打包结果一致', () => {
-  it('分组 4 个孩子的最小尺寸 = 内容 + 四边等距（不再归一 5:4）', () => {
+  it('4 个孩子的最小尺寸按 2×2 网格 = 内容 + 四边等距', () => {
     const { containerMin } = packContainerChildren(4)
-    expect(containerMin).toEqual({ w: 3 * 200 + 2 * 16 + 40, h: 2 * 160 + 16 + 40 })
+    expect(containerMin).toEqual({ w: 2 * 200 + 16 + 40, h: 2 * 160 + 16 + 40 })
   })
 })

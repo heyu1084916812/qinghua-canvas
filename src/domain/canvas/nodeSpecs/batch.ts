@@ -223,7 +223,10 @@ export function externalInputsOf(
   graph: { nodes: NodeSnapshot[]; edges: { id: string; source: string; target: string }[] },
 ): NodeInput[] {
   const index = new Map(graph.nodes.map((n) => [n.id, n] as const))
-  const hidden = new Set(node.data.hiddenIds ?? [])
+  const hidden = new Set([
+    ...(node.data.hiddenIds ?? []),
+    ...(node.data.upstreamHidden ?? []),
+  ])
   const out: NodeInput[] = []
   for (const id of directUpstream(node.id, graph.edges)) {
     const up = index.get(id)

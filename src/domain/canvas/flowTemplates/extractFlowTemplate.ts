@@ -11,6 +11,7 @@ const STRIPPED_ASSET_KEYS = [
   'lastRunPrompt',
   '__carrierOf',
   'batchResultHash',
+  'batchResultNodeId',
   'batchResultHashes',
   'leftAssetHash',
   'rightAssetHash',

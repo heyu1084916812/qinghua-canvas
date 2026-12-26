@@ -50,6 +50,7 @@ function buildSameSourceData(origin: NodeSnapshot): Record<string, unknown> {
   delete raw.assetHistory
   delete raw.lastRunPrompt
   delete raw.batchResultHash
+  delete raw.batchResultNodeId
   delete raw.__carrierOf
   delete raw.faceBox
   if (Array.isArray(raw.hiddenIds)) {

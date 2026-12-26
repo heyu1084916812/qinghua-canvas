@@ -116,6 +116,15 @@ export interface PanelModel {
   emotion: string | null
 }
 
+/** 集合卡内单个素材/提示词的轻量预览元数据（用于叠牌扇面与悬停预览条，#1382）。 */
+export interface PanelCollectionPreviewItem {
+  id: string
+  assetHash?: string
+  assetMime?: string
+  text?: string
+  title?: string
+}
+
 /** 集合卡（§6.12）：不展开内部素材，只标注数量；隐藏的素材不计入 */
 export interface PanelCollection {
   /** 批量节点 id */
@@ -126,6 +135,12 @@ export interface PanelCollection {
   kind: 'media' | 'prompt'
   /** 是否参与本次生成 */
   visible: boolean
+  /** 批量节点标题 */
+  title?: string
+  /** 对应连线 id（用于悬停移除上游连线） */
+  edgeId?: string
+  /** 叠牌与悬停预览条使用的缩略图/提示词列表 */
+  previews?: PanelCollectionPreviewItem[]
 }
 
 /**

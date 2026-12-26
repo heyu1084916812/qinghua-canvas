@@ -15,7 +15,11 @@ import {
   FOLLOW_BAR_GAP,
   NODE_TITLE_BAND,
 } from './followBarAnchor'
-import { hasChannelSettingsEntry, mediaKindOfFollowNode } from './NodeFollowBar'
+import {
+  collectContainerVisualMediaNodes,
+  hasChannelSettingsEntry,
+  mediaKindOfFollowNode,
+} from './NodeFollowBar'
 
 const vp = (x: number, y: number, zoom = 1): Viewport => ({ x, y, zoom })
 const rect = (x: number, y: number, w = 240, h = 240): Rect => ({ x, y, w, h })
@@ -295,6 +299,8 @@ describe('followBarAnchor / 跟随栏锚点', () => {
         store.setSelection([soloGroupId])
       })
       expect(liveActions()).toContain('group-ungroup')
+      expect(liveActions()).toContain('group-gallery')
+      expect(liveActions()).toContain('group-save-workflow')
       await act(async () => {
         ungroupNodes(store, soloGroupId)
       })
@@ -317,5 +323,22 @@ describe('followBarAnchor / 跟随栏锚点', () => {
       if (prevDoc === undefined) delete g.document
       else g.document = prevDoc
     }
+  })
+
+  it('#1382 collectContainerVisualMediaNodes 保留图片与视频并过滤提示词/音频/便签/空节点', () => {
+    const container = {
+      id: 'g1',
+      data: { childIds: ['p1', 'img1', 'vid1', 'aud1', 'st1', 'empty1'] },
+    }
+    const nodes = [
+      { id: 'p1', type: 'prompt', parentId: 'g1', data: { text: 'hi' } },
+      { id: 'img1', type: 'generation', parentId: 'g1', data: { assetHash: 'h-img', assetMime: 'image/png', mode: 'image' } },
+      { id: 'vid1', type: 'generation', parentId: 'g1', data: { assetHash: 'h-vid', assetMime: 'video/mp4', mode: 'video' } },
+      { id: 'aud1', type: 'audio', parentId: 'g1', data: { assetHash: 'h-aud', assetMime: 'audio/mpeg' } },
+      { id: 'st1', type: 'sticky', parentId: 'g1', data: { text: 'note' } },
+      { id: 'empty1', type: 'generation', parentId: 'g1', data: { mode: 'image' } },
+    ] as never[]
+    const visual = collectContainerVisualMediaNodes(container as never, { nodes })
+    expect(visual.map((n) => n.id)).toEqual(['img1', 'vid1'])
   })
 })

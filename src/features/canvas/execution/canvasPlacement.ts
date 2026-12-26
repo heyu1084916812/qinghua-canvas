@@ -316,6 +316,7 @@ export function createCanvasPlacement(
               id: task.collectionItemId,
               patch: {
                 batchResultHash: first?.hash ?? null,
+                batchResultNodeId: targetId,
                 lastRunPrompt: patch.lastRunPrompt,
               },
               transient: true,

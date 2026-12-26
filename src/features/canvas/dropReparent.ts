@@ -159,7 +159,7 @@ export function resolveDropOutcome(
     }
     // 吸附：空闲单元 = 现有子节点数（已在容器内的不算新增）
     const existing = childrenOfContainer(container, graph).filter((c) => c.id !== nodeId)
-    const cell = packedCellAt(existing.length)
+    const cell = packedCellAt(existing.length, true, existing.length + 1)
     const hostRect = worldRectOf(container)
     return {
       kind: 'ok',
@@ -196,7 +196,8 @@ export function batchSlotOf(
   if (!child?.parentId) return null
   const parent = graph.nodes.find((n) => n.id === child.parentId)
   if (!parent || parent.type !== 'batch') return null
-  const idx = childIdsOfNode(parent, graph).indexOf(childId)
+  const orderedIds = childIdsOfNode(parent, graph)
+  const idx = orderedIds.indexOf(childId)
   if (idx < 0) return null
-  return { parentId: parent.id, at: packedCellAt(idx) }
+  return { parentId: parent.id, at: packedCellAt(idx, true, orderedIds.length) }
 }

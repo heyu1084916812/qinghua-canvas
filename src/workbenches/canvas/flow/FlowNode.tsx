@@ -36,6 +36,8 @@ export interface FlowNodeDerivedProps {
   excluded?: boolean
   /** 正在挑选上游时，非当前节点和既有上游节点置灰。 */
   upstreamPickDimmed?: boolean
+  /** 批量输入节点对应的下游输出节点目标（#1382） */
+  batchResultTarget?: { nodeId: string; assetHash: string } | null
 }
 
 export interface FlowNodeData extends FlowNodeDerivedProps, Record<string, unknown> {
