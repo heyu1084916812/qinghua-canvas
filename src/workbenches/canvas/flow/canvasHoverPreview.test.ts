@@ -466,4 +466,27 @@ describe('canvasHoverPreview 悬停预演状态与计算 (#1327)', () => {
     expect(mixed?.spawnCells).toHaveLength(1)
     expect(mixed?.spawnCells?.[0]?.label).toBe('批量 3/3')
   })
+
+  it('#1401 工作流悬停预警按真实原因显示具体短标签（如模型无可用渠道），且失败回落时下游循环正确标为 ② 循环展开', () => {
+    const platform = createMemoryPlatform()
+    const store = createCanvasStore({ platform, projectId: 'p-1401', debounceMs: 0 })
+    store.dispatch({ kind: 'node.create', projectId: 'p-1401', type: 'generation', id: 'ref-img', at: { x: 0, y: 0 }, data: { ...generationSpec.createDefaultData(), assetHash: 'h-ref' } })
+    store.dispatch({ kind: 'node.create', projectId: 'p-1401', type: 'prompt', id: 'plan-p', at: { x: 260, y: 0 }, data: { ...promptSpec.createDefaultData(), draft: '策划', channelId: 'ch-1', model: 'Deepseek 4.1 Flash' } })
+    store.dispatch({ kind: 'node.create', projectId: 'p-1401', type: 'loop', id: 'lp-m', at: { x: 560, y: 0 }, data: { mode: 'parallel', useImageInput: false, usePrompt: true, prompts: ['第[计数]张'], batch: 1, loopStart: 1, count: 2 } as never })
+    store.dispatch({ kind: 'node.create', projectId: 'p-1401', type: 'generation', id: 'gen-m', at: { x: 860, y: 0 }, data: { ...generationSpec.createDefaultData(), channelId: 'ch_builtin_soonstudio', model: 'Nano Banana 2.1', prompt: '' } })
+    store.dispatch({ kind: 'edge.connect', source: 'ref-img', target: 'plan-p' })
+    store.dispatch({ kind: 'edge.connect', source: 'plan-p', target: 'lp-m' })
+    store.dispatch({ kind: 'edge.connect', source: 'lp-m', target: 'gen-m' })
+
+    const preview = buildWorkflowHoverPreview(store.getSnapshot(), { kind: 'downstream', startNodeId: 'ref-img' }, {
+      validateNodeConfig: (node, role) =>
+        role === 'generation' ? `节点「${node.title}」所选模型没有已启用的渠道` : null,
+    })
+    expect(preview?.badges['gen-m']).toMatchObject({
+      role: 'error',
+      badge: '⚠ 模型无可用渠道',
+    })
+    expect(preview?.badges['plan-p']).toMatchObject({ role: 'wave', badge: '① 刷新文案' })
+    expect(preview?.badges['lp-m']).toMatchObject({ role: 'wave', badge: '② 循环展开' })
+  })
 })

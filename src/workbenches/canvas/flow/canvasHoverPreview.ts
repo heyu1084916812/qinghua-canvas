@@ -7,7 +7,7 @@ import { planCarrierCells, type CarrierRect } from '../../../domain/canvas/layou
 import { AUDIO_NODE_DEFAULT_SIZE, RATIO_FOLLOW_SOURCE } from '../../../domain/canvas/layout/constants'
 import type { GraphSnapshot } from '../../../domain/canvas/model/graph'
 import type { GenerationData, LoopData, NodeSnapshot } from '../../../domain/canvas/model/node'
-import { collectGenerationSpawnPreview, collectLoopSpawnPreview, formatGenerationWaveAction } from './loopHoverPreview'
+import { collectGenerationSpawnPreview, collectLoopSpawnPreview, formatGenerationWaveAction, formatWorkflowErrorBadge } from './loopHoverPreview'
 
 export interface HoverSpawnPreviewEdge {
   fromPoint: { x: number; y: number }
@@ -336,22 +336,19 @@ export function buildWorkflowHoverPreview(
   } else {
     for (const failure of plan.failures) {
       keepSet.add(failure.nodeId)
-      badges[failure.nodeId] = {
-        role: 'error',
-        badge: failure.reason.includes('张数') ? '⚠ 中间须为1张' : '⚠ 待完善配置',
-        reason: failure.reason,
-      }
+      badges[failure.nodeId] = { role: 'error', badge: formatWorkflowErrorBadge(failure.reason), reason: failure.reason }
     }
     // 对预检失败时未出错的激活节点补上待执行预览标记，不致空白
+    const activePromptIds = new Set([...keepSet].filter((id) => { const n = index.get(id); return Boolean(n && classifyWorkflowNodeRole(n, graph) === 'prompt') }))
     for (const id of keepSet) {
       if (badges[id] || loopOwnedSet.has(id)) continue
       const node = index.get(id)
       if (!node) continue
       const role = classifyWorkflowNodeRole(node, graph)
-      if (role === 'prompt') {
-        badges[id] = { role: 'wave', waveIndex: 0, badge: '① 刷新文案' }
-      } else if (role === 'loop') {
-        badges[id] = { role: 'wave', waveIndex: includeStart ? 1 : 0, badge: includeStart ? '② 循环展开' : '① 循环展开' }
+      if (role === 'prompt') badges[id] = { role: 'wave', waveIndex: 0, badge: '① 刷新文案' }
+      else if (role === 'loop') {
+        const wave2 = includeStart || graph.edges.some((e) => e.target === id && activePromptIds.has(e.source))
+        badges[id] = { role: 'wave', waveIndex: wave2 ? 1 : 0, badge: wave2 ? '② 循环展开' : '① 循环展开' }
       } else if (role === 'generation' || role === 'audio') {
         const hasAsset = typeof (node.data as Partial<GenerationData>)?.assetHash === 'string' && Boolean((node.data as Partial<GenerationData>).assetHash)
         badges[id] = { role: 'wave', waveIndex: 1, badge: hasAsset ? '② 刷新·存历史' : '② 刷新·生成' }
@@ -406,7 +403,7 @@ export function buildPromptHoverPreview(
   if (!node || node.type !== 'prompt' || node.disabled) return null
   const reason = opts?.validateNodeConfig?.(node, 'prompt', graph) ?? null
   const badge: HoverWorkflowNodeBadge = reason
-    ? { role: 'error', badge: '⚠ 待完善配置', reason }
+    ? { role: 'error', badge: formatWorkflowErrorBadge(reason), reason }
     : { role: 'wave', badge: '刷新文案' }
   const keepSet = new Set<string>([node.id])
   let cur = node.parentId ?? null

@@ -14961,10 +14961,18 @@
       "module": "src/domain/shared/doubaoPrompt.ts",
       "owner": "web-channels-domain",
       "responsibility": "将豆包图片张数写入一轮生成提示词。",
-      "owns": ["豆包多图提示词"],
-      "doesNotOwn": ["网页交互"],
-      "publicApi": ["formatDoubaoImagePrompt"],
-      "test": ["src/domain/shared/webChannels.test.ts"],
+      "owns": [
+        "豆包多图提示词"
+      ],
+      "doesNotOwn": [
+        "网页交互"
+      ],
+      "publicApi": [
+        "formatDoubaoImagePrompt"
+      ],
+      "test": [
+        "src/domain/shared/webChannels.test.ts"
+      ],
       "budget": 80
     },
     {
@@ -15166,30 +15174,56 @@
       "module": "src/platform/channels/referenceImageUrls.ts",
       "owner": "channels",
       "responsibility": "将节点的原图按序编码成图片 URL 列表，供支持图片地址的渠道使用。",
-      "owns": ["参考图顺序与图床或内联 URL 编码"],
-      "doesNotOwn": ["节点连线与模型选择"],
-      "publicApi": ["referenceImageUrls"],
-      "test": ["src/platform/channels/asyncTask.test.ts", "src/platform/channels/openaiVideo.test.ts"],
+      "owns": [
+        "参考图顺序与图床或内联 URL 编码"
+      ],
+      "doesNotOwn": [
+        "节点连线与模型选择"
+      ],
+      "publicApi": [
+        "referenceImageUrls"
+      ],
+      "test": [
+        "src/platform/channels/asyncTask.test.ts",
+        "src/platform/channels/openaiVideo.test.ts"
+      ],
       "budget": 35
     },
     {
       "module": "src/platform/channels/readReferenceImage.ts",
       "owner": "channels",
       "responsibility": "从新导入缓存或素材库读取画布参考图原件，并按输入位置报告缺图。",
-      "owns": ["读取原图字节与标识缺失素材的顺序"],
-      "doesNotOwn": ["图片压缩、模型选择和请求发送"],
-      "publicApi": ["readReferenceImage"],
-      "test": ["src/platform/channels/openaiImages.test.ts"],
+      "owns": [
+        "读取原图字节与标识缺失素材的顺序"
+      ],
+      "doesNotOwn": [
+        "图片压缩、模型选择和请求发送"
+      ],
+      "publicApi": [
+        "readReferenceImage"
+      ],
+      "test": [
+        "src/platform/channels/openaiImages.test.ts"
+      ],
       "budget": 30
     },
     {
       "module": "src/platform/channels/webReferenceUpload.ts",
       "owner": "web-channels-adapter",
       "responsibility": "处理网页参考图的文件输入框、原生选择菜单与单选控件连续上传。",
-      "owns": ["按上传控件能力分批并在下张前等待预览"],
-      "doesNotOwn": ["生成按钮定位及发送前的整体验证"],
-      "publicApi": ["WEB_REFERENCE_UPLOAD", "CHAT_REFERENCE_UPLOAD"],
-      "test": ["src/platform/channels/webSites/chatRuntime.test.ts"],
+      "owns": [
+        "按上传控件能力分批并在下张前等待预览"
+      ],
+      "doesNotOwn": [
+        "生成按钮定位及发送前的整体验证"
+      ],
+      "publicApi": [
+        "WEB_REFERENCE_UPLOAD",
+        "CHAT_REFERENCE_UPLOAD"
+      ],
+      "test": [
+        "src/platform/channels/webSites/chatRuntime.test.ts"
+      ],
       "budget": 90
     },
     {
@@ -15784,30 +15818,59 @@
       "module": "src/platform/channels/webSites/flowReferenceInputs.ts",
       "owner": "web-channels-adapter",
       "responsibility": "在 Flow 的项目卡片和素材选择器中匹配参考图，逐张确认图片已挂入提示框。",
-      "owns": ["Flow 站内素材标识匹配", "拖入画布文件、按本次文件名找回素材并确认挂图"],
-      "doesNotOwn": ["原生文件上传通道实现", "生成提交与结果下载"],
-      "publicApi": ["FLOW_REFERENCE_INPUTS"],
-      "test": ["src/platform/channels/webSites/chatRuntime.test.ts"],
+      "owns": [
+        "Flow 站内素材标识匹配",
+        "拖入画布文件、按本次文件名找回素材并确认挂图"
+      ],
+      "doesNotOwn": [
+        "原生文件上传通道实现",
+        "生成提交与结果下载"
+      ],
+      "publicApi": [
+        "FLOW_REFERENCE_INPUTS"
+      ],
+      "test": [
+        "src/platform/channels/webSites/chatRuntime.test.ts"
+      ],
       "budget": 160
     },
     {
       "module": "src/platform/channels/webSites/flowReferenceReadiness.ts",
       "owner": "web-channels-adapter",
       "responsibility": "核对 Flow 参考素材加载状态与提交按钮可用性。",
-      "owns": ["参考图加载、解码与提交前确认"],
-      "doesNotOwn": ["上传文件", "执行提交"],
-      "publicApi": ["FLOW_REFERENCE_READINESS"],
-      "test": ["src/platform/channels/webSites/chatRuntime.test.ts"],
+      "owns": [
+        "参考图加载、解码与提交前确认"
+      ],
+      "doesNotOwn": [
+        "上传文件",
+        "执行提交"
+      ],
+      "publicApi": [
+        "FLOW_REFERENCE_READINESS"
+      ],
+      "test": [
+        "src/platform/channels/webSites/chatRuntime.test.ts"
+      ],
       "budget": 80
     },
     {
       "module": "src/platform/channels/webSites/flowReferencePicker.ts",
       "owner": "web-channels-adapter",
       "responsibility": "识别 Flow 素材选择器中的目标选项，核对详情并确认加入提示框。",
-      "owns": ["选择器详情确认", "旧版上传入口、素材名称与已知站内引用匹配"],
-      "doesNotOwn": ["原生文件传输", "画布资产存储"],
-      "publicApi": ["FLOW_REFERENCE_PICKER"],
-      "test": ["src/platform/channels/webSites/chatRuntime.test.ts"],
+      "owns": [
+        "选择器详情确认",
+        "旧版上传入口、素材名称与已知站内引用匹配"
+      ],
+      "doesNotOwn": [
+        "原生文件传输",
+        "画布资产存储"
+      ],
+      "publicApi": [
+        "FLOW_REFERENCE_PICKER"
+      ],
+      "test": [
+        "src/platform/channels/webSites/chatRuntime.test.ts"
+      ],
       "budget": 100
     },
     {
@@ -17551,6 +17614,24 @@
       "budget": 180
     },
     {
+      "module": "src/features/canvas/adaptFlowTemplateChannels.ts",
+      "owner": "canvas-flow-templates",
+      "responsibility": "将工作流模板中本机失效的渠道或未启用模型自动对齐到当前已启用渠道与默认可用模型。",
+      "owns": [
+        "adaptFlowTemplateForChannels"
+      ],
+      "doesNotOwn": [
+        "画布节点事务提交与模板抽屉视图渲染"
+      ],
+      "publicApi": [
+        "adaptFlowTemplateForChannels"
+      ],
+      "test": [
+        "src/features/canvas/flowTemplates.test.ts"
+      ],
+      "budget": 100
+    },
+    {
       "module": "src/pages/CanvasPage/leftShellSlot.ts",
       "owner": "canvas-flow-templates-ui",
       "responsibility": "协调「我的素材」与「工作流」抽屉在应用壳左侧共用插槽的展开激活状态。",
@@ -18196,12 +18277,13 @@
         "LoopSpawnPreviewOptions",
         "collectLoopSpawnPreview",
         "collectGenerationSpawnPreview",
-        "formatGenerationWaveAction"
+        "formatGenerationWaveAction",
+        "formatWorkflowErrorBadge"
       ],
       "test": [
         "src/workbenches/canvas/flow/canvasHoverPreview.test.ts"
       ],
-      "budget": 200
+      "budget": 210
     },
     {
       "module": "src/workbenches/canvas/flow/FlowHoverPreviewLayer.tsx",

@@ -19,7 +19,7 @@ import type {
 } from '../../../../domain/canvas/model/node'
 import { buildRunPlan, type RunPlan } from '../../../../features/canvas/execution/buildRunPlan'
 import { presetPromptSuffix } from '../../../../domain/canvas/layout/presets'
-import { channelIdForLogical } from '../../../../domain/project/modelCatalog'
+import { channelIdForLogical, toLogicalName } from '../../../../domain/project/modelCatalog'
 import { parseWebModelId } from '../../../../domain/shared/webChannels'
 import { hasRunnableDownstream } from '../../../../features/canvas/execution/loopRun'
 import type { RunTaskState } from '../../../../features/shared/execution/runEngine'
@@ -84,16 +84,25 @@ export function validateWorkflowNodeConfig(
 ): string | null {
   if (role === 'prompt') {
     const data = node.data as PromptData
-    if (!data.model || (!data.channelId && !data.model.startsWith('web:') && !data.model.startsWith('cli:'))) {
+    const isWebOrCli = Boolean(
+      parseWebModelId(data.model) ||
+      data.channelId?.startsWith('web:') ||
+      data.model?.startsWith('cli:') ||
+      data.channelId?.startsWith('cli:'),
+    )
+    if (!data.model || (!data.channelId && !isWebOrCli)) {
       return `提示词节点「${node.title}」未配置文本模型与渠道`
     }
-    if (
-      data.channelId &&
-      !data.channelId.startsWith('web:') &&
-      !data.channelId.startsWith('cli:') &&
-      !channelsList.some((c) => c.enabled && c.id === data.channelId)
-    ) {
-      return `提示词节点「${node.title}」所选文本渠道未启用或不存在`
+    if (!isWebOrCli) {
+      const enabled = channelsList.filter((c) => c.enabled)
+      const normalized = toLogicalName(enabled, data.model)
+      const hasChannel =
+        Boolean(data.channelId && enabled.some((c) => c.id === data.channelId)) ||
+        Boolean(channelIdForLogical(enabled, normalized, data.channelId)) ||
+        Boolean(channelIdForLogical(enabled, data.model, data.channelId))
+      if (!hasChannel) {
+        return `提示词节点「${node.title}」所选文本渠道未启用或不存在`
+      }
     }
     return null
   }
@@ -106,11 +115,22 @@ export function validateWorkflowNodeConfig(
   if (role === 'fusion') return null
   const data = node.data as Partial<GenerationData> & { prompt?: string }
   const isWeb = Boolean(parseWebModelId(data.model) || data.channelId?.startsWith('web:'))
-  if (!data.model) return `节点「${node.title}」还没有选择模型`
-  if (!isWeb) {
+  const isCli = Boolean(data.source === 'cli' || data.model?.startsWith('cli:') || data.channelId?.startsWith('cli:'))
+  const isWorkflow = Boolean(
+    data.source === 'workflow' &&
+    Boolean(data.model || data.workflowNodeInfoList?.length || data.workflowJson),
+  )
+  if (!isWorkflow && !data.model) return `节点「${node.title}」还没有选择模型`
+  if (!isWeb && !isCli && !isWorkflow) {
     const enabled = channelsList.filter((c) => c.enabled)
     if (enabled.length === 0) return `节点「${node.title}」还没有启用可用渠道`
-    if (!channelIdForLogical(enabled, data.model)) return `节点「${node.title}」所选模型没有已启用的渠道`
+    const normalized = toLogicalName(enabled, data.model ?? '')
+    if (
+      !channelIdForLogical(enabled, normalized, data.channelId) &&
+      !channelIdForLogical(enabled, data.model ?? '', data.channelId)
+    ) {
+      return `节点「${node.title}」所选模型没有已启用的渠道`
+    }
   }
   const hasOwnPrompt = Boolean((data.prompt ?? '').trim() || presetPromptSuffix(data).trim())
   const hasUpstreamPrompt = graph.edges.some((e) => {

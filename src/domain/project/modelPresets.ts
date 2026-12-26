@@ -125,7 +125,7 @@ export const PRESET_IMAGE_MODELS: readonly PresetModel[] = [
     id: 'Nano Banana 2.1',
     category: 'image',
     vendor: 'google',
-    aliases: ['gemini-nano-banana-2.1'],
+    aliases: ['gemini-nano-banana-2.1', 'nano-banana-2.1'],
   },
   {
     id: 'Seedream 5.5',

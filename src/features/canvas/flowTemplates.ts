@@ -4,7 +4,9 @@ import { buildInstantiateFlowTemplateCommands } from '../../domain/canvas/flowTe
 import type { CanvasFlowTemplate, FlowTemplateScope } from '../../domain/canvas/flowTemplates/types'
 import { screenToWorld, toWorldRectInGraph } from '../../domain/canvas/geometry/coords'
 import type { Point } from '../../domain/canvas/geometry/rect'
+import type { Channel } from '../../domain/project/channel'
 import { toBytes } from '../../platform/assets'
+import { adaptFlowTemplateForChannels } from './adaptFlowTemplateChannels'
 import type { StoragePort } from '../../platform/ports'
 import { createId } from '../../shared/id'
 import type { Command } from '../../state/commands'
@@ -109,10 +111,12 @@ export function insertFlowTemplateIntoCanvas(
   store: CanvasStore,
   template: CanvasFlowTemplate,
   anchor?: Point,
+  channels?: readonly Channel[],
 ): string[] {
   const graph = store.getSnapshot()
-  const resolvedAnchor = anchor ?? resolveDefaultTemplateAnchor(store, template)
-  const plan = buildInstantiateFlowTemplateCommands({ template, projectId: graph.projectId, anchor: resolvedAnchor })
+  const adapted = adaptFlowTemplateForChannels(template, channels)
+  const resolvedAnchor = anchor ?? resolveDefaultTemplateAnchor(store, adapted)
+  const plan = buildInstantiateFlowTemplateCommands({ template: adapted, projectId: graph.projectId, anchor: resolvedAnchor })
   if (plan.commands.length === 0) return []
 
   const planId = createId('flowtpl')
@@ -139,11 +143,12 @@ export async function insertFlowTemplateWithAssets(
   template: CanvasFlowTemplate,
   anchor?: Point,
   fetcher?: typeof fetch,
+  channels?: readonly Channel[],
 ): Promise<string[]> {
   if (template.bundledAssets?.length) {
     await hydrateFlowTemplateBundledAssets(template, storage, store.getSnapshot().projectId, fetcher)
   }
-  return insertFlowTemplateIntoCanvas(store, template, anchor)
+  return insertFlowTemplateIntoCanvas(store, template, anchor, channels)
 }
 
 export function useFlowTemplates() {

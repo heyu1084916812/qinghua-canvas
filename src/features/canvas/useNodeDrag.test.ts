@@ -396,10 +396,18 @@ describe('拖动生命周期（§6.15）', () => {
     dragBy(createNodeDragController(store), 700, 0, 'k1')
     const n1 = store.getSnapshot().nodes.find((n) => n.id === 'k1')!
     const n2 = store.getSnapshot().nodes.find((n) => n.id === 'k2')!
+    const grpAfter = store.getSnapshot().nodes.find((n) => n.id === 'grp-m')!
     expect(n1.parentId).toBeNull()
     expect(n2.parentId).toBeNull()
     expect(n1.x).toBe(820)
     expect(n2.x).toBe(1020)
+    // #1398：全部拖出后原分组框绝不跟随拉伸罩住拖出节点
+    expect({ x: grpAfter.x, y: grpAfter.y, w: grpAfter.w, h: grpAfter.h }).toEqual({
+      x: 100,
+      y: 100,
+      w: 460,
+      h: 260,
+    })
 
     // 一次撤销全部回到分组原坐标
     store.undo()
@@ -411,6 +419,61 @@ describe('拖动生命周期（§6.15）', () => {
     expect(b2.x).toBe(220)
     expect(b1.y).toBe(44)
     expect(b2.y).toBe(44)
+  })
+
+  it('#1398 分组内 4 节点（2×2）多选整体拖出后原分组保持原尺寸不扩张，部分成员半拖出时仅贴合留在组内的成员', () => {
+    const store = makeStore()
+    store.dispatch({
+      kind: 'node.create',
+      projectId: 'p1',
+      type: 'group',
+      id: 'grp-4',
+      at: { x: 0, y: 0 },
+      size: { w: 440, h: 420 },
+    })
+    const coords = [
+      ['q1', 20, 44],
+      ['q2', 220, 44],
+      ['q3', 20, 224],
+      ['q4', 220, 224],
+    ] as const
+    for (const [id, x, y] of coords) {
+      store.dispatch({
+        kind: 'node.create',
+        projectId: 'p1',
+        type: 'generation',
+        id,
+        parentId: 'grp-4',
+        at: { x, y },
+        size: { w: 180, h: 160 },
+      })
+    }
+
+    // 4 个全选整体向右拖出分组（dx=500，最左侧 q1/q3 的 x=520 > 组右缘 440）
+    store.setSelection(['q1', 'q2', 'q3', 'q4'])
+    dragBy(createNodeDragController(store), 500, 0, 'q1')
+    const snapAllOut = store.getSnapshot()
+    for (const [id] of coords) {
+      expect(snapAllOut.nodes.find((n) => n.id === id)!.parentId).toBeNull()
+    }
+    const gAllOut = snapAllOut.nodes.find((n) => n.id === 'grp-4')!
+    expect({ x: gAllOut.x, y: gAllOut.y, w: gAllOut.w, h: gAllOut.h }).toEqual({
+      x: 0,
+      y: 0,
+      w: 440,
+      h: 420,
+    })
+
+    // 一步撤销回分组内，再测「右列完全离开 + 左列半拖出」：右列脱离，分组仅拉伸包住左列不包右列
+    store.undo()
+    store.setSelection(['q1', 'q2'])
+    dragBy(createNodeDragController(store), 320, 0, 'q1')
+    const snapMixed = store.getSnapshot()
+    expect(snapMixed.nodes.find((n) => n.id === 'q1')!.parentId).toBe('grp-4') // x=340..520 仍与 [0..440] 重叠
+    expect(snapMixed.nodes.find((n) => n.id === 'q2')!.parentId).toBeNull() // x=540..720 完全离开
+    const gMixed = snapMixed.nodes.find((n) => n.id === 'grp-4')!
+    expect(gMixed.x + gMixed.w).toBeGreaterThanOrEqual(520)
+    expect(gMixed.x + gMixed.w).toBeLessThan(600) // 绝不包住已脱离的 q2（右缘 720）
   })
 })
 

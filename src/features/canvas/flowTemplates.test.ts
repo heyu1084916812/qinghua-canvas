@@ -132,4 +132,47 @@ describe('insertFlowTemplateIntoCanvas', () => {
       expect((node.data as GenerationData).assetHash).toBeUndefined()
     }
   })
+
+  it('#1401 放入内置工作流时自动将失效渠道/未启用模型对齐到当前已启用渠道，避免落位即报错', () => {
+    const platform = createMemoryPlatform()
+    const store = createCanvasStore({ platform, projectId: 'p-adapt', debounceMs: 0 })
+    const tpl = BUILTIN_FLOW_TEMPLATES.find((t) => t.id === 'builtin-ecom-full-loop')!
+    const channels = [
+      {
+        id: 'ch-65535',
+        name: '65535',
+        protocol: '65535',
+        baseUrl: 'https://api2.65535.space',
+        enabled: true,
+        order: 0,
+        models: [
+          { id: 'deepseek-v4.1-flash', category: 'chat' as const, inputTypes: ['text' as const] },
+          { id: 'gpt-image-2.6-sunburst', category: 'image' as const, inputTypes: ['text' as const, 'image' as const] },
+        ],
+        modelCache: [],
+        modelMap: {
+          'Deepseek 4.1 Flash': 'deepseek-v4.1-flash',
+          'GPT Image 2.6 Pro': 'gpt-image-2.6-sunburst',
+        },
+        createdAt: 1,
+        updatedAt: 1,
+      },
+    ]
+
+    insertFlowTemplateIntoCanvas(store, tpl, { x: 100, y: 100 }, channels as never)
+    const snap = store.getSnapshot()
+    const planPrompt = snap.nodes.find((n) => n.title === '全案策划提示词')!
+    expect((planPrompt.data as { channelId?: string; model?: string })).toMatchObject({
+      channelId: 'ch-65535',
+      model: 'Deepseek 4.1 Flash',
+    })
+    const genNodes = snap.nodes.filter((n) => n.type === 'generation')
+    expect(genNodes.length).toBeGreaterThan(0)
+    for (const g of genNodes) {
+      expect((g.data as GenerationData)).toMatchObject({
+        channelId: 'ch-65535',
+        model: 'GPT Image 2.6 Pro',
+      })
+    }
+  })
 })

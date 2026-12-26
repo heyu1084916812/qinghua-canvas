@@ -665,12 +665,13 @@ function handle(cmd: Command, graph: GraphSnapshot): Handled {
           id: from.id,
           changes,
         })
-        if (from.type === 'group') {
-          /** 组：把框收紧（可能连原点一起挪）—— 位置与尺寸都由孩子们的包围盒算 */
-          refitGroupPatches(patches, from, kidsOf(from.id, cmd.id))
-        } else {
+        if (from.type === 'batch') {
           batchFitPatches(patches, from, kidsOf(from.id, cmd.id).length + 1, kidsOf(from.id, cmd.id).length)
         }
+        // 分组离开节点时绝不重算原分组尺寸（#1398）：
+        // 自动路径本就「只长不缩」，单节点离开时调用 refitGroupPatches('hug') 恒为 no-op；
+        // 多选一起拖出分组时逐个 reparent，脱离第 1 个节点时其余已被拖到组外的兄弟仍在 from 下，
+        // 触发 refitGroupPatches 会瞬间把原分组拉大罩住全部拖出节点且永不回缩。
       }
       if (to) {
         const current = childIdsOf(to)

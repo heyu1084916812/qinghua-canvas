@@ -181,7 +181,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         */}
         <div className={styles.agentShellSlot} data-agent-shell-slot />
       </div>
-      {/* 自动更新的右下角提示条（方案 §5）：浏览器里没有 updater 端口，自己就不渲染 */}
+      {/* 自动更新的左下角提示条（方案 §5 / #1399）：浏览器里没有 updater 端口，自己就不渲染 */}
       <UpdateNotice />
       {/* 全局设置浮层（对账 #259）：挂在这一层，任何路由都能打开 */}
       <GlobalSettingsOverlay />

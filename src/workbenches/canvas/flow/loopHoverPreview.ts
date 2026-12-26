@@ -191,3 +191,13 @@ export function formatGenerationWaveAction(
   if (hasAsset && count === 1) return '刷新·存历史'
   return count > 1 ? `生成 ${count} 张` : '刷新·生成'
 }
+
+export function formatWorkflowErrorBadge(reason: string): string {
+  if (reason.includes('张数')) return '⚠ 中间须为1张'
+  if (reason.includes('没有已启用的渠道') || reason.includes('未启用或不存在')) return '⚠ 模型无可用渠道'
+  if (reason.includes('还没有启用可用渠道')) return '⚠ 未启用渠道'
+  if (reason.includes('还没有选择模型') || reason.includes('未配置文本模型')) return '⚠ 未选模型'
+  if (reason.includes('还没有写提示词') || reason.includes('正文为空')) return '⚠ 缺少提示词'
+  if (reason.includes('还没有生成内容')) return '⚠ 上游无素材'
+  return '⚠ 待完善配置'
+}

@@ -317,7 +317,6 @@ export function GenerationNodeView(props: NodeViewProps) {
           }}
         >
           <img src={batchResult.url} alt="" draggable={false} />
-          <span>输出</span>
         </button>
       ) : null}
 

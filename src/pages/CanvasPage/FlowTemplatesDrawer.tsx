@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useContext, useEffect, useMemo, useRef, useState } from 'react'
 import {
   matchesFlowTemplateQuery,
   summarizeFlowTemplateNodeParams,
@@ -6,6 +6,7 @@ import {
   type FlowTemplateScope,
 } from '../../domain/canvas/flowTemplates/types'
 import { usePlatform } from '../../app/providers/PlatformProvider'
+import { ChannelStoreContext } from '../../app/providers/ChannelStoreProvider'
 import {
   insertFlowTemplateIntoCanvas,
   insertFlowTemplateWithAssets,
@@ -138,6 +139,7 @@ export function FlowTemplatesDrawer({
   onOpenSaveModal: () => void
 }) {
   const platform = usePlatform()
+  const channels = useContext(ChannelStoreContext)
   const { builtins, mine, togglePinned, deleteTemplate } = useFlowTemplates()
   const [search, setSearch] = useState('')
   const [category, setCategory] = useState(ALL_CATEGORIES)
@@ -362,18 +364,12 @@ export function FlowTemplatesDrawer({
                       className={styles.useBtn}
                       data-wf-insert={wf.id}
                       onClick={() => {
-                        if (wf.bundledAssets && wf.bundledAssets.length > 0) {
-                          void insertFlowTemplateWithAssets(store, platform.storage, wf).catch(
-                            (err) => {
-                              store.notify(
-                                err instanceof Error ? err.message : '加载内置工作流示例素材失败',
-                                'error',
-                              )
-                            },
-                          )
-                        } else {
-                          insertFlowTemplateIntoCanvas(store, wf)
-                        }
+                        const channelList = channels?.getState().channels
+                        if (wf.bundledAssets?.length) {
+                          void insertFlowTemplateWithAssets(store, platform.storage, wf, undefined, undefined, channelList).catch((err) => {
+                            store.notify(err instanceof Error ? err.message : '加载内置工作流示例素材失败', 'error')
+                          })
+                        } else insertFlowTemplateIntoCanvas(store, wf, undefined, channelList)
                       }}
                     >
                       <Icon icon={Plus} px={13} />

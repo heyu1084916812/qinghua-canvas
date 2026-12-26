@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { CanvasFlowTemplate } from '../../../domain/canvas/flowTemplates/types'
 import { screenToWorld } from '../../../domain/canvas/geometry/coords'
 import { usePlatform } from '../../../app/providers/PlatformProvider'
+import { ChannelStoreContext } from '../../../app/providers/ChannelStoreProvider'
 import {
   insertFlowTemplateIntoCanvas,
   insertFlowTemplateWithAssets,
@@ -25,6 +26,7 @@ export function ContextMenuFlowSubmenu(props: {
 }) {
   const { icon, label, description, open, flipLeft, menuX, menuY, onOpenChange, onDone } = props
   const platform = usePlatform()
+  const channels = useContext(ChannelStoreContext)
   const store = useCanvasStore()
   const { all } = useFlowTemplates()
   const subRef = useRef<HTMLDivElement>(null)
@@ -56,13 +58,12 @@ export function ContextMenuFlowSubmenu(props: {
           )
         })()
       : undefined
-    if (tpl.bundledAssets && tpl.bundledAssets.length > 0) {
-      void insertFlowTemplateWithAssets(store, platform.storage, tpl, anchor).catch((err) => {
+    const channelList = channels?.getState().channels
+    if (tpl.bundledAssets?.length) {
+      void insertFlowTemplateWithAssets(store, platform.storage, tpl, anchor, undefined, channelList).catch((err) => {
         store.notify(err instanceof Error ? err.message : '加载内置工作流示例素材失败', 'error')
       })
-    } else {
-      insertFlowTemplateIntoCanvas(store, tpl, anchor)
-    }
+    } else insertFlowTemplateIntoCanvas(store, tpl, anchor, channelList)
     onDone()
   }
 

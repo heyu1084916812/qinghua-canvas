@@ -1,15 +1,15 @@
 /**
- * 「检查更新」两个界面（侧栏入口 + 右下提示条）的样式。
+ * 「检查更新」两个界面（侧栏入口 + 左下提示条）的样式。
  * 颜色一律走令牌（方案 §3.1）：四种语气只换左边那条竖线，不改底色 ——
  * 底色的明暗在明 / 暗两套主题下方向相反，换底色就会有一档看不清。
  */
 
 .bar {
   position: fixed;
-  right: var(--space-4);
+  left: var(--space-4);
   bottom: var(--space-4);
   z-index: 40;
-  max-width: 380px;
+  max-width: min(380px, calc(100vw - var(--space-4) * 2));
   display: flex;
   align-items: center;
   gap: var(--space-3);

@@ -5,7 +5,7 @@ import { promptSpec } from '../../../../domain/canvas/nodeSpecs/prompt'
 import { createMemoryPlatform } from '../../../../platform/memory'
 import { createCanvasStore } from '../../../../state/workbenches/canvas/store'
 import { createCanvasPlacement } from '../../../../features/canvas/execution/canvasPlacement'
-import { runCanvasWorkflow, trackWorkflowRun, type WorkflowRunProgress } from './workflowRun'
+import { runCanvasWorkflow, trackWorkflowRun, validateWorkflowNodeConfig, type WorkflowRunProgress } from './workflowRun'
 
 beforeEach(() => registerAllSpecs())
 
@@ -593,5 +593,105 @@ describe('workflowRun 多阶段波次工作流集成 (#1311)', () => {
       __carrierOf: 'new-mid',
     })
     expect((after.data as { assetHistory?: { hash: string }[] }).assetHistory?.map((h) => h.hash)).toEqual(['h-legacy'])
+  })
+
+  it('#1401 validateWorkflowNodeConfig 兼容历史渠道 UUID、改名模型别名、CLI 与工作流来源，不再误报待完善配置', () => {
+    const platform = createMemoryPlatform()
+    const store = createCanvasStore({ platform, projectId: 'p-wf-val', debounceMs: 0 })
+    store.dispatch({
+      kind: 'node.create',
+      projectId: 'p-wf-val',
+      type: 'prompt',
+      id: 'p-builtin',
+      at: { x: 0, y: 0 },
+      data: {
+        ...promptSpec.createDefaultData(),
+        draft: '全案策划',
+        channelId: 'ch_8671e9ae-dead-uuid',
+        model: 'Deepseek 4.1 Flash',
+      },
+    })
+    store.dispatch({
+      kind: 'node.create',
+      projectId: 'p-wf-val',
+      type: 'loop',
+      id: 'lp-1',
+      at: { x: 240, y: 0 },
+      data: { mode: 'parallel', useImageInput: false, usePrompt: true, prompts: ['第[计数]张'], batch: 1, loopStart: 1, count: 2 } as never,
+    })
+    store.dispatch({
+      kind: 'node.create',
+      projectId: 'p-wf-val',
+      type: 'generation',
+      id: 'gen-renamed',
+      at: { x: 520, y: 0 },
+      data: { ...generationSpec.createDefaultData(), channelId: 'ch_builtin_soonstudio', model: 'GPT Image 2.5 Flare', prompt: '' },
+    })
+    store.dispatch({
+      kind: 'node.create',
+      projectId: 'p-wf-val',
+      type: 'generation',
+      id: 'gen-cli',
+      at: { x: 520, y: 220 },
+      data: { ...generationSpec.createDefaultData(), source: 'cli', channelId: 'cli:jimeng', model: 'cli:jimeng', prompt: '' },
+    })
+    store.dispatch({
+      kind: 'node.create',
+      projectId: 'p-wf-val',
+      type: 'generation',
+      id: 'gen-wf',
+      at: { x: 520, y: 440 },
+      data: {
+        ...generationSpec.createDefaultData(),
+        source: 'workflow',
+        channelId: 'ch-rh',
+        model: 'rh:wf-123',
+        workflowNodeInfoList: [{ nodeId: '1', fieldName: 'prompt', fieldValue: '' }],
+        prompt: '',
+      },
+    })
+    store.dispatch({
+      kind: 'node.create',
+      projectId: 'p-wf-val',
+      type: 'generation',
+      id: 'gen-unmapped',
+      at: { x: 520, y: 660 },
+      data: { ...generationSpec.createDefaultData(), channelId: 'ch_builtin_soonstudio', model: 'Nano Banana 2.1', prompt: '' },
+    })
+    store.dispatch({ kind: 'edge.connect', source: 'p-builtin', target: 'lp-1' })
+    store.dispatch({ kind: 'edge.connect', source: 'lp-1', target: 'gen-renamed' })
+    store.dispatch({ kind: 'edge.connect', source: 'lp-1', target: 'gen-cli' })
+    store.dispatch({ kind: 'edge.connect', source: 'lp-1', target: 'gen-wf' })
+    store.dispatch({ kind: 'edge.connect', source: 'lp-1', target: 'gen-unmapped' })
+
+    const graph = store.getSnapshot()
+    const channels = [
+      {
+        id: 'ch-user',
+        name: 'User API',
+        protocol: 'openai',
+        baseUrl: 'https://example.invalid',
+        enabled: true,
+        order: 0,
+        models: [
+          { id: 'deepseek-v4.1-flash', category: 'chat' as const, inputTypes: ['text' as const] },
+          { id: 'gpt-image-2.5-flare', category: 'image' as const, inputTypes: ['text' as const, 'image' as const] },
+        ],
+        modelCache: [],
+        modelMap: {
+          'Deepseek 4.1 Flash': 'deepseek-v4.1-flash',
+          'GPT Image 2.5 Fast': 'gpt-image-2.5-flare',
+        },
+        createdAt: 1,
+        updatedAt: 1,
+      },
+    ]
+
+    const channelList = channels as never
+    expect(validateWorkflowNodeConfig(graph.nodes.find((n) => n.id === 'p-builtin')!, 'prompt', graph, channelList)).toBeNull()
+    expect(validateWorkflowNodeConfig(graph.nodes.find((n) => n.id === 'gen-renamed')!, 'generation', graph, channelList)).toBeNull()
+    expect(validateWorkflowNodeConfig(graph.nodes.find((n) => n.id === 'gen-cli')!, 'generation', graph, channelList)).toBeNull()
+    expect(validateWorkflowNodeConfig(graph.nodes.find((n) => n.id === 'gen-wf')!, 'generation', graph, channelList)).toBeNull()
+    expect(validateWorkflowNodeConfig(graph.nodes.find((n) => n.id === 'gen-unmapped')!, 'generation', graph, channelList)).toContain('没有已启用的渠道')
   })
 })

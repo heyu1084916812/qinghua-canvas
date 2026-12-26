@@ -1,3 +1,5 @@
+// @ts-expect-error -- tests read source CSS without adding Node types to the app
+import { readFileSync } from 'node:fs'
 import { describe, it, expect, beforeEach } from 'vitest'
 import {
   checkForUpdate,
@@ -68,5 +70,15 @@ describe('updateState', () => {
     await startInstallUpdate(updater)
     expect(getUpdateState().busy).toBe(false)
     expect(getUpdateState().verdict?.text).toContain('signature mismatch')
+  })
+
+  it('#1399 版本更新提示条（.bar）固定在窗口左下角且不再挂右下角', () => {
+    const updateCss = readFileSync(new URL('./update.module.css', import.meta.url), 'utf8')
+    const barMatch = updateCss.match(/\.bar\s*\{([^}]+)\}/)
+    expect(barMatch).not.toBeNull()
+    const body = barMatch![1]!
+    expect(body).toContain('left: var(--space-4)')
+    expect(body).toContain('bottom: var(--space-4)')
+    expect(body).not.toMatch(/(?:^|[;\s])right\s*:/)
   })
 })

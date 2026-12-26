@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { usePlatform } from '../../../app/providers/PlatformProvider'
+import { ChannelStoreContext } from '../../../app/providers/ChannelStoreProvider'
 import { useTheme } from '../../../app/ThemeProvider'
 import type { NodeType } from '../../../domain/canvas/model/node'
 import type { ContextMemory } from '../../../domain/shared/context'
@@ -63,6 +64,7 @@ export function CanvasCommandPalette({
   const selection = useSelection()
   const { resolved: theme, setSetting: setThemeMode } = useTheme()
   const prefs = useSyncExternalStore(subscribeWorkspacePrefs, getWorkspacePrefs, getWorkspacePrefs)
+  const channels = useContext(ChannelStoreContext)
   const { all: allTemplates } = useFlowTemplates()
 
   const inputRef = useRef<HTMLInputElement>(null)
@@ -235,7 +237,7 @@ export function CanvasCommandPalette({
     if (exec.kind === 'insert-flow-template') {
       const tpl = allTemplates.find((t) => t.id === exec.templateId)
       if (tpl) {
-        void insertFlowTemplateWithAssets(store, platform.storage, tpl).catch((err) => {
+        void insertFlowTemplateWithAssets(store, platform.storage, tpl, undefined, undefined, channels?.getState().channels).catch((err) => {
           store.notify(err instanceof Error ? err.message : '放入工作流失败', 'error')
         })
       } else {

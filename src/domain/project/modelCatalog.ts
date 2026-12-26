@@ -189,6 +189,7 @@ function findProvider(
 ): { channelId: string; capability: ModelCapability } | undefined {
   const name = logicalName.trim()
   if (!name) return undefined
+  const canonical = presetIdForUpstream(name)
   const ordered = [...channels].sort(
     (a, b) =>
       (b.priority ?? 0) - (a.priority ?? 0) ||
@@ -196,7 +197,10 @@ function findProvider(
   )
   for (const c of ordered) {
     for (const source of catalogSources(c)) {
-      const upstream = resolveUpstreamModel(source.modelMap, name)
+      const upstream =
+        (source.modelMap?.[name]?.trim() ? resolveUpstreamModel(source.modelMap, name) : null) ??
+        resolveUpstreamModel(source.modelMap, canonical) ??
+        resolveUpstreamModel(source.modelMap, name)
       if (!upstream) continue
     /**
      * 名称匹配允许两种：**上游 ID**（常态）与**逻辑名本身**。
@@ -205,7 +209,9 @@ function findProvider(
      * 中转站里叫 `gpt-image-2.5-flare`；用户在设置页映射之前，渠道里能对上的
      * 只有逻辑名那一侧，也必须能取到能力（否则面板会把它当成「不认识」而隐藏）。
      */
-    const aliases = upstreamAliasesOf(name)
+    const aliases = canonical !== name
+      ? [...new Set([...upstreamAliasesOf(name), ...upstreamAliasesOf(canonical), canonical])]
+      : upstreamAliasesOf(name)
     /**
      * 勾选优先：渠道一旦有自己的勾选清单，`modelCache` 只能用于设置页展示，
      * 不能在这里把未勾选的模型重新算成“当前渠道可用”。否则父级 `preferChannelId`
@@ -214,7 +220,7 @@ function findProvider(
       const selectable =
         source.models.length > 0 ? source.models : (source.modelCache ?? [])
       const hit = selectable.find(
-        (m) => m.id === upstream || m.id === name || aliases.includes(m.id),
+        (m) => m.id === upstream || m.id === name || m.id === canonical || aliases.includes(m.id),
       )
       if (hit) return { channelId: c.id, capability: hit }
     /**
@@ -222,8 +228,8 @@ function findProvider(
      * 固定显示名常常还没进渠道的 `models` 列表，但用户已经在设置里填了
      * 映射；此时选模型仍要同步到这条渠道，否则节点会保留创建时的旧渠道。
      */
-      if ((source.modelMap ?? {})[name]?.trim()) {
-        const preset = presetOf(name)
+      if ((source.modelMap ?? {})[name]?.trim() || (source.modelMap ?? {})[canonical]?.trim()) {
+        const preset = presetOf(name) ?? presetOf(canonical)
         if (preset) {
           return {
             channelId: c.id,

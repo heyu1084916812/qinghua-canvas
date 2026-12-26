@@ -417,4 +417,67 @@ describe('GenerationNodeView · #1306 音频节点卡片', () => {
     expect(onRestore).not.toHaveBeenCalled()
     await act(async () => tree.unmount())
   })
+
+  it('#1400 批量生成结果左上角缩略图按钮仅显示图片不含「输出」文字，且仍保留点击跳转', async () => {
+    const { default: TestRenderer, act } = await import('react-test-renderer')
+    const { AssetPlatformProvider } = await import('../../../../features/shared/assets/AssetPlatformContext')
+    const platform = createMemoryPlatform()
+    const inHash = 'hash-batch-in'
+    const outHash = 'hash-batch-out'
+    for (const h of [inHash, outHash]) {
+      await platform.storage.put('assets', {
+        id: h,
+        hash: h,
+        mime: 'image/png',
+        bytes: new Uint8Array([137, 80, 78, 71]),
+        createdAt: 1,
+      })
+    }
+    const canvasStore = createCanvasStore({ platform, projectId: 'p1', debounceMs: 0 })
+    const emit = vi.fn()
+    let tree!: ReturnType<typeof TestRenderer.create>
+    await act(async () => {
+      tree = TestRenderer.create(
+        createElement(
+          PlatformProvider,
+          { create: () => platform },
+          createElement(
+            AssetPlatformProvider,
+            { platform },
+            createElement(CanvasStoreProvider, {
+              store: canvasStore,
+              children: createElement(
+                GenerationNodeView,
+                baseProps({
+                  emit,
+                  node: genNode({
+                    data: {
+                      ...generationSpec.createDefaultData(),
+                      assetHash: inHash,
+                      assetMime: 'image/png',
+                      batchResultHash: outHash,
+                      batchResultNodeId: 'out-node-9',
+                    },
+                  }),
+                }),
+              ),
+            }),
+          ),
+        ),
+      )
+    })
+    await act(async () => {
+      await new Promise<void>((r) => setTimeout(r, 30))
+    })
+    const btn = tree.root.findByProps({ 'data-generation-batch-result': true })
+    expect(btn.findAllByType('img')).toHaveLength(1)
+    expect(btn.findAllByType('span')).toHaveLength(0)
+    expect(btn.children).toHaveLength(1)
+    expect(btn.children.filter((c) => typeof c === 'string')).toEqual([])
+    await act(async () => {
+      btn.props.onClick({ stopPropagation: () => {} })
+    })
+    expect(emit).toHaveBeenCalledWith({ type: 'focusNode', targetNodeId: 'out-node-9' })
+    await act(async () => tree.unmount())
+  })
 })
