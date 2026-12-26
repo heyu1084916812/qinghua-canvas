@@ -11,9 +11,9 @@
 }
 
 .panel {
-  /* 对齐画布双栏大弹窗统一标准（与 CanvasMcpPanel 同口径，#1383） */
-  width: min(920px, calc(100% - 48px));
-  height: min(636px, calc(100% - 48px));
+  /* 对齐大一档主控浮层标准（#1384）：1120×760 并在小屏保留 24px 边距 */
+  width: min(1120px, calc(100% - 48px));
+  height: min(760px, calc(100% - 48px));
   border-radius: 16px;
   background: var(--palette-bg);
   box-shadow: var(--palette-shadow);
@@ -27,11 +27,11 @@
 }
 
 .searchBar {
+  flex: none;
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 12px 16px;
-  border-bottom: 1px solid var(--stroke);
+  padding: 14px 18px 10px;
 }
 
 .searchIcon {
@@ -73,11 +73,11 @@
 }
 
 .tabs {
+  flex: none;
   display: flex;
   align-items: center;
   gap: 4px;
-  padding: 8px 14px;
-  border-bottom: 1px solid var(--stroke);
+  padding: 6px 14px 10px;
   overflow-x: auto;
 }
 
@@ -113,9 +113,9 @@
 }
 
 .body {
-  flex: 1 1 auto;
+  flex: 1 1 0;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 320px;
+  grid-template-columns: minmax(0, 1fr) 360px;
   min-height: 0;
   overflow: hidden;
 }
@@ -237,11 +237,10 @@
   font-size: 11px;
 }
 
-/* 右侧 272px 实时可视化预览 */
+/* 右侧 360px 实时可视化预览（无分割线、与主面板同底色，#1384） */
 .preview {
-  border-left: 1px solid var(--stroke);
-  background: var(--bg-subtle);
-  padding: 16px;
+  background: transparent;
+  padding: 12px 18px 16px;
   overflow-y: auto;
 }
 
@@ -520,11 +519,11 @@
 
 /* 底栏热键提示 */
 .footer {
+  flex: none;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 8px 16px;
-  border-top: 1px solid var(--stroke);
+  padding: 10px 18px 12px;
   font-size: 11px;
   color: var(--text-3);
 }
