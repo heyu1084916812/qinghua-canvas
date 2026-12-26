@@ -61,14 +61,12 @@ export function CanvasCommandPalette({
   const graph = useGraph()
   const selection = useSelection()
   const { resolved: theme, setSetting: setThemeMode } = useTheme()
-  const prefs = useSyncExternalStore(
-    subscribeWorkspacePrefs,
-    getWorkspacePrefs,
-    getWorkspacePrefs,
-  )
+  const prefs = useSyncExternalStore(subscribeWorkspacePrefs, getWorkspacePrefs, getWorkspacePrefs)
   const { all: allTemplates } = useFlowTemplates()
 
   const inputRef = useRef<HTMLInputElement>(null)
+  const listRef = useRef<HTMLDivElement>(null)
+  const scrollModeRef = useRef<'keyboard' | 'reset' | 'pointer'>('reset')
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState<CommandCategory>('all')
   const [activeIndex, setActiveIndex] = useState(0)
@@ -152,14 +150,8 @@ export function CanvasCommandPalette({
         autoSplitExternal: prefs.autoSplitExternal,
       }),
     [
-      selection.length,
-      exportableSelectedCount,
-      theme,
-      projectId,
-      recentProjects,
-      allTemplates,
-      prefs.splitRatio,
-      prefs.autoSplitExternal,
+      selection.length, exportableSelectedCount, theme, projectId,
+      recentProjects, allTemplates, prefs.splitRatio, prefs.autoSplitExternal,
     ],
   )
 
@@ -182,11 +174,28 @@ export function CanvasCommandPalette({
   }, [matched])
 
   useEffect(() => {
+    scrollModeRef.current = 'reset'
     setActiveIndex(0)
   }, [query, category])
 
   const safeIndex = matched.length === 0 ? -1 : Math.min(activeIndex, matched.length - 1)
   const activeItem = safeIndex >= 0 ? matched[safeIndex]! : null
+
+  useEffect(() => {
+    const list = listRef.current
+    if (!open || !list) return
+    if (scrollModeRef.current === 'reset' || (scrollModeRef.current === 'keyboard' && safeIndex === 0)) {
+      list.scrollTop = 0
+      return
+    }
+    if (scrollModeRef.current !== 'keyboard' || safeIndex < 0) return
+    const row = list.querySelector<HTMLElement>(`[data-command-index="${safeIndex}"]`)
+    if (!row) return
+    const lr = list.getBoundingClientRect()
+    const rr = row.getBoundingClientRect()
+    if (rr.top < lr.top + 8) list.scrollTop -= lr.top + 8 - rr.top
+    else if (rr.bottom > lr.bottom - 8) list.scrollTop += rr.bottom - (lr.bottom - 8)
+  }, [open, safeIndex, category, query])
 
   const execute = (item: CanvasCommandItem) => {
     const exec = item.execution
@@ -256,12 +265,7 @@ export function CanvasCommandPalette({
     }
     if (exec.kind === 'switch-project') {
       const targetProj = recentProjects.find((p) => p.id === exec.projectId)
-      const baseRoute =
-        targetProj?.workbench === 'ecommerce'
-          ? '/ecommerce'
-          : targetProj?.workbench === 'storyboard'
-            ? '/storyboard'
-            : '/canvas'
+      const baseRoute = targetProj?.workbench === 'ecommerce' ? '/ecommerce' : targetProj?.workbench === 'storyboard' ? '/storyboard' : '/canvas'
       navigate(`${baseRoute}/${exec.projectId}`)
     }
   }
@@ -285,9 +289,11 @@ export function CanvasCommandPalette({
           onClose()
         } else if (e.key === 'ArrowDown') {
           e.preventDefault()
+          scrollModeRef.current = 'keyboard'
           if (matched.length > 0) setActiveIndex((i) => (i + 1) % matched.length)
         } else if (e.key === 'ArrowUp') {
           e.preventDefault()
+          scrollModeRef.current = 'keyboard'
           if (matched.length > 0) setActiveIndex((i) => (i - 1 + matched.length) % matched.length)
         } else if (e.key === 'Tab') {
           e.preventDefault()
@@ -342,7 +348,7 @@ export function CanvasCommandPalette({
         </div>
 
         <div className={styles.body}>
-          <div className={styles.list} role="listbox" aria-label="可用命令" data-command-list>
+          <div ref={listRef} className={styles.list} role="listbox" aria-label="可用命令" data-command-list>
             {grouped.length === 0 ? (
               <div className={styles.empty}>
                 <span>没有找到「{query}」相关指令</span>
@@ -363,7 +369,11 @@ export function CanvasCommandPalette({
                           aria-selected={isActive}
                           className={isActive ? `${styles.row} ${styles.rowActive}` : styles.row}
                           data-command-item={item.id}
-                          onMouseEnter={() => setActiveIndex(index)}
+                          data-command-index={index}
+                          onMouseEnter={() => {
+                            scrollModeRef.current = 'pointer'
+                            setActiveIndex(index)
+                          }}
                           onClick={() => execute(item)}
                         >
                           <span className={styles.rowLeft}>

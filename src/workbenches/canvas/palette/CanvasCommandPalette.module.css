@@ -11,7 +11,9 @@
 }
 
 .panel {
-  width: min(780px, calc(100vw - 32px));
+  /* 对齐画布双栏大弹窗统一标准（与 CanvasMcpPanel 同口径，#1383） */
+  width: min(920px, calc(100% - 48px));
+  height: min(636px, calc(100% - 48px));
   border-radius: 16px;
   background: var(--palette-bg);
   box-shadow: var(--palette-shadow);
@@ -111,15 +113,16 @@
 }
 
 .body {
+  flex: 1 1 auto;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 272px;
-  height: 360px;
+  grid-template-columns: minmax(0, 1fr) 320px;
   min-height: 0;
   overflow: hidden;
 }
 
 .list {
   overflow-y: auto;
+  scroll-padding-block: 8px;
   padding: 8px;
   display: flex;
   flex-direction: column;
