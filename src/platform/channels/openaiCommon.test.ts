@@ -41,11 +41,16 @@ describe('statusToFailure · 429', () => {
       }),
     )
 
-    expect(out.error).toEqual({
+    expect(out.error).toMatchObject({
       kind: 'channel',
       detail: 'upstreamAuth',
     })
+    if (out.error.kind === 'channel') {
+      expect(out.error.reason).toContain('HTTP 503')
+      expect(out.error.reason).toContain('401 Authorization Required')
+    }
     expect(out.message).toContain('上游没有可用授权账号')
+    expect(out.message).toContain('HTTP 503')
   })
 
   it('#1319 toModelCapability 识别 MAGI-2 / HappyWan / Seedance 2.5 Flash / Kling 4.5 Preview 为 video', () => {

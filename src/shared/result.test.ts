@@ -176,5 +176,12 @@ describe('errorTextOf：任意抛出物 → 人能读的一句话', () => {
     const msg = describeError({ kind: 'channel', detail: 'upstreamAuth' })
     expect(msg).toContain('上游授权异常')
     expect(msg).not.toContain('渠道还没配好')
+    const withReason = describeError({
+      kind: 'channel',
+      detail: 'upstreamAuth',
+      reason: 'HTTP 503：no_healthy_account',
+    })
+    expect(withReason).toContain('上游授权异常')
+    expect(withReason).toContain('HTTP 503：no_healthy_account')
   })
 })

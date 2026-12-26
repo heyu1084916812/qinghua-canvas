@@ -25,6 +25,7 @@ export type AppError =
         | 'missingModel'
         | 'unsupported'
         | 'upstreamAuth'
+      reason?: string
     }
   /**
    * 上游已经受理任务，但后续轮询 / 取结果失败。
@@ -207,7 +208,7 @@ export function describeError(e: AppError): string {
       return `这个设置不对（${e.field}）：${e.reason}`
     case 'channel':
       return e.detail === 'upstreamAuth'
-        ? `上游授权异常：${CHANNEL_TEXT[e.detail]}`
+        ? `上游授权异常：${CHANNEL_TEXT[e.detail]}${e.reason ? `（服务端：${e.reason}）` : ''}`
         : `渠道还没配好：${CHANNEL_TEXT[e.detail]}`
     case 'execution': {
       const head = EXECUTION_TEXT[e.detail]

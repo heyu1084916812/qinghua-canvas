@@ -124,6 +124,7 @@ describe('能力查询', () => {
     expect(protocolById('65535')?.endpointBaseUrls?.image).toBe(
       'https://task-api-1.65535.space',
     )
+    expect(protocolById('65535')?.docUrl).toBe('https://my.65535.space')
     expect(protocolSupports('65535-chat', 'chat')).toBe(true)
     expect(protocolSupports('65535-chat', 'image')).toBe(false)
     expect(protocolSupports('65535-task', 'image')).toBe(true)

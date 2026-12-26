@@ -372,7 +372,7 @@ export const BUILTIN_PROTOCOLS: ProtocolDefinition[] = [
     ],
     endpointBaseUrls: { image: 'https://task-api-1.65535.space' },
     versionPath: '/v1',
-    docUrl: 'https://my.65535.space/docs/daxiong',
+    docUrl: 'https://my.65535.space',
     credentials: [
       {
         id: 'chat',
@@ -399,7 +399,7 @@ export const BUILTIN_PROTOCOLS: ProtocolDefinition[] = [
     /** 不参与站点反查：合并协议优先占住 api2*，这里只作手动拆分模式。 */
     alternateBaseUrls: [],
     versionPath: '/v1',
-    docUrl: 'https://my.65535.space/docs/Codex-app-start',
+    docUrl: 'https://my.65535.space',
     note: '拆分模式：只做对话。分组跟着模型走：Gemini 选 Gemini - Std，GPT 选 OpenAi - Std / Pro。新渠道优先用「65535 · 对话 + 生图」一条渠道。',
   },
   {
@@ -413,7 +413,7 @@ export const BUILTIN_PROTOCOLS: ProtocolDefinition[] = [
     defaultBaseUrl: 'https://task-api-1.65535.space',
     alternateBaseUrls: [],
     versionPath: '/v1',
-    docUrl: 'https://my.65535.space/docs/async-native-api',
+    docUrl: 'https://my.65535.space',
     note: '拆分模式：只做生图。分组选「任务专用分组」；原生入口 POST /v1/tasks 提交、GET /v1/tasks/{id} 轮询。新渠道优先用「65535 · 对话 + 生图」一条渠道。',
   },
   {
@@ -426,7 +426,7 @@ export const BUILTIN_PROTOCOLS: ProtocolDefinition[] = [
     capabilities: ['image'],
     defaultBaseUrl: 'https://sub-proxy-us.65535.space',
     versionPath: '/v1',
-    docUrl: 'https://my.65535.space/docs/sub',
+    docUrl: 'https://my.65535.space',
     note: '分发专用同步图片入口：支持 Gemini / OpenAI 图片协议，可返回 Base64；服务器位于美国，没有大陆优化线路。常规生图优先用「65535 · 生图任务」的异步协议。',
   },
   {

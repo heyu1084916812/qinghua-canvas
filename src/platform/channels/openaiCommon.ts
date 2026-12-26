@@ -112,9 +112,11 @@ export function upstreamAuthFailureOf(body?: string): boolean {
  */
 export function statusToFailure(status: number, body?: string): { error: AppError; message: string } {
   if (upstreamAuthFailureOf(body)) {
+    const reason = serverReasonOf(body)
+    const serverDetail = reason ? `HTTP ${status}：${reason}` : `HTTP ${status}`
     return {
-      error: { kind: 'channel', detail: 'upstreamAuth' },
-      message: '上游没有可用授权账号；检查 Key 是否失效、额度用尽或分组无可用账号',
+      error: { kind: 'channel', detail: 'upstreamAuth', reason: serverDetail },
+      message: `上游没有可用授权账号；检查 Key 是否失效、额度用尽或分组无可用账号｜服务端：${serverDetail}`,
     }
   }
   const reason = serverReasonOf(body)
@@ -149,7 +151,7 @@ export function appErrorMessage(e: AppError): string {
       return e.detail === 'missingKey'
         ? httpMessage(401)
         : e.detail === 'upstreamAuth'
-          ? '上游没有可用授权账号；检查 Key 是否失效、额度用尽或分组无可用账号'
+          ? `上游没有可用授权账号；检查 Key 是否失效、额度用尽或分组无可用账号${e.reason ? `｜服务端：${e.reason}` : ''}`
           : `渠道不支持该能力（${e.detail}）`
     case 'parse':
       return rawSnippetOf(e.raw)
