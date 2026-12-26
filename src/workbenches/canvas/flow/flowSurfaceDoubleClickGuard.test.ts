@@ -129,24 +129,42 @@ describe('useFlowDoubleClickHudGuard', () => {
 
     const graph = store.getSnapshot()
 
-    // 1. 空节点单击：0ms 立即放行显示面板
+    // 1. 普通节点（空生成/提示词）按下先暂压浮层，松手未拖动则 0ms 立即显示；若拖动则全程零闪出
     const emptySuppress = api.onPrimaryPointerDown({
       button: 0, shiftKey: false, altKey: false, noDrag: false, floatingTarget: false,
       nodeId: 'g-empty', clientX: 320, clientY: 20, graph,
     })
-    expect(emptySuppress).toBe(false)
+    expect(emptySuppress).toBe(true)
     api.applySelection(['g-empty'])
     expect(store.getSelection()).toEqual(['g-empty'])
+    expect(store.isPanelDismissed()).toBe(true)
+    // 松手未拖动 → 0ms 立即揭幕
+    api.onPrimaryPointerUp(321, 20)
     expect(store.isPanelDismissed()).toBe(false)
 
-    // 2. 有图节点单击：0ms 选中但 panelDismissed=true，220ms 后自动揭幕
+    // 普通节点按下后开始拖动（移动超过容差）→ 全程不闪出浮层
     store.setSelection([])
+    vi.advanceTimersByTime(500)
+    api.onPrimaryPointerDown({
+      button: 0, shiftKey: false, altKey: false, noDrag: false, floatingTarget: false,
+      nodeId: 'g-empty', clientX: 320, clientY: 20, graph,
+    })
+    api.applySelection(['g-empty'])
+    expect(store.isPanelDismissed()).toBe(true)
+    api.onPrimaryPointerMove(340, 35)
+    api.onPrimaryPointerUp(340, 35)
+    expect(store.isPanelDismissed()).toBe(true)
+
+    // 2. 有图节点单击：按下暂压，松手后 220ms 自动揭幕
+    store.setSelection([])
+    vi.advanceTimersByTime(500)
     const imgSuppress = api.onPrimaryPointerDown({
       button: 0, shiftKey: false, altKey: false, noDrag: false, floatingTarget: false,
       nodeId: 'g-img', clientX: 50, clientY: 50, graph,
     })
     expect(imgSuppress).toBe(true)
     api.applySelection(['g-img'])
+    api.onPrimaryPointerUp(50, 50)
     expect(store.getSelection()).toEqual(['g-img'])
     expect(store.isPanelDismissed()).toBe(true)
 
@@ -154,6 +172,20 @@ describe('useFlowDoubleClickHudGuard', () => {
     expect(store.isPanelDismissed()).toBe(true)
     vi.advanceTimersByTime(25)
     expect(store.isPanelDismissed()).toBe(false)
+
+    // 3. 有图节点按住拖走（哪怕停顿超 220ms）→ 全程不闪出浮层
+    store.setSelection([])
+    vi.advanceTimersByTime(500)
+    api.onPrimaryPointerDown({
+      button: 0, shiftKey: false, altKey: false, noDrag: false, floatingTarget: false,
+      nodeId: 'g-img', clientX: 50, clientY: 50, graph,
+    })
+    api.applySelection(['g-img'])
+    vi.advanceTimersByTime(300)
+    expect(store.isPanelDismissed()).toBe(true)
+    api.onPrimaryPointerMove(90, 80)
+    api.onPrimaryPointerUp(90, 80)
+    expect(store.isPanelDismissed()).toBe(true)
 
     // 3. 有图节点双击：第 2 下到达取消计时并全程保持 panelDismissed=true
     store.setSelection([])

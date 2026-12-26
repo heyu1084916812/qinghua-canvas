@@ -244,7 +244,7 @@ function FlowSurfaceInner({
   const selectionMarqueeRef = useRef<MarqueeRect | null>(null)
   const selectionStartRef = useRef<Point | null>(null)
   const selectionBaselineRef = useRef<string[]>([])
-  const { cancelReveal: cancelDoubleClickReveal, applySelection: applySurfaceSelection, onPrimaryPointerDown: handlePrimaryDoubleClickGuard, onSurfaceClickCheck: isDoubleClickSelectionSuppressed } = useFlowDoubleClickHudGuard(store, draggingRef)
+  const { cancelReveal: cancelDoubleClickReveal, applySelection: applySurfaceSelection, onPrimaryPointerDown: handlePrimaryDoubleClickGuard, onPrimaryPointerMove: handlePrimaryHudMove, onPrimaryPointerUp: handlePrimaryHudUp, onSurfaceClickCheck: isDoubleClickSelectionSuppressed } = useFlowDoubleClickHudGuard(store, draggingRef)
   const actionPorts = useMemo(
     () => ({
       setSelection: (ids: string[]) => applySurfaceSelection(ids),
@@ -424,7 +424,7 @@ function FlowSurfaceInner({
       const graphSnapshot = store.getSnapshot()
       const floatingTarget = !!targetEl?.closest(FLOATING_SELECTORS)
       if (!floatingTarget) clearCanvasHoverPreview()
-      const suppressDoubleClickReveal = handlePrimaryDoubleClickGuard({
+      handlePrimaryDoubleClickGuard({
         button: e.button, shiftKey: e.shiftKey, altKey: e.altKey, noDrag,
         floatingTarget, nodeId,
         clientX: e.clientX, clientY: e.clientY, graph: graphSnapshot,
@@ -469,7 +469,6 @@ function FlowSurfaceInner({
         beginPan(e as unknown as ReactPointerEvent<HTMLDivElement>)
         return
       }
-      if (plan.dismissPanel && !suppressDoubleClickReveal && store.isPanelDismissed()) store.setPanelDismissed(false)
       if (plan.kind === 'duplicate') {
         e.preventDefault()
         blockNativeNodeDrag(e.target)
@@ -964,6 +963,7 @@ function FlowSurfaceInner({
       }}
       onMouseMove={onSurfaceMouseMove}
       onPointerMoveCapture={(e) => {
+        handlePrimaryHudMove(e.clientX, e.clientY)
         /* 刀具模式下这条指针流归"挥刀"用：只更新刀光轨迹与切割判定，不再更新框选 */
         if (knifeOn) {
           moveSlice(e.clientX, e.clientY)
@@ -971,10 +971,11 @@ function FlowSurfaceInner({
         }
         updateSelectionMarquee(e)
       }}
-      /* 松开左键 = 这次挥刀结束（Undo 已按 planId 合并，不需要再做别的） */
-      onPointerUpCapture={() => {
+      /* 松开左键 = 这次挥刀结束；未拖动的单击在此 0ms 揭幕浮层 */
+      onPointerUpCapture={(e) => {
         if (knifeOn) endSlice()
         interactingRef.current = false
+        handlePrimaryHudUp(e.clientX, e.clientY)
       }}
       // 按下阶段：清「拖动后不弹面板」标记 + 记拖动起点锚（见 onSurfacePointerDown）
       onClickCapture={e => {

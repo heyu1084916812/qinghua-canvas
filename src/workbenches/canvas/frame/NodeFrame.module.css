@@ -100,11 +100,11 @@
   border: 0;
 }
 
-/* 纯文字便签：外框完全退让给纸面，隐藏通用粗白选中环改由便签自身同色细边呈现（#1380） */
+/* 纯文字便签：外框完全退让给纸面，隐藏通用粗白选中环改由便签自身纯内描边呈现（#1380 / #1381） */
 .frame[data-node-type='sticky'] {
   background: transparent;
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--radius-node);
 }
 
 .frame[data-node-type='sticky']::after {

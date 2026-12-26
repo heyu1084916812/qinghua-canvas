@@ -40,6 +40,7 @@
 - **同构能力先参数化**：接到新机制需求先问是否与现有链路同构（如技能 = 提示词工具系统指令参数化），优先复用既有执行/取消/撤销/持久化链。
 - **显式标记优于推断**：判断「系统生成的承载节点 vs 用户手动连的下游」必须由生成方打显式标记（如 `__carrierOf`），不靠父子/连线猜。
 - **派生缓存严禁跨数组按 `index` 对齐 & 边路径唯一公共层**：带过滤/增删的派生缓存（如 `nodeHeaderLabels`）必须按 `id` 建独立 `Map` 复用（按 `index` 会错位引发标题重影与复制丢名，#1379）；所有画布连线几何必须走唯一公共求解器 `src/workbenches/canvas/flow/edgePathSolver.ts`（受 `edgePathSolver.test.ts` 机械守卫）。
+- **画布节点禁外溢投影 & 按下未松手不弹浮层**：`.react-flow__node` 开着 `content-visibility: auto` 硬矩形裁剪，节点内严禁外扩 `box-shadow`/`outline`（否则四角切出黑块+缩放残影），选中环必走 `inset` 内绘；`pointerdown` 到 `onNodeDragStart` 期间统一暂压功能栏与创作面板，仅未拖动松手后揭幕（#1381）。
 
 ### 4. UI、布局与几何防雷
 - **画布内写回世界坐标禁用 `getBoundingClientRect()`**：画布有 `scale(zoom)`，写回 `node.w/h` 必须量 **`offsetHeight` / `offsetWidth`**（布局尺寸恒定）+ ref + 空依赖 + 容差，否则形成缩放反馈风暴黑屏。`getBoundingClientRect` 仅用于屏幕坐标（菜单/端点/命中）。

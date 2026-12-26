@@ -7,7 +7,7 @@ import {
   type StickyFontSize,
 } from '../../../../domain/canvas/model/node'
 import { useCanvasStore } from '../../storeContext'
-import { Check, Copy, Icon } from '../../../../ui/icon'
+import { Check, Copy, Icon, Pin } from '../../../../ui/icon'
 import styles from './StickyNodeView.module.css'
 
 const COLOR_LABELS: Record<StickyColor, string> = {
@@ -26,12 +26,14 @@ const FONT_LABEL: Record<StickyFontSize, string> = {
 }
 
 /**
- * 纯文字便签节点视图（#1375 / #1380）。
+ * 纯文字便签节点视图（#1375 / #1380 / #1381）。
  *
- * 实体图钉便签设计：
- * - 左上角一枚立体图钉将纸面固定在画布上，去掉假卷角与生硬粗白选中环；
- * - 纸面顶部纯净留白，5 色切换 / 字号 / 复制静静贴于底边（仅悬停或选中显现）；
- * - 零端口、绝不参与模型推理，全部视觉收敛在节点框内确保任意缩放零残影。
+ * - **视觉克制且零缩放残影**：左上角一枚极简 Lucide `Pin` 斜角图钉确立便签身份，
+ *   全部描边严格走 `inset` 内绘、零外溢 `box-shadow`（彻底规避 React Flow `content-visibility: auto`
+ *   在四角切出黑块与缩放残影）；
+ * - **交互与提示词节点 1:1 对齐**：单击仅选中/任意处按住拖动；双击正文进入编辑态；
+ *   编辑态内双击全选正文；Esc 或失焦退出编辑态；
+ * - **底边轻声工具条**：5 色切换 / 字号 / 复制仅在悬停或选中时沿底边柔和显现，不抢首行空间。
  */
 export function StickyNodeView(props: NodeViewProps) {
   const store = useCanvasStore()
@@ -78,7 +80,7 @@ export function StickyNodeView(props: NodeViewProps) {
     ta.setSelectionRange(ta.value.length, ta.value.length)
   }, [editing])
 
-  // 长便签正文溢出时接管滚轮，防止误缩放画布
+  // 长便签正文溢出时接管滚轮，防止误缩放画布（与 PromptNodeView 同口径）
   useEffect(() => {
     const root = rootRef.current
     if (!root) return
@@ -143,6 +145,16 @@ export function StickyNodeView(props: NodeViewProps) {
     }
   }
 
+  /** 与 PromptNodeView 完全一致的双击两态语义：非编辑态双击进编辑，编辑态双击全选 */
+  const onBodyDoubleClick = () => {
+    if (!editing) {
+      setEditing(true)
+      return
+    }
+    if (!text) return
+    textareaRef.current?.select()
+  }
+
   const hasCustomTitle =
     props.node.title.trim().length > 0 &&
     props.node.title.trim() !== '便签' &&
@@ -161,8 +173,10 @@ export function StickyNodeView(props: NodeViewProps) {
       }}
     >
       <div className={styles.paper}>
-        {/* 左上角实体图钉：圆顶反光 + 斜向贴纸钉影，纯粹确立便签纸感 */}
-        <span className={styles.pin} data-sticky-pin aria-hidden="true" />
+        {/* 左上角极简斜角图钉图标：克制、利落，与轻画整体图标语言统一 */}
+        <span className={styles.pin} data-sticky-pin aria-hidden="true">
+          <Icon icon={Pin} px={13} strokePx={1.75} />
+        </span>
 
         {renaming ? (
           <div className={styles.titleRow}>
@@ -206,13 +220,14 @@ export function StickyNodeView(props: NodeViewProps) {
               className={`${styles.editor} nodrag`}
               data-sticky-editor
               value={text}
-              placeholder="记下灵感、评审备注或待办清单…"
+              placeholder="双击输入便签内容…"
               onChange={(e) =>
                 props.emit({ type: 'updateData', patch: { text: e.target.value } })
               }
               onPointerDown={(e) => e.stopPropagation()}
               onMouseDown={(e) => e.stopPropagation()}
               onBlur={() => setEditing(false)}
+              onDoubleClick={onBodyDoubleClick}
               onKeyDown={(e) => {
                 if (e.key === 'Escape') {
                   e.preventDefault()
@@ -226,18 +241,12 @@ export function StickyNodeView(props: NodeViewProps) {
               ref={textViewRef}
               className={styles.text}
               data-sticky-text
-              onClick={(e) => {
-                if (!text || props.selected) {
-                  e.stopPropagation()
-                  setEditing(true)
-                }
-              }}
               onDoubleClick={(e) => {
                 e.stopPropagation()
-                setEditing(true)
+                onBodyDoubleClick()
               }}
             >
-              {text ? text : <span className={styles.placeholder}>点击记下灵感或批注…</span>}
+              {text ? text : <span className={styles.placeholder}>双击输入便签内容…</span>}
             </div>
           )}
         </div>

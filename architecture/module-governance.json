@@ -17886,7 +17886,7 @@
     {
       "module": "src/workbenches/canvas/flow/useFlowDoubleClickHudGuard.ts",
       "owner": "canvas-flow-ui",
-      "responsibility": "为 FlowSurface 协调可双击节点单击 220ms 延时揭幕与双击直进灯箱时的零闪出抑制。",
+      "responsibility": "为 FlowSurface 协调按下防拖动闪出浮层、松手即时揭幕与有图节点 220ms 双击防闪抑制。",
       "owns": [
         "useFlowDoubleClickHudGuard"
       ],
@@ -17899,7 +17899,7 @@
       "test": [
         "src/workbenches/canvas/flow/flowSurfaceDoubleClickGuard.test.ts"
       ],
-      "budget": 170
+      "budget": 230
     },
     {
       "module": "src/workbenches/canvas/flow/useNodeTitleDoubleClickGuard.ts",

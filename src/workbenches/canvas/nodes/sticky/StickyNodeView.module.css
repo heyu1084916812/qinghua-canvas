@@ -64,7 +64,13 @@
   --sticky-lh: 1.54;
 }
 
-/* 纸面本体：纯圆角、自然纸张微渐变与同色细边选中态（无生硬白框、无假卷角、缩放零残影） */
+/*
+ * 纸面本体（#1381 根治四角黑块与缩放残影）：
+ * 严禁任何向外扩散的 box-shadow / outline！React Flow `.react-flow__node` 启用了
+ * `content-visibility: auto`（硬矩形 paint containment），任何超出 0..W / 0..H 的
+ * 外投影或外扩描边都会在四个圆角外被硬切出黑角，并在缩放时留下脏像素残影。
+ * 选中态改用纯 `inset` 内描边，与提示词/生成节点保持完全一致的零溢出边界。
+ */
 .paper {
   position: relative;
   display: flex;
@@ -72,14 +78,14 @@
   width: 100%;
   height: 100%;
   box-sizing: border-box;
-  border-radius: 10px;
+  border-radius: var(--radius-node);
   background: linear-gradient(
     180deg,
-    color-mix(in srgb, var(--sticky-band) 44%, var(--sticky-bg)) 0%,
-    var(--sticky-bg) 34%
+    color-mix(in srgb, var(--sticky-band) 48%, var(--sticky-bg)) 0%,
+    var(--sticky-bg) 32%
   );
   border: 1px solid var(--sticky-border);
-  box-shadow: 0 8px 20px var(--sticky-shadow);
+  box-shadow: inset 0 3px 0 color-mix(in srgb, var(--sticky-sel) 55%, transparent);
   color: var(--sticky-ink);
   overflow: hidden;
   transition: border-color var(--dur-hover) var(--ease-out),
@@ -88,57 +94,31 @@
 
 .root.selected .paper {
   border-color: var(--sticky-sel);
-  box-shadow: 0 0 0 1px var(--sticky-sel), 0 12px 26px var(--sticky-shadow-selected);
+  box-shadow:
+    inset 0 0 0 1px var(--sticky-sel),
+    inset 0 3px 0 var(--sticky-sel);
 }
 
-/* 左上角实体图钉：圆顶高光 + 深色边缘 + 右下斜向贴纸钉影 */
+/* 左上角极简斜角图钉图标（Lucide Pin，克制利落、融入轻画图标体系） */
 .pin {
   position: absolute;
-  top: 11px;
+  top: 12px;
   left: 12px;
   z-index: 4;
-  width: 14px;
-  height: 14px;
-  border-radius: var(--radius-pill);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  color: var(--sticky-sel);
+  opacity: 0.88;
+  transform: rotate(-32deg);
   pointer-events: none;
-  background: radial-gradient(
-    circle at 34% 30%,
-    var(--sticky-pin-glint) 0%,
-    var(--sticky-pin-head) 42%,
-    var(--sticky-pin-rim) 100%
-  );
-  box-shadow:
-    0 2px 3px var(--sticky-pin-shadow),
-    2px 4px 6px var(--sticky-pin-drop);
-}
-
-.pin::before {
-  content: '';
-  position: absolute;
-  left: 10px;
-  top: 9px;
-  width: 11px;
-  height: 3.5px;
-  border-radius: var(--radius-pill);
-  transform: rotate(34deg);
-  transform-origin: left center;
-  background: linear-gradient(90deg, var(--sticky-pin-shadow), transparent);
-}
-
-.pin::after {
-  content: '';
-  position: absolute;
-  top: 2.5px;
-  left: 3px;
-  width: 4.5px;
-  height: 4.5px;
-  border-radius: var(--radius-pill);
-  background: radial-gradient(circle, var(--sticky-pin-glint), transparent 72%);
 }
 
 .titleRow {
   flex: none;
-  padding: 10px 16px 0 34px;
+  padding: 13px 16px 0 34px;
 }
 
 .title {
@@ -180,7 +160,7 @@
   width: 100%;
   height: 100%;
   box-sizing: border-box;
-  padding: 34px 16px 34px 16px;
+  padding: 36px 16px 34px 16px;
   font-family: var(--font-sans);
   font-size: var(--sticky-fs);
   line-height: var(--sticky-lh);
@@ -196,7 +176,7 @@
 }
 
 .text {
-  cursor: text;
+  cursor: inherit;
 }
 
 .editor {
@@ -205,6 +185,7 @@
   resize: none;
   background: transparent;
   user-select: text;
+  cursor: text;
 }
 
 .editor::placeholder,
