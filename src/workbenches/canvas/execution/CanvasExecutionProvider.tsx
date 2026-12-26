@@ -78,6 +78,8 @@ export interface CanvasExecutionApi {
   runGroup(memberIds: readonly string[], groupId?: string): Promise<void>
   /** Cancel only the active plan(s) attached to this node. */
   cancel(nodeId: string): void
+  /** 清除节点失败态（如原地刷新失败后恢复查看旧图，#1392） */
+  clearNodeError?(nodeId: string): void
   nodeStateOf(nodeId: string): RunTaskState | undefined
   /**
    * 全部节点状态（按项目维度）。
@@ -907,6 +909,15 @@ export function CanvasExecutionProvider({
     runtime.nodeScopedRunCancellation.cancelForNode(nodeId, cancelRun)
   }, [cancelRun, runtime])
 
+  const clearNodeError = useCallback((nodeId: string) => {
+    updateCanvasRunStates(projectId, (prev) => {
+      if (prev.get(nodeId)?.kind !== 'failed') return prev
+      const next = new Map(prev)
+      next.delete(nodeId)
+      return next
+    })
+  }, [projectId])
+
   const runSameSource = useCallback(
     (nodeId: string, opts?: { signal?: AbortSignal; contextAssets?: readonly GenerationContextAsset[] }) =>
       launchSameSourceRun(nodeId, runtime, {
@@ -918,10 +929,10 @@ export function CanvasExecutionProvider({
   )
 
   const api: CanvasExecutionApi = useMemo(() => ({
-    runNode, runSameSource, runGroup, cancel,
+    runNode, runSameSource, runGroup, cancel, clearNodeError,
     nodeStateOf: (nodeId: string) => nodeStates.get(nodeId),
     nodeStates, isRunning, appendRecord, completeText,
-  }), [appendRecord, runNode, runSameSource, runGroup, cancel, nodeStates, isRunning, completeText])
+  }), [appendRecord, runNode, runSameSource, runGroup, cancel, clearNodeError, nodeStates, isRunning, completeText])
 
   const wfApi: CanvasWorkflowExecutionApi = useMemo(
     () => ({

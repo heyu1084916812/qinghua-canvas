@@ -550,4 +550,48 @@ describe('workflowRun 多阶段波次工作流集成 (#1311)', () => {
     expect((out1.data as { assetHash?: string }).assetHash).toBe('h-new-out-2')
     expect((out1.data as { assetHistory?: { hash: string }[] }).assetHistory?.map((h) => h.hash)).toEqual(['h-old-out-1'])
   })
+
+  it('#1390 手动把新生成节点连到旧源已删除的被动结果节点时自动认领，提交后将 __carrierOf 更新为新源节点', async () => {
+    const platform = createMemoryPlatform()
+    const store = createCanvasStore({ platform, projectId: 'p1', debounceMs: 0 })
+    store.dispatch({ kind: 'node.create', projectId: 'p1', type: 'batch', id: 'b-adopt', at: { x: 0, y: 0 }, data: { childIds: ['bm-1'], hiddenIds: [], hiddenPromptIds: [] } as never })
+    store.dispatch({ kind: 'node.create', projectId: 'p1', type: 'generation', id: 'bm-1', parentId: 'b-adopt', at: { x: 0, y: 40 }, data: { ...generationSpec.createDefaultData(), assetHash: 'h-m1' } })
+    store.dispatch({ kind: 'node.create', projectId: 'p1', type: 'generation', id: 'new-mid', at: { x: 300, y: 40 }, data: { ...generationSpec.createDefaultData(), prompt: '新换装词', channelId: 'c1', model: 'm1', count: 1 } })
+    store.dispatch({ kind: 'node.create', projectId: 'p1', type: 'generation', id: 'legacy-out', at: { x: 640, y: 40 }, data: { ...generationSpec.createDefaultData(), assetHash: 'h-legacy', assetMime: 'image/png', prompt: '', __carrierOf: 'removed-old-mid' } })
+    store.dispatch({ kind: 'edge.connect', source: 'b-adopt', target: 'new-mid' })
+    store.dispatch({ kind: 'edge.connect', source: 'new-mid', target: 'legacy-out' })
+
+    const outcome = await runCanvasWorkflow(
+      { kind: 'downstream', startNodeId: 'b-adopt' },
+      'b-adopt',
+      new AbortController().signal,
+      {
+        getSnapshot: () => store.getSnapshot(),
+        notify: vi.fn(),
+        flush: async () => {},
+        activeRunNodeIds: () => new Set(),
+        updateRunStates: vi.fn(),
+        runPromptNode: async () => 'none',
+        runLoopNode: async () => ({ ok: true, planId: 'l', executedNodeIds: [] }),
+        runFusionNode: async () => true,
+        launchPlan: async (plan) => {
+          const task = plan.tasks[0]!
+          expect(task.slot).toEqual({ kind: 'reuse', nodeId: 'legacy-out', reuseCarrier: true })
+          const placement = createCanvasPlacement(() => 'p1', (id) => store.getSnapshot().nodes.find((n) => n.id === id))
+          for (const cmd of placement.commit(task, 'legacy-out', [{ hash: 'h-fresh', mime: 'image/png', bytes: new Uint8Array([1]), width: 100, height: 100 }])) {
+            store.dispatch(cmd)
+          }
+          return { ok: true, planId: plan.id, executedNodeIds: ['legacy-out'] }
+        },
+      },
+    )
+
+    expect(outcome).toEqual({ ok: true, executedCount: 1, failedCount: 0 })
+    const after = store.getSnapshot().nodes.find((n) => n.id === 'legacy-out')!
+    expect((after.data as { assetHash?: string; __carrierOf?: string; assetHistory?: { hash: string }[] })).toMatchObject({
+      assetHash: 'h-fresh',
+      __carrierOf: 'new-mid',
+    })
+    expect((after.data as { assetHistory?: { hash: string }[] }).assetHistory?.map((h) => h.hash)).toEqual(['h-legacy'])
+  })
 })

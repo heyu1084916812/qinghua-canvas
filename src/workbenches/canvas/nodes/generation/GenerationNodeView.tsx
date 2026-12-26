@@ -265,9 +265,23 @@ export function GenerationNodeView(props: NodeViewProps) {
       {overlay && (
         <div className={styles.overlay} data-node-status={overlay}>
           {overlay === 'error' ? (
-            <span className={styles.errorText} data-node-error>
-              {props.error}
-            </span>
+            <div className={styles.errorBox}>
+              <span className={styles.errorText} data-node-error>
+                {props.error}
+              </span>
+              <button
+                type="button"
+                className={`${styles.dismissErrorBtn} nodrag`}
+                data-node-dismiss-error
+                onPointerDown={(e) => e.stopPropagation()}
+                onClick={(e) => {
+                  e.stopPropagation()
+                  props.emit({ type: 'dismissError' })
+                }}
+              >
+                {data.assetHash ? '恢复显示' : '清除提示'}
+              </button>
+            </div>
           ) : overlay === 'queued' ? (
             <div className={styles.queued} data-node-queued-indicator>
               <span className={styles.queuedPill}>

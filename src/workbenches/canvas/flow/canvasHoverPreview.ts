@@ -7,7 +7,7 @@ import { planCarrierCells, type CarrierRect } from '../../../domain/canvas/layou
 import { AUDIO_NODE_DEFAULT_SIZE, RATIO_FOLLOW_SOURCE } from '../../../domain/canvas/layout/constants'
 import type { GraphSnapshot } from '../../../domain/canvas/model/graph'
 import type { GenerationData, LoopData, NodeSnapshot } from '../../../domain/canvas/model/node'
-import { collectLoopSpawnPreview, formatGenerationWaveAction } from './loopHoverPreview'
+import { collectGenerationSpawnPreview, collectLoopSpawnPreview, formatGenerationWaveAction } from './loopHoverPreview'
 
 export interface HoverSpawnPreviewEdge {
   fromPoint: { x: number; y: number }
@@ -297,6 +297,9 @@ export function buildWorkflowHoverPreview(
   }
 
   const loopWaveMap = new Map<string, number>()
+  const spawnCells: HoverSpawnPreview['cells'] = []
+  const spawnEdges: HoverSpawnPreviewEdge[] = []
+  const occupiedRects: CarrierRect[] = []
   if (plan.ok) {
     plan.waves.forEach((wave, waveIndex) => {
       const num = WAVE_NUMS[waveIndex] ?? `#${waveIndex + 1}`
@@ -315,6 +318,10 @@ export function buildWorkflowHoverPreview(
           for (const carrier of ci.reused) {
             keepSet.add(carrier.id)
             badges[carrier.id] = { role: 'wave', waveIndex, badge: `${num} 原地刷新·存历史` }
+          }
+          if (node && ci.extraNew > 0 && (ci.batchCount > 0 || count > 1)) {
+            const gp = collectGenerationSpawnPreview(graph, node, ci.extraNew, ci.reused.length, ci.planned, resolveFollowSourceRatio, occupiedRects, ci.batchCount > 0 ? '批量' : '生成')
+            spawnCells.push(...gp.cells); spawnEdges.push(...gp.edges)
           }
         } else if (item.role === 'fusion') {
           badges[item.nodeId] = { role: 'wave', waveIndex, badge: `${num} 局部融合` }
@@ -353,9 +360,6 @@ export function buildWorkflowHoverPreview(
   }
 
   // 汇总波次中全部循环节点在下游右侧新建承载节点的虚线预览（多循环顺序避让不重叠）
-  const spawnCells: HoverSpawnPreview['cells'] = []
-  const spawnEdges: HoverSpawnPreviewEdge[] = []
-  const occupiedRects: CarrierRect[] = []
   const loopNodes = [...keepSet]
     .map((id) => index.get(id))
     .filter((n): n is NodeSnapshot<LoopData> => Boolean(n && !n.disabled && n.type === 'loop'))

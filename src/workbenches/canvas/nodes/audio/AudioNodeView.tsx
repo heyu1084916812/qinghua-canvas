@@ -143,9 +143,23 @@ export function AudioNodeView(props: NodeViewProps) {
       {overlay && (
         <div className={styles.overlay} data-node-status={overlay}>
           {overlay === 'error' ? (
-            <span className={styles.errorText} data-node-error title={props.error ?? undefined}>
-              {props.error}
-            </span>
+            <div className={styles.errorRow}>
+              <span className={styles.errorText} data-node-error title={props.error ?? undefined}>
+                {props.error}
+              </span>
+              <button
+                type="button"
+                className={`${styles.dismissErrorBtn} nodrag`}
+                data-node-dismiss-error
+                onPointerDown={(e) => e.stopPropagation()}
+                onClick={(e) => {
+                  e.stopPropagation()
+                  props.emit({ type: 'dismissError' })
+                }}
+              >
+                {data.assetHash ? '恢复' : '清除'}
+              </button>
+            </div>
           ) : overlay === 'queued' ? (
             <div className={styles.running} data-node-queued-indicator>
               <span className={styles.queuedDot} aria-hidden="true" />

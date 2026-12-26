@@ -416,4 +416,54 @@ describe('canvasHoverPreview 悬停预演状态与计算 (#1327)', () => {
     // 4. 直接悬停批量节点自身也按 5 项预览
     expect(buildSpawnHoverPreview(store.getSnapshot(), 'b-src', 'derive')?.cells).toHaveLength(5)
   })
+
+  it('#1390 / #1391 工作流向下运行：下游无结果画虚线框、已有或手动改连认领旧结果原地刷新零虚线框、增项仅多出项画虚线框', () => {
+    const platform = createMemoryPlatform()
+    const store = createCanvasStore({ platform, projectId: 'p1', debounceMs: 0 })
+    store.dispatch({
+      kind: 'node.create',
+      projectId: 'p1',
+      type: 'batch',
+      id: 'b-wf',
+      at: { x: 0, y: 0 },
+      data: { childIds: ['bm-1', 'bm-2'], hiddenIds: [], hiddenPromptIds: [] } as never,
+    })
+    store.dispatch({ kind: 'node.create', projectId: 'p1', type: 'generation', id: 'bm-1', parentId: 'b-wf', at: { x: 0, y: 40 }, data: { ...generationSpec.createDefaultData(), assetHash: 'h-1' } })
+    store.dispatch({ kind: 'node.create', projectId: 'p1', type: 'generation', id: 'bm-2', parentId: 'b-wf', at: { x: 220, y: 40 }, data: { ...generationSpec.createDefaultData(), assetHash: 'h-2' } })
+    store.dispatch({
+      kind: 'node.create',
+      projectId: 'p1',
+      type: 'generation',
+      id: 'new-gen',
+      at: { x: 520, y: 40 },
+      data: { ...generationSpec.createDefaultData(), prompt: '换装', channelId: 'c1', model: 'img', count: 1 },
+    })
+    store.dispatch({ kind: 'edge.connect', source: 'b-wf', target: 'new-gen' })
+
+    // 1. 下游还没有旧结果：显示「① 批量生成（2 项）」并画出 2 个虚线预览框
+    const fresh = buildWorkflowHoverPreview(store.getSnapshot(), { kind: 'downstream', startNodeId: 'b-wf' })
+    expect(fresh?.badges['new-gen']).toMatchObject({ role: 'wave', badge: '① 批量生成（2 项）' })
+    expect(fresh?.spawnCells).toHaveLength(2)
+    expect(fresh?.spawnCells?.map((c) => c.label)).toEqual(['批量 1/2', '批量 2/2'])
+
+    // 2. 手动把旧节点生成的承载结果（__carrierOf 指向已删除的 old-deleted-gen）连给 new-gen：自动认领并原地刷新、零虚线框
+    store.dispatch({ kind: 'node.create', projectId: 'p1', type: 'generation', id: 'old-c1', at: { x: 900, y: 0 }, data: { ...generationSpec.createDefaultData(), assetHash: 'ho-1', prompt: '', __carrierOf: 'old-deleted-gen' } })
+    store.dispatch({ kind: 'node.create', projectId: 'p1', type: 'generation', id: 'old-c2', at: { x: 900, y: 260 }, data: { ...generationSpec.createDefaultData(), assetHash: 'ho-2', prompt: '', __carrierOf: 'old-deleted-gen' } })
+    store.dispatch({ kind: 'edge.connect', source: 'new-gen', target: 'old-c1' })
+    store.dispatch({ kind: 'edge.connect', source: 'new-gen', target: 'old-c2' })
+
+    const adopted = buildWorkflowHoverPreview(store.getSnapshot(), { kind: 'downstream', startNodeId: 'b-wf' })
+    expect(adopted?.badges['new-gen']).toMatchObject({ role: 'wave', badge: '① 批量刷新（2 项）' })
+    expect(adopted?.badges['old-c1']).toMatchObject({ role: 'wave', badge: '① 原地刷新·存历史' })
+    expect(adopted?.badges['old-c2']).toMatchObject({ role: 'wave', badge: '① 原地刷新·存历史' })
+    expect(adopted?.spawnCells).toBeUndefined()
+
+    // 3. 批量增至 3 项：前 2 项原地刷新，仅多出第 3 项画 1 个虚线新框
+    store.dispatch({ kind: 'node.create', projectId: 'p1', type: 'generation', id: 'bm-3', parentId: 'b-wf', at: { x: 440, y: 40 }, data: { ...generationSpec.createDefaultData(), assetHash: 'h-3' } })
+    store.dispatch({ kind: 'node.updateData', id: 'b-wf', patch: { childIds: ['bm-1', 'bm-2', 'bm-3'] } })
+    const mixed = buildWorkflowHoverPreview(store.getSnapshot(), { kind: 'downstream', startNodeId: 'b-wf' })
+    expect(mixed?.badges['new-gen']).toMatchObject({ role: 'wave', badge: '① 批量刷新 2+新建 1' })
+    expect(mixed?.spawnCells).toHaveLength(1)
+    expect(mixed?.spawnCells?.[0]?.label).toBe('批量 3/3')
+  })
 })

@@ -215,11 +215,16 @@ export function createCanvasPlacement(
               model: prevData?.model || undefined,
             })
           : undefined
+      const adoptCarrierOwner =
+        task.slot.kind === 'reuse' && task.slot.reuseCarrier === true
+          ? { __carrierOf: task.nodeId }
+          : {}
       const patch: Record<string, unknown> = isSpeech
         ? {
             assetHash: first?.hash ?? null,
             assetMime: first?.mime ?? null,
             lastRunPrompt: promptText,
+            ...adoptCarrierOwner,
           }
         : {
             assetHash: first?.hash ?? null,
@@ -228,6 +233,7 @@ export function createCanvasPlacement(
             naturalSize: natural,
             lastRunPrompt: promptText,
             ...(nextHistory ? { assetHistory: nextHistory } : {}),
+            ...adoptCarrierOwner,
           }
       /**
        * **一律按产物真实比例定尺寸**（用户 2026-09-17 报「白框」）。

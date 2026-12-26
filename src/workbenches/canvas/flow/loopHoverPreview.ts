@@ -113,6 +113,63 @@ export function collectLoopSpawnPreview(
   return { cells, edges, reusedCarrierIds }
 }
 
+/** 计算工作流中将新建右侧承载节点的批量/多张生成节点虚线框与虚线边（#1391）。 */
+export function collectGenerationSpawnPreview(
+  graph: GraphSnapshot,
+  node: NodeSnapshot,
+  extraNew: number,
+  reusedCount: number,
+  total: number,
+  resolveRatio: (node: NodeSnapshot, graph: GraphSnapshot, includeSelf: boolean) => string | undefined,
+  occupiedRects: CarrierRect[] = [],
+  labelPrefix = '批量',
+): {
+  cells: LoopSpawnPreviewItems['cells']
+  edges: LoopSpawnPreviewItems['edges']
+} {
+  if (extraNew <= 0) return { cells: [], edges: [] }
+  const index = new Map(graph.nodes.map((n) => [n.id, n]))
+  const topLevelRects = graph.nodes
+    .filter((n) => n.parentId === null)
+    .map((n) => toWorldRectInGraph(n, graph))
+  const nodeWorld = toWorldRectInGraph(node, graph)
+  const parent = node.parentId ? index.get(node.parentId) : undefined
+  const parentWorld = parent?.type === 'group' ? toWorldRectInGraph(parent, graph) : null
+  const sourceRect: CarrierRect = parentWorld
+    ? {
+        x: nodeWorld.x,
+        y: nodeWorld.y,
+        w: Math.max(nodeWorld.w, parentWorld.x + parentWorld.w - nodeWorld.x),
+        h: nodeWorld.h,
+      }
+    : nodeWorld
+  const ratio = node.type === 'generation' ? resolveRatio(node, graph, true) : undefined
+  const planned = planCarrierCells({
+    sourceRect,
+    count: extraNew,
+    ratio,
+    direction: 'right',
+    existingRects: [...topLevelRects, ...occupiedRects],
+  })
+  const fromPoint = { x: nodeWorld.x + nodeWorld.w, y: nodeWorld.y + nodeWorld.h / 2 }
+  const cells: LoopSpawnPreviewItems['cells'] = []
+  const edges: LoopSpawnPreviewItems['edges'] = []
+  planned.forEach((rect, idx) => {
+    occupiedRects.push(rect)
+    const seq = reusedCount + idx + 1
+    cells.push({
+      id: `preview-wf-gen-${node.id}-${idx}`,
+      rect,
+      label: total > 1 ? `${labelPrefix} ${seq}/${total}` : `${labelPrefix}生成`,
+    })
+    edges.push({
+      fromPoint,
+      toPoint: { x: rect.x, y: rect.y + rect.h / 2 },
+    })
+  })
+  return { cells, edges }
+}
+
 /** 格式化工作流波次里生成/音频节点的悬停徽章文案（#1384）。 */
 export function formatGenerationWaveAction(
   hasAsset: boolean,

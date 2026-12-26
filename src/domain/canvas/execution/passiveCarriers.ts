@@ -54,7 +54,14 @@ export function existingPassiveCarriersOf(
     const down = index.get(downId)
     if (!down || down.disabled || down.type !== expectedType) continue
     const carrierOf = (down.data as { __carrierOf?: unknown }).__carrierOf
-    if (carrierOf !== sourceNodeId) continue
+    if (typeof carrierOf !== 'string' || !carrierOf.trim()) continue
+    if (carrierOf !== sourceNodeId) {
+      // 原 __carrierOf 源节点已删除或已与当前结果节点断开连线：允许手动改连的新源节点自动认领（#1390）
+      const stillOwnedByOriginal =
+        Boolean(index.get(carrierOf)) &&
+        graph.edges.some((edge) => edge.source === carrierOf && edge.target === down.id)
+      if (stillOwnedByOriginal) continue
+    }
     if (!isPassiveCarrierNode(down, graph, index)) continue
     out.push(down)
   }

@@ -14,7 +14,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type { MouseEvent as ReactMouseEvent, ReactNode } from 'react'
 import { useCanvasStore, useGraph, useSelection, useSelectionMode, useViewportStateWhen } from '../storeContext'
-import { buildWorkflowHoverPreview, clearCanvasHoverPreview, setCanvasHoverPreview } from '../flow/canvasHoverPreview'
+import { buildSpawnHoverPreview, buildWorkflowHoverPreview, clearCanvasHoverPreview, setCanvasHoverPreview } from '../flow/canvasHoverPreview'
 import { visualWorldRectInGraph } from '../../../domain/canvas/layout/packContainer'
 import { useCanvasExecution, useCanvasWorkflowExecution } from '../execution/CanvasExecutionProvider'
 import { GROUP_BG_TONES } from '../../../domain/canvas/model/node'
@@ -317,6 +317,7 @@ function NodeActions({
   const assetMode = hasAsset && !isAudio
 
   const onRun = () => {
+    clearCanvasHoverPreview({ sourceNodeId: node.id })
     if (busy) exec.cancel(node.id)
     else if (node.disabled) {
       store.notify('节点已禁用 —— 先启用再生成；它的内容（含已生成的图）不会作为上游输入', 'error')
@@ -367,6 +368,15 @@ function NodeActions({
           action="run"
           icon={busy ? <IconStop /> : <IconPlay />}
           label={busy ? '取消生成' : '生成'}
+          onHoverChange={(hover) => {
+            if (!hover || busy || node.disabled) {
+              clearCanvasHoverPreview({ sourceNodeId: node.id })
+              return
+            }
+            if (node.type === 'generation' || node.type === 'audio' || node.type === 'batch') {
+              setCanvasHoverPreview(buildSpawnHoverPreview(graph, node.id, 'derive'))
+            }
+          }}
           onClick={onRun}
         />
       )}

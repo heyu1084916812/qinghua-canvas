@@ -554,7 +554,7 @@ function FlowSurfaceInner({
     (nodeId: string) => (event: NodeViewEvent) =>
       routeFlowNodeEvent(nodeId, event, {
         run: (id) => void exec.runNode(id),
-        cancel: exec.cancel,
+        cancel: exec.cancel, clearError: exec.clearNodeError,
         emit: emitNodeEvent,
       }),
     [exec, emitNodeEvent],

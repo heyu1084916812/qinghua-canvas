@@ -149,16 +149,10 @@
   color: var(--warn);
 }
 
-.errorText {
-  font-size: var(--fs-label);
-  font-weight: var(--fw-title);
-  color: var(--danger);
-  text-align: center;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  max-width: 100%;
-}
+.errorRow { display: flex; align-items: center; gap: 8px; max-width: 100%; min-width: 0; }
+.errorText { font-size: var(--fs-label); font-weight: var(--fw-title); color: var(--danger); text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.dismissErrorBtn { flex: none; height: 22px; padding: 0 8px; border: 1px solid var(--stroke-strong); border-radius: var(--radius-pill); background: var(--bg-surface); color: var(--text-1); font-family: var(--font-sans); font-size: 11px; cursor: pointer; }
+.dismissErrorBtn:hover { background: var(--bg-hover); }
 
 @keyframes audioSpin {
   to {

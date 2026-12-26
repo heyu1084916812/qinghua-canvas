@@ -183,6 +183,7 @@ export function routeFlowNodeEvent(
   ports: {
     run: (nodeId: string) => void
     cancel: (nodeId: string) => void
+    clearError?: (nodeId: string) => void
     emit: (nodeId: string, event: NodeViewEvent) => void
   },
 ): void {
@@ -191,6 +192,7 @@ export function routeFlowNodeEvent(
     return
   }
   if (shouldRouteCancel(event)) ports.cancel(nodeId)
+  else if (event.type === 'dismissError') ports.clearError?.(nodeId)
   else ports.emit(nodeId, event)
 }
 

@@ -18195,12 +18195,13 @@
         "LoopSpawnPreviewItems",
         "LoopSpawnPreviewOptions",
         "collectLoopSpawnPreview",
+        "collectGenerationSpawnPreview",
         "formatGenerationWaveAction"
       ],
       "test": [
         "src/workbenches/canvas/flow/canvasHoverPreview.test.ts"
       ],
-      "budget": 140
+      "budget": 200
     },
     {
       "module": "src/workbenches/canvas/flow/FlowHoverPreviewLayer.tsx",
