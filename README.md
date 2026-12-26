@@ -22,17 +22,17 @@
 
 ## 下载
 
-当前代码构建版本：**v0.1.17**（Windows 10 / 11 x64）
+当前最新版本：**v0.1.20**（Windows 10 / 11 x64）
 
-- [GitHub Releases](https://github.com/heyu1084916812/qinghua-canvas/releases/latest)
-- 本地 0.1.17 安装包已构建并通过 release 壳自检（12/12），构建基线 `3d89aa8`、代码提交 `606d4b2`；GitHub 最新公开 Release 仍是 v0.1.16，v0.1.17 需经确认后才发布
+- [GitHub Releases（下载安装包）](https://github.com/heyu1084916812/qinghua-canvas/releases/latest)
+- 最新公开版本：[v0.1.20](https://github.com/heyu1084916812/qinghua-canvas/releases/tag/v0.1.20)（[查看发行说明](release-notes/v0.1.20.md)），已开启 Ed25519 签名校验与自动更新
 - 桌面端基于 Tauri 2；首次运行需要系统具备 WebView2（Windows 10/11 通常已自带）
 
 ## 核心能力
 
-- **无限画布**：提示词、生成、对比、批量、循环、融合等节点自由编排；单点生成、批量展开、局部回填都能回到可继续编辑的节点。
+- **无限画布**：提示词、生成、音频、纯文字便签、对比、批量、循环、融合与分组节点自由编排；支持工作流模板保存/调用、`Ctrl+K` 快捷命令面板、多选批量导出与图片/视频灯箱画廊。
 - **提示词工作流**：面板草稿 → LLM → 节点正文；支持技能、优化、翻译、反推，也可以直接双击节点手写正文。
-- **多模型渠道**：OpenAI 兼容中转、65535、SoonStudio、ComfyUI、RunningHub、ModelScope 等；按模型能力与渠道规则路由。
+- **多模型渠道与外部 Agent**：OpenAI 兼容、65535、SoonStudio、ComfyUI、RunningHub、ModelScope 及网页渠道，支持多 Key 分组、自适应 Bento 设置与 25 项 Canvas MCP 工具一键分屏唤起主流外部客户端。
 - **电商工作台**：商品套图、主图、详情页、白牌图、精修、换色、视频复刻、模特穿戴等连续任务；任务与结果持久化，不因刷新丢失。
 - **漫剧工作台**：小说 → 分集 → 分镜 → 提示词 → 出图 / 视频；角色与场景资产库跨集复用。
 - **素材与灵感库**：生成历史、收藏、标签、项目素材和外部灵感来源统一管理；删除与回收站区分“移除记录”和“删除文件”。
