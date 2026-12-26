@@ -22,10 +22,10 @@
 
 ## 下载
 
-当前最新版本：**v0.1.20**（Windows 10 / 11 x64）
+当前最新版本：**v0.1.21**（Windows 10 / 11 x64）
 
 - [GitHub Releases（下载安装包）](https://github.com/heyu1084916812/qinghua-canvas/releases/latest)
-- 最新公开版本：[v0.1.20](https://github.com/heyu1084916812/qinghua-canvas/releases/tag/v0.1.20)（[查看发行说明](release-notes/v0.1.20.md)），已开启 Ed25519 签名校验与自动更新
+- 最新公开版本：[v0.1.21](https://github.com/heyu1084916812/qinghua-canvas/releases/tag/v0.1.21)（[查看发行说明](release-notes/v0.1.21.md)），已开启 Ed25519 签名校验与自动更新
 - 桌面端基于 Tauri 2；首次运行需要系统具备 WebView2（Windows 10/11 通常已自带）
 
 ## 核心能力
