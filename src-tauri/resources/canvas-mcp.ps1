@@ -128,7 +128,7 @@ while ($null -ne ($line = [Console]::In.ReadLine())) {
         Write-Rpc $request.id ([ordered]@{
           protocolVersion = $negotiatedVersion
           capabilities = @{ tools = @{} }
-          serverInfo = @{ name = 'qinghua-canvas'; version = '0.1.19' }
+          serverInfo = @{ name = 'qinghua-canvas'; version = '0.1.20' }
         })
       }
       'ping' {
