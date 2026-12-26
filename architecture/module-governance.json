@@ -19584,6 +19584,82 @@
         "src/workbenches/canvas/toolbar/NodeFollowBar.test.ts"
       ],
       "budget": 100
+    },
+    {
+      "module": "src/features/shared/searchHighlight/SearchHighlightText.tsx",
+      "owner": "shared-ui",
+      "responsibility": "高亮渲染列表搜索命中的子串（大小写不敏感），供设置页选择模型与画布模型下拉复用。",
+      "owns": [
+        "SearchHighlightText"
+      ],
+      "doesNotOwn": [
+        "列表过滤状态与输入框管理"
+      ],
+      "publicApi": [
+        "SearchHighlightText"
+      ],
+      "test": [
+        "src/pages/SettingsPage/settingsPage/SettingsPageViews.test.ts"
+      ],
+      "budget": 60
+    },
+    {
+      "module": "src/features/shared/searchHighlight/SearchHighlightText.module.css",
+      "owner": "shared-ui",
+      "responsibility": "定义搜索命中子串高亮标记的语义令牌样式。",
+      "owns": [
+        "SearchHighlightText 命中高亮样式"
+      ],
+      "doesNotOwn": [
+        "全局令牌定义"
+      ],
+      "publicApi": [
+        "CSS_MODULE:SearchHighlightText",
+        "CSS_CLASS:mark"
+      ],
+      "test": [
+        "scripts/check-theme.mjs"
+      ],
+      "budget": 40
+    },
+    {
+      "module": "src/pages/SettingsPage/settingsPage/SettingsModelSearchInput.tsx",
+      "owner": "settings-ui",
+      "responsibility": "设置页「选择模型」面板内嵌搜索输入框与清空按钮。",
+      "owns": [
+        "SettingsModelSearchInput"
+      ],
+      "doesNotOwn": [
+        "模型筛选逻辑与草稿勾选状态"
+      ],
+      "publicApi": [
+        "SettingsModelSearchInput"
+      ],
+      "test": [
+        "src/pages/SettingsPage/settingsPage/SettingsPageViews.test.ts"
+      ],
+      "budget": 80
+    },
+    {
+      "module": "src/pages/SettingsPage/settingsPage/SettingsModelSearch.module.css",
+      "owner": "settings-ui",
+      "responsibility": "设置页「选择模型」面板筛选栏折行与搜索框令牌样式。",
+      "owns": [
+        "SettingsModelSearchInput 与筛选栏局部样式"
+      ],
+      "doesNotOwn": [
+        "全局令牌定义"
+      ],
+      "publicApi": [
+        "CSS_MODULE:SettingsModelSearch",
+        "CSS_CLASS:filters",
+        "CSS_CLASS:wrap",
+        "CSS_CLASS:input"
+      ],
+      "test": [
+        "scripts/check-theme.mjs"
+      ],
+      "budget": 100
     }
   ]
 }

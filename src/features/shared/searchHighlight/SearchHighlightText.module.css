@@ -1,0 +1,7 @@
+.mark {
+  padding: 0 2px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--focus-ring) 22%, transparent);
+  color: var(--focus-ring);
+  font-weight: 600;
+}

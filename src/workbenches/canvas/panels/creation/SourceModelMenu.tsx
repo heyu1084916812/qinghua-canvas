@@ -3,6 +3,7 @@ import type { GenerationSource } from '../../../../domain/canvas/model/generatio
 import type { PresetVendor } from '../../../../domain/project/modelPresets'
 import { ChannelIcon } from '../../../../features/shared/channelIcon/ChannelIcon'
 import { ModelIcon } from '../../../../features/shared/modelIcon/ModelIcon'
+import { SearchHighlightText } from '../../../../features/shared/searchHighlight/SearchHighlightText'
 import { Icon, Lock, Search, Settings } from '../../../../ui/icon'
 import { ParamPicker } from '../ParamPicker'
 import picker from '../ParamPicker.module.css'
@@ -194,10 +195,10 @@ export function SourceModelMenu(props: SourceModelMenuProps) {
                         <span className={picker.rowIcon}>{props.iconFor(row.icon)}</span>
                         {row.hint ? (
                           <span className={picker.rowBody}>
-                            <span className={picker.rowText}>{row.label}</span>
-                            <span className={picker.rowHint}>{row.hint}</span>
+                            <span className={picker.rowText}>{trimmed ? <SearchHighlightText text={row.label} query={trimmed} /> : row.label}</span>
+                            <span className={picker.rowHint}>{trimmed ? <SearchHighlightText text={row.hint} query={trimmed} /> : row.hint}</span>
                           </span>
-                        ) : <span className={picker.rowText}>{row.label}</span>}
+                        ) : <span className={picker.rowText}>{trimmed ? <SearchHighlightText text={row.label} query={trimmed} /> : row.label}</span>}
                         {row.status ? (
                           <span className={styles.status} data-cli-status={row.status}>
                             <span className={styles.dot} aria-hidden="true" />
@@ -240,8 +241,7 @@ export function SourceModelMenu(props: SourceModelMenuProps) {
     <ParamPicker
       name={props.name ?? 'model'} size={props.size} ariaLabel={props.ariaLabel ?? '模型与来源'}
       label={props.label} triggerIcon={props.icon} body={body} bodyKey={props.mediaMode?.value} open={open}
-      onToggle={props.onToggle} onClose={props.onClose} disabled={props.disabled === true}
-      preferredPlacement={props.preferredPlacement}
+      onToggle={props.onToggle} onClose={props.onClose} disabled={props.disabled === true} preferredPlacement={props.preferredPlacement}
     />
   )
 }

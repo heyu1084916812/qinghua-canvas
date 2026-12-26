@@ -273,6 +273,46 @@ export const VIDEO_PARAM_SPECS: Record<string, VideoParamSpec> = {
     dialect: 'openai-videos',
   },
 
+  /** **Seedance 2.6**：720P/1080P/4K、4–30 秒、8 个模式、支持音频与自适应画幅 */
+  'seedance-2.6': {
+    ratios: SEEDANCE_RATIOS,
+    sizes: ['720P', '1080P', '4K'],
+    seconds: { min: 4, max: 30, default: 5 },
+    counts: VIDEO_COUNTS,
+    modes: [
+      'text',
+      'all-purpose',
+      'image-to-video',
+      'first-last-frame',
+      'image-reference',
+      'video-edit',
+      'video-extend',
+      'ultra-long',
+    ],
+    supportsAudio: true,
+    dialect: 'openai-videos',
+    autoRatioValue: 'adaptive',
+  },
+  /** **Seedance 2.6 Flash**：480P/720P/1080P、4–30 秒、支持音频与自适应画幅 */
+  'seedance-2.6-flash': {
+    ratios: SEEDANCE_RATIOS,
+    sizes: ['480P', '720P', '1080P'],
+    seconds: { min: 4, max: 30, default: 5 },
+    counts: VIDEO_COUNTS,
+    modes: [
+      'text',
+      'all-purpose',
+      'image-to-video',
+      'first-last-frame',
+      'image-reference',
+      'video-edit',
+      'video-extend',
+    ],
+    supportsAudio: true,
+    dialect: 'openai-videos',
+    autoRatioValue: 'adaptive',
+  },
+
   /** **Seedance 2.5 Flash**：480P/720P、4–30 秒、支持音频与自适应画幅 */
   'seedance-2.5-flash': {
     ratios: SEEDANCE_RATIOS,
@@ -366,6 +406,16 @@ const ALIASES: Record<string, string> = {
   'Agnes Video 2.0': 'agnes-video-v2.0',
   'Agnes Video 2.5': 'agnes-video-2.5',
   'Agnes Video 2.5 Flash': 'agnes-video-2.5-flash',
+  'Seedance 2.6': 'seedance-2.6',
+  'seedance-2.6': 'seedance-2.6',
+  'seedance-2-6': 'seedance-2.6',
+  'doubao-seedance-2.6': 'seedance-2.6',
+  'bytedance:seedance@2.6': 'seedance-2.6',
+  'Seedance 2.6 Flash': 'seedance-2.6-flash',
+  'seedance-2.6-flash': 'seedance-2.6-flash',
+  'seedance-2-6-flash': 'seedance-2.6-flash',
+  'doubao-seedance-2.6-flash': 'seedance-2.6-flash',
+  'bytedance:seedance@2.6-flash': 'seedance-2.6-flash',
   'Seedance 2.5': 'seedance-2.5',
   '即梦 2.5': 'seedance-2.5',
   'doubao-seedance-2.5': 'seedance-2.5',
@@ -413,6 +463,12 @@ export function videoParamsFor(model: string): VideoParamSpec | undefined {
   const direct = VIDEO_PARAM_SPECS[name] ?? VIDEO_PARAM_SPECS[ALIASES[name] ?? '']
   if (direct) return direct
   const lower = name.toLowerCase()
+  if (lower.includes('seedance-2.6-flash') || lower.includes('seedance-2-6-flash') || lower.includes('seedance@2.6-flash')) {
+    return VIDEO_PARAM_SPECS['seedance-2.6-flash']
+  }
+  if (lower.includes('seedance-2.6') || lower.includes('seedance-2-6') || lower.includes('seedance@2.6')) {
+    return VIDEO_PARAM_SPECS['seedance-2.6']
+  }
   if (lower.includes('seedance-2.5-flash') || lower.includes('seedance-2-5-flash')) {
     return VIDEO_PARAM_SPECS['seedance-2.5-flash']
   }

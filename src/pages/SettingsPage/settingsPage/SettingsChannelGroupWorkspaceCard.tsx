@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import type { Channel, ChannelCredentialGroup } from '../../../domain/project/channel'
 import type { CategoryFilter } from '../../../domain/project/modelSelection'
 import type { ModelCapability } from '../../../domain/shared/capability'
@@ -67,7 +68,12 @@ export function SettingsChannelGroupWorkspaceCard({
   onDropSelectedModel,
   onApplyDraft,
 }: SettingsChannelGroupWorkspaceCardProps) {
-  const draftList = draftModelsFor(channel, activeModelCache, draftCategory, '')
+  const [draftQuery, setDraftQuery] = useState('')
+  useEffect(() => {
+    if (!panelOpen) setDraftQuery('')
+  }, [panelOpen, channel.id, activeGroup?.id])
+
+  const draftList = draftModelsFor(channel, activeModelCache, draftCategory, draftQuery)
   const selectedGroups = selectedModelGroupsFor(activeGroup?.models ?? channel.models ?? [])
 
   return (
@@ -90,12 +96,14 @@ export function SettingsChannelGroupWorkspaceCard({
         selectedGroups={selectedGroups}
         panelOpen={panelOpen}
         draftCategory={draftCategory}
+        draftQuery={draftQuery}
         draftChecked={draftChecked}
         draftList={draftList}
         onRefresh={onRefresh}
         onOpenPanel={onOpenPanel}
         onClosePanel={onClosePanel}
         onDraftCategoryChange={onDraftCategoryChange}
+        onDraftQueryChange={setDraftQuery}
         onToggleDraft={onToggleDraft}
         onModelCategoryChange={onModelCategoryChange}
         onDropSelectedModel={onDropSelectedModel}

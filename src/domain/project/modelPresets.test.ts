@@ -82,8 +82,10 @@ describe('固定模型目录', () => {
     }
   })
 
-  it('★ 视频九个：Seedance 2.5 英文名 + 其余保留项（已移除 Agnes 与 Wan 3.0）', () => {
+  it('★ 视频十一个：新增 Seedance 2.6 / 2.6 Flash + Seedance 2.5 英文名与其余保留项', () => {
     expect(PRESET_VIDEO_MODELS.map((m) => m.id)).toEqual([
+      'Seedance 2.6',
+      'Seedance 2.6 Flash',
       'Seedance 2.5',
       'Seedance 2.5 Flash',
       'Gemini Omni Flash 1.1',
@@ -94,6 +96,10 @@ describe('固定模型目录', () => {
       'MAGI-2',
       'Kling 4.5 Preview',
     ])
+    expect(presetIdForUpstream('seedance-2.6')).toBe('Seedance 2.6')
+    expect(presetIdForUpstream('doubao-seedance-2.6')).toBe('Seedance 2.6')
+    expect(presetIdForUpstream('seedance-2.6-flash')).toBe('Seedance 2.6 Flash')
+    expect(presetIdForUpstream('doubao-seedance-2.6-flash')).toBe('Seedance 2.6 Flash')
     expect(presetIdForUpstream('seedance-2.5')).toBe('Seedance 2.5')
     expect(presetIdForUpstream('即梦 2.5')).toBe('Seedance 2.5')
     expect(presetIdForUpstream('gemini-nano-banana-3')).toBe('Nano Banana 3')

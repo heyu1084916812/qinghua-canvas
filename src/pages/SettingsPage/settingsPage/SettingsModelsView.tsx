@@ -2,6 +2,9 @@ import { CATEGORY_FILTERS, type CategoryFilter } from '../../../domain/project/m
 import type { ChannelCredentialGroup } from '../../../domain/project/channel'
 import type { ModelCapability } from '../../../domain/shared/capability'
 import { ChoicePicker } from '../../../features/shared/choicePicker/ChoicePicker'
+import { SearchHighlightText } from '../../../features/shared/searchHighlight/SearchHighlightText'
+import { SettingsModelSearchInput } from './SettingsModelSearchInput'
+import searchStyles from './SettingsModelSearch.module.css'
 import { settingsPageStyles as styles } from './settingsPageStyles'
 
 type SelectedModelGroup = {
@@ -17,12 +20,14 @@ export type SettingsModelsViewProps = {
   selectedGroups: SelectedModelGroup[]
   panelOpen: boolean
   draftCategory: CategoryFilter
+  draftQuery?: string
   draftChecked: ReadonlySet<string>
   draftList: ModelCapability[]
   onRefresh: () => void
   onOpenPanel: () => void
   onClosePanel: () => void
   onDraftCategoryChange: (category: CategoryFilter) => void
+  onDraftQueryChange?: (query: string) => void
   onToggleDraft: (modelId: string, checked: boolean) => void
   onModelCategoryChange: (modelId: string, category: ModelCapability['category']) => void
   onDropSelectedModel: (modelId: string) => void
@@ -36,12 +41,14 @@ export function SettingsModelsView({
   selectedGroups,
   panelOpen,
   draftCategory,
+  draftQuery = '',
   draftChecked,
   draftList,
   onRefresh,
   onOpenPanel,
   onClosePanel,
   onDraftCategoryChange,
+  onDraftQueryChange,
   onToggleDraft,
   onModelCategoryChange,
   onDropSelectedModel,
@@ -117,15 +124,9 @@ export function SettingsModelsView({
         <div className={styles.panel} data-model-panel>
           <div className={styles.panelHead}>
             <span className={styles.panelTitle}>选择模型</span>
-            <button
-              className={styles.chipX}
-              aria-label="关闭选择模型"
-              onClick={onClosePanel}
-            >
-              ×
-            </button>
+            <button className={styles.chipX} aria-label="关闭选择模型" onClick={onClosePanel}>×</button>
           </div>
-          <div className={styles.panelFilters}>
+          <div className={`${styles.panelFilters} ${searchStyles.filters}`}>
             <div className={styles.tabs}>
               {CATEGORY_FILTERS.map((category) => (
                 <button
@@ -142,6 +143,7 @@ export function SettingsModelsView({
                 </button>
               ))}
             </div>
+            <SettingsModelSearchInput value={draftQuery} onChange={(q) => onDraftQueryChange?.(q)} />
           </div>
 
           <ul className={styles.optionList}>
@@ -153,7 +155,7 @@ export function SettingsModelsView({
                     checked={draftChecked.has(model.id)}
                     onChange={(event) => onToggleDraft(model.id, event.target.checked)}
                   />
-                  <span className={styles.optionName}>{model.id}</span>
+                  <span className={styles.optionName}><SearchHighlightText text={model.id} query={draftQuery} /></span>
                   <ChoicePicker
                     name={`model-category-${model.id}`}
                     value={model.category}

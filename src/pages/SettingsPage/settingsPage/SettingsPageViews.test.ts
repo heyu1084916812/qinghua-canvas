@@ -247,6 +247,34 @@ describe('SettingsPage 视图拆分', () => {
     expect(modelsHtml).toContain('拉取模型')
     expect(modelsHtml).toContain('选择模型')
 
+    const openSearchHtml = render(SettingsModelsView, {
+      busy: false,
+      activeGroup: null,
+      activeModelCache: [
+        { id: 'doubao-seedance-2.6-flash', category: 'video', inputTypes: ['text'] },
+      ],
+      selectedGroups: [],
+      panelOpen: true,
+      draftCategory: 'all',
+      draftQuery: 'seedance',
+      draftChecked: new Set<string>(),
+      draftList: [
+        { id: 'doubao-seedance-2.6-flash', category: 'video', inputTypes: ['text'] },
+      ],
+      onRefresh: () => {},
+      onOpenPanel: () => {},
+      onClosePanel: () => {},
+      onDraftCategoryChange: () => {},
+      onDraftQueryChange: () => {},
+      onToggleDraft: () => {},
+      onModelCategoryChange: () => {},
+      onDropSelectedModel: () => {},
+      onApplyDraft: () => {},
+    })
+    expect(openSearchHtml).toContain('data-model-search')
+    expect(openSearchHtml).toContain('data-search-highlight')
+    expect(openSearchHtml).toContain('>seedance</mark>')
+
     const routeHtml = render(SettingsChannelRouteView, {
       allGlobalModels: [],
       customModels: [],
@@ -584,7 +612,7 @@ describe('SettingsPage 视图拆分', () => {
     expect(html).toContain('data-model-remove="image-pro"')
     expect(html).toContain('data-model-panel')
     expect(html).toContain('data-model-tab="image"')
-    expect(html).not.toContain('data-model-search')
+    expect(html).toContain('data-model-search')
     expect(html).toContain('data-model-option="image-pro"')
     expect(html).toContain('data-model-apply')
   })

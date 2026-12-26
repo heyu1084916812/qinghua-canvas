@@ -151,6 +151,23 @@ export const PRESET_CHAT_MODELS: readonly PresetModel[] = [
 ]
 
 export const PRESET_VIDEO_MODELS: readonly PresetModel[] = [
+  {
+    id: 'Seedance 2.6',
+    category: 'video',
+    vendor: 'bytedance',
+    aliases: ['seedance-2.6', 'seedance-2-6', 'doubao-seedance-2.6', 'bytedance:seedance@2.6'],
+  },
+  {
+    id: 'Seedance 2.6 Flash',
+    category: 'video',
+    vendor: 'bytedance',
+    aliases: [
+      'seedance-2.6-flash',
+      'seedance-2-6-flash',
+      'doubao-seedance-2.6-flash',
+      'bytedance:seedance@2.6-flash',
+    ],
+  },
   { id: 'Seedance 2.5', category: 'video', vendor: 'bytedance', aliases: ['seedance-2.5', '即梦 2.5'] },
   {
     id: 'Seedance 2.5 Flash',

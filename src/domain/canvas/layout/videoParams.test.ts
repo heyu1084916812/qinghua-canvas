@@ -174,6 +174,27 @@ describe('videoParamsFor · 视频模型各自的参数能力', () => {
     expect(videoParamsFor('doubao-seedance-2.5')?.sizes).toEqual(['480P', '720P', '1080P'])
   })
 
+  it('#1396 Seedance 2.6 Flash 必须先于 Seedance 2.6 命中，且旗舰 2.6 支持 720P/1080P/4K', () => {
+    const flash = videoParamsFor('Seedance 2.6 Flash')
+    const flagship = videoParamsFor('Seedance 2.6')
+    expect(flash?.sizes).toEqual(['480P', '720P', '1080P'])
+    expect(flash?.seconds).toEqual({ min: 4, max: 30, default: 5 })
+    expect(flash?.supportsAudio).toBe(true)
+    expect(flash?.autoRatioValue).toBe('adaptive')
+    expect(videoParamsFor('seedance-2.6-flash')).toBe(flash)
+    expect(videoParamsFor('doubao-seedance-2.6-flash')).toBe(flash)
+    expect(videoParamsFor('bytedance:seedance@2.6-flash')).toBe(flash)
+
+    expect(flagship?.sizes).toEqual(['720P', '1080P', '4K'])
+    expect(flagship?.modes).toHaveLength(8)
+    expect(flagship?.seconds).toEqual({ min: 4, max: 30, default: 5 })
+    expect(flagship?.supportsAudio).toBe(true)
+    expect(flagship?.autoRatioValue).toBe('adaptive')
+    expect(videoParamsFor('seedance-2.6')).toBe(flagship)
+    expect(videoParamsFor('doubao-seedance-2.6')).toBe(flagship)
+    expect(videoParamsFor('bytedance:seedance@2.6')).toBe(flagship)
+  })
+
   it('#1319 HappyWan-Prime / HappyWan / MAGI-2 / Kling 4.5 Preview 规格与别名归一', () => {
     for (const id of ['HappyWan-Prime', 'happywan/video-prime', 'HappyWan', 'happywan/video']) {
       const s = videoParamsFor(id)
