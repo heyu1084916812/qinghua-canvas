@@ -21,7 +21,7 @@ import {
   subscribeWorkspacePrefs,
 } from '../../state/ui/workspacePrefs'
 import { ChevronRight, Icon, Pin, RotateCcw } from '../../ui/icon'
-import { reorderBentoCards } from './bentoSpringLayout'
+import { reorderBentoCards, slotVariantFor } from './bentoSpringLayout'
 import {
   getLastDiagnosticResults,
   subscribeLastDiagnosticResults,
@@ -237,7 +237,9 @@ export function SettingsBentoOverview({
       <div ref={stageRef} className={styles.stage} data-bento-layout={prefs.bentoLayout}>
         {DEFAULT_BENTO_ORDER.map((id) => {
           const meta = BENTO_CARD_META[id]
-          const isHero = heroId === id
+          const rank = prefs.bentoOrder.indexOf(id)
+          const isHero = rank === 0
+          const slotVariant = slotVariantFor(rank < 0 ? 1 : rank, prefs.bentoLayout)
           const isDragging = draggingId === id
           return (
             <div
@@ -247,6 +249,7 @@ export function SettingsBentoOverview({
               data-bento-card={meta.section}
               data-bento-id={id}
               data-hero={isHero ? 'true' : 'false'}
+              data-slot-variant={slotVariant}
               onPointerDown={(e) => startCardDrag(id, e)}
               onClick={(e) => {
                 if (suppressClickRef.current) return
@@ -285,7 +288,7 @@ export function SettingsBentoOverview({
                 </div>
               </div>
 
-              <SettingsBentoCardLayers id={id} data={sharedData} />
+              <SettingsBentoCardLayers id={id} data={sharedData} slotVariant={slotVariant} />
             </div>
           )
         })}

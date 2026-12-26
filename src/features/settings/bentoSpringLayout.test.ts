@@ -8,6 +8,7 @@ import {
   computeBentoSlotRects,
   computeNeighborSqueeze,
   reorderBentoCards,
+  slotVariantFor,
   stepSpring,
 } from './bentoSpringLayout'
 
@@ -80,5 +81,17 @@ describe('#1378 全局设置自适应弹性 Bento 弹簧几何与排序引擎', 
     expect(prefs.bentoLayout).toBe('left-hero')
     expect(prefs.bentoOrder[0]).toBe('channels')
     expect(prefs.bentoOrder).toHaveLength(8)
+  })
+
+  it('#1388 顶部主位与左侧主台按槽位精准返回宽主位/高主台/标准磁贴/宽底磁贴/通栏横条形态', () => {
+    expect(slotVariantFor(0, 'top-hero')).toBe('hero-wide')
+    expect(slotVariantFor(1, 'top-hero')).toBe('tile')
+    expect(slotVariantFor(6, 'top-hero')).toBe('wide-tile')
+    expect(slotVariantFor(7, 'top-hero')).toBe('wide-tile')
+
+    expect(slotVariantFor(0, 'left-hero')).toBe('hero-tall')
+    expect(slotVariantFor(1, 'left-hero')).toBe('tile')
+    expect(slotVariantFor(6, 'left-hero')).toBe('tile')
+    expect(slotVariantFor(7, 'left-hero')).toBe('strip')
   })
 })

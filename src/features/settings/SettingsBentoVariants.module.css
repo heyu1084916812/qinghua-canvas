@@ -1,0 +1,363 @@
+/* 全局设置 Bento 主显（宽主位/高主台）与通栏横条（strip）专属排版样式（#1388） */
+
+.heroRoot {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.heroTall {
+  gap: 14px;
+}
+
+.heroTall .kpiTile {
+  padding: 12px 13px;
+}
+
+.heroTall .diagItem {
+  padding: 13px 12px;
+}
+
+.heroTall .shortcutCell {
+  padding: 10px 11px;
+}
+
+/* 顶部 KPI 指标带 */
+.kpiRow {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  flex: none;
+}
+
+.kpiRow2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.kpiTile {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 9px 11px;
+  border: 1px solid var(--stroke);
+  border-radius: 10px;
+  background: var(--bg-subtle);
+  min-width: 0;
+}
+
+.kpiLabel {
+  font-size: 11px;
+  color: var(--text-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.kpiVal {
+  font-family: var(--font-mono);
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--text-1);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 诊断 6 项网格：宽主位 3×2，高主台 2×3 */
+.diagGrid6 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.heroTall .diagGrid6 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.diagItem {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 9px 11px;
+  border: 1px solid var(--stroke);
+  border-radius: 10px;
+  background: var(--bg-subtle);
+  min-width: 0;
+}
+
+.diagItemHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-1);
+}
+
+.diagItemDesc {
+  font-size: 11px;
+  color: var(--text-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 通道三联卡（connect）：宽主位 3 列横排，高主台 3 行堆叠 */
+.connectGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.heroTall .connectGrid {
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+
+.connectCard {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--stroke);
+  border-radius: 10px;
+  background: var(--bg-subtle);
+  min-width: 0;
+}
+
+.connectCardTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-1);
+}
+
+.connectCardDesc {
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--text-2);
+}
+
+/* 系统主卡：身份横幅 + 6 项高频快捷键速查网格 */
+.sysBanner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--stroke);
+  border-radius: 10px;
+  background: var(--bg-subtle);
+}
+
+.sysBannerLeft {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.sysBannerTitle {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-1);
+}
+
+.sysBannerSub {
+  font-size: 11.5px;
+  color: var(--text-3);
+}
+
+.shortcutGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+  align-content: start;
+}
+
+.heroTall .shortcutGrid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.shortcutCell {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 1px solid var(--stroke);
+  border-radius: 9px;
+  background: var(--bg-subtle);
+  min-width: 0;
+}
+
+.shortcutDesc {
+  font-size: 11.5px;
+  color: var(--text-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.kbdPlain {
+  flex: none;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-1);
+  white-space: nowrap;
+}
+
+/* 工作流双列信息块 */
+.dualBoxGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.heroTall .dualBoxGrid {
+  grid-template-columns: 1fr;
+}
+
+/* 渠道主卡高主台摘要列表 */
+.channelDirList {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.channelDirRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  border: 1px solid var(--stroke);
+  border-radius: 8px;
+  background: var(--bg-subtle);
+  font-size: 11.5px;
+  min-width: 0;
+}
+
+/* look 高主台补充交互偏好开关行 */
+.prefPillsRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.prefPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 9px;
+  border: 1px solid var(--stroke);
+  border-radius: 7px;
+  background: var(--bg-subtle);
+  color: var(--text-2);
+  font: inherit;
+  font-size: 11.5px;
+  cursor: pointer;
+}
+
+.prefPillOn {
+  border-color: var(--stroke-strong);
+  background: var(--bg-selected);
+  color: var(--text-1);
+}
+
+/* 底部全宽横条（strip）：横向 3 段铺满，彻底消除大片留白 */
+.stripRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  height: 100%;
+  min-width: 0;
+}
+
+.stripLead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.stripPills {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.stripPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--stroke);
+  border-radius: 8px;
+  background: var(--bg-subtle);
+  font-size: 11.5px;
+  color: var(--text-2);
+  white-space: nowrap;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.stripPillLabel {
+  color: var(--text-3);
+  font-size: 11px;
+}
+
+.stripPillVal {
+  color: var(--text-1);
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.stripStorageMid {
+  flex: 1 1 280px;
+  min-width: 180px;
+  max-width: 460px;
+}
+
+.stripSplitMid {
+  flex: 1 1 220px;
+  min-width: 160px;
+  max-width: 340px;
+}
+
+.stripTrail {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+
+.stripDesc {
+  font-size: 11.5px;
+  color: var(--text-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

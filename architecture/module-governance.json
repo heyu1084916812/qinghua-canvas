@@ -17345,6 +17345,7 @@
         "existingPassiveCarriersOf",
         "claimPassiveCarrier",
         "batchUpstreamExpansionCount",
+        "batchExpansionMultiplier",
         "selectReusedCarriersForNode",
         "assignNewSlotIndices"
       ],
@@ -19465,6 +19466,62 @@
         "scripts/check-theme.mjs"
       ],
       "budget": 600
+    },
+    {
+      "module": "src/features/settings/SettingsBentoCardStrip.tsx",
+      "owner": "settings-ui",
+      "responsibility": "渲染全局设置 8 张 Bento 卡片在底部全宽长条槽位（strip）下的横向多栏自适应布局。",
+      "owns": [
+        "SettingsBentoCardStrip 横条态排版"
+      ],
+      "doesNotOwn": [
+        "弹簧物理位移与主显层"
+      ],
+      "publicApi": [
+        "SettingsBentoCardStrip"
+      ],
+      "test": [
+        "src/features/settings/bentoSpringLayout.test.ts"
+      ],
+      "budget": 380
+    },
+    {
+      "module": "src/features/settings/SettingsBentoCardHeroMore.tsx",
+      "owner": "settings-ui",
+      "responsibility": "渲染全局设置 Bento 主显层中工作流、Agent、外部通道与系统快捷键四张卡的自适应排版内容。",
+      "owns": [
+        "SettingsBentoCardHeroMore 四张卡主显视图"
+      ],
+      "doesNotOwn": [
+        "紧凑态磁贴与弹簧物理引擎"
+      ],
+      "publicApi": [
+        "SettingsBentoCardHeroMore"
+      ],
+      "test": [
+        "src/features/settings/bentoSpringLayout.test.ts"
+      ],
+      "budget": 260
+    },
+    {
+      "module": "src/features/settings/SettingsBentoVariants.module.css",
+      "owner": "settings-ui",
+      "responsibility": "定义全局设置 Bento 主显宽/高双形态网格、KPI 指标带、快捷键速查网格与底部通栏横条样式。",
+      "owns": [
+        "SettingsBentoVariants 主显与横条形态局部样式"
+      ],
+      "doesNotOwn": [
+        "全局色彩令牌"
+      ],
+      "publicApi": [
+        "CSS_MODULE:SettingsBentoVariants",
+        "CSS_CLASS:heroRoot",
+        "CSS_CLASS:stripRow"
+      ],
+      "test": [
+        "scripts/check-theme.mjs"
+      ],
+      "budget": 380
     },
     {
       "module": "src/workbenches/canvas/panels/creation/CollectionCardView.tsx",

@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { classifyWorkflowNodeRole, collectWorkflowDownstreamIds, planWorkflowWaves, shouldIncludeDownstreamStart, type WorkflowEntry, type WorkflowWavePlanOptions } from '../../../domain/canvas/execution/workflowWaves'
-import { selectReusedCarriersForNode } from '../../../domain/canvas/execution/passiveCarriers'
+import { batchExpansionMultiplier, selectReusedCarriersForNode } from '../../../domain/canvas/execution/passiveCarriers'
 import { directDownstream } from '../../../domain/canvas/graph/upstreamOf'
 import { toWorldRectInGraph } from '../../../domain/canvas/geometry/coords'
 import { planCarrierCells, type CarrierRect } from '../../../domain/canvas/layout/carrierPlacement'
@@ -133,13 +133,12 @@ export function buildSpawnHoverPreview(
 
   const data = origin.data as Partial<GenerationData>
   const hasAsset = typeof data.assetHash === 'string' && Boolean(data.assetHash)
-  const count =
-    origin.type === 'generation' && data.mode !== 'video'
-      ? Math.max(1, Math.floor(data.count ?? 1))
-      : 1
+  const rawCount = (origin.type === 'generation' || origin.type === 'batch') && data.mode !== 'video' ? Math.max(1, Math.floor(data.count ?? 1)) : 1
+  const batchCount = batchExpansionMultiplier(origin, graph)
+  const count = batchCount > 0 ? batchCount * rawCount : rawCount
 
-  // 独立/有上游的空节点点 1 张生成直接落回自己，不铺右侧预览框
-  if (mode === 'derive' && !hasAsset && count === 1 && (origin.type === 'generation' || origin.type === 'audio')) {
+  // 独立/有上游的空节点点 1 张生成直接落回自己，不铺右侧预览框（上游有批量时必展开出新图，#1385）
+  if (mode === 'derive' && !hasAsset && count === 1 && batchCount === 0 && (origin.type === 'generation' || origin.type === 'audio')) {
     return null
   }
 

@@ -104,6 +104,21 @@ export function batchUpstreamExpansionCount(
   return total
 }
 
+/** 计算单点生成悬停预演的批量展开倍数：含节点自身为批量或其直接上游为批量（内部项 + 外部连入素材，#1385）。 */
+export function batchExpansionMultiplier(
+  node: NodeSnapshot,
+  graph: GraphSnapshot,
+): number {
+  if (node.type === 'batch') {
+    const batchNode = node as NodeSnapshot<BatchData>
+    return (
+      batchItemsOf(batchNode, graph).length +
+      externalInputsOf(batchNode, graph).filter((i) => i.kind === 'asset').length
+    )
+  }
+  return batchUpstreamExpansionCount(node, graph)
+}
+
 /** 计算工作流重跑某生成/音频节点时将原地复用的承载节点集合与需额外新建的数量（#1384）。 */
 export function selectReusedCarriersForNode(
   node: NodeSnapshot,

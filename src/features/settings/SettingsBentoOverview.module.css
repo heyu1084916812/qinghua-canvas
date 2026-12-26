@@ -156,7 +156,8 @@
 }
 
 .layerHero,
-.layerCompact {
+.layerCompact,
+.layerStrip {
   position: absolute;
   inset: 0;
   display: flex;
@@ -169,19 +170,38 @@
 
 .layerHero {
   justify-content: flex-start;
-  gap: 12px;
+  gap: 10px;
+}
+
+.layerStrip {
+  justify-content: center;
 }
 
 .card[data-hero='true'] .layerHero,
-.card[data-hero='false'] .layerCompact {
+.card[data-slot-variant='tile'] .layerCompact,
+.card[data-slot-variant='wide-tile'] .layerCompact,
+.card[data-slot-variant='strip'] .layerStrip {
   opacity: 1;
   pointer-events: auto;
 }
 
+.card[data-hero='false'] .layerHero,
 .card[data-hero='true'] .layerCompact,
-.card[data-hero='false'] .layerHero {
+.card[data-slot-variant='strip'] .layerCompact,
+.card:not([data-slot-variant='strip']) .layerStrip {
   opacity: 0;
   pointer-events: none;
+}
+
+.card[data-slot-variant='strip'] {
+  padding: 12px 16px;
+  gap: 6px;
+}
+
+.card[data-slot-variant='wide-tile'] .metricRows {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 16px;
 }
 
 .heroBar {
@@ -550,7 +570,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .layerHero,
-  .layerCompact {
+  .layerCompact,
+  .layerStrip {
     transition: none;
   }
 }

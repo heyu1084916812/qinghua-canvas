@@ -1,5 +1,15 @@
 import type { BentoCardId, BentoLayoutMode } from '../../domain/ui/workspacePrefs'
 
+export type BentoSlotVariant = 'hero-wide' | 'hero-tall' | 'tile' | 'wide-tile' | 'strip'
+
+/** 根据卡片在当前布局中的排位，决定内容排版形态（宽主位 / 高主台 / 标准磁贴 / 宽底磁贴 / 通栏横条，#1388）。 */
+export function slotVariantFor(rank: number, layout: BentoLayoutMode): BentoSlotVariant {
+  if (rank === 0) return layout === 'left-hero' ? 'hero-tall' : 'hero-wide'
+  if (layout === 'left-hero' && rank === 7) return 'strip'
+  if (layout === 'top-hero' && (rank === 6 || rank === 7)) return 'wide-tile'
+  return 'tile'
+}
+
 export interface BentoSlotRect {
   x: number
   y: number
@@ -80,23 +90,23 @@ export function computeBentoSlotRects(
   const colX = (startCol: number) => startCol * (colW + gap)
 
   if (layout === 'top-hero') {
-    const rH = 146
+    const rH = 152
     const heroH = rH * 2 + gap
     const row3Y = heroH + gap
-    const row4Y = row3Y + 142 + gap
+    const row4Y = row3Y + 146 + gap
     rects.push({ x: colX(0), y: 0, w: spanW(8), h: heroH })
     rects.push({ x: colX(8), y: 0, w: spanW(4), h: rH })
     rects.push({ x: colX(8), y: rH + gap, w: spanW(4), h: rH })
-    rects.push({ x: colX(0), y: row3Y, w: spanW(4), h: 142 })
-    rects.push({ x: colX(4), y: row3Y, w: spanW(4), h: 142 })
-    rects.push({ x: colX(8), y: row3Y, w: spanW(4), h: 142 })
-    rects.push({ x: colX(0), y: row4Y, w: spanW(6), h: 132 })
-    rects.push({ x: colX(6), y: row4Y, w: spanW(6), h: 132 })
-    return { rects, totalHeight: row4Y + 132 }
+    rects.push({ x: colX(0), y: row3Y, w: spanW(4), h: 146 })
+    rects.push({ x: colX(4), y: row3Y, w: spanW(4), h: 146 })
+    rects.push({ x: colX(8), y: row3Y, w: spanW(4), h: 146 })
+    rects.push({ x: colX(0), y: row4Y, w: spanW(6), h: 138 })
+    rects.push({ x: colX(6), y: row4Y, w: spanW(6), h: 138 })
+    return { rects, totalHeight: row4Y + 138 }
   }
 
-  // left-hero（方案 B）：左侧 42% 竖向主台 + 右侧 2 等宽弹性列（避免最右列在 1024px 偏窄）+ 底部通栏
-  const rH = 142
+  // left-hero（方案 B）：左侧 42% 竖向主台 + 右侧 2 等宽弹性列 + 底部 104px 通栏横条
+  const rH = 146
   const heroH = rH * 3 + gap * 2
   const botY = heroH + gap
   const heroW = Math.round((safeW - gap) * 0.415)
@@ -110,8 +120,8 @@ export function computeBentoSlotRects(
   rects.push({ x: rightX2, y: rH + gap, w: rightColW, h: rH })
   rects.push({ x: rightX, y: (rH + gap) * 2, w: rightColW, h: rH })
   rects.push({ x: rightX2, y: (rH + gap) * 2, w: rightColW, h: rH })
-  rects.push({ x: 0, y: botY, w: safeW, h: 98 })
-  return { rects, totalHeight: botY + 98 }
+  rects.push({ x: 0, y: botY, w: safeW, h: 104 })
+  return { rects, totalHeight: botY + 104 }
 }
 
 /** 连续胡克弹簧一步积分：`F = k * (target - val) - d * vel`。 */

@@ -326,5 +326,91 @@ describe('拖动生命周期（§6.15）', () => {
     pointer('pointerup', 0, 0)
     expect(store.isDragging()).toBe(false)
   })
+
+  it('#1387 分组内单节点拖出分组只需一次撤销即回到分组原位（不再出现滞留组外隐形）', () => {
+    const store = makeStore()
+    store.dispatch({
+      kind: 'node.create',
+      projectId: 'p1',
+      type: 'group',
+      id: 'grp-1',
+      at: { x: 100, y: 100 },
+      size: { w: 300, h: 240 },
+    })
+    store.dispatch({
+      kind: 'node.create',
+      projectId: 'p1',
+      type: 'generation',
+      id: 'kid-1',
+      parentId: 'grp-1',
+      at: { x: 20, y: 44 },
+      size: { w: 180, h: 160 },
+    })
+    store.setSelection(['kid-1'])
+
+    // 完整拖出分组右侧（dx=500）
+    dragBy(createNodeDragController(store), 500, 0, 'kid-1')
+    const afterDrag = store.getSnapshot().nodes.find((n) => n.id === 'kid-1')!
+    expect(afterDrag.parentId).toBeNull()
+    expect(afterDrag.x).toBe(620)
+
+    // 仅一次撤销：直接回到分组内原坐标（20, 44），绝不会停在组外
+    store.undo()
+    const afterUndo = store.getSnapshot().nodes.find((n) => n.id === 'kid-1')!
+    expect(afterUndo.parentId).toBe('grp-1')
+    expect(afterUndo.x).toBe(20)
+    expect(afterUndo.y).toBe(44)
+  })
+
+  it('#1387 分组内多选多个节点一起拖出分组：全部脱离回根层正常显示，且一次撤销全部回到分组原位', () => {
+    const store = makeStore()
+    store.dispatch({
+      kind: 'node.create',
+      projectId: 'p1',
+      type: 'group',
+      id: 'grp-m',
+      at: { x: 100, y: 100 },
+      size: { w: 460, h: 260 },
+    })
+    store.dispatch({
+      kind: 'node.create',
+      projectId: 'p1',
+      type: 'generation',
+      id: 'k1',
+      parentId: 'grp-m',
+      at: { x: 20, y: 44 },
+      size: { w: 180, h: 160 },
+    })
+    store.dispatch({
+      kind: 'node.create',
+      projectId: 'p1',
+      type: 'generation',
+      id: 'k2',
+      parentId: 'grp-m',
+      at: { x: 220, y: 44 },
+      size: { w: 180, h: 160 },
+    })
+    store.setSelection(['k1', 'k2'])
+
+    // 多选一起向右拖出分组（dx=700，完全离开组框 [100..560]）
+    dragBy(createNodeDragController(store), 700, 0, 'k1')
+    const n1 = store.getSnapshot().nodes.find((n) => n.id === 'k1')!
+    const n2 = store.getSnapshot().nodes.find((n) => n.id === 'k2')!
+    expect(n1.parentId).toBeNull()
+    expect(n2.parentId).toBeNull()
+    expect(n1.x).toBe(820)
+    expect(n2.x).toBe(1020)
+
+    // 一次撤销全部回到分组原坐标
+    store.undo()
+    const b1 = store.getSnapshot().nodes.find((n) => n.id === 'k1')!
+    const b2 = store.getSnapshot().nodes.find((n) => n.id === 'k2')!
+    expect(b1.parentId).toBe('grp-m')
+    expect(b2.parentId).toBe('grp-m')
+    expect(b1.x).toBe(20)
+    expect(b2.x).toBe(220)
+    expect(b1.y).toBe(44)
+    expect(b2.y).toBe(44)
+  })
 })
 

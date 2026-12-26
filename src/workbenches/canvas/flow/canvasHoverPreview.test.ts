@@ -357,4 +357,63 @@ describe('canvasHoverPreview 悬停预演状态与计算 (#1327)', () => {
     const directLoopHover = buildLoopHoverPreview(loopStore.getSnapshot(), 'lp')
     expect(directLoopHover?.cells).toHaveLength(3)
   })
+
+  it('#1385 上游连接批量节点时，悬停生成当前节点按「批量内部数 + 批量外部连入素材数 × count」预览对应张数虚线框', () => {
+    const platform = createMemoryPlatform()
+    const store = createCanvasStore({ platform, projectId: 'p1', debounceMs: 0 })
+    store.dispatch({
+      kind: 'node.create',
+      projectId: 'p1',
+      type: 'batch',
+      id: 'b-src',
+      at: { x: 0, y: 0 },
+      data: { childIds: ['bm-1', 'bm-2', 'bm-3', 'bm-4'], hiddenIds: [], hiddenPromptIds: [] } as never,
+    })
+    for (let i = 1; i <= 4; i += 1) {
+      store.dispatch({
+        kind: 'node.create',
+        projectId: 'p1',
+        type: 'generation',
+        id: `bm-${i}`,
+        parentId: 'b-src',
+        at: { x: (i - 1) * 210, y: 40 },
+        data: { ...generationSpec.createDefaultData(), assetHash: `h-m-${i}` },
+      })
+    }
+    store.dispatch({
+      kind: 'node.create',
+      projectId: 'p1',
+      type: 'generation',
+      id: 'shirt-gen',
+      at: { x: 460, y: 400 },
+      data: { ...generationSpec.createDefaultData(), assetHash: 'h-shirt', prompt: '换装', count: 1 },
+    })
+    store.dispatch({ kind: 'edge.connect', source: 'b-src', target: 'shirt-gen' })
+
+    // 1. 批量 4 张、下游选 1 张：悬停生成当前节点预览 4 个虚线框
+    const p4 = buildSpawnHoverPreview(store.getSnapshot(), 'shirt-gen', 'derive')
+    expect(p4?.cells).toHaveLength(4)
+    expect(p4?.cells.map((c) => c.label)).toEqual(['生成新图 1/4', '生成新图 2/4', '生成新图 3/4', '生成新图 4/4'])
+
+    // 2. 批量上游额外连入 1 张参考图：总项数变为 5，预览 5 个虚线框
+    store.dispatch({
+      kind: 'node.create',
+      projectId: 'p1',
+      type: 'generation',
+      id: 'ext-up',
+      at: { x: -300, y: 0 },
+      data: { ...generationSpec.createDefaultData(), assetHash: 'h-ext-up' },
+    })
+    store.dispatch({ kind: 'edge.connect', source: 'ext-up', target: 'b-src' })
+    const p5 = buildSpawnHoverPreview(store.getSnapshot(), 'shirt-gen', 'derive')
+    expect(p5?.cells).toHaveLength(5)
+    expect(p5?.cells[4]?.label).toBe('生成新图 5/5')
+
+    // 3. 空目标节点（无自身素材）接在批量下游同样预览 5 个框，不返回 null
+    store.dispatch({ kind: 'node.updateData', id: 'shirt-gen', patch: { assetHash: '' } })
+    expect(buildSpawnHoverPreview(store.getSnapshot(), 'shirt-gen', 'derive')?.cells).toHaveLength(5)
+
+    // 4. 直接悬停批量节点自身也按 5 项预览
+    expect(buildSpawnHoverPreview(store.getSnapshot(), 'b-src', 'derive')?.cells).toHaveLength(5)
+  })
 })

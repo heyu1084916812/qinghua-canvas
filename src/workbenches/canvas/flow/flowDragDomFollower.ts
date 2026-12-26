@@ -177,6 +177,10 @@ export function captureFlowDragFollowers(
       const d = hit.getAttribute('d')
       if (d) snapshot.paths.push({ element: hit, d })
     }
+    const delEl = host.querySelector(`[data-flow-child-edge-hit-layer] [data-edge-delete="${esc(id)}"]`)
+    if (delEl) {
+      snapshot.deleteButton = { element: delEl, transform: delEl.getAttribute('transform') ?? '' }
+    }
     return [snapshot]
   })
   return {
@@ -210,13 +214,16 @@ function currentPathsOf(s: FlowDragEdgePathSnapshot): PathTarget[] {
 }
 
 function currentDeleteOf(s: FlowDragEdgePathSnapshot) {
-  if (!s.edgeId || s.childEdge || typeof document === 'undefined') return s.deleteButton
-  const visual = document.querySelector(
-    `.react-flow__edge [data-edge="${esc(s.edgeId)}"]:not([data-child-edge])`,
-  )
-  const element = visual?.closest('.react-flow__edge')?.querySelector('[data-edge-delete]')
+  if (s.deleteButton?.element.isConnected) return s.deleteButton
+  if (!s.edgeId || typeof document === 'undefined') return s.deleteButton
+  const element = s.childEdge
+    ? document.querySelector(`[data-flow-child-edge-hit-layer] [data-edge-delete="${esc(s.edgeId)}"]`)
+    : document
+        .querySelector(`.react-flow__edge [data-edge="${esc(s.edgeId)}"]:not([data-child-edge])`)
+        ?.closest('.react-flow__edge')
+        ?.querySelector('[data-edge-delete]')
   if (!element) return s.deleteButton
-  return { element, transform: element.getAttribute('transform') ?? '' }
+  return { element, transform: s.deleteButton?.transform ?? element.getAttribute('transform') ?? '' }
 }
 
 export function writeFlowDragEdgePaths(

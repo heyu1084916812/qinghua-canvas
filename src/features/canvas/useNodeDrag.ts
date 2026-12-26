@@ -124,9 +124,60 @@ export function createNodeDragController(
       store.setDragging(false)
       if (d.moved) store.setPanelDismissed(!restorePanel)
 
-      // 归属判定（§6.11 / §6.12）只在**单节点**拖动时做：
-      // 多选拖进容器的落点归属有歧义（谁进谁不进），不做猜测。
-      if (d.ids.length !== 1) return
+      const moveTx = {
+        mode: 'coalesce' as const,
+        groupId: `move:${d.ids.join(',')}`,
+        label: '移动节点',
+      }
+
+      // 归属判定（§6.11 / §6.12）：
+      // - 单节点：支持进分组 / 进批量 / 出分组 / 组内 hug / 批量贴格，且与同次拖动合并为一步撤销（#1387）；
+      // - 多选节点（#1387）：容器内多选一起拖出时逐个脱离回根层（避免留在父容器外被裁剪隐形），
+      //   未完整拖出分组的自动 hug 撑大父组，全部并入同一次撤销事务一步回退。
+      if (d.ids.length !== 1) {
+        if (!d.moved) return
+        // 先基于同一份松手快照统一判定全部多选节点的脱离/回格/贴框决策，
+        // 避免先脱离第 1 个节点时父组按剩余节点重算尺寸把后续已拖出节点重新吞回（#1387）。
+        const snapBefore = store.getSnapshot()
+        const index = indexNodes(snapBefore.nodes)
+        const toDetach: Array<{ id: string; at: Point }> = []
+        const toSnapBatchIds: string[] = []
+        const hugGroupIds = new Set<string>()
+        for (const id of d.ids) {
+          const item = index.get(id)
+          if (!item?.parentId) continue
+          const parent = index.get(item.parentId)
+          if (!parent) continue
+          if (parent.type === 'group') {
+            const outcome = resolveDropOutcome(id, dropPointOf(null, item, snapBefore), snapBefore)
+            if (outcome.kind === 'ok' && outcome.drop.toParent === null) {
+              toDetach.push({ id, at: outcome.drop.at })
+            } else {
+              hugGroupIds.add(parent.id)
+            }
+          } else if (parent.type === 'batch') {
+            const outcome = resolveDropOutcome(id, dropPointOf(null, item, snapBefore), snapBefore)
+            if (outcome.kind === 'ok' && outcome.drop.toParent === null) {
+              toDetach.push({ id, at: outcome.drop.at })
+            } else {
+              toSnapBatchIds.push(id)
+            }
+          }
+        }
+        for (const item of toDetach) {
+          store.dispatch({ kind: 'node.reparent', id: item.id, toParent: null, at: item.at }, moveTx)
+        }
+        for (const id of toSnapBatchIds) {
+          const slot = batchSlotOf(id, store.getSnapshot())
+          if (slot) {
+            store.dispatch({ kind: 'node.reparent', id, toParent: slot.parentId, at: slot.at }, moveTx)
+          }
+        }
+        for (const gid of hugGroupIds) {
+          store.dispatch({ kind: 'node.refitContainer', id: gid, mode: 'hug' }, moveTx)
+        }
+        return
+      }
       const el = containerEl?.() ?? null
       const graph = store.getSnapshot()
       const node = indexNodes(graph.nodes).get(d.ids[0])
@@ -138,41 +189,34 @@ export function createNodeDragController(
         return
       }
       if (outcome.kind === 'ok') {
-        /** `at` 一起带上：进**批量**要吸到格位（分组会忽略它 —— 它保的是世界位置） */
-        store.dispatch({
-          kind: 'node.reparent',
-          id: d.ids[0],
-          toParent: outcome.drop.toParent,
-          at: outcome.drop.at,
-        })
+        /** `at` 一起带上，并与本次移动共享 coalesce 键 ⇒ 一次撤销完整退回原归属与原坐标（#1387） */
+        store.dispatch(
+          {
+            kind: 'node.reparent',
+            id: d.ids[0],
+            toParent: outcome.drop.toParent,
+            at: outcome.drop.at,
+          },
+          moveTx,
+        )
         return
       }
       /**
        * ★★ 停在组里没出去：把组框**贴上去**
        * （用户第 15 批 #334-④：「如果只拖了一半的话要适应分组边缘与节点的留白规则」）。
-       *
-       * 组框是**只长不缩**的（`hug`）⇒ 这一条不会把板缩小；"拖出去"那一下走上面的
-       * `node.reparent`，板保持原样（用户："拖出去…分组面板也不需要去自适应剩下的节点的大小"）。
-       *
-       * 事务与本次拖动**合并**（同一个 coalesce key）⇒ 一次撤销就把"移动 + 贴框"全退掉；
-       * 完全贴合时那条命令是静默 no-op（不发补丁、不进撤销栈）。
        */
       const parentId = node.parentId
       if (parentId && graph.nodes.find((n) => n.id === parentId)?.type === 'group') {
-        store.dispatch(
-          { kind: 'node.refitContainer', id: parentId, mode: 'hug' },
-          { mode: 'coalesce', groupId: `move:${d.ids.join(',')}`, label: '移动节点' },
-        )
+        store.dispatch({ kind: 'node.refitContainer', id: parentId, mode: 'hug' }, moveTx)
       } else {
         /**
          * 批量：格位是"位置"的唯一表达 ⇒ 松手**贴回自己的格位**
-         * （用户第 15 批 #335-③ 要的是"拖得看得见 + 能拖出批量"，格内重排不在这一批）。
          */
         const slot = batchSlotOf(d.ids[0], graph)
         if (slot) {
           store.dispatch(
             { kind: 'node.reparent', id: d.ids[0], toParent: slot.parentId, at: slot.at },
-            { mode: 'coalesce', groupId: `move:${d.ids.join(',')}`, label: '移动节点' },
+            moveTx,
           )
         }
       }

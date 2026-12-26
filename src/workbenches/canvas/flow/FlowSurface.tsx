@@ -276,7 +276,7 @@ function FlowSurfaceInner({
       setPanelDismissed: (dismissed: boolean) => store.setPanelDismissed(dismissed),
       notify: (message: string, tone: 'error') => store.notify(message, tone),
       reparent: (id: string, parentId: string | null, at?: Point) =>
-        store.dispatch({ kind: 'node.reparent', id, toParent: parentId, at }),
+        store.dispatch({ kind: 'node.reparent', id, toParent: parentId, at }, { mode: 'coalesce', groupId: `move:${id}`, label: '移动节点' }),
       getEdgeSelection: () => store.getEdgeSelection(),
       setEdgeSelection: (ids: string[]) => store.setEdgeSelection(ids),
     }),

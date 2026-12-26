@@ -2,6 +2,8 @@ import { APP_VERSION } from '../../app/appVersion'
 import type { BentoCardId } from '../../domain/ui/workspacePrefs'
 import { formatBytes } from './StoragePanel'
 import { SettingsBentoCardHero } from './SettingsBentoCardHero'
+import { SettingsBentoCardStrip } from './SettingsBentoCardStrip'
+import type { BentoSlotVariant } from './bentoSpringLayout'
 import {
   BentoStorageBar,
   EDGE_STYLE_LABEL,
@@ -204,21 +206,28 @@ function renderCompact(id: BentoCardId, data: BentoSharedData) {
 }
 
 /**
- * 渲染单张 Bento 卡片的双态交叉淡入淡出层（Hero 展开层 + Compact 紧凑层）（#1378）。
+ * 渲染单张 Bento 卡片的三态交叉淡入淡出层（Hero 主显 / Compact 磁贴 / Strip 通栏横条）（#1378 / #1388）。
  */
 export function SettingsBentoCardLayers({
   id,
   data,
+  slotVariant,
 }: {
   id: BentoCardId
   data: BentoSharedData
+  slotVariant: BentoSlotVariant
 }) {
+  const heroVariant: 'hero-wide' | 'hero-tall' =
+    slotVariant === 'hero-tall' ? 'hero-tall' : 'hero-wide'
   return (
     <div className={styles.bodySlot}>
       <div className={styles.layerHero}>
-        <SettingsBentoCardHero id={id} data={data} />
+        <SettingsBentoCardHero id={id} data={data} variant={heroVariant} />
       </div>
       <div className={styles.layerCompact}>{renderCompact(id, data)}</div>
+      <div className={styles.layerStrip}>
+        <SettingsBentoCardStrip id={id} data={data} />
+      </div>
     </div>
   )
 }
