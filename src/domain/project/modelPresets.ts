@@ -181,7 +181,7 @@ export const PRESET_VIDEO_MODELS: readonly PresetModel[] = [
     vendor: 'google',
     aliases: ['gemini-omni-1.1-flash'],
   },
-  { id: 'Minimax H3 Max', category: 'video', vendor: 'fal' },
+  { id: 'Minimax H3 Max', category: 'video', vendor: 'minimax' },
   { id: 'MiniMax H3', category: 'video', vendor: 'minimax' },
   {
     id: 'HappyWan-Prime',

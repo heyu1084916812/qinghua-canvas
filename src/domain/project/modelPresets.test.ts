@@ -108,6 +108,8 @@ describe('固定模型目录', () => {
     expect(presetIdForUpstream('happywan/video')).toBe('HappyWan')
     expect(presetIdForUpstream('magi-2/text-to-video')).toBe('MAGI-2')
     expect(presetIdForUpstream('video/kling/kling-4-5-preview')).toBe('Kling 4.5 Preview')
+    expect(PRESET_VIDEO_MODELS.find((m) => m.id === 'Minimax H3 Max')?.vendor).toBe('minimax')
+    expect(PRESET_VIDEO_MODELS.find((m) => m.id === 'MiniMax H3')?.vendor).toBe('minimax')
   })
 
   it('Agnes 预设已从内置目录清出', () => {

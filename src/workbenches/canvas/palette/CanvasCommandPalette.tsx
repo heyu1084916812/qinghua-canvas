@@ -12,6 +12,7 @@ import {
   insertFlowTemplateWithAssets,
   useFlowTemplates,
 } from '../../../features/canvas/flowTemplates'
+import { SearchHighlightText } from '../../../features/shared/searchHighlight/SearchHighlightText'
 import { createContextRepository } from '../../../state/shared/contextRepository'
 import { openGlobalSettings } from '../../../state/ui/globalSettings'
 import {
@@ -385,7 +386,9 @@ export function CanvasCommandPalette({
                             >
                               {renderCommandIcon(item)}
                             </span>
-                            <span className={styles.rowTitle}>{item.title}</span>
+                            <span className={styles.rowTitle}>
+                              {query.trim() ? <SearchHighlightText text={item.title} query={query} /> : item.title}
+                            </span>
                           </span>
                           <span className={styles.rowRight}>
                             {item.shortcut && <kbd className={styles.kbd}>{item.shortcut}</kbd>}
