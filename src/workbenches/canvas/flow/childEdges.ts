@@ -5,27 +5,32 @@ import { toWorldRectInGraph } from '../../../domain/canvas/geometry/coords'
 import { getSpec } from '../../../domain/canvas/nodeSpecs/registry'
 import { portDeclOf } from '../../../domain/canvas/nodeSpecs/ports'
 import { portAnchorWorld } from '../../../features/canvas/useEdgeDrag'
-import { getBezierPath, getSmoothStepPath, getStraightPath, Position } from '@xyflow/react'
+import { Position } from '@xyflow/react'
 import type { CanvasEdgeStyle } from '../../../domain/ui/workspacePrefs'
+import { resolveFlowEdgePath } from './edgePathSolver'
 
 /**
- * 所有自绘连线（手势层 / 容器子边）都走 RF 的 `getBezierPath`：与 `QhEdge` 逐字同一条曲线，
- * 切层（单击、平移起止）时形状和端点都不跳。返回 RF 格式 `M x,y C x,y x,y x,y`（世界坐标）。
+ * 所有自绘连线（手势层 / 容器子边）统一走公共求解器 `resolveFlowEdgePath`，
+ * 切层（单击、平移起止）时形状和端点都不跳。
  */
 export function flowEdgeBezierPath(
   from: { x: number; y: number },
   to: { x: number; y: number },
   fromSide: 'left' | 'right' = 'right',
   toSide: 'left' | 'right' = 'left',
+  edgeStyle: CanvasEdgeStyle = 'bezier',
 ): string {
-  return getBezierPath({
-    sourceX: from.x,
-    sourceY: from.y,
-    sourcePosition: fromSide === 'left' ? Position.Left : Position.Right,
-    targetX: to.x,
-    targetY: to.y,
-    targetPosition: toSide === 'right' ? Position.Right : Position.Left,
-  })[0]
+  return resolveFlowEdgePath(
+    {
+      sourceX: from.x,
+      sourceY: from.y,
+      sourcePosition: fromSide === 'left' ? Position.Left : Position.Right,
+      targetX: to.x,
+      targetY: to.y,
+      targetPosition: toSide === 'right' ? Position.Right : Position.Left,
+    },
+    edgeStyle,
+  )[0]
 }
 
 /** 世界坐标路径 → 屏幕坐标（`(v - viewport) * zoom`） */
@@ -130,12 +135,7 @@ export function childEdgePaths(
       targetY: to.y,
       targetPosition: tgtDecl.side === 'right' ? Position.Right : Position.Left,
     }
-    const [rawPath, labelX, labelY] =
-      edgeStyle === 'step'
-        ? getSmoothStepPath({ ...pathParams, borderRadius: 12 })
-        : edgeStyle === 'straight'
-          ? getStraightPath(pathParams)
-          : getBezierPath(pathParams)
+    const [rawPath, labelX, labelY] = resolveFlowEdgePath(pathParams, edgeStyle)
     out.push({
       id: e.id,
       source: e.source,

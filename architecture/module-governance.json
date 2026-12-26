@@ -14311,6 +14311,29 @@
       "budget": 95
     },
     {
+      "module": "src/workbenches/canvas/flow/edgePathSolver.ts",
+      "owner": "canvas-flow-ui",
+      "responsibility": "画布连线唯一公共路径求解器，统一服务主连线、拖动直写跟随、容器子边与拖线草稿。",
+      "owns": [
+        "resolveFlowEdgePath / resolveFlowDraftEdgePath / inferFlowEdgeStyle / parseFlowEdgeEndpoints"
+      ],
+      "doesNotOwn": [
+        "DOM 写入、React 渲染与工作区偏好持久化"
+      ],
+      "publicApi": [
+        "FlowEdgePathParams",
+        "FlowDraftPoint",
+        "resolveFlowEdgePath",
+        "resolveFlowDraftEdgePath",
+        "inferFlowEdgeStyle",
+        "parseFlowEdgeEndpoints"
+      ],
+      "test": [
+        "src/workbenches/canvas/flow/edgePathSolver.test.ts"
+      ],
+      "budget": 140
+    },
+    {
       "module": "src/workbenches/canvas/flow/flowDragDomFollower.ts",
       "owner": "canvas-flow-ui",
       "responsibility": "在拖动指针帧内直接更新节点 transform 与相连边路径（贝塞尔/折线/直线），避免等待受控 store 提交。",
@@ -18944,9 +18967,9 @@
     {
       "module": "src/workbenches/canvas/nodes/sticky/StickyNodeView.module.css",
       "owner": "canvas-nodes",
-      "responsibility": "提供实体便签纸张的胶带顶条、五色纸面变量映射、折角卷边剪裁与柔光阴影样式。",
+      "responsibility": "提供实体图钉便签纸张的左上角图钉、五色纸面变量映射、同色细边选中态与底边轻工具条样式。",
       "owns": [
-        "便签节点布局、折角与五色纸卡视觉表现"
+        "便签节点布局、图钉质感与五色纸卡视觉表现"
       ],
       "doesNotOwn": [
         "全局设计令牌色值定义"
@@ -18955,7 +18978,7 @@
         "CSS_MODULE:StickyNodeView",
         "CSS_CLASS:root",
         "CSS_CLASS:paper",
-        "CSS_CLASS:fold"
+        "CSS_CLASS:pin"
       ],
       "test": [
         "scripts/check-theme.mjs"

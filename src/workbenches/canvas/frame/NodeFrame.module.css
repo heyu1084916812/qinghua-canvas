@@ -100,16 +100,15 @@
   border: 0;
 }
 
-/* 纯文字便签：外框完全退让给纸面与柔光阴影，描边严格收敛在框内避免缩放残影（#1375） */
+/* 纯文字便签：外框完全退让给纸面，隐藏通用粗白选中环改由便签自身同色细边呈现（#1380） */
 .frame[data-node-type='sticky'] {
   background: transparent;
   border: 0;
-  border-radius: 12px;
+  border-radius: 10px;
 }
 
 .frame[data-node-type='sticky']::after {
-  inset: 0;
-  border-radius: 12px;
+  display: none;
 }
 
 .frame[data-node-type='sticky'] .resizeHandle:hover {

@@ -39,7 +39,7 @@
 - **多入口一致性 & 删入口先查通道**：新建节点、运行生成、导入素材都有多个入口（左栏/右键/快捷键/拖线/面板），改动必须全入口核对；删按钮前先确认它是不是唯一的数据写入通道。
 - **同构能力先参数化**：接到新机制需求先问是否与现有链路同构（如技能 = 提示词工具系统指令参数化），优先复用既有执行/取消/撤销/持久化链。
 - **显式标记优于推断**：判断「系统生成的承载节点 vs 用户手动连的下游」必须由生成方打显式标记（如 `__carrierOf`），不靠父子/连线猜。
-- **派生缓存严禁跨数组按 `index` 对齐 & 边样式四层同构**：像 `nodeHeaderLabels` 这类会过滤部分节点（如 `sticky`）的缓存必须按 `id` 建独立 `Map` 复用（按 `index` 会雪崩错位引发拖动标题重影与复制丢名，#1379）；改动连线形态必须同步 `FlowEdge` / `flowDragDomFollower` / `childEdges` / `FlowDraftLayer` 四处。
+- **派生缓存严禁跨数组按 `index` 对齐 & 边路径唯一公共层**：带过滤/增删的派生缓存（如 `nodeHeaderLabels`）必须按 `id` 建独立 `Map` 复用（按 `index` 会错位引发标题重影与复制丢名，#1379）；所有画布连线几何必须走唯一公共求解器 `src/workbenches/canvas/flow/edgePathSolver.ts`（受 `edgePathSolver.test.ts` 机械守卫）。
 
 ### 4. UI、布局与几何防雷
 - **画布内写回世界坐标禁用 `getBoundingClientRect()`**：画布有 `scale(zoom)`，写回 `node.w/h` 必须量 **`offsetHeight` / `offsetWidth`**（布局尺寸恒定）+ ref + 空依赖 + 容差，否则形成缩放反馈风暴黑屏。`getBoundingClientRect` 仅用于屏幕坐标（菜单/端点/命中）。

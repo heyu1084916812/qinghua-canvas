@@ -314,42 +314,52 @@
   --info: #2d5fa8;
   --info-soft: #e6eef9;
 
-  /* —— 纯文字便签（#1375：五套纸张色卡，含纸面/柔光顶晕/折角/墨色/次级墨色/阴影） —— */
+  /* —— 纯文字便签（#1375 / #1380：五套纸张色卡 + 左上角实体图钉令牌） —— */
   --sticky-shadow: rgba(23, 23, 22, 0.1);
   --sticky-shadow-selected: rgba(23, 23, 22, 0.18);
   --sticky-fold-shadow: rgba(23, 23, 22, 0.1);
+  --sticky-pin-head: #cf5345;
+  --sticky-pin-rim: #983228;
+  --sticky-pin-glint: #ffd9d2;
+  --sticky-pin-shadow: rgba(28, 20, 16, 0.34);
+  --sticky-pin-drop: rgba(28, 20, 16, 0.16);
   --sticky-yellow-bg: #fff7c2;
   --sticky-yellow-band: #f8eb9a;
   --sticky-yellow-fold: #ebdc7f;
-  --sticky-yellow-border: #efe292;
+  --sticky-yellow-border: #e9da84;
+  --sticky-yellow-sel: #c7941a;
   --sticky-yellow-ink: #362d10;
   --sticky-yellow-muted: #7e6c2e;
 
   --sticky-blue-bg: #e0f1ff;
   --sticky-blue-band: #cbe5fd;
   --sticky-blue-fold: #afd4f6;
-  --sticky-blue-border: #c2ddf7;
+  --sticky-blue-border: #bddaf6;
+  --sticky-blue-sel: #2d76d8;
   --sticky-blue-ink: #152e47;
   --sticky-blue-muted: #4a6e91;
 
   --sticky-mint-bg: #dcf7e9;
   --sticky-mint-band: #c4eed8;
   --sticky-mint-fold: #a3dfbe;
-  --sticky-mint-border: #bbe5ce;
+  --sticky-mint-border: #b6e3ca;
+  --sticky-mint-sel: #229968;
   --sticky-mint-ink: #153a26;
   --sticky-mint-muted: #437258;
 
   --sticky-rose-bg: #ffe4ea;
   --sticky-rose-band: #fad0da;
   --sticky-rose-fold: #f0b2c1;
-  --sticky-rose-border: #f5c4d0;
+  --sticky-rose-border: #f3c0cd;
+  --sticky-rose-sel: #cc4b6e;
   --sticky-rose-ink: #481a25;
   --sticky-rose-muted: #874957;
 
   --sticky-slate-bg: #f6f4ee;
   --sticky-slate-band: #eae6dc;
   --sticky-slate-fold: #dad4c6;
-  --sticky-slate-border: #e3ded3;
+  --sticky-slate-border: #ddd8cc;
+  --sticky-slate-sel: #696863;
   --sticky-slate-ink: #262421;
   --sticky-slate-muted: #6e695f;
 
@@ -686,14 +696,20 @@
   --info: #6ea8f7;
   --info-soft: #18283e;
 
-  /* —— 纯文字便签（深色主题：低刺眼暖暗纸张色卡，保证文字 AA 对比度） —— */
+  /* —— 纯文字便签（深色主题：低刺眼暖暗纸张色卡 + 实体图钉令牌） —— */
   --sticky-shadow: rgba(0, 0, 0, 0.36);
-  --sticky-shadow-selected: rgba(0, 0, 0, 0.52);
+  --sticky-shadow-selected: rgba(0, 0, 0, 0.54);
   --sticky-fold-shadow: rgba(0, 0, 0, 0.28);
+  --sticky-pin-head: #d96356;
+  --sticky-pin-rim: #8f2f26;
+  --sticky-pin-glint: #ffe0d9;
+  --sticky-pin-shadow: rgba(0, 0, 0, 0.56);
+  --sticky-pin-drop: rgba(0, 0, 0, 0.32);
   --sticky-yellow-bg: #3a331b;
   --sticky-yellow-band: #473e21;
   --sticky-yellow-fold: #66592f;
   --sticky-yellow-border: #5a4f2b;
+  --sticky-yellow-sel: #d6a947;
   --sticky-yellow-ink: #faf0c8;
   --sticky-yellow-muted: #cbb97b;
 
@@ -701,6 +717,7 @@
   --sticky-blue-band: #253952;
   --sticky-blue-fold: #38577d;
   --sticky-blue-border: #324c6b;
+  --sticky-blue-sel: #64a0ee;
   --sticky-blue-ink: #e0f0ff;
   --sticky-blue-muted: #92b6dc;
 
@@ -708,6 +725,7 @@
   --sticky-mint-band: #224232;
   --sticky-mint-fold: #34664d;
   --sticky-mint-border: #2f5944;
+  --sticky-mint-sel: #4dbb88;
   --sticky-mint-ink: #d8f7e6;
   --sticky-mint-muted: #8cc4a5;
 
@@ -715,6 +733,7 @@
   --sticky-rose-band: #4b2c38;
   --sticky-rose-fold: #704355;
   --sticky-rose-border: #633a4a;
+  --sticky-rose-sel: #df6f8d;
   --sticky-rose-ink: #ffe5ec;
   --sticky-rose-muted: #d49aae;
 
@@ -722,6 +741,7 @@
   --sticky-slate-band: #343330;
   --sticky-slate-fold: #52504b;
   --sticky-slate-border: #474540;
+  --sticky-slate-sel: #aba79e;
   --sticky-slate-ink: #f2f0eb;
   --sticky-slate-muted: #aba79e;
 

@@ -1,11 +1,11 @@
-import {
-  getBezierPath,
-  getSmoothStepPath,
-  getStraightPath,
-  Position,
-} from '@xyflow/react'
+import { Position } from '@xyflow/react'
 import type { CanvasEdgeStyle } from '../../../domain/ui/workspacePrefs'
 import { toScreenPath } from './childEdges'
+import {
+  inferFlowEdgeStyle,
+  parseFlowEdgeEndpoints,
+  resolveFlowEdgePath,
+} from './edgePathSolver'
 
 export interface FlowNodeDragStart {
   id: string
@@ -46,10 +46,6 @@ export interface FlowDragFollowers {
   childEdges: FlowDragEdgePathSnapshot[]
 }
 
-const EDGE_PATH_ALLOWED = /^[MLQC\s,.\d+-eE]+$/i
-const EDGE_START_RE = /^M\s*(-?\d*\.?\d+(?:e[-+]?\d+)?)[,\s]+(-?\d*\.?\d+(?:e[-+]?\d+)?)/i
-const NUMBER_TOKEN_RE = /-?\d*\.?\d+(?:e[-+]?\d+)?/gi
-
 const esc = (value: string) => value.replace(/["\\]/g, '\\$&')
 
 function positionOf(value: string | null, fallback: Position): Position {
@@ -58,29 +54,6 @@ function positionOf(value: string | null, fallback: Position): Position {
 
 function edgeStyleOf(value: string | null): CanvasEdgeStyle | undefined {
   return value === 'bezier' || value === 'step' || value === 'straight' ? value : undefined
-}
-
-function inferEdgeStyle(path: string, explicit?: CanvasEdgeStyle): CanvasEdgeStyle {
-  if (explicit) return explicit
-  if (/C/i.test(path)) return 'bezier'
-  if (/Q/i.test(path)) return 'step'
-  const lineCmds = path.match(/L/gi)
-  if (lineCmds && lineCmds.length > 1) return 'step'
-  return 'straight'
-}
-
-function parseEdgeEndpoints(path: string): [number, number, number, number] | null {
-  const trimmed = path.trim()
-  if (!EDGE_START_RE.test(trimmed) || !EDGE_PATH_ALLOWED.test(trimmed)) return null
-  if (!/[CL]/i.test(trimmed)) return null
-  const rawNums = trimmed.match(NUMBER_TOKEN_RE)
-  if (!rawNums || rawNums.length < 4 || rawNums.length % 2 !== 0) return null
-  const sx = Number(rawNums[0])
-  const sy = Number(rawNums[1])
-  const tx = Number(rawNums[rawNums.length - 2])
-  const ty = Number(rawNums[rawNums.length - 1])
-  if (![sx, sy, tx, ty].every(Number.isFinite)) return null
-  return [sx, sy, tx, ty]
 }
 
 export function writeFlowNodeDragDomPositions(
@@ -118,25 +91,22 @@ export function rebuildFlowEdgePath(
     edgeStyle?: CanvasEdgeStyle
   } = {},
 ): { path: string; midX: number; midY: number } | null {
-  const endpoints = parseEdgeEndpoints(path)
+  const endpoints = parseFlowEdgeEndpoints(path)
   if (!endpoints) return null
   const [sx, sy, tx, ty] = endpoints
   const scale = options.scale || 1
-  const style = inferEdgeStyle(path, options.edgeStyle)
-  const pathParams = {
-    sourceX: sx / scale + (moveSource ? dx : 0),
-    sourceY: sy / scale + (moveSource ? dy : 0),
-    sourcePosition: options.sourcePosition ?? Position.Right,
-    targetX: tx / scale + (moveTarget ? dx : 0),
-    targetY: ty / scale + (moveTarget ? dy : 0),
-    targetPosition: options.targetPosition ?? Position.Left,
-  }
-  const [d, midX, midY] =
-    style === 'step'
-      ? getSmoothStepPath({ ...pathParams, borderRadius: 12 })
-      : style === 'straight'
-        ? getStraightPath(pathParams)
-        : getBezierPath(pathParams)
+  const style = inferFlowEdgeStyle(path, options.edgeStyle)
+  const [d, midX, midY] = resolveFlowEdgePath(
+    {
+      sourceX: sx / scale + (moveSource ? dx : 0),
+      sourceY: sy / scale + (moveSource ? dy : 0),
+      sourcePosition: options.sourcePosition ?? Position.Right,
+      targetX: tx / scale + (moveTarget ? dx : 0),
+      targetY: ty / scale + (moveTarget ? dy : 0),
+      targetPosition: options.targetPosition ?? Position.Left,
+    },
+    style,
+  )
   if (scale === 1) return { path: d, midX, midY }
   return { path: toScreenPath(d, { x: 0, y: 0 }, scale), midX: midX * scale, midY: midY * scale }
 }
