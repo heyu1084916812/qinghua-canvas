@@ -178,6 +178,8 @@ export function createNodeDragController(
         }
         return
       }
+      // 单节点原地单击未发生真实位移时，不触发归属判定或回格重算（#1410）
+      if (!d.moved) return
       const el = containerEl?.() ?? null
       const graph = store.getSnapshot()
       const node = indexNodes(graph.nodes).get(d.ids[0])

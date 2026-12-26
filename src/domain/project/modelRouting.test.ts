@@ -496,12 +496,12 @@ describe('routeCandidatesFor', () => {
 
   it('★ 固定显示名经别名命中时，返回渠道真实上游 ID 而不是显示名', () => {
     const out = routeCandidatesFor(
-      [ch({ id: 'A', modelIds: ['gpt-6.3-astra'] })],
-      'GPT-6.3',
+      [ch({ id: 'A', modelIds: ['gemini-4-neon'] })],
+      'Gemini Neon',
       resolveUpstreamModel,
     )
     expect(out).toHaveLength(1)
-    expect(out[0]!.upstreamModel).toBe('gpt-6.3-astra')
+    expect(out[0]!.upstreamModel).toBe('gemini-4-neon')
   })
 
   it('映射值为空白 → 不算提供（那是「没配」，不是「配成空」）', () => {

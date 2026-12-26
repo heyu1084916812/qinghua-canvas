@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import type { ChatThinkingLevel } from '../../../domain/project/modelMapping'
 import type { PresetModel, PresetVendor } from '../../../domain/project/modelPresets'
 import type { ChannelStore } from '../../../state/channel/channelStore'
 
@@ -98,6 +99,17 @@ export function useChannelMappingDraft(source: ChannelMappingDraftSource) {
     }
   }
 
+  const setModelThinking = async (logicalName: string, level: ChatThinkingLevel) => {
+    if (!selectedId) return
+    setMapSaveNotice(null)
+    try {
+      await channels.setModelThinking(selectedId, logicalName, level, activeGroupId)
+      setMapSaveNotice({ id: logicalName, tone: 'ok', text: '已保存' })
+    } catch (error) {
+      setMapSaveNotice({ id: logicalName, tone: 'error', text: error instanceof Error ? error.message : '保存失败' })
+    }
+  }
+
   return {
     allGlobalModels,
     modelAddOpen,
@@ -119,6 +131,7 @@ export function useChannelMappingDraft(source: ChannelMappingDraftSource) {
     removeGlobalModel,
     renameGlobalModel,
     bindModel,
+    setModelThinking,
     setModelUncommon: (id: string, uncommon: boolean) => {
       void channels.setModelUncommon(id, uncommon)
     },

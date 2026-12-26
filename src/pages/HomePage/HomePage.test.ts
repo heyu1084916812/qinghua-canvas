@@ -288,7 +288,7 @@ describe('HomePage Studio Launchpad', () => {
     ]
     ch.modelMap = {
       'Gemini Neon': 'vendor-gemini-3-8',
-      'GPT-6.3': 'vendor-gpt-6',
+      'GPT-6.3 Astra': 'vendor-gpt-6',
     }
     await platform.storage.put('channels', { ...ch })
 
@@ -341,13 +341,13 @@ describe('HomePage Studio Launchpad', () => {
     expect(getPixelCatPrefs().skinId).toBe('wizard')
 
     await act(async () => {
-      root.findByProps({ 'data-home-model-option': 'GPT-6.3' }).props.onClick()
+      root.findByProps({ 'data-home-model-option': 'GPT-6.3 Astra' }).props.onClick()
     })
     await flush()
 
-    expect(collectText(root.findByProps({ 'data-home-agent-model': true }))).toBe('GPT-6.3')
+    expect(collectText(root.findByProps({ 'data-home-agent-model': true }))).toBe('GPT-6.3 Astra')
     const saved = await presetStore.loadAgentDefault()
-    expect(saved?.model).toBe('GPT-6.3')
+    expect(saved?.model).toBe('GPT-6.3 Astra')
 
     const chip = root.findAllByProps({ 'data-home-prompt-chip': true })[0]
     await act(async () => {
@@ -361,7 +361,7 @@ describe('HomePage Studio Launchpad', () => {
     const locNode = root.find((node) => typeof node.props['data-test-location'] === 'string')
     const createdId = String(locNode.props['data-test-location']).replace('/canvas/', '')
     const handoff = takePromptAgentHandoff(createdId)
-    expect(handoff?.model).toBe('GPT-6.3')
+    expect(handoff?.model).toBe('GPT-6.3 Astra')
     clearAgentHandoff(createdId)
 
     await act(async () => {

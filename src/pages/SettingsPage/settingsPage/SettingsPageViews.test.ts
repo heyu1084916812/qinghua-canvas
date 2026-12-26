@@ -805,6 +805,40 @@ describe('SettingsPage 视图拆分', () => {
     expect(mjHtml).not.toContain('当前值')
     expect(mjHtml).not.toContain('映射状态')
     expect(mjHtml).not.toContain('当前映射')
+    expect(mjHtml).not.toContain('data-route-map-thinking=')
+
+    /* #1408 对话映射标签页展示「思考程度」列并回显已选档位 */
+    const gptThinkingPreset = { id: 'GPT-6.3 Astra', label: 'GPT-6.3 Astra', category: 'chat' as const, vendor: 'openai' as const }
+    const chatHtml = render(SettingsChannelRouteView, {
+      allGlobalModels: [gptThinkingPreset],
+      customModels: [],
+      uncommonModelIds: [],
+      activeModels: [{ id: 'gpt-6.3-astra', category: 'chat', inputTypes: ['text'] }],
+      modelAddOpen: false,
+      modelFormOpen: false,
+      newModelName: '',
+      newModelCategory: 'chat',
+      newModelVendor: 'openai',
+      showUncommonModels: true,
+      modelMap: { 'GPT-6.3 Astra': 'gpt-6.3-astra' },
+      modelThinkingMap: { 'GPT-6.3 Astra': 'high' },
+      mapSaveNotice: null,
+      onModelAddOpenChange: () => {},
+      onModelFormOpenChange: () => {},
+      onNewModelNameChange: () => {},
+      onNewModelCategoryChange: () => {},
+      onNewModelVendorChange: () => {},
+      onAddGlobalModel: () => {},
+      onShowUncommonModelsChange: () => {},
+      onBindModel: () => {},
+      onSetModelThinking: () => {},
+      onModelUncommonChange: () => {},
+      onRemoveGlobalModel: () => {},
+      onRenameGlobalModel: () => {},
+    })
+    expect(chatHtml).toContain('思考程度')
+    expect(chatHtml).toContain('data-route-map-thinking="GPT-6.3 Astra"')
+    expect(chatHtml).toContain('>高<')
   })
 
   it('渠道菜单覆盖内置渠道无删除与删除二次确认', () => {

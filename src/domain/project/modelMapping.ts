@@ -18,6 +18,67 @@ import { upstreamAliasesOf } from './modelPresets'
 
 export type ModelMap = Readonly<Record<string, string>>
 
+/** 对话模型公共思考程度档位（对齐 OpenAI `reasoning_effort` 与 Gemini `thinkingLevel`，#1408）。 */
+export type ChatThinkingLevelValue = 'none' | 'low' | 'medium' | 'high' | 'xhigh'
+export type ChatThinkingLevel = '' | ChatThinkingLevelValue
+export type ModelThinkingMap = Readonly<Record<string, ChatThinkingLevelValue>>
+
+export const CHAT_THINKING_LEVEL_OPTIONS: readonly { value: ChatThinkingLevel; label: string }[] = [
+  { value: '', label: '默认' },
+  { value: 'none', label: '关闭' },
+  { value: 'low', label: '低' },
+  { value: 'medium', label: '中' },
+  { value: 'high', label: '高' },
+  { value: 'xhigh', label: '极高' },
+]
+
+const VALID_THINKING_LEVELS = new Set<string>(['none', 'low', 'medium', 'high', 'xhigh'])
+
+export function normalizeModelThinkingMap(value: unknown): Record<string, ChatThinkingLevelValue> {
+  if (!value || typeof value !== 'object') return {}
+  const out: Record<string, ChatThinkingLevelValue> = {}
+  for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+    const key = k.trim()
+    if (!key || typeof v !== 'string') continue
+    const val = v.trim()
+    if (VALID_THINKING_LEVELS.has(val)) out[key] = val as ChatThinkingLevelValue
+  }
+  return out
+}
+
+export function setModelThinking(
+  existing: ModelThinkingMap | null | undefined,
+  logicalName: string,
+  level: ChatThinkingLevel,
+): Record<string, ChatThinkingLevelValue> {
+  const out: Record<string, ChatThinkingLevelValue> = { ...(existing ?? {}) }
+  const key = logicalName.trim()
+  if (!key) return out
+  if (!level || !VALID_THINKING_LEVELS.has(level)) delete out[key]
+  else out[key] = level
+  return out
+}
+
+export function resolveModelThinking(
+  thinkingMap: ModelThinkingMap | null | undefined,
+  logicalName: string | undefined,
+  modelMap?: ModelMap | null,
+): ChatThinkingLevelValue | undefined {
+  if (!thinkingMap) return undefined
+  const key = logicalName?.trim()
+  if (!key) return undefined
+  const direct = thinkingMap[key]
+  if (direct && VALID_THINKING_LEVELS.has(direct)) return direct
+  if (modelMap) {
+    for (const [front, upstream] of Object.entries(modelMap)) {
+      if (upstream.trim() === key && thinkingMap[front] && VALID_THINKING_LEVELS.has(thinkingMap[front]!)) {
+        return thinkingMap[front]
+      }
+    }
+  }
+  return undefined
+}
+
 /**
  * 把逻辑名解析成上游 ID。
  *

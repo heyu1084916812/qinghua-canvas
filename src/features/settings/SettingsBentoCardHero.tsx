@@ -214,7 +214,7 @@ export function SettingsBentoCardHero({
           </div>
         )}
 
-        {isTall && visibleChannels.length > 1 && (
+        {isTall && visibleChannels.length > 0 && (
           <div className={vStyles.channelDirList}>
             {visibleChannels.slice(0, 3).map((ch) => (
               <div key={ch.id} className={vStyles.channelDirRow}>
@@ -224,6 +224,23 @@ export function SettingsBentoCardHero({
                 </span>
               </div>
             ))}
+          </div>
+        )}
+
+        {isTall && activeChannel && (
+          <div className={styles.heroPanelBox}>
+            <div className={styles.metricRows}>
+              <div className={styles.metricRow}>
+                <span>已勾选模型 / 映射条数</span>
+                <span className={styles.monoVal}>
+                  {activeChannel.models.length} 项 · {Object.keys(activeChannel.modelMap ?? {}).length} 映射
+                </span>
+              </div>
+              <div className={styles.metricRow}>
+                <span>选路策略与容灾</span>
+                <span className={styles.valOk}>优先级选组 · 失败顺延</span>
+              </div>
+            </div>
           </div>
         )}
 
@@ -283,6 +300,20 @@ export function SettingsBentoCardHero({
             </div>
           ))}
         </div>
+        {isTall && (
+          <div className={styles.heroPanelBox}>
+            <div className={styles.metricRows}>
+              <div className={styles.metricRow}>
+                <span>本机环回与 MCP 通道</span>
+                <span className={styles.valOk}>127.0.0.1 直连 · 零外泄</span>
+              </div>
+              <div className={styles.metricRow}>
+                <span>排查覆盖范围</span>
+                <span className={styles.monoMeta}>DNS · 代理超时 · 401/429 · 网关</span>
+              </div>
+            </div>
+          </div>
+        )}
         <div className={styles.cardFoot}>
           <span className={styles.truncate}>定位断网、代理超时、401/429 与本机 MCP 网关</span>
           <button

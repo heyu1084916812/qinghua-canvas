@@ -49,17 +49,18 @@ describe('固定模型目录', () => {
     expect(presetIdForUpstream('doubao-seedream-5.5')).toBe('Seedream 5.5')
   })
 
-  it('★ 对话六个：Gemini 4 元素四款 + GPT-6.3 + Deepseek 4.1 Flash', () => {
+  it('★ 对话六个：Gemini 4 元素四款 + GPT-6.3 Astra（无别名）+ Deepseek 4.1 Flash', () => {
     expect(PRESET_CHAT_MODELS.map((m) => m.id)).toEqual([
       'Gemini Neon',
       'Gemini Carbon',
       'Gemini Helium',
       'Gemini Hydrogen',
-      'GPT-6.3',
+      'GPT-6.3 Astra',
       'Deepseek 4.1 Flash',
     ])
     const ids = PRESET_CHAT_MODELS.map((m) => m.id)
     expect(ids).not.toContain('GPT-6 Astra')
+    expect(ids).not.toContain('GPT-6.3')
     expect(ids).not.toContain('Gemini 3.8 Flash')
     expect(ids).not.toContain('GLM 5.3 Flash')
     expect(ids).not.toContain('HY 4')
@@ -67,7 +68,9 @@ describe('固定模型目录', () => {
     expect(presetIdForUpstream('gemini-4-carbon')).toBe('Gemini Carbon')
     expect(presetIdForUpstream('gemini-helium')).toBe('Gemini Helium')
     expect(presetIdForUpstream('gemini-4-hydrogen')).toBe('Gemini Hydrogen')
-    expect(presetIdForUpstream('gpt-6.3-astra')).toBe('GPT-6.3')
+    const gpt = PRESET_CHAT_MODELS.find((m) => m.id === 'GPT-6.3 Astra')!
+    expect(gpt.aliases).toBeUndefined()
+    expect(upstreamAliasesOf('GPT-6.3 Astra')).toEqual(['GPT-6.3 Astra'])
   })
 
   it('★★ Deepseek 4.1 Flash 的别名覆盖 cn: 与 global: 两套前缀', () => {
@@ -174,7 +177,7 @@ describe('上游 ID ↔ 显示名', () => {
     expect(presetIdForUpstream('gemini-3-pro-image')).toBe('Nano Banana Pro')
     expect(presetIdForUpstream('gemini-nano-banana-2.1')).toBe('Nano Banana 2.1')
     expect(presetIdForUpstream('doubao-seedream-5.5')).toBe('Seedream 5.5')
-    expect(presetIdForUpstream('gpt-6.3-astra')).toBe('GPT-6.3')
+    expect(presetIdForUpstream('gemini-4-neon')).toBe('Gemini Neon')
     expect(presetIdForUpstream('seedance-2.5')).toBe('Seedance 2.5')
     expect(presetIdForUpstream('gemini-omni-1.1-flash')).toBe('Gemini Omni Flash 1.1')
   })
@@ -213,9 +216,9 @@ describe('上游 ID ↔ 显示名', () => {
   })
 
   it('isPresetModelOfCategory 按类别收口（对话名不会被当成视频名）', () => {
-    expect(isPresetModelOfCategory('GPT-6.3', 'chat')).toBe(true)
-    expect(isPresetModelOfCategory('GPT-6.3', 'video')).toBe(false)
-    expect(isPresetModelOfCategory('GPT-6.3')).toBe(true)
+    expect(isPresetModelOfCategory('GPT-6.3 Astra', 'chat')).toBe(true)
+    expect(isPresetModelOfCategory('GPT-6.3 Astra', 'video')).toBe(false)
+    expect(isPresetModelOfCategory('GPT-6.3 Astra')).toBe(true)
     expect(isPresetModelOfCategory('advanced-voice', 'chat')).toBe(false)
   })
 })

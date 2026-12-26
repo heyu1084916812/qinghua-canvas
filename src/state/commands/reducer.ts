@@ -710,7 +710,8 @@ function handle(cmd: Command, graph: GraphSnapshot): Handled {
             ...kidsOf(to.id, cmd.id),
             { id: cmd.id, x: moved.x, y: moved.y, w: node.w, h: node.h },
           ])
-        } else {
+        } else if (from?.id !== to.id) {
+          // 同容器回格（from === to）子节点总数未变，绝不重算缩放倍率（#1410）
           batchFitPatches(patches, to, kidsOf(to.id, cmd.id).length, kidsOf(to.id, cmd.id).length + 1)
         }
       }

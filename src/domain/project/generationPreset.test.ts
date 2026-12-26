@@ -303,11 +303,11 @@ describe('生成配方（新建节点的默认渠道 / 模型 / 参数）', () =
      */
     it('★★ 清单跨厂商后：优先挑这条渠道真有的显示名（不发它没有的模型）', () => {
       const chans = [
-        { id: 'c', models: [{ id: 'gpt-6.3-astra', category: 'chat' }] },
+        { id: 'c', models: [{ id: 'gemini-4-neon', category: 'chat' }] },
       ] as unknown as PresetChannelLike[]
       expect(resolveForNode({}, chans, noRecipes, 'chat')).toEqual({
         channelId: 'c',
-        model: 'GPT-6.3',
+        model: 'Gemini Neon',
         params: {},
         substituted: true,
       })

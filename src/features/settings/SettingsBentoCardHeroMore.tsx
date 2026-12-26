@@ -83,18 +83,16 @@ export function SettingsBentoCardHeroMore({
           </div>
         </div>
         {isTall && (
-          <div className={styles.heroPanelBox}>
-            <div className={styles.metricRows}>
-              <div className={styles.metricRow}>
-                <span>外部联动自动分屏</span>
-                <span className={data.prefs.autoSplitExternal ? styles.valOk : styles.valMuted}>
-                  {data.prefs.autoSplitExternal ? '已开启' : '未开启'}
-                </span>
-              </div>
-              <div className={styles.metricRow}>
-                <span>分屏默认配比</span>
-                <span className={styles.monoVal}>轻画 {data.prefs.splitRatio}% / 外部 {100 - data.prefs.splitRatio}%</span>
-              </div>
+          <div className={`${styles.heroPanelBox} ${vStyles.storageBreakdownBox}`}>
+            <div className={vStyles.storageBreakdownList}>
+              {[
+                ['外部联动自动分屏', data.prefs.autoSplitExternal ? '已开启' : '未开启', data.prefs.autoSplitExternal ? styles.valOk : styles.valMuted],
+                ['分屏默认配比', `轻画 ${data.prefs.splitRatio}% / 外部 ${100 - data.prefs.splitRatio}%`, styles.monoVal],
+                ['新建节点默认配方', `${data.defaultModel} · ${data.defaultRatio}`, styles.monoVal],
+                ['批量导出规范', `${EXPORT_FORMAT_LABEL[data.prefs.exportFormat]} · ${data.prefs.exportNaming}`, styles.monoMeta],
+              ].map(([k, v, cls]) => (
+                <div key={k} className={styles.metricRow}><span>{k}</span><span className={cls}>{v}</span></div>
+              ))}
             </div>
           </div>
         )}
@@ -147,6 +145,20 @@ export function SettingsBentoCardHeroMore({
             </div>
           )}
         </div>
+        {isTall && (
+          <div className={`${styles.heroPanelBox} ${vStyles.storageBreakdownBox}`}>
+            <div className={vStyles.storageBreakdownList}>
+              {[
+                ['上下文回读策略', data.agentContextWindow === 'all' ? '全量历史回读' : `最近 ${data.agentContextWindow} 条消息`, styles.monoVal],
+                ['画布视觉巡检', data.agentCanvasReview ? '已开启（出图后自动审图）' : '已关闭（按需手动开启）', data.agentCanvasReview ? styles.valOk : styles.valMuted],
+                ['记忆生效优先级', '当前画布 > 全局规则', styles.valOk],
+                ['外部 Canvas MCP 共享', '12 项只读 · 含技能库 readSkill', styles.monoMeta],
+              ].map(([k, v, cls]) => (
+                <div key={k} className={styles.metricRow}><span>{k}</span><span className={cls}>{v}</span></div>
+              ))}
+            </div>
+          </div>
+        )}
         <div className={styles.quickLinkRow} data-no-drag>
           <button type="button" className={styles.outlineMiniBtn} onClick={() => data.onSelectSection('agentMemory')}>
             管理长期记忆
@@ -160,47 +172,26 @@ export function SettingsBentoCardHeroMore({
   }
 
   if (id === 'connect') {
+    const connectCards = [
+      ['网页渠道', '● 保持会话', styles.valOk, 'Google Flow / 豆包等站点登录一次长期复用，支持直接拉图回填画布。', '独立项目浏览器 · 自动同步登录态'],
+      ['本机 CLI 驱动', '多工具', styles.monoMeta, '接入 Codex / 即梦 / RunningHub 本地命令行能力，按需切换不串台。', '本地子进程隔离 · 自动解析产物落盘'],
+      ['素材图床传输', '内联 / 外链', styles.monoMeta, '大模型传图按渠道自动适配 Base64 内联或外链图床，大分辨率更稳。', '按协议自动切换 · 原图不降质'],
+    ] as const
     return (
       <div className={rootClass}>
         <div className={vStyles.connectGrid}>
-          <div className={vStyles.connectCard}>
-            <div className={vStyles.connectCardTop}>
-              <span>网页渠道</span>
-              <span className={styles.valOk}>● 保持会话</span>
+          {connectCards.map(([title, badge, badgeCls, desc, meta]) => (
+            <div key={title} className={vStyles.connectCard}>
+              <div className={vStyles.connectCardTop}><span>{title}</span><span className={badgeCls}>{badge}</span></div>
+              <span className={vStyles.connectCardDesc}>{desc}</span>
+              {isTall && <span className={styles.monoMeta}>{meta}</span>}
             </div>
-            <span className={vStyles.connectCardDesc}>
-              Google Flow / 豆包等站点登录一次长期复用，支持直接拉图回填画布。
-            </span>
-          </div>
-          <div className={vStyles.connectCard}>
-            <div className={vStyles.connectCardTop}>
-              <span>本机 CLI 驱动</span>
-              <span className={styles.monoMeta}>多工具</span>
-            </div>
-            <span className={vStyles.connectCardDesc}>
-              接入 Codex / 即梦 / RunningHub 本地命令行能力，按需切换不串台。
-            </span>
-          </div>
-          <div className={vStyles.connectCard}>
-            <div className={vStyles.connectCardTop}>
-              <span>素材图床传输</span>
-              <span className={styles.monoMeta}>内联 / 外链</span>
-            </div>
-            <span className={vStyles.connectCardDesc}>
-              大模型传图按渠道自动适配 Base64 内联或外链图床，大分辨率更稳。
-            </span>
-          </div>
+          ))}
         </div>
         <div className={styles.quickLinkRow} data-no-drag>
-          <button type="button" className={styles.outlineMiniBtn} onClick={() => data.onSelectSection('webChannels')}>
-            网页渠道
-          </button>
-          <button type="button" className={styles.outlineMiniBtn} onClick={() => data.onSelectSection('cli')}>
-            本机 CLI
-          </button>
-          <button type="button" className={styles.outlineMiniBtn} onClick={() => data.onSelectSection('hosting')}>
-            素材图床
-          </button>
+          <button type="button" className={styles.outlineMiniBtn} onClick={() => data.onSelectSection('webChannels')}>网页渠道</button>
+          <button type="button" className={styles.outlineMiniBtn} onClick={() => data.onSelectSection('cli')}>本机 CLI</button>
+          <button type="button" className={styles.outlineMiniBtn} onClick={() => data.onSelectSection('hosting')}>素材图床</button>
         </div>
       </div>
     )
@@ -224,20 +215,15 @@ export function SettingsBentoCardHeroMore({
         ))}
       </div>
       {isTall && (
-        <div className={styles.heroPanelBox}>
-          <div className={styles.metricRows}>
-            <div className={styles.metricRow}>
-              <span>数据与隐私边界</span>
-              <span className={styles.valOk}>全部存本机 · 零云端上传</span>
-            </div>
-            <div className={styles.metricRow}>
-              <span>跨工作台运行日志</span>
-              <span>画布 · 电商 · 漫剧统一追溯</span>
-            </div>
-            <div className={styles.metricRow}>
-              <span>键盘与命令面板</span>
-              <span className={styles.monoVal}>Ctrl+K 全域直达</span>
-            </div>
+        <div className={`${styles.heroPanelBox} ${vStyles.storageBreakdownBox}`}>
+          <div className={vStyles.storageBreakdownList}>
+            {[
+              ['数据与隐私边界', '全部存本机 · 零云端上传', styles.valOk],
+              ['跨工作台运行日志', '画布 · 电商 · 漫剧统一追溯', ''],
+              ['键盘与命令面板', 'Ctrl+K 全域直达', styles.monoVal],
+            ].map(([k, v, cls]) => (
+              <div key={k} className={styles.metricRow}><span>{k}</span><span className={cls || undefined}>{v}</span></div>
+            ))}
           </div>
         </div>
       )}

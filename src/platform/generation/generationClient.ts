@@ -3,7 +3,7 @@ import {
   type Channel,
   type ChannelCredentialGroup,
 } from '../../domain/project/channel'
-import { resolveUpstreamModel } from '../../domain/project/modelMapping'
+import { resolveModelThinking, resolveUpstreamModel, type ChatThinkingLevelValue } from '../../domain/project/modelMapping'
 import { upstreamAliasesOf } from '../../domain/project/modelPresets'
 import type { ProtocolCatalog } from '../../domain/project/protocol'
 import type { PlatformKit, StreamChunk } from '../ports'
@@ -44,6 +44,7 @@ export interface ResolvedGenerationTarget {
   protocol: string
   credentialGroupId?: string
   upstreamModel: string
+  thinkingLevel?: ChatThinkingLevelValue
   config: ResolvedChannelConfig
   adapter: ChannelAdapter
 }
@@ -353,13 +354,15 @@ export function createGenerationClient(
   }) => {
     if (!request.model.trim()) throw missingModel()
     const selected = await chooseGroup(channel, request.model, hints)
+    const effectiveMap = modelMapFor(selected.group, channel)
+    const effectiveThinkingMap = { ...(channel.modelThinkingMap ?? {}), ...(selected.group?.modelThinkingMap ?? {}) }
     const upstreamModel =
       hints?.modelIsUpstream === true
         ? request.model.trim()
-        : (resolveUpstreamModel(
-            modelMapFor(selected.group, channel),
-            request.model,
-          ) ?? request.model.trim())
+        : (resolveUpstreamModel(effectiveMap, request.model) ?? request.model.trim())
+    const thinkingLevel =
+      resolveModelThinking(effectiveThinkingMap, (request as { logicalModel?: string }).logicalModel, effectiveMap) ??
+      resolveModelThinking(effectiveThinkingMap, request.model, effectiveMap)
 
     const ordinaryPrimaryKey = selected.token
 
@@ -393,6 +396,7 @@ export function createGenerationClient(
       protocol: channel.protocol,
       ...(selected.group ? { credentialGroupId: selected.group.id } : {}),
       upstreamModel,
+      ...(thinkingLevel ? { thinkingLevel } : {}),
       config,
       adapter: createAdapter(config, deps.platform),
     }
@@ -475,7 +479,7 @@ export function createGenerationClient(
     try {
       target = await resolve({
         channel: args.channel,
-        request: { model: args.model },
+        request: { model: args.model, ...(args.request.logicalModel ? { logicalModel: args.request.logicalModel } : {}) } as { model: string },
         ...(args.hints ? { hints: args.hints } : {}),
         kind: 'text',
       })
@@ -485,11 +489,13 @@ export function createGenerationClient(
           : new DOMException('Aborted', 'AbortError')
       }
 
+      const resolvedThinking = args.request.thinkingLevel ?? target.thinkingLevel
       const request: TextRunRequest = {
         ...args.request,
         kind: 'text',
         channelId: target.channelId,
         model: target.upstreamModel,
+        ...(resolvedThinking ? { thinkingLevel: resolvedThinking } : {}),
       }
       if (!target.adapter.streamChat) {
         const result = await target.adapter.completeText(request, signal)
@@ -643,21 +649,24 @@ export function createGenerationClient(
       attempt(
         {
           channel: args.channel,
-          request: { model: args.model },
+          request: { model: args.model, ...(args.request.logicalModel ? { logicalModel: args.request.logicalModel } : {}) } as { model: string },
           ...(args.hints ? { hints: args.hints } : {}),
           kind: 'text',
         },
         signal,
-        (target) =>
-          target.adapter.completeText(
+        (target) => {
+          const resolvedThinking = args.request.thinkingLevel ?? target.thinkingLevel
+          return target.adapter.completeText(
             {
               ...args.request,
               kind: 'text',
               channelId: target.channelId,
               model: target.upstreamModel,
+              ...(resolvedThinking ? { thinkingLevel: resolvedThinking } : {}),
             },
             signal,
-          ),
+          )
+        },
         () => 1,
       ),
     streamText,

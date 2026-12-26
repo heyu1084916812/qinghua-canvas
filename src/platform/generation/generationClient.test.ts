@@ -550,4 +550,34 @@ describe('公共 GenerationClient', () => {
       finishReason: 'length',
     })
   })
+
+  it('#1408 completeText 读取渠道 modelThinkingMap 并透传 thinkingLevel', async () => {
+    let seenThinking: string | undefined
+    const client = createGenerationClient({
+      platform: createMemoryPlatform(),
+      catalog: () => BUILTIN_CATALOG,
+      loadToken: async () => 'token',
+      createAdapter: () => ({
+        ...stubAdapter(),
+        completeText: async (req) => {
+          seenThinking = req.thinkingLevel
+          return { text: 'ok' }
+        },
+      }),
+    })
+    const ch = channel({
+      models: [{ id: 'gpt-6.3-astra', category: 'chat', inputTypes: ['text'] }],
+      modelMap: { 'GPT-6.3 Astra': 'gpt-6.3-astra' },
+      modelThinkingMap: { 'GPT-6.3 Astra': 'high' },
+    })
+    await client.completeText(
+      {
+        channel: ch,
+        model: 'GPT-6.3 Astra',
+        request: { kind: 'text', prompt: 'hi', inputs: [], params: {} },
+      },
+      new AbortController().signal,
+    )
+    expect(seenThinking).toBe('high')
+  })
 })

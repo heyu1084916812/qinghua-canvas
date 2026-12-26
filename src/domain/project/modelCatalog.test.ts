@@ -329,7 +329,7 @@ describe('panelModelOptions', () => {
     const channels = [ch({ id: 'A', models: [cap('mock-image-1')] })]
     // 渠道里根本没有 GPT Image 2.5 Flare，但它是固定生图名
     expect(categoryOfLogical(channels, 'GPT Image 2.5 Fast', 'A')).toBe('image')
-    expect(categoryOfLogical(channels, 'GPT-6.3', 'A')).toBe('chat')
+    expect(categoryOfLogical(channels, 'GPT-6.3 Astra', 'A')).toBe('chat')
     expect(categoryOfLogical(channels, 'Seedance 2.5', 'A')).toBe('video')
   })
 })

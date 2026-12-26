@@ -1,7 +1,7 @@
 import type { ModelCapability } from '../shared/capability'
 import { createId } from '../../shared/id'
 import { WEB_CHANNEL_PROTOCOL_PREFIX } from '../shared/webChannels'
-import type { ModelMap } from './modelMapping'
+import type { ModelMap, ModelThinkingMap } from './modelMapping'
 import type { RouteStrategy } from './modelRouting'
 import {
   BUILTIN_CATALOG,
@@ -95,6 +95,8 @@ export interface Channel {
    * 缺失映射必须如实报错，绝不静默换模型（架构 §6.3 不变式）。
    */
   modelMap: ModelMap
+  /** 对话模型默认思考程度映射：`逻辑名 → none/low/medium/high/xhigh`（缺省走服务端默认，#1408）。 */
+  modelThinkingMap?: ModelThinkingMap
   /**
    * 选路优先度（M7）：数值**越大越优先**。
    *
@@ -149,6 +151,8 @@ export interface ChannelCredentialGroup {
   modelCache: ModelCapability[]
   /** 该 Key 分组自己的“前端模型 → 上游真实 ID”映射。 */
   modelMap: ModelMap
+  /** 对话模型默认思考程度映射：`逻辑名 → none/low/medium/high/xhigh`（缺省走服务端默认，#1408）。 */
+  modelThinkingMap?: ModelThinkingMap
   createdAt: number
 }
 

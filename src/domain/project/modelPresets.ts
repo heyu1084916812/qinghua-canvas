@@ -141,7 +141,7 @@ export const PRESET_CHAT_MODELS: readonly PresetModel[] = [
   { id: 'Gemini Carbon', category: 'chat', vendor: 'google', aliases: ['gemini-4-carbon', 'gemini-carbon'] },
   { id: 'Gemini Helium', category: 'chat', vendor: 'google', aliases: ['gemini-helium', 'gemini-4-helium'] },
   { id: 'Gemini Hydrogen', category: 'chat', vendor: 'google', aliases: ['gemini-4-hydrogen', 'gemini-hydrogen'] },
-  { id: 'GPT-6.3', category: 'chat', vendor: 'openai', aliases: ['gpt-6.3', 'gpt-6.3-astra', 'gpt-6-3'] },
+  { id: 'GPT-6.3 Astra', category: 'chat', vendor: 'openai' },
   {
     id: 'Deepseek 4.1 Flash',
     category: 'chat',

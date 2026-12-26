@@ -21,7 +21,7 @@ import {
 } from '../../domain/project/builtinChannels'
 import { createId } from '../../shared/id'
 import { workflowEntriesRowId } from '../../domain/project/workflowParams'
-import { normalizeModelMap } from '../../domain/project/modelMapping'
+import { normalizeModelMap, normalizeModelThinkingMap } from '../../domain/project/modelMapping'
 import { ROUTE_STRATEGIES } from '../../domain/project/modelRouting'
 
 /**
@@ -66,6 +66,7 @@ const toChannel = (row: Record<string, unknown>): Channel => {
     ? (row.credentialGroups as ChannelCredentialGroup[])
     : []
   const channelModelMap = normalizeModelMap(row.modelMap)
+  const channelThinkingMap = normalizeModelThinkingMap(row.modelThinkingMap)
   const credentialGroups =
     rawGroups.length > 0
       ? rawGroups.map((group) => ({
@@ -79,6 +80,9 @@ const toChannel = (row: Record<string, unknown>): Channel => {
           modelCache: group.modelCache ?? [],
           modelMap: normalizeModelMap(
             (group as Partial<ChannelCredentialGroup>).modelMap ?? channelModelMap,
+          ),
+          modelThinkingMap: normalizeModelThinkingMap(
+            (group as Partial<ChannelCredentialGroup>).modelThinkingMap ?? channelThinkingMap,
           ),
           createdAt: group.createdAt ?? 0,
         }))
@@ -100,6 +104,7 @@ const toChannel = (row: Record<string, unknown>): Channel => {
                   ? modelCache.filter((model) => model.category === 'chat')
                   : modelCache,
               modelMap: channelModelMap,
+    ...(Object.keys(channelThinkingMap).length > 0 ? { modelThinkingMap: channelThinkingMap } : {}),
               createdAt: (row.createdAt as number) ?? 0,
             },
             ...(altCredentialRef
@@ -120,6 +125,7 @@ const toChannel = (row: Record<string, unknown>): Channel => {
                         ? modelCache.filter((model) => model.category !== 'chat')
                         : [],
                     modelMap: channelModelMap,
+    ...(Object.keys(channelThinkingMap).length > 0 ? { modelThinkingMap: channelThinkingMap } : {}),
                     createdAt: (row.createdAt as number) ?? 0,
                   },
                 ]
@@ -168,6 +174,7 @@ const toChannel = (row: Record<string, unknown>): Channel => {
      * 口径同 `models`：**只补不删**。
      */
     modelMap: channelModelMap,
+    ...(Object.keys(channelThinkingMap).length > 0 ? { modelThinkingMap: channelThinkingMap } : {}),
     priority: (row.priority as number) ?? 0,
     weight: (row.weight as number) ?? 0,
     // 未知策略值回落 'priority'：宁可退到「手工排的优先度」，

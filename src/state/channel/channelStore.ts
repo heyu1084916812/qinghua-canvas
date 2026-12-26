@@ -15,7 +15,7 @@ import {
   type CustomProtocolInput,
   type ProtocolDefinition,
 } from '../../domain/project/protocol'
-import { setModelMapping } from '../../domain/project/modelMapping'
+import { setModelMapping, setModelThinking, type ChatThinkingLevel } from '../../domain/project/modelMapping'
 import type { ModelCapability } from '../../domain/shared/capability'
 import {
   PRESET_MODELS,
@@ -149,24 +149,10 @@ export interface ChannelStoreActions {
   removeCredentialGroupToken(id: string, groupId: string): Promise<void>
   setEnabled(id: string, enabled: boolean): Promise<void>
   setModels(id: string, models: ModelCapability[], groupId?: string): Promise<void>
-  setModelCategory(
-    id: string,
-    modelId: string,
-    category: ModelCapability['category'],
-    groupId?: string,
-  ): Promise<void>
-  setModelMapping(
-    id: string,
-    logicalName: string,
-    upstreamId: string,
-    groupId?: string,
-  ): Promise<void>
-  setModelBinding(
-    id: string,
-    upstreamId: string,
-    logicalName: string,
-    groupId?: string,
-  ): Promise<void>
+  setModelCategory(id: string, modelId: string, category: ModelCapability['category'], groupId?: string): Promise<void>
+  setModelMapping(id: string, logicalName: string, upstreamId: string, groupId?: string): Promise<void>
+  setModelBinding(id: string, upstreamId: string, logicalName: string, groupId?: string): Promise<void>
+  setModelThinking(id: string, logicalName: string, level: ChatThinkingLevel, groupId?: string): Promise<void>
   setRouteTuning(id: string, patch: { priority?: number; weight?: number }): Promise<void>
   setRouteStrategy(strategy: RouteStrategy): Promise<void>
   setRoutingPolicy(patch: Partial<RoutePolicy>): Promise<void>
@@ -653,6 +639,15 @@ export function createChannelStore(
     }
   }
 
+  const setModelThinkingAction: ChannelStoreActions['setModelThinking'] = async (id, logicalName, level, groupId) => {
+    const ch = await repo.get(id)
+    if (!ch) throw new Error(`[channelStore] 渠道不存在：${id}`)
+    if (ch.credentialGroups.length > 0) {
+      const group = credentialGroupOf(ch, groupId)
+      await patchCredentialGroup(id, group.id, { modelThinkingMap: setModelThinking(group.modelThinkingMap, logicalName, level) })
+    } else await update(id, { modelThinkingMap: setModelThinking(ch.modelThinkingMap, logicalName, level) })
+  }
+
   const setRouteTuning: ChannelStoreActions['setRouteTuning'] = async (id, patch) => {
     const ch = await repo.get(id)
     if (!ch) throw new Error(`[channelStore] 渠道不存在：${id}`)
@@ -972,6 +967,7 @@ export function createChannelStore(
     setModelCategory,
     setModelMapping: setModelMappingAction,
     setModelBinding,
+    setModelThinking: setModelThinkingAction,
     setRouteTuning,
     setRouteStrategy,
     setRoutingPolicy,

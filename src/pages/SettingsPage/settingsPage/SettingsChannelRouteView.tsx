@@ -2,6 +2,11 @@ import { useState } from 'react'
 import { Icon, Settings2 } from '../../../ui/icon'
 import type { ModelCapability } from '../../../domain/shared/capability'
 import {
+  CHAT_THINKING_LEVEL_OPTIONS,
+  type ChatThinkingLevel,
+  type ModelThinkingMap,
+} from '../../../domain/project/modelMapping'
+import {
   presetDisplayName,
   type PresetModel,
   type PresetVendor,
@@ -49,6 +54,7 @@ export type SettingsChannelRouteViewProps = {
   newModelVendor: PresetVendor
   showUncommonModels: boolean
   modelMap: Record<string, string>
+  modelThinkingMap?: ModelThinkingMap
   mapSaveNotice: MapSaveNotice | null
   onModelAddOpenChange: (open: boolean) => void
   onModelFormOpenChange: (open: boolean) => void
@@ -58,6 +64,7 @@ export type SettingsChannelRouteViewProps = {
   onAddGlobalModel: () => void
   onShowUncommonModelsChange: (show: boolean) => void
   onBindModel: (upstreamId: string, logicalName: string) => void
+  onSetModelThinking?: (logicalName: string, level: ChatThinkingLevel) => void
   onModelUncommonChange: (id: string, uncommon: boolean) => void
   onRemoveGlobalModel: (id: string) => void
   onRenameGlobalModel: (id: string, nextLabel: string) => void
@@ -76,6 +83,7 @@ export function SettingsChannelRouteView({
   newModelVendor,
   showUncommonModels,
   modelMap,
+  modelThinkingMap,
   mapSaveNotice,
   onModelAddOpenChange,
   onModelFormOpenChange,
@@ -85,6 +93,7 @@ export function SettingsChannelRouteView({
   onAddGlobalModel,
   onShowUncommonModelsChange,
   onBindModel,
+  onSetModelThinking,
   onModelUncommonChange,
   onRemoveGlobalModel,
   onRenameGlobalModel,
@@ -220,8 +229,16 @@ export function SettingsChannelRouteView({
         aria-labelledby={`settings-model-category-tab-${activeGroup.category}`}
       >
         {activeRows.length > 0 ? (
-          <div className={styles.mappingTableHead} aria-hidden>
+          <div
+            className={
+              activeGroup.category === 'chat'
+                ? `${styles.mappingTableHead} ${styles.mappingTableHeadChat}`
+                : styles.mappingTableHead
+            }
+            aria-hidden
+          >
             <span>前端显示模型</span>
+            {activeGroup.category === 'chat' ? <span>思考程度</span> : null}
             <span>真实模型</span>
             <span>常用设置</span>
           </div>
@@ -235,12 +252,31 @@ export function SettingsChannelRouteView({
           ) : null}
           {activeRows.map(({ preset, upstream, options, isUncommon }) => {
                 const save = mapSaveNotice?.id === preset.id ? mapSaveNotice : null
+                const isChat = preset.category === 'chat'
+                const thinkingValue: ChatThinkingLevel = modelThinkingMap?.[preset.id] ?? ''
                 return (
-                  <div key={preset.id} className={styles.mappingRow} data-route-map-row={preset.id} data-route-map-category={preset.category}>
+                  <div
+                    key={preset.id}
+                    className={isChat ? `${styles.mappingRow} ${styles.mappingRowChat}` : styles.mappingRow}
+                    data-route-map-row={preset.id}
+                    data-route-map-category={preset.category}
+                  >
                     <div className={styles.mappingFrontendModel} title={presetDisplayName(preset)} data-route-map-frontend={preset.id}>
                       <ModelIcon vendor={preset.vendor} size={18} />
                       <b data-route-map-label>{presetDisplayName(preset)}</b>
                     </div>
+                    {isChat ? (
+                      <div className={styles.mappingThinkingLevel} data-route-map-thinking={preset.id}>
+                        <ChoicePicker
+                          name={`thinking-${preset.id}`}
+                          value={thinkingValue}
+                          ariaLabel={`${presetDisplayName(preset)} 思考程度`}
+                          placeholder="默认"
+                          onChange={(value) => onSetModelThinking?.(preset.id, value as ChatThinkingLevel)}
+                          options={CHAT_THINKING_LEVEL_OPTIONS}
+                        />
+                      </div>
+                    ) : null}
                     <div className={styles.mappingRealModel} data-route-map-real={preset.id}>
                       <ChoicePicker
                         name={`mapping-${preset.id}`}

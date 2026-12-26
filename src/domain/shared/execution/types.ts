@@ -179,6 +179,8 @@ interface RunRequestBase {
   routeCandidates?: RunRouteCandidate[]
   /** 用户选择的逻辑模型名；与 `model` 的上游 ID 分开留痕。 */
   logicalModel?: string
+  /** 对话模型思考程度（来自渠道模型映射，#1408）；不传则走服务端默认。 */
+  thinkingLevel?: 'none' | 'low' | 'medium' | 'high' | 'xhigh'
   model: string
   prompt: string
   inputs: NodeInput[]

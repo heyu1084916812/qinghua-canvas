@@ -969,4 +969,24 @@ describe('openaiChat adapter / 多轮消息', () => {
     await adapter.completeText({ ...request([]), timeoutMs: 150_000 }, signal)
     expect(seenTimeouts).toEqual([120_000, 150_000])
   })
+
+  it('#1408 传入 thinkingLevel 时透传 reasoning_effort，不传时不注入多余字段', async () => {
+    const bodies: Record<string, unknown>[] = []
+    const net = createMemoryNetwork({
+      handler: async (req) => {
+        bodies.push(req.body as Record<string, unknown>)
+        return resp(200, { choices: [{ message: { content: 'ok' }, finish_reason: 'stop' }] })
+      },
+    })
+    const adapter = createOpenAiChatAdapter(cfg, {
+      network: net,
+      assets: platformWith([]).assets,
+    })
+    await adapter.completeText(request([]), signal)
+    await adapter.completeText({ ...request([]), thinkingLevel: 'high' }, signal)
+    await adapter.completeText({ ...request([]), thinkingLevel: 'xhigh' }, signal)
+    expect(bodies[0]!.reasoning_effort).toBeUndefined()
+    expect(bodies[1]!.reasoning_effort).toBe('high')
+    expect(bodies[2]!.reasoning_effort).toBe('xhigh')
+  })
 })

@@ -61,6 +61,7 @@ export function SettingsChannelMappingCard({
         newModelVendor={draft.newModelVendor}
         showUncommonModels={draft.showUncommonModels}
         modelMap={modelMap}
+        modelThinkingMap={activeGroup?.modelThinkingMap ?? channel.modelThinkingMap ?? {}}
         mapSaveNotice={mapSaveNotice}
         onModelAddOpenChange={draft.setModelAddOpen}
         onModelFormOpenChange={draft.setModelFormOpen}
@@ -70,6 +71,7 @@ export function SettingsChannelMappingCard({
         onAddGlobalModel={() => void draft.addGlobalModel()}
         onShowUncommonModelsChange={draft.setShowUncommonModels}
         onBindModel={(upstreamId, logicalName) => void draft.bindModel(upstreamId, logicalName)}
+        onSetModelThinking={(logicalName, level) => void draft.setModelThinking(logicalName, level)}
         onModelUncommonChange={draft.setModelUncommon}
         onRemoveGlobalModel={(id) => void draft.removeGlobalModel(id)}
         onRenameGlobalModel={(id, name) => void draft.renameGlobalModel(id, name)}

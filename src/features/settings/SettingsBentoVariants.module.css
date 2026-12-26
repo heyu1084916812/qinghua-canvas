@@ -3,26 +3,15 @@
 .heroRoot {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--space-3);
   flex: 1 1 auto;
   min-height: 0;
 }
 
-.heroTall {
-  gap: 14px;
-}
-
-.heroTall .kpiTile {
-  padding: 12px 13px;
-}
-
-.heroTall .diagItem {
-  padding: 13px 12px;
-}
-
-.heroTall .shortcutCell {
-  padding: 10px 11px;
-}
+.heroTall { gap: var(--space-3); }
+.heroTall .kpiTile { padding: var(--space-3); }
+.heroTall .diagItem { padding: var(--space-3); justify-content: space-between; }
+.heroTall .shortcutCell { padding: var(--space-2) var(--space-3); }
 
 /* 顶部 KPI 指标带 */
 .kpiRow {
@@ -74,7 +63,10 @@
 
 .heroTall .diagGrid6 {
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+  grid-auto-rows: minmax(0, 1fr);
+  flex: 1 1 auto;
+  min-height: 0;
+  gap: var(--space-2);
 }
 
 .diagItem {
@@ -117,7 +109,8 @@
 
 .heroTall .connectGrid {
   grid-template-columns: 1fr;
-  gap: 10px;
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
 }
 
 .connectCard {

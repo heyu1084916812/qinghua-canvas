@@ -1,10 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import {
   buildDefaultModelMap,
+  CHAT_THINKING_LEVEL_OPTIONS,
   isIdentityMapping,
   normalizeModelMap,
+  normalizeModelThinkingMap,
+  resolveModelThinking,
   resolveUpstreamModel,
   setModelMapping,
+  setModelThinking,
 } from './modelMapping'
 
 describe('resolveUpstreamModel', () => {
@@ -109,5 +113,27 @@ describe('isIdentityMapping', () => {
     expect(isIdentityMapping({}, 'image-2')).toBe(true)
     expect(isIdentityMapping({ 'image-2': 'image-2' }, 'image-2')).toBe(true)
     expect(isIdentityMapping({ 'image-2': 'gpt-image-2' }, 'image-2')).toBe(false)
+  })
+})
+
+describe('#1408 对话模型公共思考程度映射', () => {
+  it('提供 6 档公共思考程度并支持读写、归一与经真实模型反查', () => {
+    expect(CHAT_THINKING_LEVEL_OPTIONS.map((o) => o.value)).toEqual([
+      '',
+      'none',
+      'low',
+      'medium',
+      'high',
+      'xhigh',
+    ])
+    const m1 = setModelThinking({}, 'GPT-6.3 Astra', 'high')
+    expect(m1).toEqual({ 'GPT-6.3 Astra': 'high' })
+    expect(setModelThinking(m1, 'GPT-6.3 Astra', '')).toEqual({})
+    expect(normalizeModelThinkingMap({ 'GPT-6.3 Astra': 'xhigh', bad: 'ultra', '': 'low' })).toEqual({
+      'GPT-6.3 Astra': 'xhigh',
+    })
+    expect(
+      resolveModelThinking(m1, 'gpt-6.3-upstream', { 'GPT-6.3 Astra': 'gpt-6.3-upstream' }),
+    ).toBe('high')
   })
 })

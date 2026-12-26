@@ -349,9 +349,13 @@ function geminiNativeBody(
       parts,
     }]
   })
+  const thinkingConfig = !request.thinkingLevel ? null
+    : request.thinkingLevel === 'none' ? { thinkingBudget: 0 }
+    : { thinkingLevel: request.thinkingLevel === 'xhigh' ? 'HIGH' : request.thinkingLevel.toUpperCase() }
   return {
     ...(systemInstruction ? { systemInstruction: { parts: [{ text: systemInstruction }] } } : {}),
     contents,
+    ...(thinkingConfig ? { generationConfig: { thinkingConfig } } : {}),
     ...(request.tools?.length
       ? {
           tools: [{
@@ -688,6 +692,7 @@ export function createOpenAiChatAdapter(config: OpenAiChatConfig, deps: ChannelD
         model: request.model,
         messages,
         stream: true,
+        ...(request.thinkingLevel ? { reasoning_effort: request.thinkingLevel } : {}),
         ...(request.tools?.length
           ? {
               tools: request.tools.map((tool) => ({
@@ -858,6 +863,7 @@ export function createOpenAiChatAdapter(config: OpenAiChatConfig, deps: ChannelD
       body: {
         model: request.model,
         messages,
+        ...(request.thinkingLevel ? { reasoning_effort: request.thinkingLevel } : {}),
         // 温度刻意不设：让服务端用默认值。写死 0.7 会让「优化提示词」这类
         // 需要确定性的任务变得不稳定，而用户并没有要求可调温度。
         /**

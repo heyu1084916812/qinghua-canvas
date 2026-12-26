@@ -7,6 +7,7 @@ import { resetSpecs, registerSpec } from '../../domain/canvas/nodeSpecs/registry
 import { promptSpec } from '../../domain/canvas/nodeSpecs/prompt'
 import { generationSpec } from '../../domain/canvas/nodeSpecs/generation'
 import { groupSpec } from '../../domain/canvas/nodeSpecs/group'
+import { batchSpec } from '../../domain/canvas/nodeSpecs/batch'
 
 /** 内存平台：拖动控制器只用到 storage 的调度接口，这里给最小实现 */
 const platform = {
@@ -87,6 +88,7 @@ beforeEach(() => {
   registerSpec(promptSpec)
   registerSpec(generationSpec)
   registerSpec(groupSpec)
+  registerSpec(batchSpec)
 })
 
 describe('拖动目标集合判定', () => {
@@ -474,6 +476,25 @@ describe('拖动生命周期（§6.15）', () => {
     const gMixed = snapMixed.nodes.find((n) => n.id === 'grp-4')!
     expect(gMixed.x + gMixed.w).toBeGreaterThanOrEqual(520)
     expect(gMixed.x + gMixed.w).toBeLessThan(600) // 绝不包住已脱离的 q2（右缘 720）
+  })
+
+  it('#1410 放大后的批量容器内连续单击子节点（未拖动），容器尺寸保持放大值绝不自动缩回', () => {
+    const store = makeStore()
+    store.dispatch({ kind: 'node.create', projectId: 'p1', type: 'batch', id: 'bat-4', at: { x: 0, y: 0 } })
+    for (let i = 1; i <= 4; i += 1) {
+      store.dispatch({ kind: 'node.create', projectId: 'p1', type: 'prompt', id: `bk-${i}`, at: { x: 600 + i * 240, y: 0 } })
+      store.dispatch({ kind: 'node.reparent', id: `bk-${i}`, toParent: 'bat-4' })
+    }
+    // 手动放大到 766×706
+    store.dispatch({ kind: 'node.resize', id: 'bat-4', phase: 'end', rect: { x: 0, y: 0, w: 766, h: 706 } })
+
+    const ctrl = createNodeDragController(store)
+    for (let click = 0; click < 3; click += 1) {
+      ctrl.begin({ clientX: 100, clientY: 100 }, 'bk-1')
+      pointer('pointerup', 100, 100)
+    }
+    const batch = store.getSnapshot().nodes.find((n) => n.id === 'bat-4')!
+    expect({ w: batch.w, h: batch.h }).toEqual({ w: 766, h: 706 })
   })
 })
 

@@ -99,6 +99,13 @@ describe('批量：贴住网格内容（#319 / 第 14 批第 2 条）', () => {
     expect(Math.abs(scaleAfter - scaleBefore)).toBeLessThan(0.01)
     expect(box3.w).toBeGreaterThan(766)
     expect(box3.h).toBeLessThan(400)
+
+    // 3. #1410 回归：放大后的 4 格批量容器内对子项派发同容器回格 node.reparent（from === to），外框尺寸保持 766×706 纹丝不动
+    const snapSame = reduce(
+      { kind: 'node.reparent', id: kids4[0]!, toParent: bid, at: { x: 20, y: 42 } },
+      scaled,
+    ).next
+    expect(sizeOf(snapSame, bid)).toEqual({ x: 0, y: 0, w: 766, h: 706 })
   })
 
   it('子节点拖出后框收回；删掉子节点也一样（并清掉 childIds 死引用）', () => {
