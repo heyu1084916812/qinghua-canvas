@@ -55,6 +55,11 @@
 - **拒绝假绿断言**：测「看不到某符号 / 不溢出」必须先注入长文本或非空前置态，确保故障注入能变红；测「多槽位不重叠」必须断言几何坐标而非仅断言节点数；测「删边不伤上游」必须断言上游节点数不变。
 - **测试分层**：试错期跑定向 `vitest` + `tsc --noEmit`；提交前统一跑完整 `npm run check`（18 道门禁）+ 全仓 `vitest` +（涉及 UI 时）四组合 Playwright 取证（`scripts/ui-verify-runner.mjs`）。
 
+### 6. 发版、代理与 GitHub Release 铁律
+- **七处版本号统一升级**：发版须同步升 `package.json`、`package-lock.json`（顶层与 `packages[""]`）、`src-tauri/tauri.conf.json`、`src-tauri/Cargo.toml`、`src-tauri/Cargo.lock`（`qinghua`）、`src-tauri/resources/canvas-mcp.ps1`，并新建 `release-notes/v<版本>.md` + 更新 `RELEASE_NOTES.md`，经 `node scripts/check-versions.mjs` 七值一致校验。
+- **构建与签名**：执行 `node scripts/release-desktop.mjs`（自动读取 `%USERPROFILE%\.tauri\qinghua-updater.key` 打 `nsis` 包、Ed25519 真验签并产出 `release/<版本>/{qinghua_<版本>_x64-setup.exe, .sig, latest.json}`）；真机启动门禁 `check-release-shell.mjs` 需在关闭本机已运行 `qinghua.exe` 后执行（防 Tauri 单实例锁拦截）。
+- **本机代理与 GitHub Release 上传**：本机 Windows 系统代理为 `http://127.0.0.1:10808`，`git push`（主分支 + tag）与 `node scripts/check-published-release.mjs` 需带 `HTTPS_PROXY` / `HTTP_PROXY`（Node 24 `fetch` 另加 `NODE_USE_ENV_PROXY=1`）。若本机 `gh` 未登录且 PowerShell `Invoke-RestMethod` 在代理下断链，改用 Node 调 `git credential fill`（内存读取、严禁打印或落盘 token）配合 `curl.exe -x http://127.0.0.1:10808 -K -` 走 stdin 传 `Authorization: Bearer` 建 Release（中文 JSON 走 UTF-8 文件 `--data-binary @payload.json`）并上传三件套，发完必跑 `node scripts/check-published-release.mjs` 匿名 7/7 验链。
+
 ---
 
 ## 三、怎么写新记忆
