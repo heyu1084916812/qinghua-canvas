@@ -290,4 +290,71 @@ describe('canvasHoverPreview 悬停预演状态与计算 (#1327)', () => {
     store.dispatch({ kind: 'node.setDisabled', ids: ['p-in-grp'], disabled: true })
     expect(buildPromptHoverPreview(store.getSnapshot(), 'p-in-grp')).toBeNull()
   })
+
+  it('#1384 批量与循环工作流二次悬停「向下运行」不报待完善配置，标注批量刷新与原地刷新·存历史，且循环仅对多出轮次画虚线新框', () => {
+    const platform = createMemoryPlatform()
+    const store = createCanvasStore({ platform, projectId: 'p1', debounceMs: 0 })
+    store.dispatch({
+      kind: 'node.create',
+      projectId: 'p1',
+      type: 'batch',
+      id: 'b-1',
+      at: { x: 0, y: 0 },
+      data: { childIds: ['bi-1', 'bi-2'], hiddenIds: [], hiddenPromptIds: [] } as never,
+    })
+    store.dispatch({ kind: 'node.create', projectId: 'p1', type: 'generation', id: 'bi-1', parentId: 'b-1', at: { x: 0, y: 0 }, data: { ...generationSpec.createDefaultData(), assetHash: 'h-1' } })
+    store.dispatch({ kind: 'node.create', projectId: 'p1', type: 'generation', id: 'bi-2', parentId: 'b-1', at: { x: 240, y: 0 }, data: { ...generationSpec.createDefaultData(), assetHash: 'h-2' } })
+    store.dispatch({
+      kind: 'node.create',
+      projectId: 'p1',
+      type: 'generation',
+      id: 'mid-g',
+      at: { x: 560, y: 0 },
+      data: { ...generationSpec.createDefaultData(), prompt: '换装', channelId: 'c1', model: 'img', count: 1 },
+    })
+    store.dispatch({ kind: 'node.create', projectId: 'p1', type: 'generation', id: 'out-1', at: { x: 900, y: 0 }, data: { ...generationSpec.createDefaultData(), assetHash: 'ho-1', prompt: '', __carrierOf: 'mid-g' } })
+    store.dispatch({ kind: 'node.create', projectId: 'p1', type: 'generation', id: 'out-2', at: { x: 900, y: 260 }, data: { ...generationSpec.createDefaultData(), assetHash: 'ho-2', prompt: '', __carrierOf: 'mid-g' } })
+    store.dispatch({ kind: 'edge.connect', source: 'b-1', target: 'mid-g' })
+    store.dispatch({ kind: 'edge.connect', source: 'mid-g', target: 'out-1' })
+    store.dispatch({ kind: 'edge.connect', source: 'mid-g', target: 'out-2' })
+
+    const batchHover = buildWorkflowHoverPreview(store.getSnapshot(), { kind: 'downstream', startNodeId: 'b-1' }, {
+      validateNodeConfig: (n, role) => role === 'generation' && !(n.data as { prompt?: string }).prompt ? '缺少提示词' : null,
+    })
+    expect(Object.values(batchHover?.badges ?? {}).some((b) => b.role === 'error')).toBe(false)
+    expect(batchHover?.badges['b-1']).toMatchObject({ role: 'source', badge: '起点 · 不动' })
+    expect(batchHover?.badges['mid-g']).toMatchObject({ role: 'wave', badge: '① 批量刷新（2 项）' })
+    expect(batchHover?.badges['out-1']).toMatchObject({ role: 'wave', badge: '① 原地刷新·存历史' })
+    expect(batchHover?.badges['out-2']).toMatchObject({ role: 'wave', badge: '① 原地刷新·存历史' })
+
+    // 批量增至 3 项（已有 2 个承载节点）：标注「批量刷新 2+新建 1」
+    store.dispatch({ kind: 'node.create', projectId: 'p1', type: 'generation', id: 'bi-3', parentId: 'b-1', at: { x: 0, y: 240 }, data: { ...generationSpec.createDefaultData(), assetHash: 'h-3' } })
+    store.dispatch({ kind: 'node.updateData', id: 'b-1', patch: { childIds: ['bi-1', 'bi-2', 'bi-3'] } })
+    const batchGrowHover = buildWorkflowHoverPreview(store.getSnapshot(), { kind: 'downstream', startNodeId: 'b-1' })
+    expect(batchGrowHover?.badges['mid-g']).toMatchObject({ role: 'wave', badge: '① 批量刷新 2+新建 1' })
+
+    // 循环版：count=3，已有 2 个承载节点 -> 工作流悬停仅画 1 个虚线新框，循环自身按钮仍画 3 个
+    const loopStore = createCanvasStore({ platform, projectId: 'p2', debounceMs: 0 })
+    loopStore.dispatch({ kind: 'node.create', projectId: 'p2', type: 'generation', id: 'prod', at: { x: 0, y: 0 }, data: { ...generationSpec.createDefaultData(), assetHash: 'h-prod' } })
+    loopStore.dispatch({ kind: 'node.create', projectId: 'p2', type: 'prompt', id: 'plan', at: { x: 260, y: 0 }, data: { ...promptSpec.createDefaultData(), text: '已有策划', draft: '重做', channelId: 'c1', model: 'chat' } })
+    loopStore.dispatch({ kind: 'node.create', projectId: 'p2', type: 'loop', id: 'lp', at: { x: 520, y: 0 }, data: { mode: 'parallel', useImageInput: false, usePrompt: true, prompts: ['第[计数]张'], batch: 1, loopStart: 1, count: 3 } as never })
+    loopStore.dispatch({ kind: 'node.create', projectId: 'p2', type: 'generation', id: 'l-gen', at: { x: 820, y: 0 }, size: { w: 220, h: 220 }, data: { ...generationSpec.createDefaultData(), channelId: 'c1', model: 'img', count: 1 } })
+    loopStore.dispatch({ kind: 'node.create', projectId: 'p2', type: 'generation', id: 'lc-1', at: { x: 1120, y: 0 }, data: { ...generationSpec.createDefaultData(), assetHash: 'hl-1', prompt: '', __carrierOf: 'l-gen' } })
+    loopStore.dispatch({ kind: 'node.create', projectId: 'p2', type: 'generation', id: 'lc-2', at: { x: 1120, y: 260 }, data: { ...generationSpec.createDefaultData(), assetHash: 'hl-2', prompt: '', __carrierOf: 'l-gen' } })
+    loopStore.dispatch({ kind: 'edge.connect', source: 'prod', target: 'plan' })
+    loopStore.dispatch({ kind: 'edge.connect', source: 'plan', target: 'lp' })
+    loopStore.dispatch({ kind: 'edge.connect', source: 'lp', target: 'l-gen' })
+    loopStore.dispatch({ kind: 'edge.connect', source: 'prod', target: 'l-gen' })
+    loopStore.dispatch({ kind: 'edge.connect', source: 'l-gen', target: 'lc-1' })
+    loopStore.dispatch({ kind: 'edge.connect', source: 'l-gen', target: 'lc-2' })
+
+    const wfLoopHover = buildWorkflowHoverPreview(loopStore.getSnapshot(), { kind: 'downstream', startNodeId: 'prod' })
+    expect(wfLoopHover?.badges['lc-1']).toMatchObject({ role: 'wave', badge: '② 原地刷新·存历史' })
+    expect(wfLoopHover?.badges['lc-2']).toMatchObject({ role: 'wave', badge: '② 原地刷新·存历史' })
+    expect(wfLoopHover?.spawnCells).toHaveLength(1)
+    expect(wfLoopHover?.spawnCells?.[0]?.label).toBe('并发 3/3')
+
+    const directLoopHover = buildLoopHoverPreview(loopStore.getSnapshot(), 'lp')
+    expect(directLoopHover?.cells).toHaveLength(3)
+  })
 })

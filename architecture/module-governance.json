@@ -17331,6 +17331,30 @@
       "budget": 420
     },
     {
+      "module": "src/domain/canvas/execution/passiveCarriers.ts",
+      "owner": "canvas-execution",
+      "responsibility": "识别系统产出的被动承载结果节点并在工作流二次重跑时匹配原地复用槽位与批量展开项数。",
+      "owns": [
+        "isPassiveCarrierNode、existingPassiveCarriersOf、claimPassiveCarrier、batchUpstreamExpansionCount、selectReusedCarriersForNode 与 assignNewSlotIndices"
+      ],
+      "doesNotOwn": [
+        "画布命令提交、网络请求与 React 渲染"
+      ],
+      "publicApi": [
+        "isPassiveCarrierNode",
+        "existingPassiveCarriersOf",
+        "claimPassiveCarrier",
+        "batchUpstreamExpansionCount",
+        "selectReusedCarriersForNode",
+        "assignNewSlotIndices"
+      ],
+      "test": [
+        "src/domain/canvas/execution/workflowWaves.test.ts",
+        "src/workbenches/canvas/execution/provider/workflowRun.test.ts"
+      ],
+      "budget": 200
+    },
+    {
       "module": "src/workbenches/canvas/panels/AssetHistoryMenu.tsx",
       "owner": "canvas-node-ui",
       "responsibility": "生成节点右上角历史版本的 Portal 浮层列表（缩略图预览、视口边缘翻转、Esc 拦截与无损切回）。",
@@ -18168,7 +18192,9 @@
       ],
       "publicApi": [
         "LoopSpawnPreviewItems",
-        "collectLoopSpawnPreview"
+        "LoopSpawnPreviewOptions",
+        "collectLoopSpawnPreview",
+        "formatGenerationWaveAction"
       ],
       "test": [
         "src/workbenches/canvas/flow/canvasHoverPreview.test.ts"

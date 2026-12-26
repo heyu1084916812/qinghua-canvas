@@ -642,6 +642,7 @@ export function CanvasExecutionProvider({
       graph: ReturnType<typeof store.getSnapshot>,
       contextAssets?: readonly GenerationContextAsset[],
       signal?: AbortSignal,
+      opts?: { reuseExistingCarriers?: boolean },
     ) => runCanvasLoop(loopNode, contextAssets, signal, {
       graph,
       getSnapshot: () => store.getSnapshot(),
@@ -650,7 +651,7 @@ export function CanvasExecutionProvider({
       flush: () => store.flush(),
       activeRunNodeIds,
       launch,
-    }),
+    }, opts),
     [activeRunNodeIds, launch, store],
   )
 
@@ -869,7 +870,7 @@ export function CanvasExecutionProvider({
           activeRunNodeIds, updateRunStates: (u) => updateCanvasRunStates(projectId, u),
           validateNodeConfig: (node, role, graph) => validateWorkflowNodeConfig(node, role, graph, channels.getState().channels),
           runPromptNode: (pNode, sig) => pNode.data.skillId ? applySkillIfSelected(pNode, sig) : applyComposeFromDraft(pNode, sig, promptPreparation, { overwriteExistingText: true }),
-          runLoopNode: (lNode, lGraph, sig) => runLoop(lNode, lGraph, undefined, sig),
+          runLoopNode: (lNode, lGraph, sig) => runLoop(lNode, lGraph, undefined, sig, { reuseExistingCarriers: true }),
           runFusionNode: async (fid) => (await fuseNode({ platform, store }, fid)).ok,
           launchPlan: (plan, originId, sig) => launch(plan, originId, sig),
           onProgress: (p) => setWorkflowProgressMap((prev) => {

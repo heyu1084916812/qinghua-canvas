@@ -8,6 +8,7 @@ import {
   type WorkflowNodeRole,
   type WorkflowPreflightFailure,
 } from '../../../../domain/canvas/execution/workflowWaves'
+import { batchUpstreamExpansionCount } from '../../../../domain/canvas/execution/passiveCarriers'
 import type { Channel } from '../../../../domain/project/channel'
 import type { GraphSnapshot } from '../../../../domain/canvas/model/graph'
 import type {
@@ -257,6 +258,7 @@ export async function runCanvasWorkflow(
           } else {
             const count = generationCountOf(freshNode)
             const hasUpstreamEdge = freshGraph.edges.some((edge) => edge.target === item.nodeId)
+            const hasBatchUpstream = batchUpstreamExpansionCount(freshNode, freshGraph) > 0
             const plan = buildRunPlan(
               'node',
               { originNodeId: item.nodeId },
@@ -264,7 +266,9 @@ export async function runCanvasWorkflow(
               'single',
               {
                 reuseOriginNode: count === 1,
-                excludeOriginSelfAsset: hasUpstreamEdge,
+                reuseExistingCarriers: true,
+                // 批量上游节点永远输出到下游承载节点，若自身带有素材则是用户上传的参考图（如换装衣服图），不可排除（#1384）
+                excludeOriginSelfAsset: hasUpstreamEdge && !hasBatchUpstream,
                 reservedNodeIds: ports.activeRunNodeIds(),
                 extraExistingTitles: waveAssignedTitles,
               },

@@ -1,19 +1,13 @@
 import { useSyncExternalStore } from 'react'
-import {
-  classifyWorkflowNodeRole,
-  collectWorkflowDownstreamIds,
-  planWorkflowWaves,
-  shouldIncludeDownstreamStart,
-  type WorkflowEntry,
-  type WorkflowWavePlanOptions,
-} from '../../../domain/canvas/execution/workflowWaves'
+import { classifyWorkflowNodeRole, collectWorkflowDownstreamIds, planWorkflowWaves, shouldIncludeDownstreamStart, type WorkflowEntry, type WorkflowWavePlanOptions } from '../../../domain/canvas/execution/workflowWaves'
+import { selectReusedCarriersForNode } from '../../../domain/canvas/execution/passiveCarriers'
 import { directDownstream } from '../../../domain/canvas/graph/upstreamOf'
 import { toWorldRectInGraph } from '../../../domain/canvas/geometry/coords'
 import { planCarrierCells, type CarrierRect } from '../../../domain/canvas/layout/carrierPlacement'
 import { AUDIO_NODE_DEFAULT_SIZE, RATIO_FOLLOW_SOURCE } from '../../../domain/canvas/layout/constants'
 import type { GraphSnapshot } from '../../../domain/canvas/model/graph'
 import type { GenerationData, LoopData, NodeSnapshot } from '../../../domain/canvas/model/node'
-import { collectLoopSpawnPreview } from './loopHoverPreview'
+import { collectLoopSpawnPreview, formatGenerationWaveAction } from './loopHoverPreview'
 
 export interface HoverSpawnPreviewEdge {
   fromPoint: { x: number; y: number }
@@ -303,6 +297,7 @@ export function buildWorkflowHoverPreview(
     }
   }
 
+  const loopWaveMap = new Map<string, number>()
   if (plan.ok) {
     plan.waves.forEach((wave, waveIndex) => {
       const num = WAVE_NUMS[waveIndex] ?? `#${waveIndex + 1}`
@@ -314,17 +309,18 @@ export function buildWorkflowHoverPreview(
         } else if (item.role === 'generation' || item.role === 'audio') {
           const data = node?.data as Partial<GenerationData> | undefined
           const hasAsset = typeof data?.assetHash === 'string' && Boolean(data.assetHash)
-          const count = Math.max(1, Math.floor(data?.count ?? 1))
-          const actionLabel =
-            hasAsset && count === 1
-              ? '刷新·存历史'
-              : count > 1
-                ? `生成 ${count} 张`
-                : '刷新·生成'
-          badges[item.nodeId] = { role: 'wave', waveIndex, badge: `${num} ${actionLabel}` }
+          const count = node?.type === 'generation' && data?.mode !== 'video' ? Math.max(1, Math.floor(data?.count ?? 1)) : 1
+          const ci = node ? selectReusedCarriersForNode(node, graph, count) : { reused: [], extraNew: count, batchCount: 0, planned: count }
+          const label = formatGenerationWaveAction(hasAsset, count, { reusedCount: ci.reused.length, extraNew: ci.extraNew, batchCount: ci.batchCount, planned: ci.planned })
+          badges[item.nodeId] = { role: 'wave', waveIndex, badge: `${num} ${label}` }
+          for (const carrier of ci.reused) {
+            keepSet.add(carrier.id)
+            badges[carrier.id] = { role: 'wave', waveIndex, badge: `${num} 原地刷新·存历史` }
+          }
         } else if (item.role === 'fusion') {
           badges[item.nodeId] = { role: 'wave', waveIndex, badge: `${num} 局部融合` }
         } else if (item.role === 'loop') {
+          loopWaveMap.set(item.nodeId, waveIndex)
           badges[item.nodeId] = { role: 'wave', waveIndex, badge: `${num} 循环展开` }
         } else {
           badges[item.nodeId] = { role: 'wave', waveIndex, badge: `${num} 批量运行` }
@@ -366,7 +362,13 @@ export function buildWorkflowHoverPreview(
     .filter((n): n is NodeSnapshot<LoopData> => Boolean(n && !n.disabled && n.type === 'loop'))
     .sort((a, b) => a.y - b.y || a.x - b.x)
   for (const loopNode of loopNodes) {
-    const items = collectLoopSpawnPreview(graph, loopNode, resolveFollowSourceRatio, occupiedRects)
+    const items = collectLoopSpawnPreview(graph, loopNode, resolveFollowSourceRatio, occupiedRects, { reuseExistingCarriers: true })
+    const waveIndex = loopWaveMap.get(loopNode.id) ?? (includeStart ? 1 : 0)
+    const num = WAVE_NUMS[waveIndex] ?? `#${waveIndex + 1}`
+    for (const carrierId of items.reusedCarrierIds) {
+      keepSet.add(carrierId)
+      if (!badges[carrierId]) badges[carrierId] = { role: 'wave', waveIndex, badge: `${num} 原地刷新·存历史` }
+    }
     spawnCells.push(...items.cells)
     spawnEdges.push(...items.edges)
   }

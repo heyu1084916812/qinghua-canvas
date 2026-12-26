@@ -183,4 +183,49 @@ describe('canvas loop run plan', () => {
     expect(arranged.map((item) => item.callCount)).toEqual([3, 3, 3])
     expect(arranged.map((item) => item.seq)).toEqual([0, 1, 2])
   })
+
+  it('#1384 工作流重跑传入 reuseExistingCarriers 时原地复用已有承载节点，多出轮次新建并分配连续新槽位', () => {
+    const base = graph()
+    const withCarriers: GraphSnapshot = {
+      ...base,
+      nodes: [
+        ...base.nodes,
+        node('c-1', 'generation', { assetHash: 'h-1', prompt: '', __carrierOf: 'gen-1' }, '生成-01'),
+        node('c-2', 'generation', { assetHash: 'h-2', prompt: '', __carrierOf: 'gen-1' }, '生成-02'),
+      ],
+      edges: [
+        ...base.edges,
+        { id: 'e-c1', projectId: 'p1', source: 'gen-1', target: 'c-1' },
+        { id: 'e-c2', projectId: 'p1', source: 'gen-1', target: 'c-2' },
+      ],
+    }
+    const makeTask = (id: string) => ({
+      id,
+      nodeId: 'gen-1',
+      request: { prompt: '画一只猫', kind: 'image' },
+      slot: { kind: 'new', title: 'old', connectFrom: 'gen-1' },
+      sourceTitle: '生成',
+      targetTitle: '生成',
+      materialTitle: '',
+      presetName: '',
+    })
+
+    // 1. 默认（循环节点自己点「开始循环」）仍全量新建
+    const fresh = arrangeLoopTasks([makeTask('t1'), makeTask('t2'), makeTask('t3')] as never, withCarriers)
+    expect(fresh.every((t) => t.slot.kind === 'new')).toBe(true)
+
+    // 2. 工作流二次重跑（reuseExistingCarriers=true）：前 2 轮复用 c-1/c-2 并保名，第 3 轮新建且 newSlotIndex=0/newSlotCount=1
+    const reused = arrangeLoopTasks(
+      [makeTask('t1'), makeTask('t2'), makeTask('t3')] as never,
+      withCarriers,
+      { reuseExistingCarriers: true },
+    )
+    expect(reused[0]!.slot).toEqual({ kind: 'reuse', nodeId: 'c-1', reuseCarrier: true })
+    expect(reused[0]!.autoTitle).toBe('生成-01')
+    expect(reused[1]!.slot).toEqual({ kind: 'reuse', nodeId: 'c-2', reuseCarrier: true })
+    expect(reused[1]!.autoTitle).toBe('生成-02')
+    expect(reused[2]!.slot).toMatchObject({ kind: 'new', connectFrom: 'gen-1' })
+    expect(reused[2]!.newSlotIndex).toBe(0)
+    expect(reused[2]!.newSlotCount).toBe(1)
+  })
 })

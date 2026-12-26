@@ -232,4 +232,89 @@ describe('workflowWaves (#1311)', () => {
       expect(allowed.waves.map((w) => w.map((x) => x.nodeId))).toEqual([['mid'], ['leaf']])
     }
   })
+
+  it('#1384 批量/循环工作流二次「向下运行」跳过无手写提示词的被动承载节点（__carrierOf），有手写词则照常入波', () => {
+    const graph = makeGraph(
+      [
+        makeNode('batch-1', 'batch', { childIds: ['item-1', 'item-2'], hiddenIds: [], hiddenPromptIds: [] }),
+        makeNode('item-1', 'generation', { assetHash: 'h-m1' }, { parentId: 'batch-1' }),
+        makeNode('item-2', 'generation', { assetHash: 'h-m2' }, { parentId: 'batch-1' }),
+        makeNode('mid-gen', 'generation', { prompt: '换装', channelId: 'c1', model: 'img', count: 2 }),
+        makeNode('out-1', 'generation', { assetHash: 'h-out-1', prompt: '', __carrierOf: 'mid-gen' }, { parentId: 'grp-out' }),
+        makeNode('out-2', 'generation', { assetHash: 'h-out-2', prompt: '', __carrierOf: 'mid-gen' }, { parentId: 'grp-out' }),
+      ],
+      [
+        ['batch-1', 'mid-gen'],
+        ['mid-gen', 'out-1'],
+        ['mid-gen', 'out-2'],
+      ],
+    )
+    const plan = planWorkflowWaves(graph, {
+      kind: 'downstream',
+      startNodeId: 'batch-1',
+      // 模拟真实配置校验：若承载节点未被 skip，会因 prompt 为空直接触发「待完善配置」
+    }, {
+      validateNodeConfig: (n, role) =>
+        role === 'generation' && !(n.data as { prompt?: string }).prompt ? '缺少提示词' : null,
+    })
+    expect(plan.ok).toBe(true)
+    if (plan.ok) {
+      expect(plan.waves.map((w) => w.map((x) => x.nodeId))).toEqual([['mid-gen']])
+      expect(plan.skippedIds).toEqual(['out-1', 'out-2'])
+    }
+
+    // 若用户在 out-2 上手动写了提示词并配置了模型，它不再是被动承载节点，会被纳入第 2 波
+    const edited = makeGraph(
+      graph.nodes.map((n) =>
+        n.id === 'out-2'
+          ? { ...n, data: { ...n.data, prompt: '二次精修', channelId: 'c1', model: 'img' } as never }
+          : n.id === 'mid-gen'
+            ? { ...n, data: { ...n.data, count: 1 } as never }
+            : n,
+      ),
+      [
+        ['batch-1', 'mid-gen'],
+        ['mid-gen', 'out-1'],
+        ['mid-gen', 'out-2'],
+      ],
+    )
+    const editedPlan = planWorkflowWaves(edited, { kind: 'downstream', startNodeId: 'batch-1' })
+    expect(editedPlan.ok).toBe(true)
+    if (editedPlan.ok) {
+      expect(editedPlan.waves.map((w) => w.map((x) => x.nodeId))).toEqual([['mid-gen'], ['out-2']])
+      expect(editedPlan.skippedIds).toEqual(['out-1'])
+    }
+
+    // 循环版：plan -> loop -> gen-target -> 2 个被动承载节点，第 2 次向下运行跳过承载节点不误报
+    const loopGraph = makeGraph(
+      [
+        makeNode('ref-ok', 'generation', { assetHash: 'h-ref' }),
+        makeNode('plan-p', 'prompt', { text: '已有策划', draft: '重做策划', channelId: 'c1', model: 'chat' }),
+        makeNode('loop-1', 'loop', { count: 2, loopStart: 1, batch: 1, mode: 'parallel', prompts: ['第[计数]张'], usePrompt: true, useImageInput: false }),
+        makeNode('gen-target', 'generation', { prompt: '', channelId: 'c1', model: 'img' }),
+        makeNode('l-out-1', 'generation', { assetHash: 'h-l1', prompt: '', __carrierOf: 'gen-target' }),
+        makeNode('l-out-2', 'generation', { assetHash: 'h-l2', prompt: '', __carrierOf: 'gen-target' }),
+      ],
+      [
+        ['ref-ok', 'plan-p'],
+        ['plan-p', 'loop-1'],
+        ['loop-1', 'gen-target'],
+        ['gen-target', 'l-out-1'],
+        ['gen-target', 'l-out-2'],
+      ],
+    )
+    const loopPlan = planWorkflowWaves(loopGraph, { kind: 'downstream', startNodeId: 'ref-ok' }, {
+      validateNodeConfig: (n, role, g) => {
+        if (role !== 'generation') return null
+        if ((n.data as { prompt?: string }).prompt) return null
+        const hasUp = g.edges.some((e) => e.target === n.id && g.nodes.some((u) => u.id === e.source && (u.type === 'prompt' || u.type === 'loop')))
+        return hasUp ? null : '缺少提示词'
+      },
+    })
+    expect(loopPlan.ok).toBe(true)
+    if (loopPlan.ok) {
+      expect(loopPlan.waves.map((w) => w.map((x) => x.nodeId))).toEqual([['plan-p'], ['loop-1']])
+      expect(loopPlan.skippedIds).toEqual(['gen-target', 'l-out-1', 'l-out-2'])
+    }
+  })
 })

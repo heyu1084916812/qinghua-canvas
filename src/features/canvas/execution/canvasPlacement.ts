@@ -86,7 +86,7 @@ export function createCanvasPlacement(
         placedRects.clear()
       }
       const { isRepeat } = ctx
-      if (task.slot.kind === 'reuse' && !isRepeat) {
+      if (task.slot.kind === 'reuse' && (!isRepeat || task.slot.reuseCarrier === true)) {
         return { targetId: task.slot.nodeId, commands: [] }
       }
       const connectFrom = task.slot.kind === 'new' ? task.slot.connectFrom : undefined
@@ -99,8 +99,8 @@ export function createCanvasPlacement(
       const isSpeech = task.request.kind === 'speech'
       let cell: CarrierRect | null = null
       if (connectFrom) {
-        const count = Math.max(1, Math.floor(ctx.slotCount))
-        const index = Math.max(0, Math.min(count - 1, Math.floor(ctx.slotIndex)))
+        const count = Math.max(1, Math.floor(task.newSlotCount ?? ctx.slotCount))
+        const index = Math.max(0, Math.min(count - 1, Math.floor(task.newSlotIndex ?? ctx.slotIndex)))
         const cacheKey = `${task.nodeId}:${task.containerId ?? 'root'}:${count}:${task.outputBatch?.id ?? `${source.x},${source.y}`}`
         let cells = index === 0 ? undefined : batchCellsCache.get(cacheKey)
         if (!cells) {

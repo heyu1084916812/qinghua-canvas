@@ -3,8 +3,8 @@ import { indexNodes } from '../model/graph'
 import { directDownstream } from '../graph/upstreamOf'
 
 export type SlotPlan =
-  /** 复用已有的空生成节点 */
-  | { kind: 'reuse'; nodeId: string }
+  /** 复用已有的空生成节点，或在工作流重跑中原地刷新已有输出承载节点（reuseCarrier=true，#1384） */
+  | { kind: 'reuse'; nodeId: string; reuseCarrier?: boolean }
   /** 需要新建：连在 connectFrom 的下游，命名「原节点名的输出N」 */
   | { kind: 'new'; title: string; connectFrom: string }
 

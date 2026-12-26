@@ -3,6 +3,7 @@ import { indexNodes } from '../model/graph'
 import { presetPromptSuffix } from '../layout/presets'
 import type { AudioData, GenerationData, LoopData, NodeSnapshot, PromptData } from '../model/node'
 import { directDownstream } from '../graph/upstreamOf'
+import { isPassiveCarrierNode } from './passiveCarriers'
 
 export type WorkflowEntry =
   | { kind: 'group'; memberIds: readonly string[] }
@@ -114,6 +115,8 @@ export function classifyWorkflowNodeRole(
   if (node.type === 'fusion') return 'fusion'
   if (node.type === 'batch') return 'batch'
   if (node.type === 'generation' || node.type === 'audio') {
+    // 历史自动产出的承载结果节点（带 __carrierOf 且用户未配新提示词）不作为下一步待执行工序（#1384）
+    if (isPassiveCarrierNode(node, graph)) return 'skip'
     const data = node.data as Partial<GenerationData & AudioData>
     const hasAsset = Boolean(typeof data.assetHash === 'string' && data.assetHash.trim())
     const ownPrompt = (data.prompt ?? '').trim()
@@ -151,6 +154,7 @@ export function shouldIncludeDownstreamStart(
     return !(typeof hash === 'string' && hash.trim())
   }
   if (node.type === 'generation' || node.type === 'audio') {
+    if (isPassiveCarrierNode(node, graph)) return false
     const data = node.data as Partial<GenerationData & AudioData>
     if (typeof data.assetHash === 'string' && data.assetHash.trim()) return false
     const ownPrompt = (data.prompt ?? '').trim() || presetPromptSuffix(data as Partial<GenerationData>).trim()

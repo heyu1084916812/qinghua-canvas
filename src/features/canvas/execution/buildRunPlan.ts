@@ -25,6 +25,7 @@ import { directDownstream } from '../../../domain/canvas/graph/upstreamOf'
 import { indexNodes } from '../../../domain/canvas/model/graph'
 import { toWorldRect } from '../../../domain/canvas/geometry/coords'
 import { expandInputs, expansionCount } from '../../../domain/canvas/execution/collectionExpand'
+import { claimPassiveCarrier, existingPassiveCarriersOf } from '../../../domain/canvas/execution/passiveCarriers'
 import { createId } from '../../../shared/id'
 import { generatedNodeTitle } from '../../../domain/canvas/naming/autoTitle'
 import { defaultWebChannels, findWebChannelModel, parseWebModelId } from '../../../domain/shared/webChannels'
@@ -111,6 +112,9 @@ export interface CanvasRunTask extends SharedRunTask {
   collectionItemType?: NodeType | null
   /** 网页单次请求动态返回多张图时（豆包/元宝/Grok），落位期按实际返回张数各建一节点 */
   dynamicMultiOutput?: boolean
+  /** 混合复用旧承载 + 新增承载计划中，新建槽位的局部序号与总数（#1384） */
+  newSlotIndex?: number
+  newSlotCount?: number
 }
 
 /**
@@ -232,6 +236,8 @@ export function buildRunPlan(
    */
   opts: {
     reuseOriginNode?: boolean
+    /** 工作流整组/向下运行中，原地复用源节点已产出的被动承载结果节点（旧图自动进历史，超量才新建，#1384）。 */
+    reuseExistingCarriers?: boolean
     /** 工作流整组/向下运行中，有上游入边的节点重跑只吃上游输入，不再把自己上一轮旧图混成参考图。 */
     excludeOriginSelfAsset?: boolean
     /** 正在被其他计划写入的节点不能再次作为空槽复用。 */
@@ -350,6 +356,11 @@ export function buildRunPlan(
      */
     const inputs = spec.collectInputs({ node: effectiveNode, graph: working })
     const expansions = expandInputs(inputs)
+    const reusableCarriers =
+      opts.reuseExistingCarriers === true && node.id === originNodeId && !newDownstream
+        ? existingPassiveCarriersOf(node.id, working, opts.reservedNodeIds)
+        : []
+    const claimedCarrierIds = new Set<string>()
 
     expansions.forEach((expansion, seq) => {
       const request = spec.toRunRequest?.({
@@ -390,13 +401,25 @@ export function buildRunPlan(
           singleShotForNode &&
           node.id === originNodeId &&
           opts.reuseOriginNode === true
-        const slot: SlotPlan = inPlaceSelf
-          ? { kind: 'reuse', nodeId: node.id }
-          : slots.length > 0
-            ? slots[Math.min(slotCursor, slots.length - 1)]!
-            : inContainer
-              ? { kind: 'new', title: `${node.title}的输出`, connectFrom: node.id }
-              : { kind: 'reuse', nodeId: node.id }
+        let slot: SlotPlan
+        if (reusableCarriers.length > 0) {
+          const preferredId =
+            c === 0 && expansion.itemNodeId
+              ? (index.get(expansion.itemNodeId)?.data as Partial<GenerationData> | undefined)?.batchResultNodeId
+              : undefined
+          const matched = claimPassiveCarrier(reusableCarriers, claimedCarrierIds, preferredId)
+          slot = matched
+            ? { kind: 'reuse', nodeId: matched.id, reuseCarrier: true }
+            : { kind: 'new', title: `${node.title}的输出`, connectFrom: node.id }
+        } else {
+          slot = inPlaceSelf
+            ? { kind: 'reuse', nodeId: node.id }
+            : slots.length > 0
+              ? slots[Math.min(slotCursor, slots.length - 1)]!
+              : inContainer
+                ? { kind: 'new', title: `${node.title}的输出`, connectFrom: node.id }
+                : { kind: 'reuse', nodeId: node.id }
+        }
         /**
          * 分组内衍生载体统一落在分组外右侧（`parentId: null`，#1313），防止被分组边框截断或贴在一起；
          * 批量容器内仍归属原批量容器。完整 `graph.nodes` 取父分组世界坐标以避开分组右缘。
@@ -633,7 +656,20 @@ export function buildRunPlan(
     }
   })
 
-  return { id: createId('plan'), tasks: titledTasks, scope, mode: executionMode, newDownstream }
+  const newSlotTasks = titledTasks.filter((t) => t.slot.kind === 'new')
+  const finalTasks =
+    newSlotTasks.length > 0 && newSlotTasks.length < titledTasks.length
+      ? (() => {
+          let newIdx = 0
+          return titledTasks.map((t) =>
+            t.slot.kind === 'new'
+              ? { ...t, newSlotIndex: newIdx++, newSlotCount: newSlotTasks.length }
+              : t,
+          )
+        })()
+      : titledTasks
+
+  return { id: createId('plan'), tasks: finalTasks, scope, mode: executionMode, newDownstream }
 }
 
 /** 来源节点的父容器类型：只有能把生成节点装进去的三种容器才算，其余一律视为顶层 */

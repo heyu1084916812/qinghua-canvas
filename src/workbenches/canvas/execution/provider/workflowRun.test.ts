@@ -416,4 +416,138 @@ describe('workflowRun 多阶段波次工作流集成 (#1311)', () => {
     expect(outB).toEqual({ ok: true, executedCount: 1, failedCount: 0 })
     expect(controllers.size).toBe(0)
   })
+
+  it('#1384 批量工作流二次「向下运行」原地刷新已有承载节点并写历史，同时保留批量目标节点自身衣服参考图与增减项容错', async () => {
+    const platform = createMemoryPlatform()
+    const store = createCanvasStore({ platform, projectId: 'p1', debounceMs: 0 })
+    store.dispatch({
+      kind: 'node.create',
+      projectId: 'p1',
+      type: 'batch',
+      id: 'batch-1',
+      at: { x: 0, y: 0 },
+      data: { childIds: ['b-1', 'b-2', 'b-3'], hiddenIds: [], hiddenPromptIds: [] } as never,
+    })
+    for (const [idx, id] of (['b-1', 'b-2', 'b-3'] as const).entries()) {
+      store.dispatch({
+        kind: 'node.create',
+        projectId: 'p1',
+        type: 'generation',
+        id,
+        parentId: 'batch-1',
+        at: { x: idx * 240, y: 40 },
+        data: {
+          ...generationSpec.createDefaultData(),
+          assetHash: `h-model-${idx + 1}`,
+          batchResultNodeId: idx === 0 ? 'out-2' : idx === 1 ? 'out-1' : undefined,
+        },
+      })
+    }
+    // 目标节点自身带衣服参考图（对应用户图二拓扑），连接上游批量节点与 2 个已有承载节点
+    store.dispatch({
+      kind: 'node.create',
+      projectId: 'p1',
+      type: 'generation',
+      id: 'mid-shirt',
+      at: { x: 760, y: 40 },
+      title: '把图一人物的衣服替',
+      data: {
+        ...generationSpec.createDefaultData(),
+        assetHash: 'h-shirt-ref',
+        prompt: '把图一人物的衣服替换成图二的衣服',
+        channelId: 'c1',
+        model: 'm1',
+        count: 1,
+      },
+    })
+    for (const [idx, id] of (['out-1', 'out-2'] as const).entries()) {
+      store.dispatch({
+        kind: 'node.create',
+        projectId: 'p1',
+        type: 'generation',
+        id,
+        at: { x: 1120, y: idx * 240 },
+        title: `把图一人物的衣服替-0${idx + 1}`,
+        data: {
+          ...generationSpec.createDefaultData(),
+          assetHash: `h-old-out-${idx + 1}`,
+          assetMime: 'image/png',
+          prompt: '',
+          __carrierOf: 'mid-shirt',
+        },
+      })
+      store.dispatch({ kind: 'edge.connect', source: 'mid-shirt', target: id })
+    }
+    store.dispatch({ kind: 'edge.connect', source: 'batch-1', target: 'mid-shirt' })
+
+    const seenSlots: unknown[] = []
+    const seenAssetsPerTask: string[][] = []
+    const placementTargets: string[] = []
+    const outcome = await runCanvasWorkflow(
+      { kind: 'downstream', startNodeId: 'batch-1' },
+      'batch-1',
+      new AbortController().signal,
+      {
+        getSnapshot: () => store.getSnapshot(),
+        notify: vi.fn(),
+        flush: async () => {},
+        activeRunNodeIds: () => new Set(),
+        updateRunStates: vi.fn(),
+        runPromptNode: async () => 'none',
+        runLoopNode: async () => ({ ok: true, planId: 'l', executedNodeIds: [] }),
+        runFusionNode: async () => true,
+        launchPlan: async (plan) => {
+          const placement = createCanvasPlacement(
+            () => 'p1',
+            (id) => store.getSnapshot().nodes.find((n) => n.id === id),
+          )
+          plan.tasks.forEach((task, i) => {
+            seenSlots.push(task.slot)
+            seenAssetsPerTask.push(
+              task.request.inputs
+                .filter((inp): inp is Extract<typeof inp, { kind: 'asset' }> => inp.kind === 'asset')
+                .map((inp) => inp.assetHash),
+            )
+            // 模拟 runEngine：seq > 0 时 isRepeat=true，reuseCarrier 必须仍原地返回 targetId 而不新建节点
+            const beginRes = placement.begin(task, {
+              slotIndex: i,
+              slotCount: plan.tasks.length,
+              isRepeat: i > 0,
+            })
+            placementTargets.push(beginRes.targetId)
+            for (const cmd of beginRes.commands) store.dispatch(cmd)
+            for (const cmd of placement.commit(task, beginRes.targetId, [
+              { hash: `h-new-out-${i + 1}`, mime: 'image/png', bytes: new Uint8Array([1]), width: 120, height: 120 },
+            ])) {
+              store.dispatch(cmd)
+            }
+          })
+          return { ok: true, planId: plan.id, executedNodeIds: placementTargets }
+        },
+      },
+    )
+
+    expect(outcome).toEqual({ ok: true, executedCount: 1, failedCount: 0 })
+    // 1. 前 2 项按 batchResultNodeId 精准匹配 out-2 / out-1 原地复用，第 3 项新增节点（newSlotIndex=0, newSlotCount=1）
+    expect(seenSlots[0]).toEqual({ kind: 'reuse', nodeId: 'out-2', reuseCarrier: true })
+    expect(seenSlots[1]).toEqual({ kind: 'reuse', nodeId: 'out-1', reuseCarrier: true })
+    expect(seenSlots[2]).toMatchObject({ kind: 'new', connectFrom: 'mid-shirt' })
+    expect(placementTargets[0]).toBe('out-2')
+    expect(placementTargets[1]).toBe('out-1')
+    expect(placementTargets[2]).not.toBe('out-1')
+    expect(placementTargets[2]).not.toBe('out-2')
+    // 2. 每个任务都同时带上 mid-shirt 自身衣服参考图 + 批量人物图（与单点生成顺序完全一致）
+    expect(seenAssetsPerTask[0]).toEqual(['h-shirt-ref', 'h-model-1'])
+    expect(seenAssetsPerTask[1]).toEqual(['h-shirt-ref', 'h-model-2'])
+    expect(seenAssetsPerTask[2]).toEqual(['h-shirt-ref', 'h-model-3'])
+    // 3. 复用节点已写入新图并保留旧图进 assetHistory，且原名称未变
+    const out1 = store.getSnapshot().nodes.find((n) => n.id === 'out-1')!
+    const out2 = store.getSnapshot().nodes.find((n) => n.id === 'out-2')!
+    expect(out2.title).toBe('把图一人物的衣服替-02')
+    expect((out2.data as { assetHash?: string; assetHistory?: { hash: string }[] }).assetHash).toBe('h-new-out-1')
+    expect((out2.data as { assetHistory?: { hash: string }[] }).assetHistory?.map((h) => h.hash)).toEqual(['h-old-out-2'])
+    expect(out1.title).toBe('把图一人物的衣服替-01')
+    expect((out1.data as { assetHash?: string }).assetHash).toBe('h-new-out-2')
+    expect((out1.data as { assetHistory?: { hash: string }[] }).assetHistory?.map((h) => h.hash)).toEqual(['h-old-out-1'])
+  })
 })
