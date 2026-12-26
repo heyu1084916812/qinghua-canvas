@@ -5,7 +5,8 @@ import { toWorldRectInGraph } from '../../../domain/canvas/geometry/coords'
 import { getSpec } from '../../../domain/canvas/nodeSpecs/registry'
 import { portDeclOf } from '../../../domain/canvas/nodeSpecs/ports'
 import { portAnchorWorld } from '../../../features/canvas/useEdgeDrag'
-import { getBezierPath, Position } from '@xyflow/react'
+import { getBezierPath, getSmoothStepPath, getStraightPath, Position } from '@xyflow/react'
+import type { CanvasEdgeStyle } from '../../../domain/ui/workspacePrefs'
 
 /**
  * 所有自绘连线（手势层 / 容器子边）都走 RF 的 `getBezierPath`：与 `QhEdge` 逐字同一条曲线，
@@ -99,6 +100,7 @@ export function childEdgePaths(
   graph: GraphSnapshot,
   viewport: { x: number; y: number; zoom: number },
   selection: readonly string[],
+  edgeStyle: CanvasEdgeStyle = 'bezier',
 ): ChildEdgePath[] {
   const index = indexNodes(graph.nodes)
   const zoom = viewport.zoom || 1
@@ -120,19 +122,25 @@ export function childEdgePaths(
      */
     const from = portAnchorWorld(toWorldRectInGraph(src, graph), srcDecl)
     const to = portAnchorWorld(toWorldRectInGraph(tgt, graph), tgtDecl)
-    const [bezier, labelX, labelY] = getBezierPath({
+    const pathParams = {
       sourceX: from.x,
       sourceY: from.y,
       sourcePosition: srcDecl.side === 'left' ? Position.Left : Position.Right,
       targetX: to.x,
       targetY: to.y,
       targetPosition: tgtDecl.side === 'right' ? Position.Right : Position.Left,
-    })
+    }
+    const [rawPath, labelX, labelY] =
+      edgeStyle === 'step'
+        ? getSmoothStepPath({ ...pathParams, borderRadius: 12 })
+        : edgeStyle === 'straight'
+          ? getStraightPath(pathParams)
+          : getBezierPath(pathParams)
     out.push({
       id: e.id,
       source: e.source,
       target: e.target,
-      d: toScreenPath(bezier, viewport, zoom),
+      d: toScreenPath(rawPath, viewport, zoom),
       midX: Math.round((labelX - viewport.x) * zoom * 1000) / 1000,
       midY: Math.round((labelY - viewport.y) * zoom * 1000) / 1000,
       related: selection.includes(e.source) || selection.includes(e.target),

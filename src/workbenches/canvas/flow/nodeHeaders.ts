@@ -31,12 +31,11 @@ export function nodeHeaderLabels(
   previousLabels: readonly NodeHeaderLabel[] = [],
 ): NodeHeaderLabel[] {
   const byId = new Map(nodes.map((node) => [node.id, node]))
-  const previousById = new Map(
-    previousNodes.map((node, index) => [
-      node.id,
-      { node, label: previousLabels[index] },
-    ]),
-  )
+  // 严格按 node.id 分别索引上一帧节点与标题，严禁按数组下标对齐：
+  // 画布存在被过滤掉外置标题的节点（如 sticky 便签）时，previousNodes 与 previousLabels
+  // 长度不等，按 index 配对会让便签之后的所有节点错拿相邻节点标签，引发拖动重影与复制丢名（#1379）。
+  const previousNodeById = new Map(previousNodes.map((node) => [node.id, node]))
+  const previousLabelById = new Map(previousLabels.map((label) => [label.id, label]))
   const children = new Map<string, NodeSnapshot[]>()
   for (const node of nodes) {
     if (!node.parentId) continue
@@ -69,8 +68,9 @@ export function nodeHeaderLabels(
   return nodes
     .filter((node) => node.type !== 'sticky')
     .map((node) => {
-    const previous = !node.parentId ? previousById.get(node.id) : null
-    if (previous?.node === node && previous.label) return previous.label
+    const previousNode = !node.parentId ? previousNodeById.get(node.id) : null
+    const previousLabel = previousNode === node ? previousLabelById.get(node.id) : undefined
+    if (previousLabel && previousLabel.id === node.id) return previousLabel
     const pixels = assetPixelsOf(node)
     const parent = node.parentId ? byId.get(node.parentId) : null
     const batchRect = batchRects.get(node.id)

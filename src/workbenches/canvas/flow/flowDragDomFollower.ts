@@ -1,4 +1,10 @@
-import { getBezierPath, Position } from '@xyflow/react'
+import {
+  getBezierPath,
+  getSmoothStepPath,
+  getStraightPath,
+  Position,
+} from '@xyflow/react'
+import type { CanvasEdgeStyle } from '../../../domain/ui/workspacePrefs'
 import { toScreenPath } from './childEdges'
 
 export interface FlowNodeDragStart {
@@ -27,6 +33,7 @@ export interface FlowDragEdgePathSnapshot {
   target: string
   sourcePosition: Position
   targetPosition: Position
+  edgeStyle?: CanvasEdgeStyle
   scale: number
   paths: PathTarget[]
   deleteButton: { element: Element; transform: string } | null
@@ -39,13 +46,41 @@ export interface FlowDragFollowers {
   childEdges: FlowDragEdgePathSnapshot[]
 }
 
-const BEZIER_PATH =
-  /^M\s*([^,\s]+),([^\s]+)\s+C\s*([^,\s]+),([^\s]+)\s+([^,\s]+),([^\s]+)\s+([^,\s]+),([^\s]+)$/i
+const EDGE_PATH_ALLOWED = /^[MLQC\s,.\d+-eE]+$/i
+const EDGE_START_RE = /^M\s*(-?\d*\.?\d+(?:e[-+]?\d+)?)[,\s]+(-?\d*\.?\d+(?:e[-+]?\d+)?)/i
+const NUMBER_TOKEN_RE = /-?\d*\.?\d+(?:e[-+]?\d+)?/gi
 
 const esc = (value: string) => value.replace(/["\\]/g, '\\$&')
 
 function positionOf(value: string | null, fallback: Position): Position {
   return value === Position.Left || value === Position.Right ? value : fallback
+}
+
+function edgeStyleOf(value: string | null): CanvasEdgeStyle | undefined {
+  return value === 'bezier' || value === 'step' || value === 'straight' ? value : undefined
+}
+
+function inferEdgeStyle(path: string, explicit?: CanvasEdgeStyle): CanvasEdgeStyle {
+  if (explicit) return explicit
+  if (/C/i.test(path)) return 'bezier'
+  if (/Q/i.test(path)) return 'step'
+  const lineCmds = path.match(/L/gi)
+  if (lineCmds && lineCmds.length > 1) return 'step'
+  return 'straight'
+}
+
+function parseEdgeEndpoints(path: string): [number, number, number, number] | null {
+  const trimmed = path.trim()
+  if (!EDGE_START_RE.test(trimmed) || !EDGE_PATH_ALLOWED.test(trimmed)) return null
+  if (!/[CL]/i.test(trimmed)) return null
+  const rawNums = trimmed.match(NUMBER_TOKEN_RE)
+  if (!rawNums || rawNums.length < 4 || rawNums.length % 2 !== 0) return null
+  const sx = Number(rawNums[0])
+  const sy = Number(rawNums[1])
+  const tx = Number(rawNums[rawNums.length - 2])
+  const ty = Number(rawNums[rawNums.length - 1])
+  if (![sx, sy, tx, ty].every(Number.isFinite)) return null
+  return [sx, sy, tx, ty]
 }
 
 export function writeFlowNodeDragDomPositions(
@@ -65,8 +100,9 @@ export function writeFlowNodeDragDomPositions(
 }
 
 /**
- * Re-solves the edge with React Flow's own `getBezierPath` from the moved
- * endpoints, so the curve mid-drag is the one RF commits on release (no snap).
+ * Re-solves the edge with React Flow's own path solver (`getBezierPath`,
+ * `getSmoothStepPath`, or `getStraightPath`) from the moved endpoints, so the
+ * edge mid-drag matches what RF commits on release with zero snap (#1379).
  * `dx/dy` are world units; `scale` maps the path's units to world units.
  */
 export function rebuildFlowEdgePath(
@@ -75,21 +111,32 @@ export function rebuildFlowEdgePath(
   moveTarget: boolean,
   dx: number,
   dy: number,
-  options: { scale?: number; sourcePosition?: Position; targetPosition?: Position } = {},
+  options: {
+    scale?: number
+    sourcePosition?: Position
+    targetPosition?: Position
+    edgeStyle?: CanvasEdgeStyle
+  } = {},
 ): { path: string; midX: number; midY: number } | null {
-  const match = BEZIER_PATH.exec(path)
-  if (!match) return null
-  const v = match.slice(1).map(Number)
-  if (v.some((value) => !Number.isFinite(value))) return null
+  const endpoints = parseEdgeEndpoints(path)
+  if (!endpoints) return null
+  const [sx, sy, tx, ty] = endpoints
   const scale = options.scale || 1
-  const [d, midX, midY] = getBezierPath({
-    sourceX: v[0]! / scale + (moveSource ? dx : 0),
-    sourceY: v[1]! / scale + (moveSource ? dy : 0),
+  const style = inferEdgeStyle(path, options.edgeStyle)
+  const pathParams = {
+    sourceX: sx / scale + (moveSource ? dx : 0),
+    sourceY: sy / scale + (moveSource ? dy : 0),
     sourcePosition: options.sourcePosition ?? Position.Right,
-    targetX: v[6]! / scale + (moveTarget ? dx : 0),
-    targetY: v[7]! / scale + (moveTarget ? dy : 0),
+    targetX: tx / scale + (moveTarget ? dx : 0),
+    targetY: ty / scale + (moveTarget ? dy : 0),
     targetPosition: options.targetPosition ?? Position.Left,
-  })
+  }
+  const [d, midX, midY] =
+    style === 'step'
+      ? getSmoothStepPath({ ...pathParams, borderRadius: 12 })
+      : style === 'straight'
+        ? getStraightPath(pathParams)
+        : getBezierPath(pathParams)
   if (scale === 1) return { path: d, midX, midY }
   return { path: toScreenPath(d, { x: 0, y: 0 }, scale), midX: midX * scale, midY: midY * scale }
 }
@@ -120,6 +167,7 @@ function snapshotOf(
     target,
     sourcePosition: positionOf(visual.getAttribute('data-edge-source-position'), Position.Right),
     targetPosition: positionOf(visual.getAttribute('data-edge-target-position'), Position.Left),
+    edgeStyle: edgeStyleOf(visual.getAttribute('data-edge-style')),
     scale,
     paths,
     deleteButton: deleteEl ? { element: deleteEl, transform: deleteEl.getAttribute('transform') ?? '' } : null,

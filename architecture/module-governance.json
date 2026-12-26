@@ -14313,10 +14313,10 @@
     {
       "module": "src/workbenches/canvas/flow/flowDragDomFollower.ts",
       "owner": "canvas-flow-ui",
-      "responsibility": "在拖动指针帧内直接更新节点 transform 与相连贝塞尔线，避免等待受控 store 提交。",
+      "responsibility": "在拖动指针帧内直接更新节点 transform 与相连边路径（贝塞尔/折线/直线），避免等待受控 store 提交。",
       "owns": [
         "拖动节点 wrapper 的即时 transform",
-        "相连边路径按 RF getBezierPath 重算与命中线 / 删除按钮同步",
+        "相连边路径按 RF getBezierPath / getSmoothStepPath / getStraightPath 重算与命中线 / 删除按钮同步",
         "选中态重渲染替换边 DOM 后按 edge id 重新绑定当前 path",
         "标题层、端口层、容器子边的同帧跟随与清理"
       ],
@@ -14338,7 +14338,7 @@
         "src/workbenches/canvas/flow/flowDragDomFollower.test.ts",
         "scripts/test-canvas-performance.test.mjs"
       ],
-      "budget": 270
+      "budget": 340
     },
     {
       "module": "src/workbenches/canvas/flow/useFlowNodeDragDomFollow.ts",

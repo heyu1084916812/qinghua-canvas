@@ -1,5 +1,6 @@
-import { memo, useId, useMemo, useRef } from 'react'
+import { memo, useId, useMemo, useRef, useSyncExternalStore } from 'react'
 import { useCanvasStore, useEdgeSelection, useGraph, useSelection, useViewportState } from '../storeContext'
+import { getWorkspacePrefs, subscribeWorkspacePrefs } from '../../../state/ui/workspacePrefs'
 import { childEdgeIdSet, childEdgePaths } from './childEdges'
 import { childEdgeHitClip } from './childEdgeHitClip'
 import styles from './FlowChildEdgeLayer.module.css'
@@ -54,11 +55,16 @@ const ChildEdgeViewport = memo(function ChildEdgeViewport({
 }) {
   const viewport = useViewportState()
   const store = useCanvasStore()
+  const prefs = useSyncExternalStore(
+    subscribeWorkspacePrefs,
+    getWorkspacePrefs,
+    getWorkspacePrefs,
+  )
   const clipId = useId()
   const clip = useMemo(() => hitOnly ? childEdgeHitClip(graph.nodes) : undefined, [graph.nodes, hitOnly])
   const drawn = useMemo(
-    () => childEdgePaths(graph, viewport, selection),
-    [graph, viewport, selection],
+    () => childEdgePaths(graph, viewport, selection, prefs.edgeStyle),
+    [graph, viewport, selection, prefs.edgeStyle],
   )
   if (drawn.length === 0) return null
   const removeChildEdge = (id: string) => {
@@ -114,6 +120,7 @@ const ChildEdgeViewport = memo(function ChildEdgeViewport({
               data-edge-selected={selected ? 'true' : undefined}
               data-edge-source={p.source}
               data-edge-target={p.target}
+              data-edge-style={prefs.edgeStyle}
               data-edge-flowing={flowingEdgeIds?.has(p.id) ? 'true' : undefined}
             />
           )

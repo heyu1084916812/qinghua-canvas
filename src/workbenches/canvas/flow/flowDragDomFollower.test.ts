@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { getBezierPath, Position } from '@xyflow/react'
+import { getBezierPath, getSmoothStepPath, getStraightPath, Position } from '@xyflow/react'
 import {
   captureFlowDragFollowers,
   clearFlowDragFollowers,
@@ -35,8 +35,49 @@ describe('flow drag DOM follower', () => {
     )
   })
 
+  it('re-solves straight and smooth-step edges accurately during direct drag (#1379)', () => {
+    const [straight0] = getStraightPath({ sourceX: 100, sourceY: 50, targetX: 260, targetY: 140 })
+    const [straight1, sMidX, sMidY] = getStraightPath({
+      sourceX: 100,
+      sourceY: 50,
+      targetX: 340,
+      targetY: 220,
+    })
+    expect(
+      rebuildFlowEdgePath(straight0, false, true, 80, 80, { edgeStyle: 'straight' }),
+    ).toEqual({ path: straight1, midX: sMidX, midY: sMidY })
+    // 未显式传 edgeStyle 时也能按 M...L... 自动推断为直线
+    expect(rebuildFlowEdgePath(straight0, false, true, 80, 80)).toEqual({
+      path: straight1,
+      midX: sMidX,
+      midY: sMidY,
+    })
+
+    const stepParams0 = {
+      sourceX: 100,
+      sourceY: 50,
+      sourcePosition: Position.Right,
+      targetX: 260,
+      targetY: 140,
+      targetPosition: Position.Left,
+      borderRadius: 12,
+    }
+    const [step0] = getSmoothStepPath(stepParams0)
+    const [step1, stMidX, stMidY] = getSmoothStepPath({
+      ...stepParams0,
+      targetX: 310,
+      targetY: 190,
+    })
+    expect(rebuildFlowEdgePath(step0, false, true, 50, 50, { edgeStyle: 'step' })).toEqual({
+      path: step1,
+      midX: stMidX,
+      midY: stMidY,
+    })
+  })
+
   it('ignores unsupported path syntax instead of writing junk', () => {
-    expect(rebuildFlowEdgePath('M 0 0 L 10 10', true, false, 4, 4)).toBeNull()
+    expect(rebuildFlowEdgePath('M 0 0 A 10 10 0 0 1 20 20', true, false, 4, 4)).toBeNull()
+    expect(rebuildFlowEdgePath('M 0 0 Z', true, false, 4, 4)).toBeNull()
   })
 
   it('moves the delete button to the new midpoint and never rewrites its cross', () => {

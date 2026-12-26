@@ -174,4 +174,35 @@ describe('node header overlay', () => {
     expect(second[1]).not.toBe(first[1])
     expect(second[1].x).toBe(260)
   })
+
+  it('never shifts, duplicates, or drops labels when sticky notes exist during drag and duplicate (#1379)', () => {
+    const img = node({ id: 'img', title: '安贝尔-透明底', x: 0, y: 0 })
+    const sticky = node({ id: 'sticky-1', type: 'sticky', title: '便签', x: 40, y: 300 })
+    const p1 = node({ id: 'p1', type: 'prompt', title: '提示词', x: 300, y: 0 })
+    const p2 = node({ id: 'p2', type: 'prompt', title: '音频', x: 300, y: 200 })
+    const p3 = node({ id: 'p3', type: 'prompt', title: '提示词', x: 600, y: 0 })
+
+    const n0 = [img, sticky, p1, p2, p3]
+    const l0 = nodeHeaderLabels(n0)
+    expect(l0.map((l) => l.id)).toEqual(['img', 'p1', 'p2', 'p3'])
+
+    // 1. 拖动 p2 后再次生成标题：所有 id 唯一、p1/p3 不错位、p2 不留旧位残影
+    const p2Moved = { ...p2, x: 420, y: 260 }
+    const n1 = [img, sticky, p1, p2Moved, p3]
+    const l1 = nodeHeaderLabels(n1, n0, l0)
+    expect(l1.map((l) => l.id)).toEqual(['img', 'p1', 'p2', 'p3'])
+    expect(new Set(l1.map((l) => l.id)).size).toBe(4)
+    expect(l1.find((l) => l.id === 'p1')?.x).toBe(300)
+    expect(l1.find((l) => l.id === 'p2')).toMatchObject({ title: '音频', x: 420, y: 260 })
+    expect(l1.find((l) => l.id === 'p3')?.x).toBe(600)
+
+    // 2. 复制第一个下游节点 p1：p1 标题不丢失且不出现多重重叠标题
+    const p1Copy = node({ id: 'p1-copy', type: 'prompt', title: '提示词', x: 300, y: 120 })
+    const n2 = [img, sticky, p1, p2Moved, p3, p1Copy]
+    const l2 = nodeHeaderLabels(n2, n1, l1)
+    expect(l2.map((l) => l.id)).toEqual(['img', 'p1', 'p2', 'p3', 'p1-copy'])
+    expect(new Set(l2.map((l) => l.id)).size).toBe(5)
+    expect(l2.find((l) => l.id === 'p1')).toMatchObject({ title: '提示词', x: 300, y: 0 })
+    expect(l2.find((l) => l.id === 'p1-copy')).toMatchObject({ title: '提示词', x: 300, y: 120 })
+  })
 })

@@ -1,5 +1,9 @@
+import { useSyncExternalStore } from 'react'
+import { getSmoothStepPath, Position } from '@xyflow/react'
 import { useViewportStateWhen } from '../storeContext'
 import type { LinkDraft } from '../../../features/canvas/useEdgeDrag'
+import type { CanvasEdgeStyle } from '../../../domain/ui/workspacePrefs'
+import { getWorkspacePrefs, subscribeWorkspacePrefs } from '../../../state/ui/workspacePrefs'
 import styles from './FlowDraftLayer.module.css'
 
 interface ScreenPoint {
@@ -8,11 +12,31 @@ interface ScreenPoint {
 }
 
 /**
- * 一条草稿曲线（**屏幕坐标**，与老表面 `EdgeLayer.draftPath` 同一条形状）：
- * 两端横向延展，方向随**被拖端点所在的那一侧**翻转 —— 用几何侧（`fromSide`）而不是
- * 入 / 出语义：融合节点的 `patch` 是"输入口但长在右侧"，按语义判会朝左伸、线从节点里穿出去。
+ * 一条草稿连线（**屏幕坐标**），按当前工作区 `edgeStyle` 渲染贝塞尔 / 折线 / 直线，
+ * 两端延展方向随**被拖端点所在的那一侧**翻转（#1379）。
  */
-function draftPath(from: ScreenPoint, to: ScreenPoint, fromSide: 'left' | 'right', zoom: number): string {
+function draftPath(
+  from: ScreenPoint,
+  to: ScreenPoint,
+  fromSide: 'left' | 'right',
+  zoom: number,
+  edgeStyle: CanvasEdgeStyle,
+): string {
+  if (edgeStyle === 'straight') {
+    return `M ${from.x} ${from.y} L ${to.x} ${to.y}`
+  }
+  if (edgeStyle === 'step') {
+    const [d] = getSmoothStepPath({
+      sourceX: from.x,
+      sourceY: from.y,
+      sourcePosition: fromSide === 'right' ? Position.Right : Position.Left,
+      targetX: to.x,
+      targetY: to.y,
+      targetPosition: fromSide === 'right' ? Position.Left : Position.Right,
+      borderRadius: Math.max(4, 12 * zoom),
+    })
+    return d
+  }
   const dx = Math.max(40 * zoom, Math.abs(to.x - from.x) / 2)
   if (fromSide === 'right') {
     return `M ${from.x} ${from.y} C ${from.x + dx} ${from.y}, ${to.x - dx} ${to.y}, ${to.x} ${to.y}`
@@ -29,6 +53,11 @@ function draftPath(from: ScreenPoint, to: ScreenPoint, fromSide: 'left' | 'right
  */
 export function FlowDraftLayer({ draft }: { draft: LinkDraft | null }) {
   const viewport = useViewportStateWhen(draft !== null)
+  const prefs = useSyncExternalStore(
+    subscribeWorkspacePrefs,
+    getWorkspacePrefs,
+    getWorkspacePrefs,
+  )
   if (!draft) return null
   const toScreen = (p: { x: number; y: number }): ScreenPoint => ({
     x: (p.x - viewport.x) * viewport.zoom,
@@ -36,7 +65,7 @@ export function FlowDraftLayer({ draft }: { draft: LinkDraft | null }) {
   })
   const to = toScreen(draft.to)
   const paths = [draft.from, ...(draft.alsoFrom ?? [])].map((from) =>
-    draftPath(toScreen(from), to, draft.fromSide, viewport.zoom),
+    draftPath(toScreen(from), to, draft.fromSide, viewport.zoom, prefs.edgeStyle),
   )
   return (
     <svg className={styles.svg} aria-hidden>
