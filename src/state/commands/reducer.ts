@@ -11,7 +11,7 @@ import { canConnect } from '../../domain/canvas/graph/canConnect'
 import { canReparent, applyReparent, edgesToDropOnReparent } from '../../domain/canvas/graph/reparent'
 import { createId } from '../../shared/id'
 import { toPersistPlan, applyGraphPatches } from '../workbenches/canvas/persist'
-import { containerMinSize, groupFitSize } from '../../domain/canvas/layout/packContainer'
+import { containerMinSize, containerScale, groupFitSize } from '../../domain/canvas/layout/packContainer'
 import { CONTAINER_PADDING, GROUP_PADDING_TOP } from '../../domain/canvas/layout/constants'
 import { DEFAULT_SOURCE_PORT, DEFAULT_TARGET_PORT, edgeKey } from '../../domain/canvas/model/edge'
 
@@ -121,16 +121,12 @@ function fail(kind: Command['kind'], reason: string): never {
 }
 
 /**
- * **批量**节点的框：自动尺寸 vs 手工缩放（用户第 15 批 #335-①）。
+ * **批量**节点的框：等比保持当前单元格缩放倍数 `k` 并自适应新行列（#1406）。
  *
- * 批量的位置语义是格位 ⇒ 框天然 = 网格 + 四边 20（`containerMinSize`）。
- * 但用户把框拉大 = **把整套单元与素材一起放大**（`containerScale`），那是**手工尺寸**，
- * 自动路径不许把它按回网格：只有"当前框正好等于**上一个子节点数**的网格尺寸"
- *（⇒ 它是自动长出来的）才跟着子节点数变化；否则保持不动。
- *
- * 这条判据在批 14 的 #325 里被撤过一次 —— 当时"两个节点进批量下方空一片"的根因是
- * **打批量时那个包住内容的包装框**（比网格大得多、永远不等于网格尺寸）没被清掉；
- * 现在包装框改成直接按**网格尺寸**建（见 `wrapSelection`），判据于是成立。
+ * 用户手动拉大批量节点 = 同步放大里面的每个格子与留白（缩放倍数 `k = containerScale`）。
+ * 当增删子节点导致行列结构变化（例如 4 格 2×2 删成 3 格 3×1）时，如果外框死守旧尺寸不动，
+ * 新网格基准宽变大反而会把内部节点压小、下方还残留 2×2 空底；
+ * 按删前缩放倍数 `k` 等比换算新外框 `next * k`，可让内部节点保持原视觉大小、外框自动贴合新比例。
  */
 function batchFitPatches(
   patches: Patch[],
@@ -138,12 +134,18 @@ function batchFitPatches(
   prevCount: number,
   nextCount: number,
 ): void {
-  const prev = containerMinSize('batch', prevCount)
   const next = containerMinSize('batch', nextCount)
-  /** 手工缩放过的框：自动路径一个字都不动它 */
-  if (c.w !== prev.w || c.h !== prev.h) return
-  if (c.w === next.w && c.h === next.h) return
-  patches.push({ op: 'patch', table: 'nodes', id: c.id, changes: { w: next.w, h: next.h } })
+  if (nextCount === 0) {
+    if (c.w !== next.w || c.h !== next.h) {
+      patches.push({ op: 'patch', table: 'nodes', id: c.id, changes: { w: next.w, h: next.h } })
+    }
+    return
+  }
+  const scale = prevCount > 0 ? containerScale('batch', prevCount, { w: c.w, h: c.h }) : 1
+  const nextW = Math.max(next.w, Math.round(next.w * scale))
+  const nextH = Math.max(next.h, Math.round(next.h * scale))
+  if (c.w === nextW && c.h === nextH) return
+  patches.push({ op: 'patch', table: 'nodes', id: c.id, changes: { w: nextW, h: nextH } })
 }
 
 /** 跨表求逆：表之间相互独立，逐表调用 domain 的 invertPatches 后拼接 */

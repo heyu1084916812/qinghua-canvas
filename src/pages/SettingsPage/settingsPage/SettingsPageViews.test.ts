@@ -769,6 +769,42 @@ describe('SettingsPage 视图拆分', () => {
     /* #1144 起映射固定展示「实际配置的全部前端模型」：上游只有视频模型也照样列出这条图片映射。 */
     expect(irrelevantCategory).toContain('data-route-map-row="My Image"')
     expect(irrelevantCategory).toContain('data-route-map-filter="image"')
+
+    /* #1402 恒等占位映射（如 Midjourney -> Midjourney）在上游未勾选时显示「未映射」，且下拉选项全部平铺无分组小标题 */
+    const mjPreset = { id: 'Midjourney', label: 'Midjourney', category: 'image' as const, vendor: 'midjourney' as const }
+    const mjHtml = render(SettingsChannelRouteView, {
+      allGlobalModels: [mjPreset],
+      customModels: [],
+      uncommonModelIds: [],
+      activeModels: [
+        { id: 'gemini-3-pro-image', category: 'image', inputTypes: ['text'] },
+        { id: 'untyped-model', category: 'unknown', inputTypes: ['text'] },
+      ],
+      modelAddOpen: false,
+      modelFormOpen: false,
+      newModelName: '',
+      newModelCategory: 'image',
+      newModelVendor: 'midjourney',
+      showUncommonModels: true,
+      modelMap: { Midjourney: 'Midjourney' },
+      mapSaveNotice: null,
+      onModelAddOpenChange: () => {},
+      onModelFormOpenChange: () => {},
+      onNewModelNameChange: () => {},
+      onNewModelCategoryChange: () => {},
+      onNewModelVendorChange: () => {},
+      onAddGlobalModel: () => {},
+      onShowUncommonModelsChange: () => {},
+      onBindModel: () => {},
+      onModelUncommonChange: () => {},
+      onRemoveGlobalModel: () => {},
+      onRenameGlobalModel: () => {},
+    })
+    expect(mjHtml).toContain('data-route-map-row="Midjourney"')
+    expect(mjHtml).toContain('未映射')
+    expect(mjHtml).not.toContain('当前值')
+    expect(mjHtml).not.toContain('映射状态')
+    expect(mjHtml).not.toContain('当前映射')
   })
 
   it('渠道菜单覆盖内置渠道无删除与删除二次确认', () => {

@@ -40,12 +40,13 @@ import {
   type AgentToolContext,
 } from './tools'
 
-/** 始终开放给外部 Canvas MCP 的安全基础工具（11 个）。 */
+/** 始终开放给外部 Canvas MCP 的安全基础工具（12 个）。 */
 export const SAFE_GATEWAY_TOOL_NAMES = [
   'readGraph',
   'readAsset',
   'readResult',
   'readCapabilities',
+  'readSkill',
   'searchAssetLibrary',
   'listFlowTemplates',
   'focusCanvas',
@@ -85,6 +86,7 @@ const READ_GATEWAY_TOOLS = new Set<string>([
   'readAsset',
   'readResult',
   'readCapabilities',
+  'readSkill',
   'searchAssetLibrary',
   'listFlowTemplates',
 ])

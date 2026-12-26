@@ -61,10 +61,11 @@ describe('canvasMcpClients & layered gateway probe', () => {
     expect(parts.argsJoined).toBe('-NoProfile -File "E:\\my app\\canvas-mcp.ps1" -Dev')
   })
 
-  it('keeps UI tool lists in exact parity with CanvasGatewayBridge (11 safe + 14 edit)', () => {
+  it('keeps UI tool lists in exact parity with CanvasGatewayBridge (12 safe + 14 edit)', () => {
     expect([...SAFE_MCP_TOOL_NAMES]).toEqual([...SAFE_GATEWAY_TOOL_NAMES])
     expect([...EDIT_MCP_TOOL_NAMES]).toEqual([...EDIT_GATEWAY_TOOL_NAMES])
-    expect(SAFE_MCP_TOOL_NAMES.length + EDIT_MCP_TOOL_NAMES.length).toBe(25)
+    expect(SAFE_MCP_TOOL_NAMES).toContain('readSkill')
+    expect(SAFE_MCP_TOOL_NAMES.length + EDIT_MCP_TOOL_NAMES.length).toBe(26)
   })
 
   it('formats continue-canvas prompt with optional project context', () => {

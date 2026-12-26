@@ -97,6 +97,7 @@ describe('工具声明', () => {
       'readOperation',
       'readPage',
       'readResult',
+      'readSkill',
       'rememberMemory',
       'renameNode',
       'requestTaskConfirmation',

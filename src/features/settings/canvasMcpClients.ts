@@ -173,6 +173,7 @@ export const SAFE_MCP_TOOL_NAMES = [
   'readAsset',
   'readResult',
   'readCapabilities',
+  'readSkill',
   'searchAssetLibrary',
   'listFlowTemplates',
   'focusCanvas',

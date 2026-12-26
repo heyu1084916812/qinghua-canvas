@@ -26,6 +26,7 @@ export interface InstantiateFlowTemplateResult {
 }
 
 const REF_KEYS = ['childIds', 'linkedPromptNodeIds', 'hiddenIds', 'hiddenPromptIds', 'upstreamHidden', 'inputOrder']
+const SINGLE_REF_KEYS = ['batchResultNodeId', '__carrierOf']
 
 function orderParentsFirst(nodes: readonly FlowTemplateNode[]): FlowTemplateNode[] {
   const byId = new Map(nodes.map((n) => [n.id, n]))
@@ -54,6 +55,10 @@ function restoreBundledAssets(cleaned: NodeData, rawData: NodeData, allowed: Rea
     out.thumbOrder = [raw.assetHash]
   }
   if (typeof raw.compareWith === 'string' && allowed.has(raw.compareWith)) out.compareWith = raw.compareWith
+  if (typeof raw.batchResultHash === 'string' && allowed.has(raw.batchResultHash)) out.batchResultHash = raw.batchResultHash
+  for (const key of SINGLE_REF_KEYS) {
+    if (typeof raw[key] === 'string' && raw[key]) out[key] = raw[key]
+  }
   const crop = raw.cropContext as Record<string, unknown> | undefined
   if (crop && typeof crop === 'object') {
     const srcHash = (crop.source as { assetHash?: unknown } | undefined)?.assetHash
@@ -75,6 +80,11 @@ function remapDataRefs(
     const arr = rec[key]
     if (!Array.isArray(arr)) continue
     rec[key] = arr.filter((id): id is string => typeof id === 'string').map((id) => idMap.get(id)).filter((id): id is string => Boolean(id))
+  }
+  for (const key of SINGLE_REF_KEYS) {
+    const mapped = typeof rec[key] === 'string' && rec[key] ? idMap.get(rec[key] as string) : undefined
+    if (mapped) rec[key] = mapped
+    else if (key in rec) delete rec[key]
   }
   return data
 }
@@ -119,33 +129,22 @@ export function buildInstantiateFlowTemplateCommands(opts: {
     }
 
     commands.push({
-      kind: 'node.create',
-      projectId,
-      type: tplNode.type,
-      id: newId,
-      parentId: newParentId,
-      at,
-      size: { w: tplNode.w, h: tplNode.h },
-      title: tplNode.title,
-      data,
+      kind: 'node.create', projectId, type: tplNode.type, id: newId, parentId: newParentId,
+      at, size: { w: tplNode.w, h: tplNode.h }, title: tplNode.title, data,
     })
     createdNodeIds.push(newId)
     if (!newParentId) topLevelIds.push(newId)
     if (tplNode.disabled) disabledNewIds.push(newId)
   }
 
-  if (disabledNewIds.length > 0) {
-    commands.push({ kind: 'node.setDisabled', ids: disabledNewIds, disabled: true })
-  }
+  if (disabledNewIds.length > 0) commands.push({ kind: 'node.setDisabled', ids: disabledNewIds, disabled: true })
 
   for (const edge of template.edges) {
     const source = idMap.get(edge.source)
     const target = idMap.get(edge.target)
     if (!source || !target || source === target) continue
     commands.push({
-      kind: 'edge.connect',
-      source,
-      target,
+      kind: 'edge.connect', source, target,
       ...(edge.sourcePort ? { sourcePort: edge.sourcePort } : {}),
       ...(edge.targetPort ? { targetPort: edge.targetPort } : {}),
     })

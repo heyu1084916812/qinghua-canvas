@@ -55,18 +55,50 @@ describe('批量：贴住网格内容（#319 / 第 14 批第 2 条）', () => {
   })
 
   /**
-   * ★★ 口径在用户第 15 批 #335-① 改过：
-   * 「放大批量节点的话，里面的子节点和素材**同步放大**，这样才能保持留白规则」
-   * ⇒ 手工拖大的框是**缩放倍率**的表达，自动路径**不许**把它按回网格
-   *（批 14 那条"下次增删就收回"的断言因此反过来了）。缩回去只有手动 `refitContainer(tight)`。
+   * ★★ #335-① + #1406 口径：
+   * 手工拖大的批量框代表**当前格子视觉缩放倍率** `scale = containerScale('batch', prevCount, size)`。
+   * 增删子节点时保持该缩放倍率不变、按新网格行列等比自适应外框（不回弹默认 1×，也不会在 4→3 删卡时让卡片缩小或保留空行）；
+   * 仅手动 `refitContainer(tight)` 才把缩放倍率重置回默认 1× 网格尺寸。
    */
-  it('★★ 手工拖大的框（= 放大倍率）在下次子节点增删时**保持不动**', () => {
-    const { g, containerId, kidIds } = withContainer('batch', { w: 800, h: 600 })
-    const next = reduce({ kind: 'node.reparent', id: kidIds[0]!, toParent: containerId }, g).next
-    expect(sizeOf(next, containerId)).toEqual({ x: 0, y: 0, w: 800, h: 600 })
-    /** 手动「整理节点」才回到网格尺寸 */
-    const tight = reduce({ kind: 'node.refitContainer', id: containerId, mode: 'tight' }, next).next
-    expect(sizeOf(tight, containerId)).toEqual({ x: 0, y: 0, w: 240, h: 222 })
+  it('★★ 手工拖大的批量框在增删子节点时保持缩放倍率等比自适应，手动 tight 才重置回 1×', () => {
+    // 1. 已有 1 个子节点时手工等比拉大 2×（240×222 -> 480×444），再拖入第 2 个时保持 2×（456×222 -> 912×444）
+    const { g, containerId, kidIds } = withContainer('batch')
+    const one = reduce({ kind: 'node.reparent', id: kidIds[0]!, toParent: containerId }, g).next
+    const scaledOne = reduce(
+      { kind: 'node.resize', id: containerId, phase: 'end', rect: { x: 0, y: 0, w: 480, h: 444 } },
+      one,
+    ).next
+    const two = reduce({ kind: 'node.reparent', id: kidIds[1]!, toParent: containerId }, scaledOne).next
+    expect(sizeOf(two, containerId)).toEqual({ x: 0, y: 0, w: 912, h: 444 })
+    /** 手动「整理节点」才回到 1× 网格尺寸 */
+    const tight = reduce({ kind: 'node.refitContainer', id: containerId, mode: 'tight' }, two).next
+    expect(sizeOf(tight, containerId)).toEqual({ x: 0, y: 0, w: 456, h: 222 })
+
+    // 2. #1406 回归：4 个节点（2×2 网格，最小 456×420）手工等比拉大 1.68 倍到 766×706 后删除第 4 个 → 变 3×1（最小 672×222），
+    // 外框自动按同倍率 1.68× 自适应为约 1129×373，内部 3 张卡不缩小且底部不留空行
+    let g4 = emptyGraph()
+    g4 = reduce({ kind: 'node.create', projectId: 'p1', type: 'batch', at: { x: 0, y: 0 } }, g4).next
+    const bid = g4.nodes.find((n) => n.type === 'batch')!.id
+    const kids4: string[] = []
+    for (let i = 0; i < 4; i += 1) {
+      g4 = reduce({ kind: 'node.create', projectId: 'p1', type: 'prompt', at: { x: 600 + i * 260, y: 0 } }, g4).next
+      const kid = g4.nodes.at(-1)!.id
+      kids4.push(kid)
+      g4 = reduce({ kind: 'node.reparent', id: kid, toParent: bid }, g4).next
+    }
+    expect(sizeOf(g4, bid)).toMatchObject(containerMinSize('batch', 4)) // 456×420
+    const scaled = reduce(
+      { kind: 'node.resize', id: bid, phase: 'end', rect: { x: 0, y: 0, w: 766, h: 706 } },
+      g4,
+    ).next
+    const afterDel = reduce({ kind: 'node.delete', ids: [kids4[3]!] }, scaled).next
+    const box3 = sizeOf(afterDel, bid)
+    const min3 = containerMinSize('batch', 3) // 672×222
+    const scaleBefore = Math.min(766 / 456, 706 / 420)
+    const scaleAfter = Math.min(box3.w / min3.w, box3.h / min3.h)
+    expect(Math.abs(scaleAfter - scaleBefore)).toBeLessThan(0.01)
+    expect(box3.w).toBeGreaterThan(766)
+    expect(box3.h).toBeLessThan(400)
   })
 
   it('子节点拖出后框收回；删掉子节点也一样（并清掉 childIds 死引用）', () => {

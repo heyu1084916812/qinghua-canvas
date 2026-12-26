@@ -363,14 +363,17 @@ export function buildWorkflowHoverPreview(
     .sort((a, b) => a.y - b.y || a.x - b.x)
   for (const loopNode of loopNodes) {
     const items = collectLoopSpawnPreview(graph, loopNode, resolveFollowSourceRatio, occupiedRects, { reuseExistingCarriers: true })
-    const waveIndex = loopWaveMap.get(loopNode.id) ?? (includeStart ? 1 : 0)
+    const waveIndex = loopWaveMap.get(loopNode.id) ?? badges[loopNode.id]?.waveIndex ?? (includeStart ? 1 : 0)
     const num = WAVE_NUMS[waveIndex] ?? `#${waveIndex + 1}`
+    for (const s of items.targetSummaries) {
+      keepSet.add(s.targetId)
+      if (!badges[s.targetId]) badges[s.targetId] = { role: 'wave', waveIndex, badge: `${num} ${s.label}` }
+    }
     for (const carrierId of items.reusedCarrierIds) {
       keepSet.add(carrierId)
       if (!badges[carrierId]) badges[carrierId] = { role: 'wave', waveIndex, badge: `${num} 原地刷新·存历史` }
     }
-    spawnCells.push(...items.cells)
-    spawnEdges.push(...items.edges)
+    spawnCells.push(...items.cells); spawnEdges.push(...items.edges)
   }
 
   // 所有参与节点的祖先分组容器同步纳入 keepIds，保持语义完整

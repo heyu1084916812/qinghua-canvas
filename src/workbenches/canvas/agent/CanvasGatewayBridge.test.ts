@@ -23,19 +23,20 @@ function executor() {
 }
 
 describe('CanvasGatewayBridge', () => {
-  it('默认仅开放 11 个只读与非破坏画布工具', async () => {
+  it('默认仅开放 12 个只读与非破坏画布工具（含 readSkill）', async () => {
     const port = executor()
-    expect(SAFE_GATEWAY_TOOL_NAMES).toHaveLength(11)
+    expect(SAFE_GATEWAY_TOOL_NAMES).toHaveLength(12)
+    expect(SAFE_GATEWAY_TOOL_NAMES).toContain('readSkill')
     for (const tool of SAFE_GATEWAY_TOOL_NAMES) {
       const response = await handleCanvasGatewayTool({ tool, arguments: {} }, port)
       expect(response.ok).toBe(true)
     }
-    expect(port.read).toHaveBeenCalledTimes(6)
+    expect(port.read).toHaveBeenCalledTimes(7)
     expect(port.write).toHaveBeenCalledTimes(5)
 
     const cap = buildCanvasGatewayCapabilities(false)
     expect(cap.allowEditAndGenerate).toBe(false)
-    expect(cap.tools).toHaveLength(11)
+    expect(cap.tools).toHaveLength(12)
     expect(cap.denied).toEqual([...EDIT_GATEWAY_TOOL_NAMES, ...PROTECTED_GATEWAY_TOOL_NAMES])
   })
 
@@ -56,7 +57,7 @@ describe('CanvasGatewayBridge', () => {
     expect(port.write).not.toHaveBeenCalled()
   })
 
-  it('开启「允许生成与编辑」后实时解锁 25 工具，且永久受保护项仍禁止外部调用', async () => {
+  it('开启「允许生成与编辑」后实时解锁 26 工具，且永久受保护项仍禁止外部调用', async () => {
     const port = executor()
     expect(EDIT_GATEWAY_TOOL_NAMES).toHaveLength(14)
 
@@ -68,7 +69,7 @@ describe('CanvasGatewayBridge', () => {
       )
       expect(response.ok).toBe(true)
     }
-    expect(port.read).toHaveBeenCalledTimes(6)
+    expect(port.read).toHaveBeenCalledTimes(7)
     expect(port.write).toHaveBeenCalledTimes(19)
 
     for (const tool of PROTECTED_GATEWAY_TOOL_NAMES) {
@@ -84,12 +85,12 @@ describe('CanvasGatewayBridge', () => {
     const cap = buildCanvasGatewayCapabilities(true)
     expect(cap.allowEditAndGenerate).toBe(true)
     expect(cap.canvasOpen).toBe(true)
-    expect(cap.tools).toHaveLength(25)
+    expect(cap.tools).toHaveLength(26)
     expect(cap.denied).toEqual(['deleteNodes', 'deleteEdges', 'rememberMemory'])
 
     const closedCap = buildCanvasGatewayCapabilities(true, { canvasOpen: false })
     expect(closedCap.canvasOpen).toBe(false)
-    expect(closedCap.tools).toHaveLength(25)
+    expect(closedCap.tools).toHaveLength(26)
   })
 
   it('能力清单可通过 __capabilities 返回', async () => {
@@ -159,6 +160,17 @@ describe('CanvasGatewayBridge', () => {
         protocolCatalog: () => ({} as ReturnType<Parameters<typeof createAgentToolExtendedPorts>[0]['channels']['protocolCatalog']>),
         getState: () => ({ channels: [], selectedChannelId: null, routeStrategy: 'priority', loading: false, error: null } as unknown as ReturnType<Parameters<typeof createAgentToolExtendedPorts>[0]['channels']['getState']>),
       },
+      skills: [
+        {
+          id: 'builtin:ecom-hero',
+          name: '电商主图设计',
+          description: '输出高转化主图策划与分镜',
+          content: '# 电商主图规范\n第一步：提炼核心卖点。',
+          inputMode: 'any',
+          tags: ['电商', '主图'],
+          updatedAt: 1,
+        },
+      ],
     })
     const ctx: AgentToolContext = {
       store,
@@ -178,6 +190,18 @@ describe('CanvasGatewayBridge', () => {
       { allowEditAndGenerate: false },
     )
     expect(templates.ok).toBe(true)
+
+    const skillRes = await handleCanvasGatewayTool(
+      { tool: 'readSkill', arguments: { query: '电商主图' } },
+      realExecutor,
+      { allowEditAndGenerate: false },
+    )
+    expect(skillRes.ok).toBe(true)
+    expect((skillRes.result as { skill?: { id: string; content: string; scope: string } }).skill).toMatchObject({
+      id: 'builtin:ecom-hero',
+      scope: 'builtin',
+      content: '# 电商主图规范\n第一步：提炼核心卖点。',
+    })
 
     const connected = await handleCanvasGatewayTool(
       { tool: 'connectNodes', arguments: { edges: [{ source: 'pm-1', target: 'gen-1' }] } },

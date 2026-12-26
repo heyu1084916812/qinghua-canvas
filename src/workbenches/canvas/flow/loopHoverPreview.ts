@@ -15,6 +15,7 @@ export interface LoopSpawnPreviewItems {
   cells: Array<{ id: string; rect: CarrierRect; label: string }>
   edges: Array<{ fromPoint: { x: number; y: number }; toPoint: { x: number; y: number } }>
   reusedCarrierIds: string[]
+  targetSummaries: Array<{ targetId: string; label: string }>
 }
 
 export interface LoopSpawnPreviewOptions {
@@ -41,7 +42,7 @@ export function collectLoopSpawnPreview(
     .filter((n): n is NodeSnapshot => Boolean(n && !n.disabled))
     .filter((n) => n.type === 'generation' || n.type === 'batch')
     .filter((n) => (n.data as { __carrierOf?: string }).__carrierOf !== loopNode.id)
-  if (targets.length === 0) return { cells: [], edges: [], reusedCarrierIds: [] }
+  if (targets.length === 0) return { cells: [], edges: [], reusedCarrierIds: [], targetSummaries: [] }
 
   const params = normalizeLoopParams(loopNode.data)
   const upAssets = loopUpstreamAssets(loopNode, graph)
@@ -58,6 +59,7 @@ export function collectLoopSpawnPreview(
   const cells: LoopSpawnPreviewItems['cells'] = []
   const edges: LoopSpawnPreviewItems['edges'] = []
   const reusedCarrierIds: string[] = []
+  const targetSummaries: LoopSpawnPreviewItems['targetSummaries'] = []
 
   for (const target of targets) {
     const data = target.data as Partial<GenerationData>
@@ -74,6 +76,10 @@ export function collectLoopSpawnPreview(
       for (const c of reused) reusedCarrierIds.push(c.id)
     }
     const spawnCount = Math.max(0, total - reusedCount)
+    const targetLabel = reusedCount > 0
+      ? spawnCount > 0 ? `${modeLabel}刷新 ${reusedCount}+新建 ${spawnCount}` : `${modeLabel}刷新（${reusedCount} 项）`
+      : `${modeLabel}生成（${total} 项）`
+    targetSummaries.push({ targetId: target.id, label: targetLabel })
     if (spawnCount === 0) continue
 
     const targetWorld = toWorldRectInGraph(target, graph)
@@ -110,7 +116,7 @@ export function collectLoopSpawnPreview(
       })
     })
   }
-  return { cells, edges, reusedCarrierIds }
+  return { cells, edges, reusedCarrierIds, targetSummaries }
 }
 
 /** 计算工作流中将新建右侧承载节点的批量/多张生成节点虚线框与虚线边（#1391）。 */
@@ -198,6 +204,6 @@ export function formatWorkflowErrorBadge(reason: string): string {
   if (reason.includes('还没有启用可用渠道')) return '⚠ 未启用渠道'
   if (reason.includes('还没有选择模型') || reason.includes('未配置文本模型')) return '⚠ 未选模型'
   if (reason.includes('还没有写提示词') || reason.includes('正文为空')) return '⚠ 缺少提示词'
-  if (reason.includes('还没有生成内容')) return '⚠ 上游无素材'
+  if (reason.includes('还没有生成内容')) return '⚠ 节点无素材'
   return '⚠ 待完善配置'
 }

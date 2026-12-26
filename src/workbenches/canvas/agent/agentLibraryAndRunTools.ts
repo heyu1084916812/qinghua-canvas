@@ -24,6 +24,7 @@ export interface AgentSkillSummary {
 export interface AgentToolExtendedPorts {
   storage?: StoragePort
   describeSkills?: () => readonly AgentSkillSummary[]
+  readSkill?: (input: { skillId?: string; query?: string }) => unknown
   searchAssetLibrary?: (input: { query?: string; kind?: string; limit?: number }) => Promise<unknown>
   importLibraryAssets?: (
     assetHashes: readonly string[],
@@ -177,12 +178,20 @@ export async function executeRunDownstreamInCtx(ctx: ExtendedToolExecCtx, nodeId
   return { ok: true, started: true, startNodeIds: checked.ids }
 }
 
-/** 只读扩展工具分发（searchAssetLibrary / listFlowTemplates）。 */
+/** 只读扩展工具分发（readSkill / searchAssetLibrary / listFlowTemplates）。 */
 export async function dispatchExtendedReadTool(
   name: string,
   a: Record<string, unknown>,
   ctx: ExtendedToolExecCtx,
 ): Promise<{ handled: boolean; result?: unknown }> {
+  if (name === 'readSkill') {
+    if (!ctx.extended?.readSkill) {
+      return { handled: true, result: { ok: false, error: '当前会话没有接入技能库读取服务' } }
+    }
+    const skillId = typeof a.skillId === 'string' && a.skillId.trim() ? a.skillId.trim() : undefined
+    const query = typeof a.query === 'string' && a.query.trim() ? a.query.trim() : undefined
+    return { handled: true, result: ctx.extended.readSkill({ ...(skillId ? { skillId } : {}), ...(query ? { query } : {}) }) }
+  }
   if (name === 'listFlowTemplates') {
     return { handled: true, result: await listFlowTemplatesInCtx({ ...ctx, storage: ctx.extended?.storage }, a) }
   }

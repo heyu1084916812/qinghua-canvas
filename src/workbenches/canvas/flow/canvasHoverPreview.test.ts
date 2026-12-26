@@ -489,4 +489,31 @@ describe('canvasHoverPreview 悬停预演状态与计算 (#1327)', () => {
     expect(preview?.badges['plan-p']).toMatchObject({ role: 'wave', badge: '① 刷新文案' })
     expect(preview?.badges['lp-m']).toMatchObject({ role: 'wave', badge: '② 循环展开' })
   })
+
+  it('#1403 缺素材起点预警显示「⚠ 节点无素材」，且循环直接下游节点显示并发生成/并发刷新提示', () => {
+    const platform = createMemoryPlatform()
+    const store = createCanvasStore({ platform, projectId: 'p-1403', debounceMs: 0 })
+    store.dispatch({ kind: 'node.create', projectId: 'p-1403', type: 'generation', id: 'empty-src', at: { x: 0, y: 0 }, data: { ...generationSpec.createDefaultData(), prompt: '' } })
+    store.dispatch({ kind: 'node.create', projectId: 'p-1403', type: 'prompt', id: 'plan-1403', at: { x: 260, y: 0 }, data: { ...promptSpec.createDefaultData(), draft: '写文案', channelId: 'c1', model: 'chat' } })
+    store.dispatch({ kind: 'node.create', projectId: 'p-1403', type: 'loop', id: 'lp-1403', at: { x: 520, y: 0 }, data: { mode: 'parallel', useImageInput: false, usePrompt: true, prompts: ['第[计数]张'], batch: 1, loopStart: 1, count: 5 } as never })
+    store.dispatch({ kind: 'node.create', projectId: 'p-1403', type: 'generation', id: 'gen-1403', at: { x: 820, y: 0 }, data: { ...generationSpec.createDefaultData(), channelId: 'c1', model: 'img', count: 1 } })
+    store.dispatch({ kind: 'edge.connect', source: 'empty-src', target: 'plan-1403' })
+    store.dispatch({ kind: 'edge.connect', source: 'plan-1403', target: 'lp-1403' })
+    store.dispatch({ kind: 'edge.connect', source: 'lp-1403', target: 'gen-1403' })
+    store.dispatch({ kind: 'edge.connect', source: 'empty-src', target: 'gen-1403' })
+
+    const preview = buildWorkflowHoverPreview(store.getSnapshot(), { kind: 'downstream', startNodeId: 'empty-src' })
+    expect(preview?.badges['empty-src']).toMatchObject({ role: 'error', badge: '⚠ 节点无素材' })
+    expect(preview?.badges['lp-1403']).toMatchObject({ role: 'wave', badge: '② 循环展开' })
+    expect(preview?.badges['gen-1403']).toMatchObject({ role: 'wave', badge: '② 并发生成（5 项）' })
+
+    // 补齐素材并挂上 5 个旧承载节点后，循环下游切换为「② 并发刷新（5 项）」
+    store.dispatch({ kind: 'node.updateData', id: 'empty-src', patch: { assetHash: 'h-src' } })
+    for (let i = 1; i <= 5; i += 1) {
+      store.dispatch({ kind: 'node.create', projectId: 'p-1403', type: 'generation', id: `c-${i}`, at: { x: 1120, y: i * 160 }, data: { ...generationSpec.createDefaultData(), assetHash: `hc-${i}`, __carrierOf: 'gen-1403' } })
+      store.dispatch({ kind: 'edge.connect', source: 'gen-1403', target: `c-${i}` })
+    }
+    const rerun = buildWorkflowHoverPreview(store.getSnapshot(), { kind: 'downstream', startNodeId: 'empty-src' })
+    expect(rerun?.badges['gen-1403']).toMatchObject({ role: 'wave', badge: '② 并发刷新（5 项）' })
+  })
 })

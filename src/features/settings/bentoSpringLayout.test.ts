@@ -94,4 +94,32 @@ describe('#1378 全局设置自适应弹性 Bento 弹簧几何与排序引擎', 
     expect(slotVariantFor(6, 'left-hero')).toBe('tile')
     expect(slotVariantFor(7, 'left-hero')).toBe('strip')
   })
+
+  it('#1407 支持任意数量动态类目扩展（8/9/10/11 卡）并按容器可用高度柔和撑满消除底部大面积留白', () => {
+    for (const layout of ['top-hero', 'left-hero'] as const) {
+      for (const count of [8, 9, 10, 11]) {
+        const res = computeBentoSlotRects(1200, layout, { cardCount: count })
+        expect(res.rects).toHaveLength(count)
+        expect(res.rects.every((r) => r.w > 0 && r.h > 0 && r.x >= 0 && r.x + r.w <= 1201)).toBe(true)
+        // 验证任意卡片数量都能无报错返回合法 slotVariant
+        for (let i = 0; i < count; i += 1) {
+          expect(['hero-wide', 'hero-tall', 'tile', 'wide-tile', 'strip']).toContain(
+            slotVariantFor(i, layout, count),
+          )
+        }
+      }
+    }
+
+    // 9 张卡在 left-hero 下最后两张自动成 6+6 双宽磁贴；10 张卡自动成 4+4+4 三列
+    expect(slotVariantFor(7, 'left-hero', 9)).toBe('wide-tile')
+    expect(slotVariantFor(8, 'left-hero', 9)).toBe('wide-tile')
+    expect(slotVariantFor(9, 'left-hero', 10)).toBe('tile')
+
+    // 大屏可用高度富余时（如 760px）自动按行柔和延展填满高度
+    const baseLeft = computeBentoSlotRects(1200, 'left-hero', { cardCount: 8 })
+    const tallLeft = computeBentoSlotRects(1200, 'left-hero', { cardCount: 8, availableHeight: 760 })
+    expect(tallLeft.totalHeight).toBeGreaterThan(baseLeft.totalHeight)
+    expect(tallLeft.totalHeight).toBeGreaterThanOrEqual(750)
+    expect(tallLeft.rects[0]!.h).toBeGreaterThan(baseLeft.rects[0]!.h)
+  })
 })

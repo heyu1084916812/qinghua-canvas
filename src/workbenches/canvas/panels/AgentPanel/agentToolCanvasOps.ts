@@ -145,6 +145,36 @@ export function createAgentToolExtendedPorts(
         description: s.description,
         category: s.tags?.[0],
       })),
+    readSkill: ({ skillId, query }) => {
+      const list = input.skills ?? []
+      const toSummary = (s: Skill) => ({
+        id: s.id, name: s.name, description: s.description,
+        scope: s.id.startsWith('builtin:') ? 'builtin' : 'custom',
+        inputMode: s.inputMode, tags: s.tags,
+      })
+      const toDetail = (s: Skill) => ({ ...toSummary(s), content: s.content })
+      if (skillId) {
+        const exact = list.find((s) => s.id === skillId || s.name === skillId)
+        if (!exact) return { ok: false, error: `找不到技能：${skillId}`, availableSkills: list.map(toSummary) }
+        return { ok: true, skill: toDetail(exact) }
+      }
+      const q = (query ?? '').trim().toLowerCase()
+      if (!q) return { ok: true, total: list.length, skills: list.map(toSummary) }
+      const tokens = q.split(/\s+/).filter(Boolean)
+      const scored = list
+        .map((s) => {
+          const hay = `${s.name} ${s.description} ${(s.tags ?? []).join(' ')} ${s.id}`.toLowerCase()
+          let score = 0
+          if (s.name.toLowerCase() === q || s.id.toLowerCase() === q) score += 100
+          else if (s.name.toLowerCase().includes(q)) score += 40
+          for (const tk of tokens) { if (hay.includes(tk)) score += 10 }
+          return { skill: s, score }
+        })
+        .filter((r) => r.score > 0)
+        .sort((a, b) => b.score - a.score)
+      if (scored.length === 0) return { ok: false, error: `未匹配到与「${query}」相关的技能`, availableSkills: list.map(toSummary) }
+      return { ok: true, skill: toDetail(scored[0]!.skill), matches: scored.slice(0, 6).map((r) => toSummary(r.skill)) }
+    },
     searchAssetLibrary: async ({ query, kind, limit = 20 }) => {
       if (!input.library) return { ok: false, error: '当前会话没有接入素材库' }
       if (!input.library.getState().loaded) await input.library.load()

@@ -17,6 +17,7 @@ const READ_ONLY_MCP_TOOLS = new Set([
   'readAsset',
   'readResult',
   'readCapabilities',
+  'readSkill',
   'searchAssetLibrary',
   'listFlowTemplates',
 ])

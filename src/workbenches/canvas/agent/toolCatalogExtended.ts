@@ -153,6 +153,18 @@ export const EXTENDED_AGENT_TOOLS: readonly ToolDeclaration[] = [
     },
   },
   {
+    name: 'readSkill',
+    description:
+      '按 skillId 或关键词（技能名/标签/用途）读取轻画已安装的内置或自建技能（Skill）完整正文规则。用户提到调用某个技能做图/策划时，先调用本工具获取技能全文并严格按规范拆解与建图。不传参数时返回全部可用技能清单。',
+    parameters: {
+      type: 'object',
+      properties: {
+        skillId: { type: 'string', description: '精确技能 id（可从 readCapabilities 或不带参 readSkill 获取）' },
+        query: { type: 'string', description: '技能名称或关键词（如「电商」「详情页策划」「海报」）' },
+      },
+    },
+  },
+  {
     name: 'listFlowTemplates',
     description: '列出画布可用的工作流模板（内置零素材模板与用户保存模板），支持按分类或关键词过滤。',
     parameters: {
@@ -209,7 +221,7 @@ export const EXTENDED_QUERY_GROUPS: readonly {
   { terms: ['聚焦', '定位', '适应画布', '选中', '视角', 'focus', 'fitview'], names: ['focusCanvas'] },
   { terms: ['整组运行', '整组执行', '跑整组', '波次', 'rungroup'], names: ['runGroup'] },
   { terms: ['停止', '取消运行', '终止', 'cancel'], names: ['cancelRun'] },
-  { terms: ['优化提示词', '翻译', '反推', '执行技能', '技能', 'skill'], names: ['runPromptAction', 'updateNode', 'readCapabilities'] },
+  { terms: ['优化提示词', '翻译', '反推', '执行技能', '技能', 'skill'], names: ['readSkill', 'runPromptAction', 'updateNode', 'readCapabilities'] },
   { terms: ['素材库', '收藏', '保存素材', 'library'], names: ['searchAssetLibrary', 'importLibraryAsset', 'saveNodesToLibrary'] },
   { terms: ['工作流模板', '模板', '调用工作流', '保存工作流', 'template'], names: ['listFlowTemplates', 'applyFlowTemplate', 'saveFlowTemplate'] },
   { terms: ['拓扑整理', '自动整理', 'tidy'], names: ['arrangeNodes'] },
@@ -240,6 +252,7 @@ export const EXTENDED_TOOL_STATUS_LABELS: Readonly<Record<string, readonly [stri
   searchAssetLibrary: ['已搜索素材库', '正在搜索素材库', '搜索素材库失败'],
   importLibraryAsset: ['已从素材库导入', '正在从素材库导入', '导入素材库失败'],
   saveNodesToLibrary: ['已保存到素材库', '正在保存到素材库', '保存素材失败'],
+  readSkill: ['已读取技能规则', '正在读取技能规则', '读取技能规则失败'],
   listFlowTemplates: ['已读取工作流模板', '正在读取工作流模板', '读取工作流模板失败'],
   applyFlowTemplate: ['已应用工作流模板', '正在应用工作流模板', '应用工作流模板失败'],
   saveFlowTemplate: ['已保存工作流模板', '正在保存工作流模板', '保存工作流模板失败'],

@@ -89,7 +89,7 @@ describe('#1314 画布工作流抽屉与保存弹窗 UI', () => {
     })
 
     const cards = tree.root.findAll((n) => n.type === 'article' && n.props['data-wf-id'] !== undefined)
-    expect(cards).toHaveLength(3)
+    expect(cards).toHaveLength(4)
 
     const insertBtn = tree.root.find(
       (n) => n.type === 'button' && n.props['data-wf-insert'] === 'builtin-ecom-full-loop',

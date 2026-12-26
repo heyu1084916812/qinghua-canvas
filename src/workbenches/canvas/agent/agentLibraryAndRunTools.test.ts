@@ -169,4 +169,54 @@ describe('agentLibraryAndRunTools + audio pipeline + B7 (#1316)', () => {
     expect(sav.ok).toBe(true)
     expect(spies.saveNodesToLibrary).toHaveBeenCalledWith(['g_save'])
   })
+
+  it('#1404 readSkill 支持按 skillId / query 读取完整技能正文及无参列出摘要', async () => {
+    const readSkill = vi.fn((args?: { skillId?: string; query?: string }) => {
+      if (args?.skillId === 'builtin:universal-detail-page-plan') {
+        return {
+          ok: true,
+          skill: {
+            id: 'builtin:universal-detail-page-plan',
+            name: '电商全案详情页策划',
+            description: '生成主图与详情页完整视觉策划',
+            scope: 'builtin',
+            content: '# 角色与输出规范\n请按五步拆解电商主图与详情页。',
+          },
+        }
+      }
+      if (args?.query === '电商') {
+        return {
+          ok: true,
+          skill: { id: 'builtin:universal-detail-page-plan', name: '电商全案详情页策划', content: '# 角色与输出规范' },
+          matches: [{ id: 'builtin:universal-detail-page-plan', name: '电商全案详情页策划' }],
+        }
+      }
+      return {
+        ok: true,
+        total: 1,
+        skills: [{ id: 'builtin:universal-detail-page-plan', name: '电商全案详情页策划', description: '生成主图与详情页完整视觉策划' }],
+      }
+    })
+    const { ctx } = setup({ readSkill })
+
+    const byId = (await executeReadTool('readSkill', { skillId: 'builtin:universal-detail-page-plan' }, ctx)) as {
+      ok: boolean
+      skill?: { id: string; content: string }
+    }
+    expect(byId.ok).toBe(true)
+    expect(byId.skill?.content).toContain('五步拆解')
+    expect(readSkill).toHaveBeenCalledWith({ skillId: 'builtin:universal-detail-page-plan', query: undefined })
+
+    const byQuery = (await executeReadTool('readSkill', { query: '电商' }, ctx)) as {
+      ok: boolean
+      skill?: { id: string }
+      matches?: Array<{ id: string }>
+    }
+    expect(byQuery.ok).toBe(true)
+    expect(byQuery.matches).toHaveLength(1)
+
+    const listAll = (await executeReadTool('readSkill', {}, ctx)) as { ok: boolean; total?: number }
+    expect(listAll.ok).toBe(true)
+    expect(listAll.total).toBe(1)
+  })
 })

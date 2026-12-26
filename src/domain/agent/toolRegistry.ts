@@ -2,6 +2,7 @@ export type AgentToolCategory = 'agent-internal' | 'canvas' | 'host-service'
 export type AgentToolAccess = 'read' | 'write' | 'confirm'
 export type AgentToolName =
   | 'readCapabilities'
+  | 'readSkill'
   | 'readOperation'
   | 'readGraph'
   | 'readAsset'
@@ -80,6 +81,7 @@ export const AGENT_TOOL_DEFINITIONS: readonly AgentToolDefinition[] = [
     access: 'read',
     sideEffect: 'none',
   },
+  { name: 'readSkill', category: 'agent-internal', access: 'read', sideEffect: 'none' },
   { name: 'readOperation', category: 'agent-internal', access: 'read', sideEffect: 'none' },
   { name: 'readGraph', category: 'canvas', access: 'read', sideEffect: 'none' },
   { name: 'readAsset', category: 'canvas', access: 'read', sideEffect: 'none' },

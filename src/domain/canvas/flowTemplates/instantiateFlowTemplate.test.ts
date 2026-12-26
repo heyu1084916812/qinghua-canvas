@@ -109,12 +109,13 @@ describe('instantiateFlowTemplate', () => {
     expect(connects).toEqual([{ kind: 'edge.connect', source: 'new-2', target: 'new-3' }])
   })
 
-  it('3 套内置工作流（无损融合带素材 + 双电商全案循环/拆分版）均可正常实例化且端口/技能/素材口径准确', () => {
-    expect(BUILTIN_FLOW_TEMPLATES).toHaveLength(3)
+  it('4 套内置工作流（无损融合/批量改图带素材 + 双电商全案循环/拆分版）均可正常实例化且端口/技能/素材/承载引用口径准确', () => {
+    expect(BUILTIN_FLOW_TEMPLATES).toHaveLength(4)
     expect(BUILTIN_FLOW_TEMPLATES.map((t) => [t.id, t.name, t.nodes.length, t.edges.length])).toEqual([
       ['builtin-ecom-full-loop', '电商全案详情页（循环版）', 9, 9],
       ['builtin-ecom-full-split', '电商全案详情页（拆分版）', 42, 99],
       ['builtin-lossless-fusion', '无损融合工作流', 6, 4],
+      ['builtin-batch-edit', '批量改图工作流', 12, 6],
     ])
     for (const tpl of BUILTIN_FLOW_TEMPLATES) {
       const res = buildInstantiateFlowTemplateCommands({
@@ -139,6 +140,26 @@ describe('instantiateFlowTemplate', () => {
         // 融合节点的 patch 入边与出边端口必须保留
         expect(connects.some((e) => e.targetPort === 'patch')).toBe(true)
         expect(connects.some((e) => e.sourcePort === 'patch')).toBe(true)
+      } else if (tpl.id === 'builtin-batch-edit') {
+        expect(tpl.bundledAssets).toHaveLength(9)
+        const allowed = new Set(tpl.bundledAssets!.map((a) => a.hash))
+        const withAssets = creates.filter((c) => Boolean((c.data as GenerationData).assetHash))
+        expect(withAssets).toHaveLength(9)
+        for (const c of withAssets) {
+          expect(allowed.has((c.data as GenerationData).assetHash!)).toBe(true)
+        }
+        const batchNode = creates.find((c) => c.type === 'batch')!
+        const batchKids = creates.filter((c) => c.parentId === batchNode.id)
+        expect(batchKids).toHaveLength(4)
+        const promptGen = creates.find((c) => c.title === '输入提示词')!
+        const carriers = creates.filter((c) => (c.data as { __carrierOf?: string }).__carrierOf === promptGen.id)
+        expect(carriers).toHaveLength(4)
+        const carrierIds = new Set(carriers.map((c) => c.id))
+        for (const kid of batchKids) {
+          const data = kid.data as GenerationData
+          expect(allowed.has(data.batchResultHash!)).toBe(true)
+          expect(carrierIds.has(data.batchResultNodeId!)).toBe(true)
+        }
       } else {
         const planner = creates.find((c) => c.title === '全案策划提示词')
         expect((planner?.data as { skillId?: string } | undefined)?.skillId).toBe(

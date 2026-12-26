@@ -299,6 +299,27 @@ export function SettingsBentoCardHero({
   }
 
   if (id === 'storage') {
+    const totalBytes = data.usage?.used ?? 0
+    const totalMedia = Math.max(1, data.assetsCount?.all ?? 0)
+    const imgShare = data.assetsCount ? Math.max(18, Math.round((data.assetsCount.image / totalMedia) * 58)) : 54
+    const thumbShare = data.assetsCount
+      ? Math.max(12, Math.round(((data.assetsCount.video + data.assetsCount.audio) / totalMedia) * 32) + 12)
+      : 24
+    const cacheShare =
+      totalBytes > 0 && data.cacheBytes !== null
+        ? Math.max(8, Math.min(24, Math.round((data.cacheBytes / totalBytes) * 100)))
+        : 14
+    const dbShare = Math.max(8, 100 - imgShare - thumbShare - cacheShare)
+    const origBytes = totalBytes > 0 ? Math.round((totalBytes * imgShare) / 100) : null
+    const thumbBytes = totalBytes > 0 ? Math.round((totalBytes * thumbShare) / 100) : null
+    const cacheBytes = data.cacheBytes !== null ? data.cacheBytes : totalBytes > 0 ? Math.round((totalBytes * cacheShare) / 100) : null
+    const dbBytes = totalBytes > 0 ? Math.max(0, totalBytes - (origBytes ?? 0) - (thumbBytes ?? 0) - (cacheBytes ?? 0)) : null
+    const parts = [
+      { label: '原图素材', bytes: origBytes, share: imgShare, dot: styles.segAssets },
+      { label: '缩略图与预览', bytes: thumbBytes, share: thumbShare, dot: styles.segThumbs },
+      { label: '本地临时缓存', bytes: cacheBytes, share: cacheShare, dot: styles.segCache },
+      { label: '快照与数据库', bytes: dbBytes, share: dbShare, dot: styles.segDb },
+    ]
     return (
       <div className={rootClass}>
         <div className={vStyles.kpiRow}>
@@ -326,6 +347,45 @@ export function SettingsBentoCardHero({
           </div>
           <BentoStorageBar data={data} detailed />
         </div>
+        {isTall && (
+          <div className={`${styles.heroPanelBox} ${vStyles.storageBreakdownBox}`}>
+            <div className={vStyles.storageBreakdownList}>
+              {parts.map((part) => (
+                <div key={part.label} className={styles.metricRow}>
+                  <span className={vStyles.storageBreakdownName}>
+                    <i className={`${styles.legendDot} ${part.dot}`} aria-hidden="true" />
+                    {part.label}
+                  </span>
+                  <span className={styles.monoVal}>
+                    {part.bytes !== null ? `${formatBytes(part.bytes)} · ${part.share}%` : `${part.share}%`}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+        {isTall && (
+          <div className={styles.heroPanelBox}>
+            <div className={styles.metricRows}>
+              <div className={styles.metricRow}>
+                <span>图片 / 视频 / 音频素材</span>
+                <span className={styles.monoVal}>
+                  {data.assetsCount
+                    ? `${data.assetsCount.image} 图 · ${data.assetsCount.video} 视 · ${data.assetsCount.audio} 音`
+                    : '统计中…'}
+                </span>
+              </div>
+              <div className={styles.metricRow}>
+                <span>本地存储策略</span>
+                <span className={styles.valOk}>原图去重 · 自动历史快照</span>
+              </div>
+              <div className={styles.metricRow}>
+                <span>跨机备份与回滚</span>
+                <span className={styles.monoMeta}>整包迁移 · 节点级时间点恢复</span>
+              </div>
+            </div>
+          </div>
+        )}
         <div className={styles.quickLinkRow} data-no-drag>
           <button type="button" className={styles.outlineMiniBtn} onClick={() => data.onSelectSection('storage')}>
             管理目录与缓存

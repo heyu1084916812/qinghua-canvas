@@ -82,6 +82,22 @@ export function SettingsBentoCardHeroMore({
             </div>
           </div>
         </div>
+        {isTall && (
+          <div className={styles.heroPanelBox}>
+            <div className={styles.metricRows}>
+              <div className={styles.metricRow}>
+                <span>外部联动自动分屏</span>
+                <span className={data.prefs.autoSplitExternal ? styles.valOk : styles.valMuted}>
+                  {data.prefs.autoSplitExternal ? '已开启' : '未开启'}
+                </span>
+              </div>
+              <div className={styles.metricRow}>
+                <span>分屏默认配比</span>
+                <span className={styles.monoVal}>轻画 {data.prefs.splitRatio}% / 外部 {100 - data.prefs.splitRatio}%</span>
+              </div>
+            </div>
+          </div>
+        )}
         <div className={styles.quickLinkRow} data-no-drag>
           <button type="button" className={styles.outlineMiniBtn} onClick={() => data.onSelectSection('workspace')}>
             编辑启动与导出偏好

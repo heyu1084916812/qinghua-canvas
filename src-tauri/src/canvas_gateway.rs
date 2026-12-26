@@ -30,6 +30,7 @@ fn is_cacheable_idempotent_tool(name: &str) -> bool {
             | "readAsset"
             | "readResult"
             | "readCapabilities"
+            | "readSkill"
             | "searchAssetLibrary"
             | "listFlowTemplates"
     )
@@ -1640,6 +1641,7 @@ model = "gpt-5-mini"
         );
         assert!(!is_cacheable_idempotent_tool("readGraph"));
         assert!(!is_cacheable_idempotent_tool("readCapabilities"));
+        assert!(!is_cacheable_idempotent_tool("readSkill"));
         assert!(is_cacheable_idempotent_tool("applyPlan"));
         assert!(is_cacheable_idempotent_tool("runNode"));
 

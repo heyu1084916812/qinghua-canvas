@@ -239,7 +239,7 @@ export function SettingsBentoOverview({
           const meta = BENTO_CARD_META[id]
           const rank = prefs.bentoOrder.indexOf(id)
           const isHero = rank === 0
-          const slotVariant = slotVariantFor(rank < 0 ? 1 : rank, prefs.bentoLayout)
+          const slotVariant = slotVariantFor(rank < 0 ? 1 : rank, prefs.bentoLayout, prefs.bentoOrder.length)
           const isDragging = draggingId === id
           return (
             <div

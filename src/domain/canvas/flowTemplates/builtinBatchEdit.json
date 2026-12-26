@@ -1,0 +1,448 @@
+{
+  "nodes": [
+    {
+      "id": "n1",
+      "type": "batch",
+      "parentId": null,
+      "x": 1.9,
+      "y": 0,
+      "w": 766,
+      "h": 706,
+      "title": "批量",
+      "data": {
+        "channelId": "ch_133700c2-3a78-4834-b5d5-5e25872dad2b",
+        "childIds": [
+          "n2",
+          "n3",
+          "n4",
+          "n5"
+        ],
+        "contentType": "media",
+        "count": 1,
+        "hiddenIds": [],
+        "linkedPromptNodeIds": [],
+        "mode": "image",
+        "model": "GPT Image 2.5 Sunburst",
+        "prompt": "",
+        "ratio": "4:3",
+        "resolution": "2k",
+        "source": "api",
+        "thumbOrder": [],
+        "upstreamHidden": []
+      }
+    },
+    {
+      "id": "n2",
+      "type": "generation",
+      "parentId": "n1",
+      "x": 20,
+      "y": 42,
+      "w": 256,
+      "h": 320,
+      "title": "image",
+      "data": {
+        "assetHash": "3436773b809572e7",
+        "assetMime": "image/png",
+        "batchResultHash": "a9c618ade0ad3156",
+        "batchResultNodeId": "n9",
+        "channelId": "ch_8671e9ae-57f6-4111-adbc-798997305d50",
+        "lastRunPrompt": "把图一衣服替换成图二",
+        "linkedPromptNodeIds": [],
+        "mode": "image",
+        "model": "GPT Image 2.5 Sunburst",
+        "naturalSize": {
+          "height": 1350,
+          "width": 1080
+        },
+        "prompt": "",
+        "source": "api",
+        "thumbOrder": [
+          "3436773b809572e7"
+        ],
+        "upstreamHidden": []
+      }
+    },
+    {
+      "id": "n3",
+      "type": "generation",
+      "parentId": "n1",
+      "x": 236,
+      "y": 42,
+      "w": 241,
+      "h": 320,
+      "title": "image",
+      "data": {
+        "assetHash": "5adafa1244fc7abe",
+        "assetMime": "image/png",
+        "batchResultHash": "21e9d634c5a8e770",
+        "batchResultNodeId": "n10",
+        "channelId": "ch_8671e9ae-57f6-4111-adbc-798997305d50",
+        "lastRunPrompt": "把图一衣服替换成图二（第 2 项）",
+        "linkedPromptNodeIds": [],
+        "mode": "image",
+        "model": "GPT Image 2.5 Sunburst",
+        "naturalSize": {
+          "height": 614,
+          "width": 462
+        },
+        "prompt": "",
+        "source": "api",
+        "thumbOrder": [
+          "5adafa1244fc7abe"
+        ],
+        "upstreamHidden": []
+      }
+    },
+    {
+      "id": "n4",
+      "type": "generation",
+      "parentId": "n1",
+      "x": 452,
+      "y": 42,
+      "w": 240,
+      "h": 362,
+      "title": "image",
+      "data": {
+        "assetHash": "6a38153a5066f7db",
+        "assetMime": "image/png",
+        "batchResultHash": "28fbe81b7e8375c4",
+        "batchResultNodeId": "n11",
+        "channelId": "ch_8671e9ae-57f6-4111-adbc-798997305d50",
+        "lastRunPrompt": "把图一衣服替换成图二（第 3 项）",
+        "linkedPromptNodeIds": [],
+        "mode": "image",
+        "model": "GPT Image 2.5 Sunburst",
+        "naturalSize": {
+          "height": 1140,
+          "width": 756
+        },
+        "prompt": "",
+        "source": "api",
+        "thumbOrder": [
+          "6a38153a5066f7db"
+        ],
+        "upstreamHidden": []
+      }
+    },
+    {
+      "id": "n5",
+      "type": "generation",
+      "parentId": "n1",
+      "x": 236,
+      "y": 240,
+      "w": 240,
+      "h": 360,
+      "title": "image",
+      "data": {
+        "assetHash": "7e7f124043612d7c",
+        "assetMime": "image/png",
+        "batchResultHash": "aa9e03b4f12ae968",
+        "batchResultNodeId": "n12",
+        "channelId": "ch_8671e9ae-57f6-4111-adbc-798997305d50",
+        "lastRunPrompt": "把图一衣服替换成图二（第 4 项）",
+        "linkedPromptNodeIds": [],
+        "mode": "image",
+        "model": "GPT Image 2.5 Sunburst",
+        "naturalSize": {
+          "height": 1800,
+          "width": 1200
+        },
+        "prompt": "",
+        "source": "api",
+        "thumbOrder": [
+          "7e7f124043612d7c"
+        ],
+        "upstreamHidden": []
+      }
+    },
+    {
+      "id": "n6",
+      "type": "sticky",
+      "parentId": null,
+      "x": 0,
+      "y": 739.18,
+      "w": 271.9,
+      "h": 202.46,
+      "title": "便签",
+      "data": {
+        "color": "yellow",
+        "fontSize": "md",
+        "text": "选择批量节点，点击向下运行\n1、批量节点内部是你要修改的图\n2、参考图上传参考\n3、空节点选模型和参数"
+      }
+    },
+    {
+      "id": "n7",
+      "type": "generation",
+      "parentId": null,
+      "x": 299.43,
+      "y": 739.18,
+      "w": 256,
+      "h": 320,
+      "title": "参考图",
+      "data": {
+        "assetHash": "60137ebc522d98bd",
+        "assetMime": "image/png",
+        "channelId": "ch_8671e9ae-57f6-4111-adbc-798997305d50",
+        "linkedPromptNodeIds": [],
+        "mode": "image",
+        "model": "GPT Image 2.5 Sunburst",
+        "naturalSize": {
+          "height": 1350,
+          "width": 1080
+        },
+        "prompt": "把图一人物的衣服替换成图二的衣服，其他内容包括姿势都保持不变",
+        "source": "api",
+        "thumbOrder": [
+          "60137ebc522d98bd"
+        ],
+        "upstreamHidden": []
+      }
+    },
+    {
+      "id": "n8",
+      "type": "generation",
+      "parentId": null,
+      "x": 583.9,
+      "y": 749.65,
+      "w": 240,
+      "h": 192,
+      "title": "输入提示词",
+      "data": {
+        "channelId": "ch_133700c2-3a78-4834-b5d5-5e25872dad2b",
+        "count": 1,
+        "linkedPromptNodeIds": [],
+        "mode": "image",
+        "model": "Nano Banana 2.1",
+        "prompt": "把图一衣服替换成图二",
+        "ratio": "跟随素材",
+        "resolution": "2k",
+        "source": "api",
+        "thumbOrder": [],
+        "upstreamHidden": []
+      }
+    },
+    {
+      "id": "n9",
+      "type": "generation",
+      "parentId": null,
+      "x": 863.55,
+      "y": 36.18,
+      "w": 258,
+      "h": 320,
+      "title": "把图一衣服替换成图-01",
+      "data": {
+        "__carrierOf": "n8",
+        "assetHash": "a9c618ade0ad3156",
+        "assetMime": "image/jpeg",
+        "channelId": "ch_133700c2-3a78-4834-b5d5-5e25872dad2b",
+        "count": 1,
+        "lastRunPrompt": "把图一衣服替换成图二",
+        "linkedPromptNodeIds": [],
+        "mode": "image",
+        "model": "Nano Banana 2.1",
+        "naturalSize": {
+          "height": 2304,
+          "width": 1856
+        },
+        "prompt": "",
+        "ratio": "跟随素材",
+        "resolution": "2k",
+        "source": "api",
+        "thumbOrder": [
+          "a9c618ade0ad3156"
+        ],
+        "upstreamHidden": []
+      }
+    },
+    {
+      "id": "n10",
+      "type": "generation",
+      "parentId": null,
+      "x": 1145.55,
+      "y": 36.18,
+      "w": 240,
+      "h": 321,
+      "title": "把图一衣服替换成图-02",
+      "data": {
+        "__carrierOf": "n8",
+        "assetHash": "21e9d634c5a8e770",
+        "assetMime": "image/jpeg",
+        "channelId": "ch_133700c2-3a78-4834-b5d5-5e25872dad2b",
+        "count": 1,
+        "lastRunPrompt": "把图一衣服替换成图二（第 2 项）",
+        "linkedPromptNodeIds": [],
+        "mode": "image",
+        "model": "Nano Banana 2.1",
+        "naturalSize": {
+          "height": 2400,
+          "width": 1792
+        },
+        "prompt": "",
+        "ratio": "跟随素材",
+        "resolution": "2k",
+        "source": "api",
+        "thumbOrder": [
+          "21e9d634c5a8e770"
+        ],
+        "upstreamHidden": []
+      }
+    },
+    {
+      "id": "n11",
+      "type": "generation",
+      "parentId": null,
+      "x": 872.55,
+      "y": 381.18,
+      "w": 240,
+      "h": 358,
+      "title": "把图一衣服替换成图-03",
+      "data": {
+        "__carrierOf": "n8",
+        "assetHash": "28fbe81b7e8375c4",
+        "assetMime": "image/jpeg",
+        "channelId": "ch_133700c2-3a78-4834-b5d5-5e25872dad2b",
+        "count": 1,
+        "lastRunPrompt": "把图一衣服替换成图二（第 3 项）",
+        "linkedPromptNodeIds": [],
+        "mode": "image",
+        "model": "Nano Banana 2.1",
+        "naturalSize": {
+          "height": 2528,
+          "width": 1696
+        },
+        "prompt": "",
+        "ratio": "跟随素材",
+        "resolution": "2k",
+        "source": "api",
+        "thumbOrder": [
+          "28fbe81b7e8375c4"
+        ],
+        "upstreamHidden": []
+      }
+    },
+    {
+      "id": "n12",
+      "type": "generation",
+      "parentId": null,
+      "x": 1145.55,
+      "y": 381.18,
+      "w": 240,
+      "h": 358,
+      "title": "把图一衣服替换成图-04",
+      "data": {
+        "__carrierOf": "n8",
+        "assetHash": "aa9e03b4f12ae968",
+        "assetMime": "image/jpeg",
+        "channelId": "ch_133700c2-3a78-4834-b5d5-5e25872dad2b",
+        "count": 1,
+        "lastRunPrompt": "把图一衣服替换成图二（第 4 项）",
+        "linkedPromptNodeIds": [],
+        "mode": "image",
+        "model": "Nano Banana 2.1",
+        "naturalSize": {
+          "height": 2528,
+          "width": 1696
+        },
+        "prompt": "",
+        "ratio": "跟随素材",
+        "resolution": "2k",
+        "source": "api",
+        "thumbOrder": [
+          "aa9e03b4f12ae968"
+        ],
+        "upstreamHidden": []
+      }
+    }
+  ],
+  "edges": [
+    {
+      "source": "n1",
+      "target": "n8"
+    },
+    {
+      "source": "n7",
+      "target": "n8"
+    },
+    {
+      "source": "n8",
+      "target": "n11"
+    },
+    {
+      "source": "n8",
+      "target": "n9"
+    },
+    {
+      "source": "n8",
+      "target": "n10"
+    },
+    {
+      "source": "n8",
+      "target": "n12"
+    }
+  ],
+  "bundledAssets": [
+    {
+      "hash": "3436773b809572e7",
+      "mime": "image/png",
+      "publicPath": "builtin-flow-assets/batch-edit/source-1.png",
+      "width": 1080,
+      "height": 1350
+    },
+    {
+      "hash": "5adafa1244fc7abe",
+      "mime": "image/png",
+      "publicPath": "builtin-flow-assets/batch-edit/source-2.png",
+      "width": 462,
+      "height": 614
+    },
+    {
+      "hash": "6a38153a5066f7db",
+      "mime": "image/png",
+      "publicPath": "builtin-flow-assets/batch-edit/source-3.png",
+      "width": 756,
+      "height": 1140
+    },
+    {
+      "hash": "7e7f124043612d7c",
+      "mime": "image/png",
+      "publicPath": "builtin-flow-assets/batch-edit/source-4.png",
+      "width": 1200,
+      "height": 1800
+    },
+    {
+      "hash": "60137ebc522d98bd",
+      "mime": "image/png",
+      "publicPath": "builtin-flow-assets/batch-edit/reference-outfit.png",
+      "width": 1080,
+      "height": 1350
+    },
+    {
+      "hash": "a9c618ade0ad3156",
+      "mime": "image/jpeg",
+      "publicPath": "builtin-flow-assets/batch-edit/result-01.jpg",
+      "width": 1856,
+      "height": 2304
+    },
+    {
+      "hash": "21e9d634c5a8e770",
+      "mime": "image/jpeg",
+      "publicPath": "builtin-flow-assets/batch-edit/result-02.jpg",
+      "width": 1792,
+      "height": 2400
+    },
+    {
+      "hash": "28fbe81b7e8375c4",
+      "mime": "image/jpeg",
+      "publicPath": "builtin-flow-assets/batch-edit/result-03.jpg",
+      "width": 1696,
+      "height": 2528
+    },
+    {
+      "hash": "aa9e03b4f12ae968",
+      "mime": "image/jpeg",
+      "publicPath": "builtin-flow-assets/batch-edit/result-04.jpg",
+      "width": 1696,
+      "height": 2528
+    }
+  ]
+}

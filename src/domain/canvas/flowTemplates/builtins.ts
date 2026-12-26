@@ -1,3 +1,4 @@
+import builtinBatchEdit from './builtinBatchEdit.json'
 import builtinEcomLoop from './builtinEcomLoop.json'
 import builtinEcomSplit from './builtinEcomSplit.json'
 import builtinLosslessFusion from './builtinLosslessFusion.json'
@@ -16,11 +17,12 @@ interface RawBuiltinFlowPayload {
   bundledAssets?: FlowTemplateBundledAsset[]
 }
 
+const batchEdit = builtinBatchEdit as unknown as RawBuiltinFlowPayload
 const losslessFusion = builtinLosslessFusion as unknown as RawBuiltinFlowPayload
 const ecomLoop = builtinEcomLoop as unknown as RawBuiltinFlowPayload
 const ecomSplit = builtinEcomSplit as unknown as RawBuiltinFlowPayload
 
-/** 3 套内置画布工作流模板：双电商全案详情页（循环版 / 拆分版）+ 无损融合工作流（带示例素材）。 */
+/** 4 套内置画布工作流模板：双电商全案详情页（循环版 / 拆分版）+ 无损融合工作流 + 批量改图工作流（带示例素材）。 */
 export const BUILTIN_FLOW_TEMPLATES: readonly CanvasFlowTemplate[] = [
   {
     id: 'builtin-ecom-full-loop',
@@ -58,5 +60,18 @@ export const BUILTIN_FLOW_TEMPLATES: readonly CanvasFlowTemplate[] = [
     bundledAssets: losslessFusion.bundledAssets,
     nodes: losslessFusion.nodes,
     edges: losslessFusion.edges,
+  },
+  {
+    id: 'builtin-batch-edit',
+    scope: 'builtin',
+    name: '批量改图工作流',
+    category: '电商设计',
+    desc: '内置 4 张人物待改图、参考服装图与 4 张换装成品示例：选中批量节点点击「向下运行」即可按参考图批量换装并原地刷新。',
+    pinned: true,
+    createdAt: BUILTIN_CREATED_AT,
+    updatedAt: BUILTIN_CREATED_AT,
+    bundledAssets: batchEdit.bundledAssets,
+    nodes: batchEdit.nodes,
+    edges: batchEdit.edges,
   },
 ]

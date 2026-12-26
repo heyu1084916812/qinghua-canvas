@@ -6,7 +6,6 @@ import {
   type PresetModel,
   type PresetVendor,
 } from '../../../domain/project/modelPresets'
-import { categoryLabel } from '../../../domain/project/modelSelection'
 import { ModelIcon } from '../../../features/shared/modelIcon/ModelIcon'
 import { ChoicePicker } from '../../../features/shared/choicePicker/ChoicePicker'
 import { settingsPageStyles as styles } from './settingsPageStyles'
@@ -103,7 +102,7 @@ export function SettingsChannelRouteView({
       return showUncommonModels || !uncommon.has(preset.id)
     })
     .map((preset) => {
-      const upstream = modelMap[preset.id]?.trim() ?? ''
+      const rawUpstream = modelMap[preset.id]?.trim() ?? ''
       const options = activeModels
         .filter(
           (model) =>
@@ -112,18 +111,18 @@ export function SettingsChannelRouteView({
         .map((model) => ({
           value: model.id,
           label: model.id,
-          group: categoryLabel(model.category),
         }))
+      const hasOption = Boolean(rawUpstream && options.some((option) => option.value === rawUpstream))
+      // 恒等占位（如 Midjourney -> Midjourney）且上游未勾选同名模型时按「未映射」处理（#1402）
+      const upstream = !hasOption && rawUpstream === preset.id ? '' : rawUpstream
       options.unshift({
         value: '',
         label: '未映射',
-        group: '映射状态',
       })
-      if (upstream && !options.some((option) => option.value === upstream)) {
+      if (upstream && !hasOption) {
         options.splice(1, 0, {
           value: upstream,
           label: `${upstream}（当前值）`,
-          group: '当前映射',
         })
       }
       return {

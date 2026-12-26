@@ -26,14 +26,9 @@ interface ActiveDrag {
 }
 
 function isReducedMotion(): boolean {
-  if (typeof document !== 'undefined' && document.documentElement.dataset.motion === 'reduced') {
-    return true
-  }
-  return (
-    typeof window !== 'undefined' &&
-    typeof window.matchMedia === 'function' &&
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  )
+  if (typeof document !== 'undefined' && document.documentElement.dataset.motion === 'reduced') return true
+  return typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+    && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 }
 
 export interface BentoSpringStageOptions {
@@ -72,6 +67,7 @@ export function useBentoSpringStage({
   const initializedRef = useRef(false)
   const suppressClickRef = useRef(false)
   const lastStageWidthRef = useRef(0)
+  const lastAvailHeightRef = useRef(0)
 
   orderRef.current = order
   layoutRef.current = layout
@@ -211,13 +207,27 @@ export function useBentoSpringStage({
     rafRef.current = requestAnimationFrame(tick)
   }, [applyBodyDom, squeezedClassName])
 
+  const measureAvailableHeight = useCallback((stage: HTMLDivElement): number => {
+    const scrollBox = stage.closest('[data-settings-section-body]') as HTMLElement | null
+    if (!scrollBox) return 0
+    const boxRect = scrollBox.getBoundingClientRect()
+    const stageRect = stage.getBoundingClientRect()
+    const padBottom = parseFloat(getComputedStyle(scrollBox).paddingBottom) || 20
+    return Math.max(0, Math.floor(boxRect.bottom - stageRect.top - padBottom))
+  }, [])
+
   const syncTargets = useCallback(
     (immediate = false) => {
       const stage = stageRef.current
       if (!stage) return
       const width = stage.clientWidth || 1000
+      const availH = measureAvailableHeight(stage)
       lastStageWidthRef.current = width
-      const metrics = computeBentoSlotRects(width, layoutRef.current)
+      lastAvailHeightRef.current = availH
+      const metrics = computeBentoSlotRects(width, layoutRef.current, {
+        cardCount: orderRef.current.length,
+        availableHeight: availH,
+      })
       slotsRef.current = metrics.rects
       stage.style.height = `${metrics.totalHeight}px`
 
@@ -258,7 +268,7 @@ export function useBentoSpringStage({
 
       if (!snapNow) wakeLoop()
     },
-    [applyBodyDom, wakeLoop],
+    [applyBodyDom, measureAvailableHeight, wakeLoop],
   )
 
   useEffect(() => {
@@ -266,18 +276,20 @@ export function useBentoSpringStage({
     if (!stage) return
     syncTargets(!initializedRef.current)
     initializedRef.current = true
-    const observer =
-      typeof ResizeObserver === 'function'
-        ? new ResizeObserver(() => {
-            const nextW = stage.clientWidth || 0
-            if (nextW > 0 && Math.abs(nextW - lastStageWidthRef.current) > 1) {
-              syncTargets(true)
-            }
-          })
-        : null
+    const scrollBox = stage.closest('[data-settings-section-body]') as HTMLElement | null
+    const observer = typeof ResizeObserver === 'function'
+      ? new ResizeObserver(() => {
+          const nextW = stage.clientWidth || 0
+          const nextH = measureAvailableHeight(stage)
+          if ((nextW > 0 && Math.abs(nextW - lastStageWidthRef.current) > 1) || Math.abs(nextH - lastAvailHeightRef.current) > 2) {
+            syncTargets(true)
+          }
+        })
+      : null
     observer?.observe(stage)
+    if (scrollBox) observer?.observe(scrollBox)
     return () => observer?.disconnect()
-  }, [syncTargets])
+  }, [syncTargets, measureAvailableHeight])
 
   useEffect(() => {
     if (!initializedRef.current) return
