@@ -126,7 +126,6 @@ describe('CreationPanel 视图拆分', () => {
         promptToggle: null,
         promptMode: true,
         promptLength: 0,
-        toolError: null,
         onToggleExpand: () => {},
         onPromptValueChange: () => {},
         onMentionTrigger: () => {},
@@ -211,10 +210,12 @@ describe('CreationPanel 视图拆分', () => {
     expect(html).not.toContain('data-param-chip="gen-params"')
   })
 
-  it('运行动作直接输出原按钮，预设关闭时不新增 DOM', () => {
+  it('运行动作输出词库 / 调节与运行按钮，关闭态不展开浮层', () => {
     const html = renderToStaticMarkup(
       createElement(CreationRunActionsView, {
-        promptMode: true,
+        hideLibrary: true,
+        hideAdjust: true,
+        libraryOpen: false,
         activePreset: undefined,
         presetOptionsAvailable: false,
         presetOpen: false,
@@ -228,6 +229,7 @@ describe('CreationPanel 视图拆分', () => {
         runTitle: '生成下游节点',
         blockedReason: null,
         disabled: false,
+        onToggleLibrary: () => {},
         onTogglePreset: () => {},
         onPickPreset: () => {},
         onPickEmotion: () => {},
@@ -245,7 +247,9 @@ describe('CreationPanel 视图拆分', () => {
   it('生成中按钮切换为图标库 CircleStop，透明底且核心为实心方块', () => {
     const html = renderToStaticMarkup(
       createElement(CreationRunActionsView, {
-        promptMode: true,
+        hideLibrary: false,
+        hideAdjust: false,
+        libraryOpen: false,
         activePreset: undefined,
         presetOptionsAvailable: false,
         presetOpen: false,
@@ -259,6 +263,7 @@ describe('CreationPanel 视图拆分', () => {
         runTitle: '取消当前生成',
         blockedReason: null,
         disabled: false,
+        onToggleLibrary: () => {},
         onTogglePreset: () => {},
         onPickPreset: () => {},
         onPickEmotion: () => {},
@@ -267,6 +272,8 @@ describe('CreationPanel 视图拆分', () => {
       }),
     )
 
+    expect(html).toContain('data-panel-library')
+    expect(html).toContain('data-panel-adjust')
     expect(html).toContain('lucide-circle-stop')
     expect(html).toContain('<circle')
     expect(html).toContain('<rect')

@@ -5,6 +5,7 @@ import {
   type BatchExportNaming,
 } from '../../../domain/ui/workspacePrefs'
 import {
+  BookOpen,
   Brain,
   Download,
   Folder,
@@ -60,6 +61,8 @@ export function renderCommandIcon(item: CanvasCommandItem) {
     case 'open-assets-dock':
     case 'switch-project':
       return <Icon icon={Folder} px={16} />
+    case 'open-prompt-library':
+      return <Icon icon={BookOpen} px={16} />
     case 'launch-mcp-client':
     case 'open-mcp-launcher':
       return <Icon icon={Plug} px={16} />

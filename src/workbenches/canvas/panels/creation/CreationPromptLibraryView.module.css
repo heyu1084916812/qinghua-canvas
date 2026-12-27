@@ -1,0 +1,258 @@
+/* 创作面板原地词库瀑布流（#1413）：在面板中部替换输入区，零遮挡画布，配色全部走 tokens.css */
+.wrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+  animation: libraryFadeIn var(--dur-menu) var(--ease-panel);
+}
+
+@keyframes libraryFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.head {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.catWrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.catTrigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 10px 0 4px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--text-1);
+  font-family: var(--font-sans);
+  font-size: 18px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background var(--dur-hover) var(--ease-out);
+}
+
+.catTrigger:hover,
+.catTrigger:focus-visible {
+  background: var(--bg-hover);
+  outline: none;
+}
+
+/* 分类下拉浮层：与 ParamPicker 统一无阴影、1px 描边 + --bg-surface */
+.catMenu {
+  position: absolute;
+  left: 0;
+  top: calc(100% + 4px);
+  z-index: 32;
+  min-width: 210px;
+  padding: 6px;
+  border-radius: var(--radius-control);
+  background: var(--bg-surface);
+  border: 1px solid var(--stroke);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.catMenuItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  height: 38px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: calc(var(--radius-control) - 3px);
+  background: transparent;
+  color: var(--text-1);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+
+.catMenuItem:hover {
+  background: var(--bg-hover);
+}
+
+.catMenuItemOn {
+  background: var(--bg-selected);
+  font-weight: 600;
+}
+
+.catCount {
+  color: var(--text-3);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.searchWrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.searchInput {
+  width: 176px;
+  height: 36px;
+  padding: 0 12px;
+  box-sizing: border-box;
+  border: 1px solid var(--stroke);
+  border-radius: var(--radius-control);
+  background: var(--bg-subtle);
+  color: var(--text-1);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  outline: none;
+  transition: border-color var(--dur-hover) var(--ease-out), background var(--dur-hover) var(--ease-out);
+}
+
+.searchInput::placeholder {
+  color: var(--text-3);
+}
+
+.searchInput:focus-visible {
+  border-color: var(--stroke-focus);
+  background: var(--bg-surface);
+}
+
+.actionBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--stroke);
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--text-2);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background var(--dur-hover) var(--ease-out), color var(--dur-hover) var(--ease-out);
+}
+
+.actionBtn:hover,
+.actionBtn:focus-visible {
+  background: var(--bg-hover);
+  color: var(--text-1);
+  outline: none;
+}
+
+/* 流式换行标签瀑布流（图三风格，不含多余底部说明条） */
+.cloud {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 9px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  padding-right: 4px;
+}
+
+.cloud::-webkit-scrollbar {
+  width: 6px;
+}
+.cloud::-webkit-scrollbar-button {
+  display: none;
+}
+.cloud::-webkit-scrollbar-track {
+  background: transparent;
+}
+.cloud::-webkit-scrollbar-thumb {
+  background: var(--stroke);
+  border-radius: 999px;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--stroke);
+  border-radius: var(--radius-control);
+  background: var(--bg-app);
+  color: var(--text-1);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background var(--dur-hover) var(--ease-out),
+    border-color var(--dur-hover) var(--ease-out);
+}
+
+.pill:hover,
+.pill:focus-visible {
+  background: var(--bg-hover);
+  border-color: var(--stroke-strong);
+  outline: none;
+}
+
+.pillName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pillStar {
+  flex: 0 0 auto;
+  color: var(--favorite);
+  display: inline-flex;
+  align-items: center;
+}
+
+.pillCustomDot {
+  flex: 0 0 auto;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--text-2);
+}
+
+.empty {
+  width: 100%;
+  padding: var(--space-4) var(--space-1);
+  color: var(--text-3);
+  font-size: 16px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wrap {
+    animation: none;
+  }
+}

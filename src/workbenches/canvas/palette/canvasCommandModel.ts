@@ -25,6 +25,7 @@ export type CanvasCommandExecution =
   | { kind: 'insert-flow-template'; templateId: string }
   | { kind: 'open-flow-templates' }
   | { kind: 'open-assets-dock' }
+  | { kind: 'open-prompt-library' }
   | { kind: 'launch-mcp-client'; clientId: string }
   | { kind: 'open-mcp-launcher' }
   | { kind: 'open-settings'; section: GlobalSettingsSection }
@@ -274,6 +275,7 @@ export function buildCanvasCommands(input: {
       previewDetail: '支持常见图片与视频文件，自动写入本地共享权威库并按原始比例落位到画布中心。',
       execution: { kind: 'import-asset' },
     },
+    { id: 'action:open-prompt-library', category: 'canvas', group: '画布指令', title: '打开「词库管理面板」', subtitle: '管理生图 / 提示词 / 音频常用提示词库与自建词条', keywords: ['ck', 'ciku', 'tsc', 'tishiciku', 'prompt', 'library', '词库', '提示词库', '预设词', '精修', '高清放大'], previewKind: 'settings', previewTitle: '提示词库管理面板', previewDetail: '集中新建、编辑、置顶或导入导出自定义提示词；所有节点创作面板底栏的「词库」瀑布流实时同步。', execution: { kind: 'open-prompt-library' } },
     {
       id: 'action:toggle-theme',
       category: 'settings',

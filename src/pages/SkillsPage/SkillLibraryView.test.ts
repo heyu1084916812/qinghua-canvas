@@ -28,7 +28,7 @@ function mount(onAdd: SkillLibraryAddToAgent, contained = false) {
   function Probe() {
     const state = useSkillLibraryState(onAdd)
     ref.state = state
-    return createElement(SkillLibraryView, { state, contained, onNew: () => {}, onOpenPresets: () => {} })
+    return createElement(SkillLibraryView, { state, contained, onNew: () => {} })
   }
   let renderer!: ReactTestRenderer
   const platform = createPlatform('memory')

@@ -211,7 +211,7 @@ describe('CanvasGatewayBridge', () => {
     expect(connected.ok).toBe(true)
 
     const prompted = await handleCanvasGatewayTool(
-      { tool: 'runPromptAction', arguments: { nodeId: 'pm-1', action: 'optimize' } },
+      { tool: 'runPromptAction', arguments: { nodeId: 'pm-1', action: 'runSkill', skillId: 'builtin:ecom-hero' } },
       realExecutor,
       { allowEditAndGenerate: true },
     )

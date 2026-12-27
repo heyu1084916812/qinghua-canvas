@@ -162,9 +162,7 @@ describe('instantiateFlowTemplate', () => {
         }
       } else {
         const planner = creates.find((c) => c.title === '全案策划提示词')
-        expect((planner?.data as { skillId?: string } | undefined)?.skillId).toBe(
-          'builtin:universal-detail-page-plan',
-        )
+        expect((planner?.data as { skillId?: string } | undefined)?.skillId).toBeUndefined()
         expect((planner?.data as { text?: string } | undefined)?.text).toBe('')
         for (const c of creates) {
           expect((c.data as GenerationData).assetHash).toBeUndefined()

@@ -103,10 +103,10 @@ describe('PromptNodeView · 数据缺字段不许崩（黑屏回归）', () => {
     expect(() => render({})).not.toThrow()
   })
 
-  it('工具按钮的禁用判定同样不因缺 text 而崩', () => {
-    // 三个工具按钮都会读 data.text 来判禁用，缺字段时不该抛
+  it('节点底部已移除优化 / 翻译 / 反推按钮，仅显示字数且缺 text 不崩 (#1414)', () => {
     const html = render({ upstreamPromptLinked: false, draft: '' } as Partial<PromptData>)
-    expect(html).toContain('data-prompt-tool')
+    expect(html).not.toContain('data-prompt-tool')
+    expect(stripComments(html)).toContain('0 字')
   })
 })
 

@@ -3,11 +3,10 @@ import type { Viewport } from '../../../../domain/canvas/geometry/coords'
 import { assetNodeSize } from '../../../../domain/canvas/layout/assetNodeSize'
 import type { GenerationContextAsset, NodeSnapshot, PromptData } from '../../../../domain/canvas/model/node'
 import { promptSpec } from '../../../../domain/canvas/nodeSpecs/prompt'
-import { effectivePresetText, type PromptToolAction } from '../../../../domain/prompt/presetText'
 import type { Skill } from '../../../../domain/prompt/skill'
 import { createAssetNode } from '../../../../features/canvas/importAsset'
 import { saveAssetToLibrary } from '../../../../features/canvas/saveAssetToLibrary'
-import { promptToolGuard, trimToolResult } from '../../../../features/shared/promptTools/promptTools'
+import { trimToolResult } from '../../../../features/shared/promptTools/promptTools'
 import type { ChannelStore } from '../../../../state/channel/channelStore'
 import type { CanvasExecutionApi, CanvasWorkflowExecutionApi } from '../../execution/CanvasExecutionProvider'
 import { viewportWorldOf } from './agentPanelViewHelpers'
@@ -258,7 +257,7 @@ export function createAgentToolExtendedPorts(
         }
       }
     },
-    runPromptAction: async ({ nodeId, action, skillId, language }) => {
+    runPromptAction: async ({ nodeId, action, skillId }) => {
       if (!input.execution.completeText) return { ok: false, problems: ['当前会话没有接入文本模型执行器'] }
       const graph = input.store.getSnapshot()
       const node = graph.nodes.find((n) => n.id === nodeId) as NodeSnapshot<PromptData> | undefined
@@ -290,17 +289,10 @@ export function createAgentToolExtendedPorts(
         })
         return { ok: true, text: out }
       }
-      const mapped = action === 'reverse' ? 'describe' : action
-      const guard = promptToolGuard({ channelId, model, text, action: mapped as PromptToolAction, imageCount: imageInputs.length })
-      if (guard) return { ok: false, problems: [guard] }
-      const baseSystem = effectivePresetText(mapped as PromptToolAction, {})
-      const system = mapped === 'translate' && language ? `${baseSystem}\n目标语言：${language}` : baseSystem
-      const out = trimToolResult(await input.execution.completeText({
-        channelId, model, subjectId: node.id, purpose: mapped, system,
-        text, inputs: mapped === 'describe' ? imageInputs : [], signal: callSignal,
-      }))
-      input.store.dispatch({ kind: 'node.updateData', id: node.id, patch: { text: out }, transient: false })
-      return { ok: true, text: out }
+      return {
+        ok: false,
+        problems: ['提示词节点的优化 / 翻译 / 反推动作已下线，请直接使用提示词正文或技能（runSkill）'],
+      }
     },
   }
 }

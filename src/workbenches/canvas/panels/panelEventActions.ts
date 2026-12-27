@@ -4,14 +4,13 @@ import { defaultPresetOptions, emotionById, presetById } from '../../../domain/c
 import { clampDuration } from '../../../domain/shared/capability'
 import { removeCurrentAsset } from '../../../domain/canvas/model/assetHistory'
 import { switchSourcePatch } from '../../../domain/canvas/model/generationSource'
-import type { BatchData, GenerationData, GroupData, NodeSnapshot, PromptData } from '../../../domain/canvas/model/node'
+import type { BatchData, GenerationData, GroupData, NodeSnapshot } from '../../../domain/canvas/model/node'
 import { childIdsOf } from '../../../domain/canvas/nodeSpecs/group'
 import { resolveFaceBox } from '../../../features/canvas/emotionEdit'
 import { lightboxSourceRectForNode } from '../../../features/canvas/lightboxSourceRect'
 import { isRecipeEdit } from '../../../domain/project/generationPreset'
 import type { useChannels } from '../../../app/providers/ChannelStoreProvider'
 import type { usePlatform } from '../../../app/providers/PlatformProvider'
-import type { usePromptTools } from '../../../features/shared/promptTools/usePromptTools'
 import type { useCanvasExecution } from '../execution/CanvasExecutionProvider'
 import { clearCanvasHoverPreview, resolveFollowSourceRatio } from '../flow/canvasHoverPreview'
 import { focusCanvasNode } from '../surface/fitView'
@@ -119,10 +118,6 @@ function clearSelfNodeAsset(
   })
 }
 
-function promptSourceOf(data: PromptData): string {
-  return data.draft ?? ''
-}
-
 function toggleThumb(
   owner: PanelThumb['owner'],
   id: string,
@@ -182,7 +177,6 @@ export function handlePanelEvent(
   node: NodeSnapshot,
   store: ReturnType<typeof useCanvasStore>,
   exec: ReturnType<typeof useCanvasExecution>,
-  promptTools: ReturnType<typeof usePromptTools>,
   platform: ReturnType<typeof usePlatform>,
   channels: ReturnType<typeof useChannels>,
   onOpenSettings?: () => void,
@@ -352,12 +346,6 @@ export function handlePanelEvent(
     case 'reorderThumbs':
       reorderThumbs(event.owner, event.order, node, store)
       break
-    case 'optimize':
-      promptTools.run(promptSourceOf(node.data as PromptData), 'optimize')
-      break
-    case 'translate':
-      promptTools.run(promptSourceOf(node.data as PromptData), 'translate')
-      break
     case 'run':
       clearCanvasHoverPreview({ sourceNodeId: node.id })
       clearCanvasHoverPreview({ entryId: node.id })
@@ -390,10 +378,6 @@ export function handlePanelEvent(
       })()
       break
     }
-    case 'selectSkill':
-      if (node.type !== 'prompt') break
-      patch({ skillId: event.skillId ?? undefined } as Partial<GenerationData>)
-      break
     case 'setPreset': {
       const next = presetById(event.preset)
       patch({

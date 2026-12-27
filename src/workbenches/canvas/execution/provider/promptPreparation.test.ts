@@ -41,7 +41,6 @@ function setup(skills: CanvasPromptPreparationPorts['skills'] = () => []) {
     dispatch: vi.fn(),
     notify: vi.fn(),
     skills,
-    presetOverrides: {},
     completeText,
   }
   return { ports, completeText }

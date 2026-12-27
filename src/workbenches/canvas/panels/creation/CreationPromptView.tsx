@@ -39,7 +39,7 @@ interface CreationPromptViewProps {
   promptToggle?: PromptToggle | null
   promptMode: boolean
   promptLength: number
-  toolError?: string | null
+  onSaveToLibrary?: () => void
   onToggleExpand: () => void
   onPromptValueChange: (value: string) => void
   onMentionTrigger: () => void
@@ -69,7 +69,7 @@ export function CreationPromptView({
   promptToggle,
   promptMode,
   promptLength,
-  toolError,
+  onSaveToLibrary,
   onToggleExpand,
   onPromptValueChange,
   onMentionTrigger,
@@ -170,16 +170,23 @@ export function CreationPromptView({
           </button>
         )}
       </div>
-      {promptMode && (
+      {(promptMode || (onSaveToLibrary && promptLength > 0)) && (
         <div className={styles.toolRow} data-panel-prompt-tools>
-          <span className={styles.toolCount} data-panel-prompt-count>
-            {promptLength} 字
-          </span>
-        </div>
-      )}
-      {promptMode && toolError && (
-        <div className={styles.toolError} data-panel-prompt-tool-error>
-          {toolError}
+          {promptMode ? (
+            <span className={styles.toolCount} data-panel-prompt-count>
+              {promptLength} 字
+            </span>
+          ) : null}
+          {onSaveToLibrary && promptLength > 0 ? (
+            <button
+              type="button"
+              className={styles.saveLibraryBtn}
+              data-panel-save-library
+              onClick={onSaveToLibrary}
+            >
+              + 存进词库
+            </button>
+          ) : null}
         </div>
       )}
     </section>

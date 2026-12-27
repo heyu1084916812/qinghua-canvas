@@ -1,56 +1,32 @@
 /*
- * 预设菜单（用户 2026-10-05 第 14 条）与它的二级搭配。
+ * 调节菜单（人像质感调节 + 情绪调节）及其二级搭配面板（#1412）。
  *
- * 两者都是**面板内的浮层**：绝对定位、不随画布缩放、配色走 token。
- * 向上弹（`bottom: 100%`）而不是向下：入口在参数行、那已经在面板最底部了，
- * 往下弹必然出界被裁（本项目的浮层一律先算「有没有地方放」）。
+ * 与 ParamPicker 严格同源：background: var(--bg-surface)、1px solid var(--stroke)、
+ * 零 box-shadow、无 blur 入场动画，消除此前预设浮层与其它参数面板的背景层次割裂。
  */
 .menu {
   position: absolute;
-  z-index: 4;
-  right: 0;
-  bottom: calc(100% + var(--space-2));
-  /*
-   * 2026-10-05 第 2 条：用户拿参考图比，「预设面板太小了」——
-   * 目标按**屏幕**定：宽 520、行高 44、条目字号 15、分类标题 13。
-   *
-   * ⚠️ 创作面板整体挂 `zoom: 0.75`，所以这里要写**设计值**（屏幕 ÷ 0.75）：
-   * 692 / 58 / 20 / 17。写屏幕值的话渲染出来只有四分之三，正是「太小」的原因。
-   */
-  width: 520px;
+  z-index: 30;
+  left: 50%;
+  bottom: calc(100% + 6px);
+  transform: translateX(-50%);
+  width: 280px;
   box-sizing: border-box;
-  padding: var(--space-3);
-  /**
-   * 两栏由 TSX 显式分好（`MENU_COLUMNS`）：左「分镜叙事 + 质感调节」、
-   * 右「空间与机位 + 设定图」，与参考图一致。**不用 `column-count`** ——
-   * 浏览器按高度自动平衡，实测分成了「分镜叙事 + 空间与机位 / 设定图 + 质感调节」，
-   * 与参考图不一样；分布是产品决定，不该交给自动平衡。
-   */
+  padding: 12px;
   display: flex;
-  align-items: flex-start;
-  gap: var(--space-5);
-  background: var(--bg-surface);
-  border: var(--border);
-  border-radius: var(--radius-control);
-  box-shadow: var(--shadow-float);
-  animation: menuInkIn var(--dur-menu) var(--ease-panel);
-}
-
-.column {
-  display: flex;
-  flex: 1 1 0;
   flex-direction: column;
-  min-width: 0;
-}
-
-.group {
-  margin-bottom: var(--space-3);
+  gap: var(--space-1);
+  background: var(--bg-surface);
+  border: 1px solid var(--stroke);
+  border-radius: var(--radius-control);
+  animation: adjustMenuIn var(--dur-menu) var(--ease-panel);
 }
 
 .groupLabel {
   padding: 0 var(--space-2) var(--space-1);
   color: var(--text-3);
-  font-size: var(--fs-chip);
+  font-size: var(--picker-hint-fs, var(--fs-chip));
+  font-weight: var(--fw-title);
 }
 
 .item {
@@ -58,41 +34,39 @@
   align-items: center;
   gap: var(--space-2);
   width: 100%;
-  /* 与其它参数面板同一档控件高度（创作面板挂 zoom 0.75，这里写设计值） */
-  height: var(--settings-control-height, 34px);
-  min-height: var(--settings-control-height, 34px);
+  height: 46px;
+  min-height: 46px;
   box-sizing: border-box;
-  padding: 0 var(--space-2);
+  padding: 0 12px;
   border: 0;
-  border-radius: var(--radius-control);
+  border-radius: calc(var(--radius-control) - 4px);
   background: transparent;
   color: var(--text-1);
   font-family: var(--font-sans);
-  font-size: var(--fs-label);
+  font-size: var(--picker-option-fs, 18px);
+  font-weight: 500;
   text-align: left;
   cursor: pointer;
+  transition: background var(--dur-hover) var(--ease-out);
 }
 
-.item:hover,
-.itemOn {
+.item:hover {
   background: var(--bg-hover);
+}
+
+.itemOn {
+  background: var(--bg-selected);
 }
 
 .itemIcon {
   display: inline-flex;
   flex: 0 0 auto;
-  /**
-   * 图标颜色 = 文字颜色（用户 2026-10-05 第 4 批：「图五中预设面板里面的图标都有点小，
-   * 需要放大，但是面板大小够了，颜色都要文字的颜色」）。
-   * 原来走 `--text-2`（灰），同一行里图标比文字淡一档，看着像禁用。
-   */
   color: var(--text-1);
 }
 
-/** 图标统一走 `ui/icon` 的 16px（用户 2026-11-18：原来逐条手绘，大小参差） */
 .itemIcon svg {
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
 }
 
 .itemName {
@@ -109,24 +83,20 @@
   color: var(--accent);
 }
 
+/* 人像质感调节二级搭配面板：保留原有 5 组 × 3 档布局与尺寸，仅去阴影并对齐 ParamPicker 背景与描边 */
 .options {
   position: absolute;
-  z-index: 5;
-  right: 0;
-  bottom: calc(100% + var(--space-2));
-  /**
-   * 2026-10-05（第 2 条后半）：用户说「人像质感调节的面板也太小了」。
-   * 现在它**与上面那份预设菜单同宽**（692 设计 = 屏幕 519），
-   * 行高 / 字号也同步到菜单那一档（58 / 20 设计 = 屏幕 43.5 / 15）——
-   * 两块是同一族的东西，尺寸差一档看着就像两套 UI。
-   */
+  z-index: 31;
+  left: 50%;
+  bottom: calc(100% + 6px);
+  transform: translateX(-50%);
   width: 520px;
   box-sizing: border-box;
-  padding: var(--space-3);
+  padding: 14px;
   background: var(--bg-surface);
-  border: var(--border);
+  border: 1px solid var(--stroke);
   border-radius: var(--radius-control);
-  box-shadow: var(--shadow-float);
+  animation: adjustMenuIn var(--dur-menu) var(--ease-panel);
 }
 
 .optionGroup + .optionGroup {
@@ -140,43 +110,45 @@
 
 .choice {
   flex: 1 1 0;
-  /* 与预设菜单的行同档（34 设计值 = 屏幕 25.5，和参数面板其它控件一致） */
   height: var(--settings-control-height, 34px);
   min-height: var(--settings-control-height, 34px);
   box-sizing: border-box;
   padding: 0 var(--space-2);
-  border: var(--border);
+  border: 1px solid var(--stroke);
   border-radius: var(--radius-control);
   background: var(--bg-surface);
   color: var(--text-1);
   font-family: var(--font-sans);
-  /* 与预设菜单的行同档：屏幕 15px */
   font-size: 20px;
   white-space: nowrap;
   cursor: pointer;
+  transition: background var(--dur-hover) var(--ease-out);
 }
 
 .choice:hover {
   background: var(--bg-hover);
 }
 
-/* 选中的那一档 = 实色强调（与参数菜单里选中的档位同一套视觉） */
 .choiceOn {
   background: var(--accent);
   border-color: var(--accent);
   color: var(--accent-text);
 }
 
-/* 入场动画（#1161）：CSS Modules 会给 animation-name 加哈希，故必须在本模块定义同名 keyframes。 */
-@keyframes menuInkIn {
+@keyframes adjustMenuIn {
   from {
     opacity: 0;
-    filter: blur(3px);
-    transform: translateY(4px) scale(0.985);
+    transform: translateX(-50%) translateY(6px);
   }
   to {
     opacity: 1;
-    filter: blur(0);
-    transform: translateY(0) scale(1);
+    transform: translateX(-50%) translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu,
+  .options {
+    animation: none;
   }
 }

@@ -1,5 +1,5 @@
 import type { PanelModel } from '../panelModel'
-import { IconPreset, IconSpinner } from '../../toolbar/icons'
+import { IconSpinner } from '../../toolbar/icons'
 import { PresetMenu, PresetOptions } from '../PresetMenu'
 import { ArrowUp, CircleStop, Icon, RefreshCw } from '../../../../ui/icon'
 import { creationStyles as styles } from './creationStyles'
@@ -9,14 +9,9 @@ function RunArrow() {
 }
 
 interface CreationRunActionsViewProps {
-  /**
-   * 隐藏「预设」入口（工作流模式）。
-   *
-   * 预设是 **API 生图**那套「分镜叙事 / 空间与机体 / 设定图」的风格配方，
-   * 工作流的参数由条目自己决定，摆着一个点不出东西的按钮只会让人以为漏了功能。
-   */
-  hidePreset?: boolean
-  promptMode: boolean
+  hideLibrary?: boolean
+  hideAdjust?: boolean
+  libraryOpen: boolean
   activePreset: { id: string } | undefined
   presetOptionsAvailable: boolean
   presetOpen: boolean
@@ -33,6 +28,7 @@ interface CreationRunActionsViewProps {
   showSameSource?: boolean
   onPreviewAction?: (kind: 'derive' | 'sameSource' | null) => void
   onSameSourceAction?: () => void
+  onToggleLibrary: () => void
   onTogglePreset: () => void
   onPickPreset: (id: string) => void
   onPickEmotion: () => void
@@ -41,69 +37,66 @@ interface CreationRunActionsViewProps {
 }
 
 export function CreationRunActionsView({
-  hidePreset = false,
-  promptMode,
-  activePreset,
-  presetOptionsAvailable,
-  presetOpen,
-  presetOptionsOpen,
-  model,
-  emotionOn,
-  running,
-  busyGlobal,
-  runDisabled,
-  runLabel,
-  runTitle,
-  blockedReason,
-  disabled,
-  showSameSource = false,
-  onPreviewAction,
-  onSameSourceAction,
-  onTogglePreset,
-  onPickPreset,
-  onPickEmotion,
-  onPickPresetOption,
-  onRunAction,
+  hideLibrary = false, hideAdjust = false, libraryOpen, activePreset, presetOptionsAvailable,
+  presetOpen, presetOptionsOpen, model, emotionOn, running, busyGlobal, runDisabled, runLabel,
+  runTitle, blockedReason, disabled, showSameSource = false, onPreviewAction, onSameSourceAction,
+  onToggleLibrary, onTogglePreset, onPickPreset, onPickEmotion, onPickPresetOption, onRunAction,
 }: CreationRunActionsViewProps) {
+  const adjustActive = presetOpen || presetOptionsOpen || Boolean(activePreset) || emotionOn
   return (
     <>
-      {!promptMode && !hidePreset && (
+      {!hideLibrary && (
+        <button
+          type="button"
+          className={libraryOpen ? `${styles.presetBtn} ${styles.presetBtnOn}` : styles.presetBtn}
+          data-panel-library
+          aria-label="词库"
+          aria-expanded={libraryOpen}
+          title={libraryOpen ? undefined : '打开常用提示词库'}
+          disabled={disabled}
+          onClick={onToggleLibrary}
+        >
+          <span>词库</span>
+        </button>
+      )}
+      {!hideAdjust && (
         <span className={styles.presetAnchor}>
           <button
             type="button"
-            className={
-              activePreset
-                ? `${styles.presetBtn} ${styles.presetBtnOn}`
-                : styles.presetBtn
-            }
+            className={adjustActive ? `${styles.presetBtn} ${styles.presetBtnOn}` : styles.presetBtn}
             data-panel-preset
-            aria-label="预设"
+            data-panel-adjust
+            aria-label="调节"
             aria-haspopup="menu"
-            aria-expanded={presetOpen}
-            title="预设：分镜叙事 / 空间与机位 / 设定图 / 质感调节"
+            aria-expanded={presetOpen || presetOptionsOpen}
+            title={presetOpen || presetOptionsOpen ? undefined : '调节：人像质感调节 / 情绪调节'}
+            disabled={disabled}
             onClick={onTogglePreset}
           >
-            <IconPreset size={28} />
+            <span>调节</span>
           </button>
           {presetOpen && (
-            <PresetMenu
-              activeId={model.preset}
-              emotionOn={emotionOn}
-              onPick={onPickPreset}
-              onPickEmotion={onPickEmotion}
-            />
+            <PresetMenu activeId={model.preset} emotionOn={emotionOn} onPick={onPickPreset} onPickEmotion={onPickEmotion} />
           )}
           {presetOptionsOpen && activePreset && presetOptionsAvailable && (
-            <PresetOptions
-              presetId={activePreset.id}
-              options={model.presetOptions}
-              onPick={onPickPresetOption}
-            />
+            <PresetOptions presetId={activePreset.id} options={model.presetOptions} onPick={onPickPresetOption} />
           )}
         </span>
       )}
       {showSameSource && !running && (
-        <button type="button" className={styles.sameSourceBtn} disabled={runDisabled} data-panel-same-source title="同源再抽：保留当前节点，在下方新建节点并复刻上游连线运行" aria-label="同源再抽" onMouseEnter={() => onPreviewAction?.('sameSource')} onMouseLeave={() => onPreviewAction?.(null)} onFocus={() => onPreviewAction?.('sameSource')} onBlur={() => onPreviewAction?.(null)} onClick={() => { onPreviewAction?.(null); onSameSourceAction?.() }}>
+        <button
+          type="button"
+          className={styles.sameSourceBtn}
+          disabled={runDisabled}
+          data-panel-same-source
+          title="同源再抽：保留当前节点，在下方新建节点并复刻上游连线运行"
+          aria-label="同源再抽"
+          onMouseEnter={() => onPreviewAction?.('sameSource')}
+          onMouseLeave={() => onPreviewAction?.(null)}
+          onFocus={() => onPreviewAction?.('sameSource')}
+          onBlur={() => onPreviewAction?.(null)}
+          onClick={() => { onPreviewAction?.(null); onSameSourceAction?.() }}
+        >
           <Icon icon={RefreshCw} px={14} /><span>同源再抽</span>
         </button>
       )}

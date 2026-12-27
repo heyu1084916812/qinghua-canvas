@@ -3,27 +3,12 @@ import type { NodeSnapshot, PromptData } from '../../../domain/canvas/model/node
 import type { NodeInput } from '../../../domain/shared/execution/types'
 import { directUpstream } from '../../../domain/canvas/graph/upstreamOf'
 import { promptSpec } from '../../../domain/canvas/nodeSpecs/prompt'
-import {
-  PROMPT_COMPOSE_TEXT,
-  effectivePresetText,
-  type PromptToolAction,
-} from '../../../domain/prompt/presetText'
+import { PROMPT_COMPOSE_TEXT } from '../../../domain/prompt/presetText'
 import { trimToolResult } from '../../shared/promptTools/promptTools'
 import { asAppError, describeError } from '../../../shared/result'
 
 /**
- * 面板草稿 → LLM → 提示词节点正文（用户 2026-10-23）。
- *
- * 三种入口都收敛到这里：
- * 1. 面板写了「反推图片」+ 上游图片 → 多模态反推；
- * 2. 面板写了纯文本需求（如「写一个小乌龟的故事」）→ 文本模型生成；
- * 3. 面板有草稿但节点正文为空 → 先补正文，再跑下游。
- *
- * 关键边界：
- * - 只在 `text` 为空时运行；已有正文（无论是手写还是上次生成）一律不覆盖，
- *   否则用户改完草稿再点生成会把节点里已经满意的结果冲掉；
- * - 有上游图片才把图片发给模型；纯文本需求不强行带图；
- * - 模型返回空 / 请求失败都算失败，不写空正文、不继续跑下游。
+ * 面板草稿 → LLM → 提示词节点正文（#1414 已移除旧反推自动改写分支，统一按用户提示词直接生效）。
  */
 
 export interface ComposePromptRequest {
@@ -44,7 +29,6 @@ export interface ComposePromptOptions {
   node: NodeSnapshot<PromptData>
   graph: GraphSnapshot
   completeText: (request: ComposePromptRequest) => Promise<string>
-  presetOverrides?: Partial<Record<PromptToolAction, string>>
   signal?: AbortSignal
   /** 工作流波次重跑允许带着 `draft` 重新生成 `text`（同时保留 `draft` 不清空）。 */
   overwriteExistingText?: boolean
@@ -53,7 +37,7 @@ export interface ComposePromptOptions {
 export async function composePromptFromDraft(
   options: ComposePromptOptions,
 ): Promise<ComposePromptResult> {
-  const { node, graph, completeText, presetOverrides, signal, overwriteExistingText } = options
+  const { node, graph, completeText, signal, overwriteExistingText } = options
   const data = node.data
 
   if (!overwriteExistingText && (data.text ?? '').trim()) return { kind: 'skip', reason: 'has-text' }
@@ -69,36 +53,19 @@ export async function composePromptFromDraft(
     }
   }
 
-  /**
-   * 与「反推」按钮共用同一份输入收集：上游生成节点 → 图片素材。
-   * 不在这里另扫一遍图，否则「按钮反推」和「点生成」会各有一套口径。
-   */
   const imageInputs = promptSpec
     .collectInputs({ node, graph })
     .filter((input) => input.kind === 'asset')
-
-  /**
-   * 只有「有图 + 明确要反推 / 描述图片 / 写提示词」才套后台可编辑的「反推」指令。
-   *
-   * 不能一概“有图就用反推”：用户完全可能连着图说「用这张图写一个小乌龟的故事」，
-   * 那时反推指令会把它硬掰成英文绘画提示词。其余情况一律用通用 compose 指令，
-   * 按用户请求直接产出结果。
-   */
-  const wantsReversePrompt =
-    imageInputs.length > 0 &&
-    /反推|描述(?:这张|图片|画面)|提示词|image\s*prompt|describe\s+(?:the\s+)?image/i.test(draft)
-  const system = wantsReversePrompt
-    ? effectivePresetText('describe', presetOverrides)
-    : PROMPT_COMPOSE_TEXT
 
   const upstreamPrompts = directUpstream(node.id, graph.edges)
     .map((id) => graph.nodes.find((n) => n.id === id))
     .filter((n): n is NodeSnapshot<PromptData> => Boolean(n && n.type === 'prompt' && !n.disabled))
     .map((n) => (n.data.text ?? '').trim())
     .filter(Boolean)
-  const composedInput = upstreamPrompts.length > 0
-    ? `${draft}\n\n【上游参考正文】\n${upstreamPrompts.join('\n\n')}`
-    : draft
+  const composedInput =
+    upstreamPrompts.length > 0
+      ? `${draft}\n\n【上游参考正文】\n${upstreamPrompts.join('\n\n')}`
+      : draft
 
   const ac = new AbortController()
   const onAbort = () => ac.abort()
@@ -107,7 +74,7 @@ export async function composePromptFromDraft(
     const result = await completeText({
       channelId,
       model,
-      system,
+      system: PROMPT_COMPOSE_TEXT,
       text: composedInput,
       inputs: imageInputs,
       signal: ac.signal,

@@ -152,7 +152,6 @@
         "channelId": "ch_8671e9ae-57f6-4111-adbc-798997305d50",
         "draft": "图一是参考风格图，参考图一的排版风格，图二是产品图",
         "model": "Deepseek 4.1 Flash",
-        "skillId": "builtin:universal-detail-page-plan",
         "text": "",
         "upstreamPromptLinked": false
       }

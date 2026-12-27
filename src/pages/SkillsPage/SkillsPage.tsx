@@ -1,11 +1,8 @@
 import { useState } from 'react'
-import { usePresetText } from '../../app/providers/PresetTextProvider'
 import { sendSkillToAgent } from '../../features/canvas/agentSkillHandoff'
-import { presetTextEntries } from '../../domain/prompt/presetText'
 import type { BuiltinSkill, UserSkill } from '../../domain/prompt/skill'
 import { noticeA11y } from '../../domain/ui/notice'
 import { activeCanvasId } from '../../state/project/activeCanvas'
-import { PresetTextSection } from './PresetTextSection'
 import { SkillEditor } from './SkillEditor'
 import { SkillLibraryView } from './SkillLibraryView'
 import type { SkillCardPick } from './SkillsBrowser'
@@ -24,12 +21,10 @@ function handOffToActiveCanvas(skill: AgentSkillTarget): string | { error: strin
 }
 
 export function SkillsPage() {
-  const presetText = usePresetText()
-  const presetsList = presetTextEntries(presetText.overrides)
   const library = useSkillLibraryState(handOffToActiveCanvas)
   const { notice } = library
 
-  const [level, setLevel] = useState<'browse' | 'edit' | 'presets'>('browse')
+  const [level, setLevel] = useState<'browse' | 'edit'>('browse')
   const [draft, setDraft] = useState<Draft | null>(null)
   const [originalId, setOriginalId] = useState<string | null>(null)
   const [builtin, setBuiltin] = useState<BuiltinSkill | null>(null)
@@ -113,24 +108,11 @@ export function SkillsPage() {
         </div>
       ) : null}
 
-      {level === 'presets' ? (
-        <div className={styles.presetsStage} data-presets-stage>
-          <div className={styles.levelBar}>
-            <button type="button" className={styles.ghost} data-presets-back onClick={backToBrowse}>
-              ← 返回技能库
-            </button>
-            <span className={styles.levelTitle}>功能预设词</span>
-          </div>
-          <PresetTextSection presets={presetsList} presetText={presetText} />
-        </div>
-      ) : null}
-
       {level === 'browse' ? (
         <div className={styles.browserStage} data-skills-browser-stage>
           <SkillLibraryView
             state={library}
             onNew={openNew}
-            onOpenPresets={() => setLevel('presets')}
             onEdit={openSkill}
           />
         </div>

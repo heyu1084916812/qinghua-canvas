@@ -7651,7 +7651,6 @@
         "CSS 与视图渲染"
       ],
       "publicApi": [
-        "PanelPromptTools",
         "CreationPanelProps"
       ],
       "test": [
@@ -7721,26 +7720,6 @@
         "src/workbenches/canvas/panels/creation/CreationPanelViews.test.ts"
       ],
       "budget": 270
-    },
-    {
-      "module": "src/workbenches/canvas/panels/creation/CreationPromptToolsView.tsx",
-      "owner": "canvas-creation-prompt-tools-view",
-      "responsibility": "渲染提示词工具行的技能、优化、翻译、反推入口和忙碌状态。",
-      "owns": [
-        "PromptTools 按钮顺序、禁用/忙碌态和回调绑定"
-      ],
-      "doesNotOwn": [
-        "提示词请求、技能选择和路由解析",
-        "文本状态、Store 或执行动作",
-        "CSS 与持久化"
-      ],
-      "publicApi": [
-        "CreationPromptToolsView"
-      ],
-      "test": [
-        "src/workbenches/canvas/panels/creation/CreationPanelViews.test.ts"
-      ],
-      "budget": 76
     },
     {
       "module": "src/workbenches/canvas/panels/creation/CreationRunActionsView.tsx",
@@ -19742,6 +19721,221 @@
         "scripts/check-theme.mjs"
       ],
       "budget": 100
+    },
+    {
+      "module": "src/domain/prompt/promptLibrary.ts",
+      "owner": "prompt-domain",
+      "responsibility": "统一定义画布提示词库领域模型、全分组内置词条、筛选排序、追加注入及 JSON 导入导出纯函数。",
+      "owns": [
+        "提示词库内置目录、分类与校验规则",
+        "置顶合并、按节点域筛选与追加注入纯函数"
+      ],
+      "doesNotOwn": [
+        "存储持久化与弹窗 React 视图状态"
+      ],
+      "publicApi": [
+        "BUILTIN_PROMPT_LIBRARY",
+        "mergePromptLibrary",
+        "filterPromptLibrary",
+        "appendInjectedPrompt",
+        "validatePromptLibraryDraft"
+      ],
+      "test": [
+        "src/domain/prompt/promptLibrary.test.ts"
+      ],
+      "budget": 450
+    },
+    {
+      "module": "src/state/project/promptLibraryStore.ts",
+      "owner": "project-state",
+      "responsibility": "复用 presets 共享表按行键读写自定义提示词条、置顶列表与内置隐藏状态的持久化仓储。",
+      "owns": [
+        "提示词库增删改、置顶切换、隐藏恢复与批量导入落盘"
+      ],
+      "doesNotOwn": [
+        "词库筛选展示与 React 上下文订阅"
+      ],
+      "publicApi": [
+        "createPromptLibraryStore",
+        "PromptLibraryStore"
+      ],
+      "test": [
+        "src/state/project/promptLibraryStore.test.ts"
+      ],
+      "budget": 220
+    },
+    {
+      "module": "src/app/providers/PromptLibraryProvider.tsx",
+      "owner": "app-shell",
+      "responsibility": "应用级提示词库上下文提供者，向三类创作面板与管理弹窗提供同源读写与单测兜底 Hook。",
+      "owns": [
+        "全局词库内存同步态、重载与写后刷新"
+      ],
+      "doesNotOwn": [
+        "单条词条表单校验 UI 与画布节点写入"
+      ],
+      "publicApi": [
+        "PromptLibraryProvider",
+        "PromptLibraryContext",
+        "usePromptLibrary",
+        "usePromptLibraryOptional"
+      ],
+      "test": [
+        "src/workbenches/canvas/panels/PromptLibraryModal.test.ts"
+      ],
+      "budget": 160
+    },
+    {
+      "module": "src/features/canvas/promptLibraryHandoff.ts",
+      "owner": "canvas-feature",
+      "responsibility": "画布内词库管理弹窗的按项目发布订阅总线，连接创作面板瀑布流与 Ctrl+K 命令面板。",
+      "owns": [
+        "跨组件打开词库管理/新建表单及回写注入回调分发"
+      ],
+      "doesNotOwn": [
+        "词库数据持久化与弹窗 DOM 渲染"
+      ],
+      "publicApi": [
+        "requestPromptLibraryModal",
+        "subscribePromptLibraryModal"
+      ],
+      "test": [
+        "src/workbenches/canvas/panels/PromptLibraryModal.test.ts"
+      ],
+      "budget": 80
+    },
+    {
+      "module": "src/workbenches/canvas/panels/creation/CreationPromptLibraryView.tsx",
+      "owner": "canvas-panel-ui",
+      "responsibility": "创作面板中部原地切换的提示词库流式标签瀑布流视图，支持分类筛选、搜词与一键注入。",
+      "owns": [
+        "创作面板内联分类下拉、搜索框与标签云交互"
+      ],
+      "doesNotOwn": [
+        "词库底层落盘与居中管理弹窗"
+      ],
+      "publicApi": [
+        "CreationPromptLibraryView"
+      ],
+      "test": [
+        "src/workbenches/canvas/panels/PromptLibraryModal.test.ts"
+      ],
+      "budget": 220
+    },
+    {
+      "module": "src/workbenches/canvas/panels/creation/CreationPromptLibraryView.module.css",
+      "owner": "canvas-panel-ui",
+      "responsibility": "创作面板内联提示词库瀑布流与无阴影分类下拉浮层的主题令牌样式表。",
+      "owns": [
+        "CreationPromptLibraryView 布局、标签胶囊与细滚动条样式"
+      ],
+      "doesNotOwn": [
+        "全局主题令牌与外部弹窗遮罩"
+      ],
+      "publicApi": [
+        "CSS_MODULE:CreationPromptLibraryView",
+        "CSS_CLASS:wrap",
+        "CSS_CLASS:cloud",
+        "CSS_CLASS:pill"
+      ],
+      "test": [
+        "scripts/check-theme.mjs"
+      ],
+      "budget": 260
+    },
+    {
+      "module": "src/workbenches/canvas/panels/PromptLibraryModal.tsx",
+      "owner": "canvas-panel-ui",
+      "responsibility": "画布居中词库管理面板弹窗，提供左侧分类导航、搜索、置顶、自定义词条增删改与 JSON 导入导出。",
+      "owns": [
+        "词库管理弹窗列表、新建/编辑表单与一键注入动作"
+      ],
+      "doesNotOwn": [
+        "节点底层命令分发与本地存储实现"
+      ],
+      "publicApi": [
+        "PromptLibraryModal"
+      ],
+      "test": [
+        "src/workbenches/canvas/panels/PromptLibraryModal.test.ts"
+      ],
+      "budget": 450
+    },
+    {
+      "module": "src/workbenches/canvas/panels/PromptLibraryModal.module.css",
+      "owner": "canvas-panel-ui",
+      "responsibility": "画布居中词库管理弹窗磨砂遮罩、双栏布局、卡片网格与表单控件的主题令牌样式表。",
+      "owns": [
+        "PromptLibraryModal 居中外壳与双栏管理视觉层级"
+      ],
+      "doesNotOwn": [
+        "全局主题令牌定义"
+      ],
+      "publicApi": [
+        "CSS_MODULE:PromptLibraryModal",
+        "CSS_CLASS:layer",
+        "CSS_CLASS:dialog",
+        "CSS_CLASS:grid"
+      ],
+      "test": [
+        "scripts/check-theme.mjs"
+      ],
+      "budget": 600
+    },
+    {
+      "module": "src/pages/CanvasPage/CanvasPromptLibraryHost.tsx",
+      "owner": "canvas-page",
+      "responsibility": "画布页词库管理弹窗宿主，监听当前项目打开请求并懒加载挂载 PromptLibraryModal。",
+      "owns": [
+        "画布页级词库弹窗开关生命周期"
+      ],
+      "doesNotOwn": [
+        "词条编辑业务逻辑与创作面板状态"
+      ],
+      "publicApi": [
+        "CanvasPromptLibraryHost"
+      ],
+      "test": [
+        "src/workbenches/canvas/panels/PromptLibraryModal.test.ts"
+      ],
+      "budget": 80
+    },
+    {
+      "module": "src/domain/prompt/builtinPromptLibrary.ts",
+      "owner": "prompt-domain",
+      "responsibility": "内置提示词库全分组目录数据（精修提质 / 分镜叙事 / 空间机位 / 设定图 / 提示词策划 / 音频）与默认置顶表。",
+      "owns": [
+        "开箱内置词条静态数据与默认置顶 id 列表"
+      ],
+      "doesNotOwn": [
+        "词库筛选排序逻辑与持久化存储"
+      ],
+      "publicApi": [
+        "BUILTIN_PROMPT_LIBRARY",
+        "DEFAULT_PINNED_IDS"
+      ],
+      "test": [
+        "src/domain/prompt/promptLibrary.test.ts"
+      ],
+      "budget": 450
+    },
+    {
+      "module": "src/workbenches/canvas/panels/PromptLibraryEditorForm.tsx",
+      "owner": "canvas-panel-ui",
+      "responsibility": "词库管理弹窗内的新建与编辑自定义词条受控表单视图。",
+      "owns": [
+        "自定义词条名称、分类、适用节点与正文表单输入交互"
+      ],
+      "doesNotOwn": [
+        "词库列表筛选、弹窗遮罩与持久化调用"
+      ],
+      "publicApi": [
+        "PromptLibraryEditorForm"
+      ],
+      "test": [
+        "src/workbenches/canvas/panels/PromptLibraryModal.test.ts"
+      ],
+      "budget": 200
     }
   ]
 }

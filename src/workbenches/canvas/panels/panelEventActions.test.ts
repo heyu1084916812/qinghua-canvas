@@ -33,7 +33,6 @@ function callPanelEvent(
     node,
     store,
     exec as never,
-    { status: 'idle', error: null, run: vi.fn() } as never,
     createMemoryPlatform(),
     { getState: () => ({ channels: [] }) } as never,
   )

@@ -624,14 +624,14 @@ describe('CreationPanel · 画质「自动」档（§6.8）', () => {
 })
 
 /**
- * 提示词节点「反推」（§6.7）：输入是**上游图片**而不是文本，
- * 因此按钮的禁用条件与「优化 / 翻译」相反——有图就能点，没图点了也是空跑。
+ * 提示词节点创作面板（#1413 / #1414）：
+ * 移除旧优化 / 翻译 / 反推 / 技能按钮，改为统一的「词库」+「调节」入口。
  */
-describe('CreationPanel · 提示词节点「反推」（§6.7）', () => {
+describe('CreationPanel · 提示词节点「词库 + 调节」（#1413 / #1414）', () => {
   const chatModel = { id: 'gpt-chat', category: 'chat' as const, inputTypes: ['text' as const] }
   const asPrompt = () => generationSpec.createDefaultData()
 
-  const renderWithImages = async (imageCount: number | undefined) => {
+  const renderPromptPanel = async () => {
     const channels = await channelStore([{ enabled: true, models: [chatModel] }])
     return renderPanel(channels, {
       data: { ...asPrompt(), channelId: 'ch-1', model: 'gpt-chat' },
@@ -642,30 +642,33 @@ describe('CreationPanel · 提示词节点「反推」（§6.7）', () => {
       onEvent: () => {},
       onClose: () => {},
       mode: 'prompt',
-      promptImageCount: imageCount,
-      promptTools: { status: 'idle', error: null, run: () => {} },
     })
   }
 
-  it('没有上游图片 → 反推禁用，title 直说要先连图', async () => {
-    const html = await renderWithImages(0)
-    expect(html).toContain('data-panel-prompt-tool="describe"')
-    expect(html).toMatch(/data-panel-prompt-tool="describe"[^>]*disabled=/)
-    expect(html).toContain('反推需要上游图片')
+  it('提示词面板提供词库与调节入口，且不再渲染优化 / 翻译 / 反推 / 技能按钮', async () => {
+    const html = await renderPromptPanel()
+    expect(html).toContain('data-panel-library')
+    expect(html).toContain('词库')
+    expect(html).toContain('data-panel-adjust')
+    expect(html).toContain('调节')
+    expect(html).not.toContain('data-panel-prompt-tool="describe"')
+    expect(html).not.toContain('data-skill-trigger')
   })
 
-  it('面板草稿不提供「写入节点」按钮：结果由 LLM 动作产生，正文由节点双击手写', async () => {
-    const html = await renderWithImages(0)
-    expect(html).not.toContain('data-panel-prompt-apply')
-    expect(html).not.toContain('写入节点')
-    expect(html).toContain('data-panel-prompt-tools')
-  })
-
-  it('有上游图片 → 反推可点，title 说清会覆盖当前文本', async () => {
-    const html = await renderWithImages(2)
-    expect(html).toContain('data-panel-prompt-tool="describe"')
-    expect(html).not.toMatch(/data-panel-prompt-tool="describe"[^>]*disabled=/)
-    expect(html).toContain('反推出绘画提示词')
+  it('音频面板提供词库入口且不渲染视觉调节按钮', async () => {
+    const channels = await channelStore([{ enabled: true, models: [{ id: 'minimax-speech', category: 'audio' as const, inputTypes: ['text' as const] }] }])
+    const html = renderPanel(channels, {
+      data: { ...asPrompt(), channelId: 'ch-1', model: 'minimax-speech' },
+      model: emptyModel,
+      running: false,
+      globalRunning: false,
+      error: null,
+      onEvent: () => {},
+      onClose: () => {},
+      mode: 'audio',
+    })
+    expect(html).toContain('data-panel-library')
+    expect(html).not.toContain('data-panel-adjust')
   })
 })
 

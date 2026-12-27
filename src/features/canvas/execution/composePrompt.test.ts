@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
 import { composePromptFromDraft, type ComposePromptRequest } from './composePrompt'
-import { PROMPT_COMPOSE_TEXT, DEFAULT_PRESET_TEXT } from '../../../domain/prompt/presetText'
+import { PROMPT_COMPOSE_TEXT } from '../../../domain/prompt/presetText'
 import type { GraphSnapshot } from '../../../domain/canvas/model/graph'
 import type { NodeSnapshot, PromptData } from '../../../domain/canvas/model/node'
 
@@ -59,7 +59,7 @@ describe('composePromptFromDraft · 面板草稿先走 LLM 再写正文', () => 
     expect(request.model).toBe('gpt-4o')
   })
 
-  it('★ 有上游图片：把图发给模型，并沿用「反推」指令（含后台覆盖）', async () => {
+  it('★ 有上游图片：把图发给模型并统一走 PROMPT_COMPOSE_TEXT（不再走旧反推覆盖，#1414）', async () => {
     const prompt = node({
       id: 'p',
       type: 'prompt',
@@ -94,12 +94,11 @@ describe('composePromptFromDraft · 面板草稿先走 LLM 再写正文', () => 
         [{ id: 'e1', projectId: 'p1', source: 'up', target: 'p' }],
       ),
       completeText,
-      presetOverrides: { describe: '后台改过的反推指令' },
     })
 
     expect(result).toEqual({ kind: 'applied', text: 'a turtle on the beach' })
     const request = completeText.mock.calls[0]![0]
-    expect(request.system).toBe('后台改过的反推指令')
+    expect(request.system).toBe(PROMPT_COMPOSE_TEXT)
     expect(request.inputs).toEqual([
       { kind: 'asset', nodeId: 'up', assetHash: 'hash-up', mime: 'image/png' },
     ])
@@ -266,7 +265,7 @@ describe('composePromptFromDraft · 面板草稿先走 LLM 再写正文', () => 
     expect(result.kind === 'failed' && result.message).toContain('网关断了')
   })
 
-  it('出厂「反推」指令仍是默认值（有图且没覆盖时）', async () => {
+  it('有图时也直接按 PROMPT_COMPOSE_TEXT 生效用户提示词（#1414）', async () => {
     const prompt = node({
       id: 'p',
       type: 'prompt',
@@ -303,6 +302,6 @@ describe('composePromptFromDraft · 面板草稿先走 LLM 再写正文', () => 
       completeText,
     })
 
-    expect(completeText.mock.calls[0]![0].system).toBe(DEFAULT_PRESET_TEXT.describe)
+    expect(completeText.mock.calls[0]![0].system).toBe(PROMPT_COMPOSE_TEXT)
   })
 })

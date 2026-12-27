@@ -2,7 +2,7 @@ import { BrowserRouter } from 'react-router-dom'
 import { PlatformProvider } from './providers/PlatformProvider'
 import { ChannelStoreProvider } from './providers/ChannelStoreProvider'
 import { SkillStoreProvider } from './providers/SkillStoreProvider'
-import { PresetTextProvider } from './providers/PresetTextProvider'
+import { PromptLibraryProvider } from './providers/PromptLibraryProvider'
 import { ThemeProvider } from './ThemeProvider'
 import { FontProvider } from './providers/FontProvider'
 import { CanvasStyleProvider } from './providers/CanvasStyleProvider'
@@ -42,9 +42,8 @@ export function App(props: AppProps) {
       <ChannelStoreProvider>
         <ChannelRemovalGuard>
           <SkillStoreProvider>
-            {/* 预设词与技能同层：两者都是「后台可改、画布消费」的内容，
-                且都要在路由切换后仍然生效（见各 Provider 的注释）。 */}
-            <PresetTextProvider>
+            {/* 词库与技能同层：词库供画布三类创作面板共享，技能库专供 Agent 调用。 */}
+            <PromptLibraryProvider>
               {/* 主题在最外层：它只改 <html data-theme>，不依赖任何业务状态，
                   先于 BootstrapGate 落地才能让「启动校验」那一屏也是正确配色。 */}
               <ThemeProvider>
@@ -70,7 +69,7 @@ export function App(props: AppProps) {
                   </BootstrapGate>
                 </FontProvider>
               </ThemeProvider>
-            </PresetTextProvider>
+            </PromptLibraryProvider>
           </SkillStoreProvider>
         </ChannelRemovalGuard>
       </ChannelStoreProvider>

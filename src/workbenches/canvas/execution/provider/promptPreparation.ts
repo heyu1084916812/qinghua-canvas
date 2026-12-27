@@ -8,7 +8,6 @@ import { promptSpec } from '../../../../domain/canvas/nodeSpecs/prompt'
 import type { GraphSnapshot } from '../../../../domain/canvas/model/graph'
 import type { NodeSnapshot, PromptData } from '../../../../domain/canvas/model/node'
 import type { NodeInput } from '../../../../domain/shared/execution/types'
-import type { PromptToolAction } from '../../../../domain/prompt/presetText'
 import { trimToolResult } from '../../../../features/shared/promptTools/promptTools'
 import { asAppError, describeError } from '../../../../shared/result'
 import type { CanvasCompleteText } from './textExecution'
@@ -29,7 +28,6 @@ export interface CanvasPromptPreparationPorts {
   }) => unknown
   notify: (text: string, tone?: 'info' | 'error') => void
   skills: () => readonly PromptSkill[]
-  presetOverrides: Partial<Record<PromptToolAction, string>>
   completeText: CanvasCompleteText
 }
 
@@ -119,7 +117,6 @@ export async function applyComposeFromDraft(
   const result = await composePromptFromDraft({
     node,
     graph: ports.graph(),
-    presetOverrides: ports.presetOverrides,
     signal,
     overwriteExistingText: opts?.overwriteExistingText,
     completeText: ({ channelId, model, system, text, inputs, signal: callSignal }) =>

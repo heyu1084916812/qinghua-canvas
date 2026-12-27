@@ -50,7 +50,9 @@ import {
   type FlowTemplatesDockStore,
 } from './FlowTemplatesDock'
 import { CanvasFlowTemplatesHost } from './CanvasFlowTemplatesHost'
+import { CanvasPromptLibraryHost } from './CanvasPromptLibraryHost'
 import { CanvasSkillLibraryHost } from './CanvasSkillLibraryHost'
+import { requestPromptLibraryModal } from '../../features/canvas/promptLibraryHandoff'
 import { CanvasMcpQuickLauncher } from './CanvasMcpQuickLauncher'
 import { Globe, Icon, Plug, Search } from '../../ui/icon'
 import styles from './CanvasPage.module.css'
@@ -719,6 +721,8 @@ function CanvasProject({ projectId }: { projectId: string }) {
           <AgentBrowserWallPrompt />
           {/* Agent 技能按钮打开的技能库浮层：居中在画布舞台里（2026-11-12） */}
           <CanvasSkillLibraryHost projectId={projectId} />
+          {/* 画布居中词库管理浮层（#1413）：生图 / 提示词 / 音频面板与 Ctrl+K 共用 */}
+          <CanvasPromptLibraryHost projectId={projectId} />
           {logOpen && (
             <Suspense fallback={null}>
               <LogPanel onClose={() => setLogOpen(false)} />
@@ -742,6 +746,7 @@ function CanvasProject({ projectId }: { projectId: string }) {
                 onImportAsset={() => void importAssetAtCenter()}
                 onOpenFlowTemplates={() => flowTemplatesDock.setOpen(true)}
                 onOpenMyAssets={() => myAssetsDock.setOpen(true)}
+                onOpenPromptLibrary={() => requestPromptLibraryModal(projectId, { mode: 'browse' })}
                 onOpenMcpLauncher={() => setMcpQuickOpen(true)}
                 onLaunchMcpClient={(clientId) => {
                   if (mcpLaunchRef.current) {

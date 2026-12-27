@@ -164,7 +164,6 @@ export function SkillLibraryOverlay({
             state={library}
             contained
             onNew={onOpenSkillsPage}
-            onOpenPresets={onOpenSkillsPage}
           />
         </div>
       </section>

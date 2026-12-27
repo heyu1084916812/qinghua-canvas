@@ -125,7 +125,7 @@ describe('CanvasSkillLibraryHost', () => {
     })
     expect(renderer.root.findAll((node) => node.props['data-skill-library-overlay'] !== undefined)).toHaveLength(1)
     await act(async () => {
-      ;(viewProps.current!.onOpenPresets as () => void)()
+      ;(viewProps.current!.onNew as () => void)()
     })
     expect(navigateMock).toHaveBeenCalledWith('/skills')
     expect(renderer.root.findAll((node) => node.props['data-skill-library-overlay'] !== undefined)).toHaveLength(0)

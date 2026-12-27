@@ -242,8 +242,6 @@ export type PanelEvent =
   | { type: 'focusNode'; id: string }
   | { type: 'beginUpstreamPick'; nodeId: string }
   | { type: 'reorderThumbs'; owner: PanelThumb['owner']; order: string[] }
-  | { type: 'optimize' }
-  | { type: 'translate' }
   | { type: 'run' }
   | { type: 'runSameSource' }
   /**
@@ -256,14 +254,6 @@ export type PanelEvent =
   | { type: 'runEmotion' }
   | { type: 'cancel' }
   | { type: 'close' }
-  /**
-   * 选中 / 取消一个**技能**（用户 2026-09-24）。
-   *
-   * 与 `run` / `optimize` 这类「动作」不同，这是一个**设定**：
-   * 它只把「用哪条技能」写到节点上，不发起任何请求。
-   * 生效时机是**下一次点生成**（见 `CanvasExecutionProvider` 的提示词分支）。
-   */
-  | { type: 'selectSkill'; skillId: string | null }
   /**
    * 预设 / 情绪（用户 2026-10-05 第 14 条）。
    *

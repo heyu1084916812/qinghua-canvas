@@ -13,13 +13,11 @@ import type { SkillLibraryState } from './useSkillLibraryState'
 export function SkillLibraryView({
   state,
   onNew,
-  onOpenPresets,
   onEdit,
   contained = false,
 }: {
   state: SkillLibraryState
   onNew: (draft: Omit<UserSkill, 'id' | 'updatedAt' | 'source'>) => void
-  onOpenPresets: () => void
   onEdit?: (pick: SkillCardPick) => void
   contained?: boolean
 }) {
@@ -52,7 +50,6 @@ export function SkillLibraryView({
         onOpenDetail={state.setDetail}
         onUse={(pick) => void state.addToAgent(pick)}
         onNew={onNew}
-        onOpenPresets={onOpenPresets}
       />
       {detail && detailSource ? (
         <SkillDetailDialog

@@ -272,86 +272,7 @@
   color: var(--text-3);
 }
 
-/*
- * 「技能 / 优化 / 翻译 / 反推」这一组（参数行尾）。
- *
- * 用户 2026-09-24：「技能 / 优化 / 翻译 / 反推的 UI 和渠道、模型的 UI 一样，
- * 两个地方用一条竖线分开即可」。
- *
- * 于是这里**不再是一个灰色胶囊背景**（那会形成「框里有框」），
- * 而是与渠道 / 模型 chip 同形：透明底、同样高度、同样的圆角与字号，
- * 靠 `margin-left: auto` 停在行尾、紧贴生成按钮。
- * 分组之间只用一条竖线（::before）分隔。
- */
-.toolGroup {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  /**
-   * ⚠️ 这里**不能**再用 `margin-left: auto`（用户 2026-09-24 截图反馈）。
-   *
-   * 上一版用它把整组顶到行尾，于是「渠道 / 模型」与那条竖线之间
-   * 被撑出一大段空白（用户：「左边的渠道和模型还有右边的竖线太远了，要始终…」）。
-   *
-   * 现在改成**紧跟在模型 chip 之后**：竖线与前一组之间只留常规间距。
-   * 生成按钮仍靠右，由它自己的 `margin-left: auto` 负责（见 `.run`）——
-   * 于是「参数…｜技能」靠左成组、按钮贴右，中间的空隙落在**该落**的地方。
-   */
-  margin-left: var(--space-1);
-}
-
-.toolGroup::before {
-  content: '';
-  width: 1px;
-  height: 22px;
-  margin: 0 8px;
-  background: var(--stroke);
-  flex: none;
-}
-
-/*
- * 工具按钮与参数 chip 同形（用户要求「UI 一样」）。
- *
- * 数值对齐 `ParamPicker.module.css` 的 `.chip`：高 46px、左右 12px 内距、
- * `--radius-control` 圆角、字重 500、悬停浮现 `--bg-hover`。
- * 写死数值而不是复用类名：CSS module 不跨文件组合，抄的是**同一套视觉参数**，
- * 哪边改了都要一起看（若将来抽成共享 token 更好）。
- *
- * 字号 16 → 21px（2026-10-05）：chip 那一档已由 `--picker-fs` 提到 21，
- * 这一排工具按钮跟它同形，字号也得跟上，否则又成了「同一行两种字大小」。
- * 屏幕上是 15.75px（面板挂 0.75 缩放）。
- */
-.toolBtn {
-  border: none;
-  background: transparent;
-  height: 46px;
-  padding: 0 12px;
-  border-radius: var(--radius-control);
-  font-family: var(--font-sans);
-  font-size: 16px;
-  font-weight: 500;
-  color: var(--text-1);
-  cursor: pointer;
-  transition: background var(--dur-hover) var(--ease-out);
-}
-
-.toolBtn:hover:not(:disabled) {
-  background: var(--bg-hover);
-  color: var(--text-1);
-}
-
-.toolBtn:disabled {
-  cursor: default;
-  opacity: 0.5;
-}
-
-.toolError {
-  margin-top: var(--space-1);
-  font-size: var(--fs-label);
-  color: var(--danger);
-}
-
-/* ── 预设与情绪（用户 2026-10-05 第 14 条） ── */
+/* ── 词库与调节入口（#1413） ── */
 /*
  * 预设入口与它的菜单：菜单锚在这枚按钮的容器上（`position: relative`）。
  * 菜单本体向上弹，见 `PresetMenu.module.css` —— 这里只负责给锚点。
@@ -367,38 +288,52 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  /**
-   * 2026-10-05 第 4 批：「图四的这两个图标都太小了」。
-   * 按钮 32 → **36** 设计值（屏幕 24 → 27），里面的图标由 JSX 给到 28（屏幕 21，原来 17）。
-   */
-  width: 36px;
-  height: 36px;
-  padding: 0;
-  /*
-   * **没有外框**（用户 2026-10-05 第 11 条：「我不要外框」）——
-   * 它只是一枚图标按钮，悬停时才给一层底色作为反馈。
-   */
+  gap: 5px;
+  height: 46px;
+  padding: 0 12px;
   border: 0;
   border-radius: var(--radius-control);
   background: transparent;
   color: var(--text-1);
+  font-family: var(--font-sans);
+  font-size: var(--picker-fs, 18px);
+  font-weight: 500;
+  white-space: nowrap;
   cursor: pointer;
+  transition: background var(--dur-hover) var(--ease-out);
 }
 
-.presetBtn:hover {
+.presetBtn:hover:not(:disabled) {
   background: var(--bg-hover);
 }
 
-/*
- * 选中态：**底色**（用户 2026-10-06：「那个小点没有任何意义」⇒ 右上角那颗小点已删）。
- *
- * 小点原本是"已选"的唯一信号，删掉之后必须换个表达，否则用户看不出当前有没有预设。
- * 换成的就是面板里既有的那套语言 —— 预设菜单里"当前那一条"（`.itemOn`）与参数 chip
- * 展开态（`.chipOpen`）都用同一个底色，三处一致。
- */
+.presetBtn:disabled {
+  color: var(--text-3);
+  cursor: not-allowed;
+}
+
 .presetBtnOn {
   color: var(--text-1);
+  background: var(--bg-selected);
+}
+
+.saveLibraryBtn {
+  margin-left: auto;
+  padding: 2px 8px;
+  border: 0;
+  border-radius: calc(var(--radius-control) - 3px);
+  background: transparent;
+  color: var(--text-2);
+  font-family: var(--font-sans);
+  font-size: var(--fs-chip);
+  font-weight: 500;
+  cursor: pointer;
+  transition: background var(--dur-hover) var(--ease-out), color var(--dur-hover) var(--ease-out);
+}
+
+.saveLibraryBtn:hover {
   background: var(--bg-hover);
+  color: var(--text-1);
 }
 
 /* 正文内预设/@ 引用 chip：20px 字号，高 38px（面板 0.75 缩放下屏幕 28.5px）；[data-token] 为命令式 DOM */

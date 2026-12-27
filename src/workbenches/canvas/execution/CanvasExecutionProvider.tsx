@@ -28,7 +28,6 @@ import { RunHotkeys } from './RunHotkeys'
 import { useChannels } from '../../../app/providers/ChannelStoreProvider'
 import { usePlatform } from '../../../app/providers/PlatformProvider'
 import { useSkillsOptional } from '../../../app/providers/SkillStoreProvider'
-import { usePresetTextOptional } from '../../../app/providers/PresetTextProvider'
 import type { WorkflowWavePlanOptions } from '../../../domain/canvas/execution/workflowWaves'
 import { trackWorkflowRun, validateWorkflowNodeConfig, type WorkflowRunOutcome, type WorkflowRunProgress } from './provider/workflowRun'
 import { launchSameSourceRun } from './provider/sameSourceRun'
@@ -209,8 +208,6 @@ export function CanvasExecutionProvider({
    * 代价远大于「技能列表为空」。
    */
   const skillStore = useSkillsOptional()
-  /** 功能预设词：有图时「点生成」沿用后台改过的「反推」指令 */
-  const presetText = usePresetTextOptional()
   const repo = useMemo(
     () => createChannelRepository(platform.storage, platform.credentials),
     [platform.storage, platform.credentials],
@@ -620,10 +617,9 @@ export function CanvasExecutionProvider({
         store.dispatch(command),
       notify: store.notify,
       skills: () => skillStore.skills,
-      presetOverrides: presetText.overrides,
       completeText,
     }),
-    [completeText, presetText.overrides, skillStore.skills, store],
+    [completeText, skillStore.skills, store],
   )
 
   const applySkillIfSelected = useCallback(

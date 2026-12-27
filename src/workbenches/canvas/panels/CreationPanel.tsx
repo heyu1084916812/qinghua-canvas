@@ -12,7 +12,12 @@ import type { AudioData, GenerationData } from '../../../domain/canvas/model/nod
 import type { RecipeSnapshot } from './panelModel'
 import { moveInOrder } from './panelModel'
 import { useChannels } from '../../../app/providers/ChannelStoreProvider'
-import { useSkills } from '../../../app/providers/SkillStoreContext'
+import { usePromptLibraryOptional } from '../../../app/providers/PromptLibraryProvider'
+import {
+  appendInjectedPrompt,
+  type PromptLibraryItem,
+  type PromptLibraryScope,
+} from '../../../domain/prompt/promptLibrary'
 import {
   mentionToken,
   parseMentions,
@@ -20,8 +25,6 @@ import {
   type MentionEditorHandle,
 } from '../text/MentionEditor'
 import { expandMentions, type MentionCandidate } from '../text/mentionValue'
-import type { PromptToolAction } from '../../../features/shared/promptTools/promptTools'
-import { resolveTextRoute } from '../execution/textRoute'
 import type { ParamSection } from './ParamPicker'
 import { creationStyles as styles } from './creation/creationStyles'
 /** 浮层外壳（与情绪面板共用一份，见那个文件） */
@@ -55,7 +58,6 @@ import {
   modelBelongsToCategory,
   openMentionAtCaretAction,
   presetPointerAction,
-  runPromptToolAction,
   type PromptCommitScheduler,
 } from './creation/creationPromptCoordinator'
 import { AudioParameterControls } from './creation/AudioParameterControls'
@@ -64,7 +66,7 @@ import { buildCreationFieldActions } from './creation/creationFieldActions'
 import { useCreationAudioPanel } from './creation/useCreationAudioPanel'
 import { CreationAssetsView } from './creation/CreationAssetsView'
 import { CreationParameterControls } from './creation/CreationParameterControls'
-import { CreationPromptToolsView } from './creation/CreationPromptToolsView'
+import { CreationPromptLibraryView } from './creation/CreationPromptLibraryView'
 import { CreationPromptView } from './creation/CreationPromptView'
 import { CreationRunActionsView } from './creation/CreationRunActionsView'
 import { WorkflowParameterControls } from './creation/WorkflowParameterControls'
@@ -74,7 +76,7 @@ import { WebParameterControls } from './creation/WebParameterControls'
 import { useCreationSourceMenu } from './creation/useCreationSourceMenu'
 import type { CreationPanelProps } from './creation/creationPanelTypes'
 
-export type { CreationPanelProps, PanelPromptTools } from './creation/creationPanelTypes'
+export type { CreationPanelProps } from './creation/creationPanelTypes'
 
 export {
   COUNT_OPTIONS,
@@ -229,7 +231,12 @@ export function CreationPanel(props: CreationPanelProps) {
   }
   const closePicker = () => setOpenPicker(null)
   const togglePicker = (key: string) => setOpenPicker((cur) => (cur === key ? null : key))
-  const tools = promptMode ? (props.promptTools ?? null) : null
+  const promptLibrary = usePromptLibraryOptional()
+  const libraryScope: PromptLibraryScope = promptMode ? 'prompt' : audioMode ? 'audio' : 'generation'
+  const [libraryOpen, setLibraryOpen] = useState(false)
+  useEffect(() => {
+    setLibraryOpen(false)
+  }, [nodeId])
 
   /** 存储只放纯文本；chip 形态、光标落点和缩略图由编辑器层维护。 */
   const promptEditorRef = useRef<MentionEditorHandle | null>(null)
@@ -325,14 +332,10 @@ export function CreationPanel(props: CreationPanelProps) {
    *    「实际发出去的」（`presetPromptSuffix` 拼的那句）永远同源。
    */
   const onPromptValueChange = (next: string) => {
-    if (promptMode) {
-      const nextSkill = parseMentions(next).find((m) => m.kind === 'skill')?.id ?? null
-      if (nextSkill !== (model.selectedSkillId ?? null)) onEvent({ type: 'selectSkill', skillId: nextSkill })
-    }
     applyPromptValueChange(next, {
       currentPreset: model.preset ?? null,
       presetIdOf: (v) => parseMentions(v).find((m) => m.kind === 'preset')?.id ?? null,
-      plainTextOf: (v) => stripMentionMarkup(promptMode ? v.replace(/@\[[^\]]*\]\(skill:[^)]*\)/g, '') : v),
+      plainTextOf: (v) => stripMentionMarkup(v),
       setPreset: (preset) => onEvent({ type: 'setPreset', preset }),
       schedulePrompt: onPromptChange,
     })
@@ -363,14 +366,18 @@ export function CreationPanel(props: CreationPanelProps) {
   const [presetOptionsOpen, setPresetOptionsOpen] = useState(false)
   const activePreset = presetById(model.preset)
   const emotionOn = !!model.emotion
-  const { skills } = useSkills()
-  const activeSkill = promptMode && model.selectedSkillId ? (skills.find((s) => s.id === model.selectedSkillId) ?? null) : null
-  const presetToken = activePreset && !promptMode ? mentionToken('preset', activePreset.id, activePreset.name) : ''
-  const skillToken = activeSkill ? mentionToken('skill', activeSkill.id, activeSkill.name) : ''
-  const promptValue = useMemo(() => `${presetToken}${skillToken}${expandMentions(promptDraft, mentionCandidates)}`, [presetToken, skillToken, promptDraft, mentionCandidates])
+  const presetToken = activePreset ? mentionToken('preset', activePreset.id, activePreset.name) : ''
+  const promptValue = useMemo(() => `${presetToken}${expandMentions(promptDraft, mentionCandidates)}`, [presetToken, promptDraft, mentionCandidates])
   const closePresetMenus = () => {
     setPresetOpen(false)
     setPresetOptionsOpen(false)
+  }
+  const injectLibraryItem = (item: PromptLibraryItem) => {
+    const nextText = appendInjectedPrompt(promptDraft, item.content)
+    promptCommit.current?.cancel()
+    setPromptDraft(nextText)
+    onEvent({ type: 'setPrompt', text: nextText })
+    setLibraryOpen(false)
   }
   /** 点别处收起预设菜单（与 @ 菜单同一套；Esc 交给面板自己逐层收，见下） */
   useEffect(() => {
@@ -494,16 +501,6 @@ export function CreationPanel(props: CreationPanelProps) {
   )
 /** 节点上存的模型名 → 逻辑名（老数据迁移）：见 `logicalModelNames` 处的说明 */
   const shownLogicalModel = toLogicalName(allChannels, shownModel)
-  /** 工具目标与界面当前显示值同源，过期渠道组合不发给上游。 */
-  const promptToolTarget = resolveTextRoute(allChannels, shownChannelId, shownModel)
-  const runPromptTool = (action: PromptToolAction) =>
-    runPromptToolAction({
-      text: model.prompt,
-      action,
-      target: promptToolTarget,
-      fallbackModel: shownLogicalModel,
-      tools,
-    })
   /** 类别名：写进占位文案与空态提示，让「没模型」这件事说得出是**哪一类**没有 */
   const categoryLabel = promptMode ? '文本模型' : audioMode ? '音频模型' : videoMode ? '视频模型' : '生图模型'
   /** 未选模型时用固定清单第一项作为可执行默认提示。 */
@@ -743,12 +740,9 @@ export function CreationPanel(props: CreationPanelProps) {
     setExpandedNodeId((current) => (current === nodeId ? null : nodeId))
   }
   const onClickPromptChip = (ref: { kind: string; id: string }) => {
-    if (ref.kind === 'skill') {
-      props.onOpenSkills?.()
-      return
-    }
     if (ref.kind !== 'preset') return
     setMentionOpen(false)
+    setLibraryOpen(false)
     if (presetById(ref.id)?.options) {
       setPresetOpen(false)
       setPresetOptionsOpen(true)
@@ -777,6 +771,9 @@ export function CreationPanel(props: CreationPanelProps) {
         } else if (presetOpen || presetOptionsOpen) {
           e.preventDefault()
           closePresetMenus()
+        } else if (libraryOpen) {
+          e.preventDefault()
+          setLibraryOpen(false)
         } else {
           props.onClose()
         }
@@ -815,43 +812,37 @@ export function CreationPanel(props: CreationPanelProps) {
           onAudioModeChange={audioPanel.selectAudioMode}
         />
 
+        {libraryOpen ? (
+          <section className={`${styles.section} ${styles.promptSection} ${styles.promptSectionComfort}`} data-panel-part="prompt-library">
+            <CreationPromptLibraryView
+              scope={libraryScope}
+              items={promptLibrary.items}
+              onInject={injectLibraryItem}
+              onOpenCreate={() => props.onOpenPromptLibrary?.({ mode: 'create', prefillContent: promptDraft.trim(), scope: libraryScope })}
+              onOpenManage={() => props.onOpenPromptLibrary?.({ mode: 'browse', scope: libraryScope })}
+            />
+          </section>
+        ) : (
         <CreationPromptView
-          promptExpanded={promptExpanded}
-          promptOverflow={promptOverflow}
-          promptBoxRef={promptBoxRef}
-          promptEditorRef={promptEditorRef}
+          promptExpanded={promptExpanded} promptOverflow={promptOverflow} promptBoxRef={promptBoxRef} promptEditorRef={promptEditorRef}
           promptValue={promptValue}
           label={promptMode ? '提示词节点正文' : audioMode ? '音频文案 / 声音描述' : '生成提示词'}
           placeholder={
-            activePreset && !promptMode
-              ? activePreset.hint
-              : promptMode
-                ? '输入提示词（下游生成节点读的就是这里）'
-                : audioMode
-                  ? '输入配音文本、音乐氛围描述，或音效场景提示词...'
+            activePreset ? activePreset.hint
+              : promptMode ? '输入提示词（下游生成节点读的就是这里）'
+                : audioMode ? '输入配音文本、音乐氛围描述，或音效场景提示词...'
                   : '输入提示词，或连线上游提示词节点'
           }
-        mentionOpen={mentionOpen}
-        mentionPos={mentionPos}
-        mentionCandidates={mentionCandidates}
-        mentionHashOf={mentionHashOf}
-        mentionThumbRef={mentionThumbRef}
-        mentionThumbVersion={mentionThumbVersion}
-        mentionThumbOf={mentionThumbOf}
-        dimmedNodeIds={model.offNodeIds}
-        promptToggle={model.promptToggle}
-        promptMode={promptMode}
-        promptLength={model.prompt.length}
-        toolError={tools?.error}
-        onToggleExpand={togglePromptExpand}
-        onPromptValueChange={onPromptValueChange}
-        onMentionTrigger={openMentionAtCaret}
-        onChipClick={onClickPromptChip}
-        onPromptBlur={onPromptBlur}
-        onInsertMention={insertMention}
-        onMentionThumbLoaded={() => setMentionThumbVersion((version) => version + 1)}
-        onTogglePrompt={() => onEvent({ type: 'togglePrompt' })}
-      />
+          mentionOpen={mentionOpen} mentionPos={mentionPos} mentionCandidates={mentionCandidates} mentionHashOf={mentionHashOf}
+          mentionThumbRef={mentionThumbRef} mentionThumbVersion={mentionThumbVersion} mentionThumbOf={mentionThumbOf}
+          dimmedNodeIds={model.offNodeIds} promptToggle={model.promptToggle} promptMode={promptMode} promptLength={promptDraft.length}
+          onSaveToLibrary={props.onOpenPromptLibrary ? () => props.onOpenPromptLibrary?.({ mode: 'create', prefillContent: promptDraft.trim(), scope: libraryScope }) : undefined}
+          onToggleExpand={togglePromptExpand} onPromptValueChange={onPromptValueChange} onMentionTrigger={openMentionAtCaret}
+          onChipClick={onClickPromptChip} onPromptBlur={onPromptBlur} onInsertMention={insertMention}
+          onMentionThumbLoaded={() => setMentionThumbVersion((version) => version + 1)}
+          onTogglePrompt={() => onEvent({ type: 'togglePrompt' })}
+        />
+        )}
 
       <section
         className={`${styles.section} ${styles.params} ${styles.paramsSection}`}
@@ -896,19 +887,10 @@ export function CreationPanel(props: CreationPanelProps) {
           onSelectGenerateAudio={selectGenerateAudio} onSelectCount={selectCount}
         />
         )}
-        <CreationPromptToolsView
-          promptMode={promptMode}
-          tools={tools}
-          skills={skills}
-          model={model}
-          promptImageCount={props.promptImageCount ?? 0}
-          onSelectSkill={(skillId) => onEvent({ type: 'selectSkill', skillId })}
-          onOpenSkills={props.onOpenSkills}
-          onRunTool={runPromptTool}
-        />
         <CreationRunActionsView
-          hidePreset={workflowMode || audioMode}
-          promptMode={promptMode}
+          hideLibrary={false}
+          hideAdjust={workflowMode || audioMode}
+          libraryOpen={libraryOpen}
           activePreset={activePreset}
           presetOptionsAvailable={activePreset?.options != null}
           presetOpen={presetOpen}
@@ -925,14 +907,23 @@ export function CreationPanel(props: CreationPanelProps) {
           showSameSource={props.canSameSource === true}
           onPreviewAction={previewAction}
           onSameSourceAction={() => onEvent({ type: 'runSameSource' })}
-          onTogglePreset={() => {
+          onToggleLibrary={() => {
+            setOpenPicker(null)
             setMentionOpen(false)
+            closePresetMenus()
+            setLibraryOpen((open) => !open)
+          }}
+          onTogglePreset={() => {
+            setOpenPicker(null)
+            setMentionOpen(false)
+            setLibraryOpen(false)
             setPresetOptionsOpen(false)
             setPresetOpen((open) => !open)
           }}
           onPickPreset={(preset) => {
             setPresetOpen(false)
             onEvent({ type: 'setPreset', preset })
+            if (presetById(preset)?.options) setPresetOptionsOpen(true)
           }}
           onPickEmotion={() => {
             closePresetMenus()

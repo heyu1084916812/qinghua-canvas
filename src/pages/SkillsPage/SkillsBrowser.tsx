@@ -65,7 +65,6 @@ export function SkillsBrowser({
   onOpenDetail,
   onUse,
   onNew,
-  onOpenPresets,
 }: {
   source: LibtvSourceGroup
   category: LibtvCategory
@@ -78,7 +77,6 @@ export function SkillsBrowser({
   onOpenDetail: (pick: SkillCardPick) => void
   onUse: (pick: SkillCardPick) => void
   onNew: (draft: Omit<UserSkill, 'id' | 'updatedAt' | 'source'>) => void
-  onOpenPresets: () => void
 }) {
   const { builtinSkills, userSkills, loading, create } = useSkills()
   const [notice, setNotice] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null)
@@ -264,9 +262,6 @@ export function SkillsBrowser({
           onChange={(event) => onQuery(event.target.value)}
         />
         <div className={styles.browserActions}>
-          <button type="button" className={styles.ghost} data-skills-presets onClick={onOpenPresets}>
-            功能预设词
-          </button>
           <button
             type="button"
             className={styles.ghost}

@@ -1,14 +1,6 @@
 import type { AudioData, GenerationData } from '../../../../domain/canvas/model/node'
-import type { PromptToolAction } from '../../../../features/shared/promptTools/promptTools'
-import type { PromptToolTarget } from '../../../../features/shared/promptTools/usePromptTools'
+import type { PromptLibraryScope } from '../../../../domain/prompt/promptLibrary'
 import type { PanelEvent, PanelModel } from '../panelModel'
-
-/** 提示词节点的 LLM 工具状态（由 PanelLayer 持有 usePromptTools 并下传，§6.7） */
-export interface PanelPromptTools {
-  status: 'idle' | 'running' | 'error'
-  error: string | null
-  run: (text: string, action: PromptToolAction, target?: PromptToolTarget) => void
-}
 
 export interface CreationPanelProps {
   /** 当前节点 id；面板实例会在不同节点间复用。 */
@@ -22,11 +14,15 @@ export interface CreationPanelProps {
   onEvent: (event: PanelEvent) => void
   onClose: () => void
   mode?: 'generation' | 'prompt' | 'audio'
-  promptTools?: PanelPromptTools | null
-  onOpenSkills?: () => void
-  promptImageCount?: number
+  /** 打开画布居中词库管理面板（mode='create' 直进新建表单，可预填当前正文） */
+  onOpenPromptLibrary?: (opts: {
+    mode: 'browse' | 'create'
+    prefillContent?: string
+    scope: PromptLibraryScope
+  }) => void
   workflowSources?: import('./workflowPanelSources').WorkflowPanelSources | null
-  showCategoryToggle?: boolean; hasSourceImage?: boolean
+  showCategoryToggle?: boolean
+  hasSourceImage?: boolean
   runsDownstream?: boolean
   canSameSource?: boolean
   onPreviewSpawn?: (kind: 'derive' | 'sameSource' | null) => void

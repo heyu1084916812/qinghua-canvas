@@ -4,11 +4,10 @@ import { directUpstream } from '../../../domain/canvas/graph/upstreamOf'
 import { indexNodes } from '../../../domain/canvas/model/graph'
 import { excludedNodeIds } from '../../../domain/canvas/graph/excludedNodes'
 import { visualWorldRectInGraph } from '../../../domain/canvas/layout/packContainer'
-import { requestAgentSkillLibrary } from '../../../features/canvas/agentSkillHandoff'
+import { appendInjectedPrompt } from '../../../domain/prompt/promptLibrary'
+import { requestPromptLibraryModal } from '../../../features/canvas/promptLibraryHandoff'
 import { childIdsOf } from '../../../domain/canvas/nodeSpecs/group'
 import { batchItemsOf, externalInputsOf } from '../../../domain/canvas/nodeSpecs/batch'
-import { promptSpec } from '../../../domain/canvas/nodeSpecs/prompt'
-import { imageAssetInputsOf } from '../../../domain/shared/execution/inputs'
 import { describeError } from '../../../shared/result'
 import { CreationPanel } from './CreationPanel'
 import { useWorkflowPanelSources } from './creation/useWorkflowPanelSources'
@@ -24,14 +23,11 @@ import {
 import type { MentionCandidate } from '../text/mentionValue'
 import { useGraph, useViewportStateWhen, useCanvasStore, useSelection, useSelectionMode } from '../storeContext'
 import { useCanvasExecution, useCanvasWorkflowExecution } from '../execution/CanvasExecutionProvider'
-import { usePromptTools } from '../../../features/shared/promptTools/usePromptTools'
 import { useChannels } from '../../../app/providers/ChannelStoreProvider'
 import { usePlatform } from '../../../app/providers/PlatformProvider'
-import { usePresetTextOptional } from '../../../app/providers/PresetTextProvider'
 import { hasRunnableDownstream } from '../../../features/canvas/execution/loopRun'
 import { useOverlayExit } from '../overlay/useOverlayExit'
 import { useHudMotion } from '../overlay/useHudMotion'
-import { webChatParamsOf } from '../../../domain/shared/webChannelChatParams'
 /** 面板与节点底边的间距 */
 const PANEL_GAP = 12
 /**
@@ -72,10 +68,9 @@ const PANEL_TYPES = new Set<NodeSnapshot['type']>(['prompt', 'generation', 'batc
  */
 export function PanelLayer({
   onOpenSettings,
-  onOpenSkills,
 }: {
   onOpenSettings?: () => void
-  /** 打开技能库（用户 2026-09-24）：面板上「管理技能库」与缺技能时的出口 */
+  /** 保留可选签名兼容既有调用方；画布技能库已专供 Agent 调用 */
   onOpenSkills?: () => void
 }) {
   const graph = useGraph()
@@ -88,9 +83,7 @@ export function PanelLayer({
   const platform = usePlatform()
   /** 配方记忆（用户 2026-09-23）：面板里改完参数即写回该渠道的配方 */
   const channels = useChannels()
-const workflowSources = useWorkflowPanelSources()
-  /** 功能预设词（后台中枢）：改了要立刻生效，见 PresetTextProvider 的注释 */
-  const presetText = usePresetTextOptional()
+  const workflowSources = useWorkflowPanelSources()
   // §6.15：拖动中隐藏，松手按拖前状态恢复。
   const dragging = useSyncExternalStore(store.subscribeDragging, store.isDragging, store.isDragging)
   const marqueeActive = useSyncExternalStore(store.subscribe, store.isSelectionMarqueeActive, store.isSelectionMarqueeActive)
@@ -118,57 +111,6 @@ const workflowSources = useWorkflowPanelSources()
     [visibleNode?.id],
   )
   const viewport = useViewportStateWhen(visibleNode !== null)
-  // 提示词节点的「优化 / 翻译」工具（§6.7）：面板是纯视图，状态由本层持有
-  const promptData = selectedNode?.type === 'prompt' ? (selectedNode.data as PromptData) : null
-  /**
-   * 选中提示词节点的上游图片素材（§6.7 反推）：与节点本体、与真正发出的请求
-   * 取同一份 `promptSpec.collectInputs`，不在这里另算。
-   */
-  const promptImageInputs = useMemo(
-    () =>
-      selectedNode?.type === 'prompt'
-        ? imageAssetInputsOf(
-            promptSpec.collectInputs({
-              node: selectedNode as NodeSnapshot<PromptData>,
-              graph,
-            }),
-          )
-        : [],
-    [selectedNode, graph],
-  )
-  const promptTools = usePromptTools({
-    completeText: req => exec.completeText({ ...req, params: webChatParamsOf(promptData ?? {}) }),
-    subjectId: selectedNode?.id ?? '',
-    channelId: promptData?.channelId,
-    model: promptData?.model,
-    imageInputs: promptImageInputs,
-    presetOverrides: presetText.overrides,
-    onResult: (text) => {
-      if (!selectedNode || selectedNode.type !== 'prompt') return
-      /*
-       * 优化 / 翻译 / 反推的结果写**节点结果正文**（`text`），不覆盖面板里的输入草稿。
-       * 用户 2026-10-23：下面写提示词，上面显示结果，两者隔开。
-       * 进撤销栈（`transient:false`）——「一键改了整段结果」必须能反悔。
-       */
-      store.dispatch({
-        kind: 'node.updateData',
-        id: selectedNode.id,
-        patch: { text },
-        transient: false,
-      })
-      /**
-       * 长文本自动开大编辑框（用户 2026-09-24：「长文本框也要」）。
-       *
-       * 面板里那个输入框只有几行高，而技能（如「详情页策划」）的产出往往是一整篇 ——
-       * 在小框里看它得反复滚动，等于没法用。项目里已经有为此做的
-       * 「大编辑框灯箱」（`TextEditorLayer`，带 Markdown 工具栏），直接复用它。
-       *
-       * 阈值 200 字：短结果（翻译一句话）开框反而打断节奏；
-       * 长的说明它已经是一篇文档，适合大框 + 格式工具。
-       */
-      if (text.length >= 200) store.openTextEditor(selectedNode.id)
-    },
-  })
   if (lightboxOpen || !visibleNode) return null
   /**
    * 面板模型（缩略图 / 集合卡）。
@@ -188,7 +130,6 @@ const workflowSources = useWorkflowPanelSources()
       visibleNode,
       store,
       exec,
-      promptTools,
       platform,
       channels,
       onOpenSettings,
@@ -301,15 +242,35 @@ const workflowSources = useWorkflowPanelSources()
           if (!kind) clearCanvasHoverPreview({ sourceNodeId: visibleNode.id })
           else setCanvasHoverPreview(buildSpawnHoverPreview(graph, visibleNode.id, kind))
         }}
-        promptTools={promptTools}
-        onOpenSkills={() => {
-          const onSelect = (skillId: string) =>
-            store.dispatch({ kind: 'node.updateData', id: visibleNode.id, patch: { skillId }, transient: false })
-          if (!requestAgentSkillLibrary(graph.projectId, { kind: 'prompt', nodeId: visibleNode.id, onSelect })) {
-            onOpenSkills?.()
-          }
+        onOpenPromptLibrary={({ mode: modalMode, prefillContent, scope }) => {
+          requestPromptLibraryModal(graph.projectId, {
+            mode: modalMode,
+            prefillContent,
+            scope,
+            onInject: (content, name) => {
+              const latest = store.getSnapshot().nodes.find((n) => n.id === visibleNode.id)
+              if (!latest) return
+              if (latest.type === 'prompt') {
+                const cur = String((latest.data as PromptData).draft ?? '')
+                store.dispatch({
+                  kind: 'node.updateData',
+                  id: latest.id,
+                  patch: { draft: appendInjectedPrompt(cur, content) },
+                  transient: false,
+                })
+              } else {
+                const cur = String((latest.data as GenerationData).prompt ?? '')
+                store.dispatch({
+                  kind: 'node.updateData',
+                  id: latest.id,
+                  patch: { prompt: appendInjectedPrompt(cur, content) },
+                  transient: false,
+                })
+              }
+              store.notify(`已注入词条「${name}」`)
+            },
+          })
         }}
-        promptImageCount={promptImageInputs.length}
         workflowSources={workflowSources}
       />
       )}

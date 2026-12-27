@@ -42,6 +42,7 @@ export interface CanvasCommandPaletteProps {
   onImportAsset: () => void
   onOpenFlowTemplates: () => void
   onOpenMyAssets: () => void
+  onOpenPromptLibrary?: () => void
   onOpenMcpLauncher: () => void
   onLaunchMcpClient?: (clientId: string) => void
 }
@@ -54,6 +55,7 @@ export function CanvasCommandPalette({
   onImportAsset,
   onOpenFlowTemplates,
   onOpenMyAssets,
+  onOpenPromptLibrary,
   onOpenMcpLauncher,
   onLaunchMcpClient,
 }: CanvasCommandPaletteProps) {
@@ -249,10 +251,8 @@ export function CanvasCommandPalette({
       onOpenFlowTemplates()
       return
     }
-    if (exec.kind === 'open-assets-dock') {
-      onOpenMyAssets()
-      return
-    }
+    if (exec.kind === 'open-assets-dock') { onOpenMyAssets(); return }
+    if (exec.kind === 'open-prompt-library') { onOpenPromptLibrary?.(); return }
     if (exec.kind === 'launch-mcp-client') {
       if (onLaunchMcpClient) onLaunchMcpClient(exec.clientId)
       else onOpenMcpLauncher()
