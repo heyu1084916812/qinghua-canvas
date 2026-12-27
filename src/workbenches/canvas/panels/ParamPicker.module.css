@@ -56,7 +56,8 @@
 }
 
 .chipLabel {
-  max-width: 160px;
+  /* 上限留给宿主覆盖（#1416：创作面板参数行按剩余宽度收缩，见 CreationPanelParams.module.css） */
+  max-width: var(--picker-label-max, 160px);
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -67,7 +68,7 @@
  * 160px 只够显示开头两段。放开上限，让「比例 · 画质 · 质量 · 张数」读得完。
  */
 .chipWideLabel .chipLabel {
-  max-width: 256px;
+  max-width: var(--picker-wide-label-max, 256px);
 }
 
 /**
@@ -496,7 +497,7 @@
   justify-content: space-between;
   gap: var(--space-2);
   height: 46px;
-  padding: 0 14px;
+  padding: 0 16px;
   border: none;
   border-radius: calc(var(--radius-control) - 4px);
   background: transparent;
@@ -690,7 +691,7 @@
   box-sizing: border-box;
   width: max-content;
   min-width: var(--picker-inner, 316px);
-  padding: 5px;
+  padding: 4px;
   border-radius: var(--radius-control);
   background: var(--bg-subtle);
 }
@@ -747,7 +748,7 @@
   position: relative;
   z-index: 1;
   height: 40px;
-  padding: 0 10px;
+  padding: 0 12px;
   border: 1px solid transparent;
   border-radius: calc(var(--radius-control) - 3px);
   background: transparent;
@@ -834,7 +835,7 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 8px;
   height: 80px;
   padding: 0;
   border: 1px solid transparent;
@@ -904,7 +905,7 @@
 
 .empty {
   display: block;
-  padding: var(--space-2) 10px;
+  padding: var(--space-2) 12px;
   min-width: 96px;
   font-size: var(--picker-hint-fs, var(--fs-chip));
   font-weight: var(--fw-chip);

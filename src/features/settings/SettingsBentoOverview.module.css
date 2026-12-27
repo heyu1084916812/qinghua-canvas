@@ -6,12 +6,12 @@
 .resetBtn {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   height: 28px;
-  padding: 0 9px;
-  border: 1px solid var(--stroke);
+  padding: 0 8px;
+  border: 1px solid transparent;
   border-radius: 7px;
-  background: transparent;
+  background: var(--bg-subtle);
   color: var(--text-2);
   font: inherit;
   font-size: 11.5px;
@@ -27,14 +27,14 @@
   left: 0;
   top: 0;
   box-sizing: border-box;
-  border: 1px solid var(--stroke);
+  border: 1px solid transparent;
   border-radius: 14px;
-  background: var(--bg-surface);
+  background: var(--bg-subtle);
   color: var(--text-1);
-  padding: 14px 15px;
+  padding: 16px 16px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
   overflow: hidden;
   cursor: grab;
   transition: border-color var(--dur-hover) var(--ease-out),
@@ -42,21 +42,20 @@
 }
 
 .card:hover:not(.cardDragging) {
-  border-color: var(--stroke-strong);
-  background: var(--bg-subtle);
+  background: var(--bg-hover);
 }
 
 .cardDragging {
   z-index: 40;
   cursor: grabbing;
-  border-color: var(--accent);
-  background: var(--bg-surface);
+  background: var(--bg-hover);
   will-change: transform;
+  box-shadow: var(--shadow-float);
 }
 
-.cardSqueezed { border-color: var(--stroke-strong); }
-.cardHead { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 6px; min-width: 0; }
-.titleInline { display: flex; align-items: center; gap: 7px; min-width: 0; }
+.cardSqueezed { background: var(--bg-hover); }
+.cardHead { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+.titleInline { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .plainIcon { flex: none; display: inline-flex; color: var(--text-1); }
 
 .cardTitle {
@@ -71,7 +70,7 @@
 .heroBadge {
   flex: none;
   display: none;
-  padding: 1px 6px;
+  padding: 1px 8px;
   border-radius: 5px;
   background: var(--accent);
   color: var(--accent-text);
@@ -95,7 +94,7 @@
   align-items: center;
   gap: 3px;
   height: 22px;
-  padding: 0 6px;
+  padding: 0 8px;
   border: 1px solid transparent;
   border-radius: 6px;
   background: transparent;
@@ -116,14 +115,14 @@
 .card[data-hero='false']:hover .promoteBtn,
 .promoteBtn:focus-visible {
   color: var(--text-2);
-  border-color: var(--stroke);
-  background: var(--bg-subtle);
+  border-color: transparent;
+  background: var(--bg-canvas);
 }
 
 .promoteBtn:hover {
   color: var(--text-1);
-  border-color: var(--stroke-strong);
-  background: var(--bg-hover);
+  border-color: transparent;
+  background: var(--bg-subtle);
 }
 
 .openBtn {
@@ -131,7 +130,7 @@
   align-items: center;
   gap: 2px;
   height: 22px;
-  padding: 0 5px;
+  padding: 0 4px;
   border: 0;
   border-radius: 6px;
   background: transparent;
@@ -143,7 +142,7 @@
 }
 
 .openBtn:hover {
-  background: var(--bg-hover);
+  background: var(--bg-subtle);
   color: var(--text-1);
 }
 
@@ -170,7 +169,7 @@
 
 .layerHero {
   justify-content: flex-start;
-  gap: 10px;
+  gap: 12px;
 }
 
 .layerStrip {
@@ -195,13 +194,13 @@
 
 .card[data-slot-variant='strip'] {
   padding: 12px 16px;
-  gap: 6px;
+  gap: 8px;
 }
 
 .card[data-slot-variant='wide-tile'] .metricRows {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px 16px;
+  gap: 8px 16px;
 }
 
 .heroBar {
@@ -216,13 +215,13 @@
 .seg {
   display: inline-flex;
   padding: 2px;
-  border: 1px solid var(--stroke);
+  border: 1px solid transparent;
   border-radius: 8px;
   background: var(--bg-subtle);
 }
 
 .segBtn {
-  padding: 3px 9px;
+  padding: 3px 8px;
   border: 0;
   border-radius: 6px;
   background: transparent;
@@ -235,15 +234,14 @@
 }
 
 .segBtnOn {
-  background: var(--bg-surface);
+  background: var(--bg-selected);
   color: var(--text-1);
-  box-shadow: var(--shadow-float);
 }
 
 .accentDots {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
 }
 
 .accentDot {
@@ -264,18 +262,18 @@
 .channelChipsCompact {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 8px;
 }
 
 .channelChip,
 .channelChipCompact {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 4px 9px;
-  border: 1px solid var(--stroke);
+  gap: 4px;
+  padding: 4px 8px;
+  border: 1px solid transparent;
   border-radius: 8px;
-  background: var(--bg-subtle);
+  background: var(--bg-canvas);
   color: var(--text-1);
   font: inherit;
   font-size: 11.5px;
@@ -283,14 +281,13 @@
 }
 
 .channelChipCompact {
-  padding: 3px 7px;
+  padding: 3px 8px;
   font-size: 11px;
   cursor: default;
 }
 
 .channelChipActive {
   background: var(--bg-selected);
-  border-color: var(--stroke-strong);
 }
 
 .channelChipName {
@@ -317,13 +314,13 @@
 .dotDanger { background: var(--danger); }
 
 .heroPanelBox {
-  border: 1px solid var(--stroke);
+  border: 1px solid transparent;
   border-radius: 10px;
-  background: var(--bg-subtle);
-  padding: 9px 11px;
+  background: var(--bg-canvas);
+  padding: 8px 12px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
 }
 
 .heroPanelRow {
@@ -343,14 +340,14 @@
 .groupTags {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 8px;
 }
 
 .groupTag {
   padding: 2px 8px;
-  border: 1px solid var(--stroke);
+  border: 1px solid transparent;
   border-radius: 6px;
-  background: var(--bg-surface);
+  background: var(--bg-subtle);
   font-size: 11px;
   color: var(--text-2);
 }
@@ -365,11 +362,11 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
-  padding: 8px 10px;
-  border: 1px solid var(--stroke);
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid transparent;
   border-radius: 9px;
-  background: var(--bg-subtle);
+  background: var(--bg-canvas);
   font-size: 11.5px;
   color: var(--text-2);
 }
@@ -391,22 +388,22 @@
 
 .outlineMiniBtn {
   height: 27px;
-  padding: 0 10px;
-  border: 1px solid var(--stroke);
+  padding: 0 12px;
+  border: 1px solid transparent;
   border-radius: 8px;
-  background: var(--bg-subtle);
+  background: var(--bg-canvas);
   color: var(--text-1);
   font: inherit;
   font-size: 11.5px;
   cursor: pointer;
 }
 
-.outlineMiniBtn:hover { background: var(--bg-hover); }
+.outlineMiniBtn:hover { background: var(--bg-subtle); }
 
 .primaryMiniBtn {
   flex: none;
   height: 27px;
-  padding: 0 11px;
+  padding: 0 12px;
   border: 0;
   border-radius: 8px;
   background: var(--accent);
@@ -420,7 +417,7 @@
 .heroSplitSection {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
 }
 
 .splitTrack,
@@ -428,9 +425,9 @@
   display: flex;
   gap: 4px;
   padding: 2px;
-  border: 1px solid var(--stroke);
+  border: 1px solid transparent;
   border-radius: 7px;
-  background: var(--bg-subtle);
+  background: var(--bg-canvas);
 }
 
 .splitTrack { height: 22px; font-size: 10.5px; }
@@ -441,7 +438,7 @@
   align-items: center;
   justify-content: center;
   border-radius: 5px;
-  background: var(--bg-surface);
+  background: var(--bg-subtle);
   color: var(--text-1);
   font-weight: 500;
   white-space: nowrap;
@@ -462,7 +459,7 @@
 .storageBarWrap {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
 }
 
 .storageBar {
@@ -483,7 +480,7 @@
 .storageLegend {
   display: flex;
   flex-wrap: wrap;
-  gap: 3px 10px;
+  gap: 3px 12px;
   font-size: 11px;
   color: var(--text-3);
 }
@@ -505,7 +502,7 @@
 .metricRows {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 4px;
   font-size: 12px;
   color: var(--text-2);
 }

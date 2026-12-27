@@ -1,6 +1,6 @@
 /* 上游提示词在素材条里的 TXT 块；几何由 CreationPanelAssets 的 .thumbFrame 提供。 */
 .frame {
-  padding: 7px 9px;
+  padding: 8px 8px;
   flex-direction: column;
   align-items: flex-start;
   justify-content: flex-start;

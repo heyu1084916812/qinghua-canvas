@@ -56,9 +56,9 @@
 .routeScopeReset {
   min-height: 32px;
   box-sizing: border-box;
-  border: var(--border);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-surface);
+  background: var(--bg-canvas);
   color: var(--text-1);
   padding: 0 var(--space-3);
   font: inherit;
@@ -117,9 +117,9 @@
 
 .routeScopeChannel {
   overflow: hidden;
-  border: var(--border);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-surface);
+  background: var(--bg-canvas);
   animation: routeScopeChannelIn 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
@@ -270,9 +270,9 @@
   min-height: var(--settings-control-height, 34px);
   box-sizing: border-box;
   padding: 0 var(--space-3);
-  border: var(--border);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-surface);
+  background: var(--bg-canvas);
   color: var(--accent);
   font-size: var(--fs-label);
   text-decoration: none;
@@ -306,9 +306,9 @@
 .keyGroupTab {
   min-height: 30px;
   padding: 0 var(--space-3);
-  border: var(--border);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-app);
+  background: var(--bg-canvas);
   color: var(--text-2);
   font: inherit;
   font-size: var(--fs-label);

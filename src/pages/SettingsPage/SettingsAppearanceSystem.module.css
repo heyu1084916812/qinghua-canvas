@@ -152,9 +152,9 @@
   align-items: center;
   gap: var(--space-1);
   padding: 0 var(--space-3);
-  border: var(--border);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-app);
+  background: var(--bg-canvas);
   color: var(--text-1);
   font: inherit;
   font-size: var(--fs-label);
@@ -185,9 +185,9 @@
   min-height: 40px;
   box-sizing: border-box;
   padding: 0 var(--space-3);
-  border: var(--border);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-app);
+  background: var(--bg-canvas);
   color: var(--text-1);
   font: inherit;
   font-size: var(--fs-label);
@@ -212,11 +212,12 @@
 .profileSave {
   min-height: 34px;
   padding: 0 var(--space-4);
-  border: var(--border);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
   font: inherit;
   font-size: var(--fs-label);
   cursor: pointer;
+  background: var(--bg-canvas);
 }
 
 .profileCancel {
@@ -260,9 +261,10 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  border: var(--border);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
   padding: var(--space-3);
+  background: var(--bg-subtle);
 }
 
 .presetHead {
@@ -279,10 +281,11 @@
 
 .presetChanged {
   padding: 0 var(--space-1);
-  border: var(--border);
+  border: 1px solid transparent;
   border-radius: var(--radius-pill);
   font-size: var(--fs-label);
   color: var(--text-2);
+  background: var(--bg-canvas);
 }
 
 .presetHint {
@@ -297,9 +300,9 @@
   min-height: 108px;
   box-sizing: border-box;
   padding: var(--space-2);
-  border: var(--border);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-surface);
+  background: var(--bg-canvas);
   color: var(--text-1);
   font-family: var(--font-sans);
   font-size: var(--fs-label);

@@ -7,9 +7,9 @@
 .notice {
   margin: 0;
   padding: var(--space-2) var(--space-3);
-  border: var(--border);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-surface);
+  background: var(--bg-subtle);
   color: var(--text-2);
   font-size: var(--fs-label);
   line-height: 1.5;
@@ -48,7 +48,7 @@
 
 .probeChip {
   flex: none;
-  padding: 1px 6px;
+  padding: 1px 8px;
   border-radius: var(--radius-pill);
   background: var(--bg-hover);
   color: var(--text-3);
@@ -58,7 +58,7 @@
 }
 
 .cap {
-  padding: 1px 6px;
+  padding: 1px 8px;
   border-radius: var(--radius-pill);
   background: var(--bg-hover);
   color: var(--text-2);
@@ -97,9 +97,9 @@
   height: 32px;
   box-sizing: border-box;
   padding: 0 var(--space-3);
-  border: var(--border);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-surface);
+  background: var(--bg-canvas);
   color: var(--text-1);
   font: inherit;
   font-size: var(--fs-label);
@@ -133,7 +133,7 @@
 }
 
 .primary:disabled {
-  border-color: var(--stroke);
+  border-color: transparent;
   background: var(--bg-hover);
   color: var(--text-3);
 }
@@ -224,9 +224,9 @@
   height: 32px;
   box-sizing: border-box;
   padding: 0 var(--space-3);
-  border: var(--border);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-surface);
+  background: var(--bg-canvas);
   color: var(--text-1);
   font: inherit;
   font-size: var(--fs-label);

@@ -1,20 +1,20 @@
 .panel {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 20px;
 }
 
 .section {
   padding: 16px;
-  border: 1px solid var(--stroke);
+  border: 1px solid transparent;
   border-radius: var(--radius-node);
-  background: var(--bg-surface);
+  background: var(--bg-subtle);
 }
 
 .sectionHead {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
   margin-bottom: 12px;
 }
 
@@ -38,10 +38,10 @@
   width: 100%;
   max-width: 100%;
   min-height: 88px;
-  padding: 10px 12px;
-  border: 1px solid var(--stroke);
+  padding: 12px 12px;
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-subtle);
+  background: var(--bg-canvas);
   color: var(--text-1);
   font: inherit;
   line-height: 1.6;
@@ -77,10 +77,10 @@
   flex: 1 1 auto;
   min-width: 0;
   min-height: 32px;
-  padding: 0 10px;
-  border: 1px solid var(--stroke);
+  padding: 0 12px;
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-subtle);
+  background: var(--bg-canvas);
   color: var(--text-1);
   font: inherit;
   font-size: var(--fs-body);
@@ -94,7 +94,7 @@
 }
 
 .behaviorHint {
-  margin: 10px 0 0;
+  margin: 12px 0 0;
   color: var(--text-3);
   font-size: var(--fs-chip);
   line-height: 1.55;
@@ -103,10 +103,10 @@
 .choice,
 .choiceOn {
   min-height: 28px;
-  padding: 0 10px;
-  border: 1px solid var(--stroke);
+  padding: 0 12px;
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: transparent;
+  background: var(--bg-canvas);
   color: var(--text-2);
   font: inherit;
   font-size: var(--fs-chip);
@@ -114,8 +114,8 @@
 }
 
 .choiceOn {
-  border-color: var(--text-1);
-  background: var(--bg-hover);
+  border-color: transparent;
+  background: var(--bg-selected);
   color: var(--text-1);
 }
 
@@ -133,11 +133,12 @@
 .danger {
   min-height: 30px;
   padding: 0 12px;
-  border: 1px solid var(--stroke);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
   font: inherit;
   font-size: var(--fs-chip);
   cursor: pointer;
+  background: var(--bg-canvas);
 }
 
 .primary {
@@ -147,12 +148,12 @@
 }
 
 .secondary {
-  background: transparent;
+  background: var(--bg-canvas);
   color: var(--text-2);
 }
 
 .danger {
-  background: transparent;
+  background: var(--bg-canvas);
   color: var(--danger);
 }
 
@@ -179,9 +180,9 @@
   flex-direction: column;
   gap: 8px;
   padding: 12px;
-  border: 1px solid var(--stroke);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-subtle);
+  background: var(--bg-canvas);
 }
 
 .item[data-agent-memory-enabled='false'] {
@@ -212,16 +213,17 @@
 }
 
 .badge {
-  padding: 2px 6px;
-  border: 1px solid var(--stroke);
+  padding: 2px 8px;
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
   color: var(--text-1);
+  background: var(--bg-subtle);
 }
 
 .toggle {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   margin-left: auto;
   color: var(--text-2);
   font-size: var(--fs-chip);
@@ -236,12 +238,13 @@
 }
 
 .empty {
-  padding: 18px;
-  border: 1px dashed var(--stroke);
+  padding: 20px;
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
   color: var(--text-2);
   font-size: var(--fs-body);
   text-align: center;
+  background: var(--bg-canvas);
 }
 
 @media (max-width: 760px) {
@@ -249,7 +252,7 @@
   .fieldRow {
     align-items: flex-start;
     flex-direction: column;
-    gap: 6px;
+    gap: 8px;
   }
 
   .fieldControl,

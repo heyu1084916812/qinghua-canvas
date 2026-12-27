@@ -19,7 +19,7 @@
 }
 
 .blockTitle {
-  margin: 0 0 var(--settings-label-gap, 10px);
+  margin: 0 0 var(--settings-label-gap, 12px);
   font-size: var(--fs-label);
   font-weight: 600;
   color: var(--text-1);

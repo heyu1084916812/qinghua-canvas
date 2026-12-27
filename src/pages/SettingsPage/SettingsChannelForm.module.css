@@ -164,10 +164,10 @@
 .input {
   height: var(--settings-control-height, 34px); min-height: var(--settings-control-height, 34px);
   box-sizing: border-box;
-  border: var(--border);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
   /* 输入控件落在 `--bg-subtle` 卡面上，用 `--bg-surface` 抬高一层，形成「可填」暗示 */
-  background: var(--bg-surface);
+  background: var(--bg-canvas);
   color: var(--text-1);
   padding: var(--space-2) var(--space-3);
   font-size: var(--fs-label);
@@ -353,9 +353,9 @@
   box-sizing: border-box;
   min-height: 132px;
   resize: vertical;
-  border: var(--border);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-surface);
+  background: var(--bg-canvas);
   color: var(--text-1);
   padding: var(--space-3);
   font: inherit;
@@ -458,7 +458,7 @@
 @media (max-width: 900px) {
   .protoForm {
     gap: var(--space-1);
-    padding: 6px;
+    padding: 8px;
   }
   .protoImportText {
     min-height: 96px;
@@ -474,9 +474,9 @@
   height: var(--settings-control-height, 34px);
   min-height: var(--settings-control-height, 34px);
   box-sizing: border-box;
-  border: var(--border);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-surface);
+  background: var(--bg-canvas);
   color: var(--danger);
   padding: var(--space-2) var(--space-3);
   font-size: var(--fs-label);
@@ -516,7 +516,7 @@
   height: var(--settings-control-height, 34px);
   min-height: var(--settings-control-height, 34px);
   box-sizing: border-box;
-  border: var(--border);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
   background: var(--danger);
   color: var(--accent-text);
@@ -533,7 +533,7 @@
 
 .primary {
   height: var(--settings-control-height, 34px); min-height: var(--settings-control-height, 34px); display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box;
-  border: var(--border);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
   background: var(--accent);
   color: var(--accent-text);
@@ -550,9 +550,9 @@
 
 .ghostBtn {
   height: var(--settings-control-height, 34px); min-height: var(--settings-control-height, 34px); display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box;
-  border: var(--border);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-surface);
+  background: var(--bg-canvas);
   color: var(--text-1);
   padding: 0 var(--space-3);
   font-size: var(--fs-label);
@@ -590,7 +590,7 @@
 }
 
 /* 折叠分区（原生 details）：收起只占一行、展开才铺开（用户 2026-11-15）；summary 关掉文字选中，免得连点两下变双击选中（2026-11-18 图三） */
-.disclosure { border: var(--border); border-radius: var(--radius-control); background: var(--bg-surface); }
+.disclosure { border: 1px solid transparent; border-radius: var(--radius-control); background: var(--bg-surface); }
 .disclosure > summary { padding: var(--space-2) var(--space-3); color: var(--text-2); font-size: var(--fs-label); font-weight: 600; cursor: pointer; list-style: none; user-select: none; }
 .disclosure > summary::-webkit-details-marker { display: none; }
 .disclosure[open] > summary { border-bottom: var(--border); }

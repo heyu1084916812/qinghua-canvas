@@ -39,8 +39,8 @@
 }
 
 .tabOn {
-  border-color: var(--stroke);
-  background: var(--bg-surface);
+  border-color: transparent;
+  background: var(--bg-selected);
   color: var(--text-1);
 }
 
@@ -111,7 +111,7 @@
 .segmented {
   display: inline-flex;
   padding: 2px;
-  border: 1px solid var(--stroke);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
   background: var(--bg-subtle);
 }
@@ -162,10 +162,10 @@
   max-width: 100%;
   min-height: 34px;
   padding: 0 var(--space-3);
-  border: 1px solid var(--stroke);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
   outline: 0;
-  background: var(--bg-app);
+  background: var(--bg-canvas);
   color: var(--text-1);
   font: inherit;
   font-size: var(--fs-nav);
@@ -216,9 +216,9 @@
   align-self: flex-start;
   min-height: 32px;
   padding: 0 var(--space-3);
-  border: 1px solid var(--stroke);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: transparent;
+  background: var(--bg-canvas);
   color: var(--text-1);
   font: inherit;
   font-size: var(--fs-nav);
@@ -237,9 +237,9 @@
 }
 
 .toolDisclosure {
-  border: 1px solid var(--stroke);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-surface);
+  background: var(--bg-canvas);
   padding: var(--space-3);
 }
 
@@ -260,9 +260,9 @@
   flex-direction: column;
   gap: var(--space-3);
   padding: var(--space-4);
-  border: 1px solid var(--stroke);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-surface);
+  background: var(--bg-subtle);
 }
 
 .capabilityHead {
@@ -359,12 +359,13 @@
 }
 
 .previewBadge {
-  padding: 2px 6px;
-  border: 1px solid var(--stroke);
+  padding: 2px 8px;
+  border: 1px solid transparent;
   border-radius: calc(var(--radius-control) - 4px);
   color: var(--text-2);
   font-size: var(--fs-chip);
   font-weight: 500;
+  background: var(--bg-subtle);
 }
 
 .toolNames {
@@ -374,11 +375,11 @@
 }
 
 .toolNames code {
-  padding: 3px 6px;
-  border: 1px solid var(--stroke);
+  padding: 3px 8px;
+  border: 1px solid transparent;
   border-radius: calc(var(--radius-control) - 4px);
   color: var(--text-2);
-  background: var(--bg-subtle);
+  background: var(--bg-canvas);
 }
 
 .basicStack {
@@ -396,7 +397,7 @@
 .tierCard {
   box-sizing: border-box;
   padding: var(--space-3);
-  border: 1px solid var(--stroke);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
   background: var(--bg-subtle);
   color: var(--text-1);

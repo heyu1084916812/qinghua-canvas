@@ -1,0 +1,112 @@
+/**
+ * 间距三原则 · 4px 阶梯（#1411 定规范，#1418 起分批落地）的共享判据。
+ *
+ * - 只看 `padding*` / `margin*` / `gap` / `row-gap` / `column-gap` 里的**字面量** `Npx`；
+ *   `var(--space-*)` 本身就在阶梯上，`calc()` 里的字面量同样计入。
+ * - `|N| ≤ 3` 视为**微调**（描边补偿、分段轨道内衬、角标贴边），不计入阶梯 —— 这类值
+ *   改成 4 会让 2px 内衬的分段控件整体变高，违背「按可见边缘核算」。
+ * - 其余必须是 4 的倍数。
+ *
+ * 已落地的区域登记在 `SPACING_LADDER_SCOPES`；之后每落一批就往里加，
+ * `check-spacing-ladder.mjs` 只守已登记的区域，防止回退。
+ */
+import { readFileSync, readdirSync, statSync } from 'node:fs'
+import { join, relative, sep } from 'node:path'
+
+export const SPACING_PROPS = /^\s*(padding|margin|gap|row-gap|column-gap)(-[a-z-]+)?\s*:\s*([^;]+);/
+
+/** 已按 4px 阶梯收口的区域（相对仓库根，目录或单文件）。 */
+export const SPACING_LADDER_SCOPES = Object.freeze([
+  'src/workbenches/canvas/panels/creation',
+  'src/workbenches/canvas/panels/PanelShell.module.css',
+  'src/workbenches/canvas/panels/ParamPicker.module.css',
+  'src/workbenches/canvas/panels/PresetMenu.module.css',
+  'src/features/settings',
+  'src/pages/SettingsPage',
+  'src/app/GlobalSettingsOverlay.module.css',
+])
+
+export function isOnLadder(px) {
+  const n = Math.abs(px)
+  return n <= 3 || n % 4 === 0
+}
+
+/** 把一个偏离阶梯的值吸附到最近的 4 的倍数；正好居中时取大的一档（6→8、10→12）。 */
+export function snapToLadder(px) {
+  if (isOnLadder(px)) return px
+  const n = Math.abs(px)
+  const snapped = Math.floor(n / 4) * 4 + (n % 4 >= 2 ? 4 : 0)
+  return Math.sign(px) * snapped
+}
+
+/**
+ * 一条间距声明（可出现在行首，也可出现在 `.x { height: 36px; padding: 4px; }` 这种单行规则中间）。
+ * 前置 `[;{\s]` 防止把 `--settings-card-padding:` 这类自定义属性当成 `padding`。
+ */
+export const SPACING_DECL = /(^|[;{\s])(padding|margin|gap|row-gap|column-gap)(-[a-z-]+)?\s*:\s*([^;{}]+)/g
+
+/** 去掉注释但保留换行与字符位置，便于回报行号与就地改写。 */
+export function blankComments(css) {
+  return css.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '))
+}
+
+/** 扫描一段 CSS，返回偏离阶梯的位置。 */
+export function findOffLadder(css) {
+  const out = []
+  const text = blankComments(css)
+  for (const m of text.matchAll(SPACING_DECL)) {
+    const line = text.slice(0, m.index + m[1].length).split('\n').length
+    for (const v of m[4].matchAll(/(-?\d+(?:\.\d+)?)px/g)) {
+      const px = Number(v[1])
+      if (!isOnLadder(px)) out.push({ line, prop: m[2] + (m[3] ?? ''), px })
+    }
+  }
+  return out
+}
+
+/** 把一段 CSS 里偏离阶梯的间距就地吸附到最近一档，返回 `{ css, changed }`。 */
+export function snapCss(css) {
+  const text = blankComments(css)
+  let changed = 0
+  let out = ''
+  let last = 0
+  for (const m of text.matchAll(SPACING_DECL)) {
+    const start = m.index + m[0].length - m[4].length
+    const end = start + m[4].length
+    const value = css.slice(start, end).replace(/(-?\d+(?:\.\d+)?)px/g, (all, num) => {
+      const px = Number(num)
+      if (isOnLadder(px)) return all
+      changed += 1
+      return `${snapToLadder(px)}px`
+    })
+    out += css.slice(last, start) + value
+    last = end
+  }
+  out += css.slice(last)
+  return { css: out, changed }
+}
+
+export function cssFilesIn(root, scope) {
+  const abs = join(root, scope)
+  const st = statSync(abs)
+  if (st.isFile()) return abs.endsWith('.css') ? [abs] : []
+  const out = []
+  for (const name of readdirSync(abs)) {
+    const p = join(abs, name)
+    if (statSync(p).isDirectory()) out.push(...cssFilesIn(root, relative(root, p)))
+    else if (p.endsWith('.css')) out.push(p)
+  }
+  return out
+}
+
+export function scanScopes(root, scopes = SPACING_LADDER_SCOPES) {
+  const problems = []
+  for (const scope of scopes) {
+    for (const file of cssFilesIn(root, scope)) {
+      for (const hit of findOffLadder(readFileSync(file, 'utf8'))) {
+        problems.push({ file: relative(root, file).split(sep).join('/'), ...hit })
+      }
+    }
+  }
+  return problems
+}

@@ -21,7 +21,7 @@
 }
 
 .caption {
-  margin: var(--settings-label-gap, 10px) 0 0;
+  margin: var(--settings-label-gap, 12px) 0 0;
   font-size: var(--fs-label);
   color: var(--text-2);
   line-height: var(--settings-body-line, 1.6);
@@ -46,9 +46,10 @@
 
 .segments {
   display: inline-flex;
-  border: var(--border);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
   overflow: hidden;
+  background: var(--bg-canvas);
 }
 
 .seg {
@@ -64,11 +65,11 @@
 }
 
 .seg + .seg {
-  border-left: var(--border);
+  border-left: 1px solid transparent;
 }
 
 .segOn {
-  background: var(--bg-subtle);
+  background: var(--bg-selected);
   color: var(--text-1);
   font-weight: 500;
 }

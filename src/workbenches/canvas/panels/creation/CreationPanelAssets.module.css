@@ -43,7 +43,7 @@
 .catBtn {
   /* 用户第 4 条：与缩略图同倍放大（24 → 48 高、字号 11 → 18） */
   height: 48px;
-  padding: 0 18px;
+  padding: 0 20px;
   border: none;
   border-radius: calc(var(--radius-control) - 3px);
   background: transparent;
@@ -59,7 +59,7 @@
   color: var(--text-1);
 }
 
-/* 音频 4 档分段按钮适当收窄水平内距，保证 840px 面板内右侧不挤压左侧素材条 */
+/* 音频 4 档分段按钮适当收窄水平内距，保证 960px 面板内右侧不挤压左侧素材条 */
 .catBtnAudio {
   padding: 0 12px;
   font-size: 16px;

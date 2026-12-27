@@ -110,6 +110,29 @@ describe('CreationPanel CSS 组件域拆分', () => {
     expect(hint, '只在标点 / 空格处折行').toMatch(/word-break:\s*keep-all\s*;/)
   })
 
+  it('参数行锁单行：只让模型与参数摘要按剩余宽度省略，其余不缩（#1416）', () => {
+    const params = ruleBody(sources.params, '.params')
+    expect(params).toMatch(/flex-wrap:\s*nowrap\s*;/)
+    expect(params, '参数摘要不再卡 256px，按剩余宽度省略').toMatch(/--picker-wide-label-max:\s*none\s*;/)
+    expect(sources.params, '出现独占一行的引导条 / 禁用说明时才折行').toMatch(
+      /\.params:has\(> \.setupHint, > \.disabledNotice\)\s*\{\s*flex-wrap:\s*wrap;/,
+    )
+    expect(sources.params).toMatch(/\.params > \*\s*\{\s*flex-shrink:\s*0;/)
+    const shrinkable = sources.params.match(
+      /\.params > :has\(> \[data-param-chip="model"\]\),\s*\.params > :has\(> \[data-param-chip\$="-params"\]\)\s*\{([^}]*)\}/,
+    )?.[1] ?? ''
+    expect(shrinkable).toMatch(/flex-shrink:\s*1;/)
+    expect(shrinkable).toMatch(/min-width:\s*0;/)
+  })
+
+  it('创作面板外壳加宽到 960（屏幕 720px），ParamPicker 标签上限可由宿主覆盖（#1416）', () => {
+    const shell = readCss(new URL('../PanelShell.module.css', import.meta.url))
+    expect(ruleBody(shell, '.panel')).toMatch(/\bwidth:\s*960px;/)
+    const picker = readCss(new URL('../ParamPicker.module.css', import.meta.url))
+    expect(ruleBody(picker, '.chipLabel')).toMatch(/max-width:\s*var\(--picker-label-max,\s*160px\);/)
+    expect(picker).toMatch(/\.chipWideLabel \.chipLabel\s*\{\s*max-width:\s*var\(--picker-wide-label-max,\s*256px\);/)
+  })
+
   it('不再使用 field-sizing 让编辑器内容反向撑高固定面板', () => {
     expect(sources.prompt).not.toContain('field-sizing')
   })

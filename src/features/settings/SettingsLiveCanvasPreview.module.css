@@ -1,7 +1,7 @@
 .stage {
   position: relative;
   height: 240px;
-  border: 1px solid var(--stroke);
+  border: 1px solid transparent;
   border-radius: 12px;
   overflow: hidden;
   user-select: none;
@@ -52,15 +52,15 @@
 }
 
 .nodeCompact {
-  padding: 6px 8px;
+  padding: 8px 8px;
 }
 
 .nodeStandard {
-  padding: 8px 10px;
+  padding: 8px 12px;
 }
 
 .nodeSpacious {
-  padding: 10px 12px;
+  padding: 12px 12px;
 }
 
 .nodeLeftCompact {
@@ -91,7 +91,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
+  gap: 8px;
 }
 
 .nodeTitle {
@@ -115,7 +115,7 @@
 
 .nodeRunBadge {
   flex: none;
-  padding: 1px 6px;
+  padding: 1px 8px;
   border-radius: 4px;
   background: var(--accent);
   color: var(--accent-text);

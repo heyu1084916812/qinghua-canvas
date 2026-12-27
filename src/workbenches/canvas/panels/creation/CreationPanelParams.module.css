@@ -2,7 +2,14 @@
 /* ── 第三部分：参数与生成 ── */
 .params {
   flex-direction: row;
-  flex-wrap: wrap;
+  /*
+   * 参数行锁单行（#1416，用户 2026-12-27：「选择有些模型的时候还是会放在两行」）。
+   * 放不下时只让「模型」与「参数摘要」两枚 chip 按剩余宽度省略，词库 / 调节 / 数量 / 圆钮不缩；
+   * 仅在出现独占一行的引导条或禁用说明时才允许折行（见下方 `:has`）。
+   */
+  flex-wrap: nowrap;
+  --picker-label-max: 240px;
+  --picker-wide-label-max: none;
   align-items: center;
   /*
    * 换行后的行距比列距大一档（用户 2026-10-03：「有点太挤了」）。
@@ -12,6 +19,26 @@
    */
   column-gap: var(--space-2);
   row-gap: var(--space-3);
+}
+
+.params:has(> .setupHint, > .disabledNotice) {
+  flex-wrap: wrap;
+}
+
+.params > * {
+  flex-shrink: 0;
+}
+
+.params > :has(> [data-param-chip="model"]),
+.params > :has(> [data-param-chip$="-params"]) {
+  flex-shrink: 1;
+  min-width: 0;
+}
+
+.params [data-param-chip="model"],
+.params [data-param-chip$="-params"] {
+  min-width: 0;
+  max-width: 100%;
 }
 
 /* 可见边缘对齐（#1415）：首枚透明底参数 chip 收 8px，使模型名左缘贴齐上方输入框与素材框 */
@@ -97,7 +124,7 @@
   align-items: center;
   gap: var(--space-2);
   height: 38px;
-  padding: 0 10px;
+  padding: 0 12px;
   border-radius: var(--radius-control);
 }
 
@@ -312,7 +339,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 5px;
+  gap: 4px;
   height: 46px;
   padding: 0 var(--space-2);
   border: 0;
@@ -397,7 +424,7 @@
 :global([data-panel-prompt-box]) [data-token] {
   height: 38px;
   /* 内距对齐缩略图（#1160 五轮）：左 5 + 缩略图 28（38−上下各 5）→ 左/上/下同档，右留 10 给文字 */
-  padding: 0 10px 0 4px;
+  padding: 0 12px 0 4px;
   gap: 8px;
   border-radius: 8px;
   font-size: 20px;

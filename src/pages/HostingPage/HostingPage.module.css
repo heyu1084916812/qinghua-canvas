@@ -63,8 +63,8 @@
 }
 
 .segOff {
-  border: 1px solid var(--stroke);
-  background: transparent;
+  border: 1px solid transparent;
+  background: var(--bg-canvas);
   color: var(--text-1);
 }
 
@@ -153,9 +153,9 @@
 .input {
   height: 32px;
   padding: 0 10px;
-  border: var(--border);
+  border: 1px solid transparent;
   border-radius: 8px;
-  background: var(--bg-surface);
+  background: var(--bg-canvas);
   color: var(--text-1);
   font-family: var(--font-sans);
   font-size: 13px;
@@ -185,9 +185,9 @@
 .secondary {
   height: 32px;
   padding: 0 16px;
-  border: var(--border);
+  border: 1px solid transparent;
   border-radius: 8px;
-  background: var(--bg-surface);
+  background: var(--bg-canvas);
   color: var(--text-1);
   font-family: var(--font-sans);
   font-size: var(--fs-label);

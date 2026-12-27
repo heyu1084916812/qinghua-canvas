@@ -49,7 +49,7 @@
   display: flex;
   flex: 1;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   min-width: 0;
 }
 
@@ -66,7 +66,7 @@
 
 .nameInput {
   height: 24px;
-  padding: 0 6px;
+  padding: 0 8px;
   border: 1px solid var(--accent);
   border-radius: var(--radius-control);
   background: var(--bg-surface);
@@ -76,7 +76,7 @@
 }
 
 .badge {
-  padding: 0 6px;
+  padding: 0 8px;
   border-radius: var(--radius-pill);
   background: var(--bg-subtle);
   color: var(--text-2);
@@ -119,9 +119,9 @@
 }
 
 .btn {
-  padding: 0 10px;
-  border: 1px solid var(--stroke);
-  background: var(--bg-surface);
+  padding: 0 12px;
+  border: 1px solid transparent;
+  background: var(--bg-canvas);
   color: var(--text-1);
 }
 
@@ -170,7 +170,7 @@
 
 .menu button {
   height: 28px;
-  padding: 0 10px;
+  padding: 0 12px;
   border: none;
   border-radius: calc(var(--radius-control) - 2px);
   background: none;
@@ -203,7 +203,7 @@
 }
 
 .add {
-  padding: 0 6px;
+  padding: 0 8px;
   border: none;
   background: none;
   color: var(--text-2);
@@ -216,7 +216,7 @@
 .rotate {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   color: var(--text-2);
   font-size: var(--fs-chip);
   cursor: pointer;

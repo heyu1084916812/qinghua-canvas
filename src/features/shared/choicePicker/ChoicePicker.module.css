@@ -11,9 +11,9 @@
   justify-content: space-between;
   gap: var(--space-2);
   padding: 0 var(--space-3);
-  border: var(--border);
+  border: var(--choice-trigger-border, var(--border));
   border-radius: var(--radius-control);
-  background: var(--bg-app);
+  background: var(--choice-trigger-bg, var(--bg-app));
   color: var(--text-1);
   font: inherit;
   font-size: var(--fs-label);

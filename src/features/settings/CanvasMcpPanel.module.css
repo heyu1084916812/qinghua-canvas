@@ -150,7 +150,7 @@
 }
 .closeBtn:hover { background: var(--bg-hover); color: var(--text-1); }
 .stagePair { display: flex; align-items: flex-start; justify-content: center; gap: var(--space-4); }
-.stageLogoCol { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 72px; }
+.stageLogoCol { display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 72px; }
 .stageLogoBox {
   width: 56px;
   height: 56px;
@@ -226,7 +226,7 @@
   transition: left var(--dur-hover) var(--ease-out);
 }
 .toggleOn .knob { left: 19px; }
-.pathCard { display: flex; flex-direction: column; gap: 6px; }
+.pathCard { display: flex; flex-direction: column; gap: 8px; }
 .pathHeading { font-size: 13px; line-height: 1.5; font-weight: 600; color: var(--text-1); }
 .pathLine { font-size: 12.5px; color: var(--text-2); line-height: 1.65; overflow-wrap: anywhere; }
 .pathLine code { font-family: var(--font-mono); color: var(--text-1); }
@@ -235,8 +235,8 @@
 .aboutStrip {
   padding: var(--space-3) var(--space-4);
   border-radius: 10px;
-  background: var(--bg-subtle);
-  border: var(--border);
+  background: var(--bg-canvas);
+  border: 1px solid transparent;
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
@@ -250,14 +250,14 @@
   font-size: var(--fs-label);
 }
 .aboutCopy { margin: 0; color: var(--text-2); font-size: var(--fs-chip); line-height: 1.6; }
-.toolPills { display: flex; flex-wrap: wrap; gap: 5px; }
+.toolPills { display: flex; flex-wrap: wrap; gap: 4px; }
 .toolPill {
   font-family: var(--font-mono);
   font-size: var(--fs-chip);
-  padding: 2px 7px;
+  padding: 2px 8px;
   border-radius: 5px;
-  border: var(--border);
-  background: var(--bg-surface);
+  border: 1px solid transparent;
+  background: var(--bg-subtle);
   color: var(--text-2);
 }
 .toolPillWrite {
@@ -267,7 +267,7 @@
 }
 .toolPillOff { opacity: 0.45; text-decoration: line-through; }
 .configWrap { min-width: 0; }
-.codeBlock { overflow: hidden; border: var(--border); border-radius: 8px; background: var(--bg-subtle); }
+.codeBlock { overflow: hidden; border: 1px solid transparent; border-radius: 8px; background: var(--bg-canvas); }
 .codeHead {
   display: flex;
   align-items: center;
@@ -323,14 +323,14 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 8px;
   cursor: pointer;
   text-decoration: none;
   white-space: nowrap;
   transition: background var(--dur-hover) var(--ease-out), border-color var(--dur-hover) var(--ease-out), color var(--dur-hover) var(--ease-out);
 }
-.btn { border: var(--border); background: var(--bg-surface); color: var(--text-1); }
-.btn:hover:not(:disabled) { background: var(--bg-hover); border-color: var(--stroke-strong); }
+.btn { border: 1px solid transparent; background: var(--bg-surface); color: var(--text-1); }
+.btn:hover:not(:disabled) { background: var(--bg-hover); }
 .primary {
   height: 38px;
   padding: 0 var(--space-5);
@@ -348,7 +348,7 @@
   padding: 0 var(--space-2);
 }
 .ghostBtn:hover:not(:disabled), .ghostLink:hover, .linkBtn:hover { background: var(--bg-hover); color: var(--text-1); }
-.btnSm { height: 28px; padding: 0 10px; font-size: var(--fs-chip); }
+.btnSm { height: 28px; padding: 0 12px; font-size: var(--fs-chip); }
 .clientRow:focus-visible, .aboutBtn:focus-visible, .closeBtn:focus-visible, .btn:focus-visible, .ghostBtn:focus-visible, .ghostLink:focus-visible, .linkBtn:focus-visible, .toggle:focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;

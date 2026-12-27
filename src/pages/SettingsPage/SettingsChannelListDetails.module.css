@@ -68,7 +68,7 @@
   --channel-icon-box: 28px;
   min-height: 38px;
   gap: 2px;
-  padding: 4px 6px 4px 0;
+  padding: 4px 8px 4px 0;
   cursor: default;
 }
 
@@ -127,7 +127,7 @@
   min-height: 32px;
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   padding: 0;
   border: 0;
   border-radius: var(--radius-control);

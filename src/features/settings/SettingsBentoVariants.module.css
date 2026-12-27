@@ -29,10 +29,10 @@
   display: flex;
   flex-direction: column;
   gap: 3px;
-  padding: 9px 11px;
-  border: 1px solid var(--stroke);
+  padding: 8px 12px;
+  border: 1px solid transparent;
   border-radius: 10px;
-  background: var(--bg-subtle);
+  background: var(--bg-canvas);
   min-width: 0;
 }
 
@@ -73,10 +73,10 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding: 9px 11px;
-  border: 1px solid var(--stroke);
+  padding: 8px 12px;
+  border: 1px solid transparent;
   border-radius: 10px;
-  background: var(--bg-subtle);
+  background: var(--bg-canvas);
   min-width: 0;
 }
 
@@ -84,7 +84,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
+  gap: 8px;
   font-size: 12px;
   font-weight: 500;
   color: var(--text-1);
@@ -117,11 +117,11 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 6px;
-  padding: 10px 12px;
-  border: 1px solid var(--stroke);
+  gap: 8px;
+  padding: 12px 12px;
+  border: 1px solid transparent;
   border-radius: 10px;
-  background: var(--bg-subtle);
+  background: var(--bg-canvas);
   min-width: 0;
 }
 
@@ -129,7 +129,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
+  gap: 8px;
   font-size: 12.5px;
   font-weight: 600;
   color: var(--text-1);
@@ -146,11 +146,11 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  padding: 10px 12px;
-  border: 1px solid var(--stroke);
+  gap: 12px;
+  padding: 12px 12px;
+  border: 1px solid transparent;
   border-radius: 10px;
-  background: var(--bg-subtle);
+  background: var(--bg-canvas);
 }
 
 .sysBannerLeft {
@@ -174,7 +174,7 @@
 .shortcutGrid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 7px;
+  gap: 8px;
   align-content: start;
 }
 
@@ -187,11 +187,11 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
-  padding: 8px 10px;
-  border: 1px solid var(--stroke);
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid transparent;
   border-radius: 9px;
-  background: var(--bg-subtle);
+  background: var(--bg-canvas);
   min-width: 0;
 }
 
@@ -226,7 +226,7 @@
 .channelDirList {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
   flex: 1 1 auto;
   min-height: 0;
   overflow: hidden;
@@ -237,10 +237,10 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 7px 10px;
-  border: 1px solid var(--stroke);
+  padding: 8px 12px;
+  border: 1px solid transparent;
   border-radius: 8px;
-  background: var(--bg-subtle);
+  background: var(--bg-canvas);
   font-size: 11.5px;
   min-width: 0;
 }
@@ -249,18 +249,18 @@
 .prefPillsRow {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 8px;
 }
 
 .prefPill {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   height: 26px;
-  padding: 0 9px;
-  border: 1px solid var(--stroke);
+  padding: 0 8px;
+  border: 1px solid transparent;
   border-radius: 7px;
-  background: var(--bg-subtle);
+  background: var(--bg-canvas);
   color: var(--text-2);
   font: inherit;
   font-size: 11.5px;
@@ -268,7 +268,6 @@
 }
 
 .prefPillOn {
-  border-color: var(--stroke-strong);
   background: var(--bg-selected);
   color: var(--text-1);
 }
@@ -278,7 +277,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 14px;
+  gap: 16px;
   height: 100%;
   min-width: 0;
 }
@@ -286,7 +285,7 @@
 .stripLead {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   flex: 0 1 auto;
   min-width: 0;
 }
@@ -303,12 +302,12 @@
 .stripPill {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   height: 30px;
-  padding: 0 10px;
-  border: 1px solid var(--stroke);
+  padding: 0 12px;
+  border: 1px solid transparent;
   border-radius: 8px;
-  background: var(--bg-subtle);
+  background: var(--bg-canvas);
   font-size: 11.5px;
   color: var(--text-2);
   white-space: nowrap;
@@ -359,4 +358,4 @@
 
 .storageBreakdownList { display: flex; flex-direction: column; justify-content: space-between; gap: 8px; height: 100%; }
 
-.storageBreakdownName { display: inline-flex; align-items: center; gap: 6px; color: var(--text-2); }
+.storageBreakdownName { display: inline-flex; align-items: center; gap: 8px; color: var(--text-2); }

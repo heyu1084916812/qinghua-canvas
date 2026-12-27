@@ -77,9 +77,9 @@
 .btn {
   height: 32px;
   padding: 0 var(--space-4);
-  border: var(--border);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-surface);
+  background: var(--bg-canvas);
   color: var(--text-1);
   font: inherit;
   font-size: var(--fs-label);
@@ -98,10 +98,11 @@
 
 .seg {
   display: inline-flex;
-  border: var(--border);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
   overflow: hidden;
   flex: 0 0 auto;
+  background: var(--bg-canvas);
 }
 
 .segItem {
@@ -116,11 +117,11 @@
 }
 
 .segItem + .segItem {
-  border-left: var(--border);
+  border-left: 1px solid transparent;
 }
 
 .segOn {
-  background: var(--bg-subtle);
+  background: var(--bg-selected);
   color: var(--text-1);
   font-weight: 500;
 }

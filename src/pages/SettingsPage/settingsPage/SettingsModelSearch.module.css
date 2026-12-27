@@ -25,11 +25,11 @@
   width: 100%;
   height: var(--settings-control-height, 34px);
   min-height: var(--settings-control-height, 34px);
-  padding: 0 28px 0 30px;
+  padding: 0 28px 0 32px;
   box-sizing: border-box;
-  border: 1px solid var(--stroke);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-surface);
+  background: var(--bg-canvas);
   color: var(--text-1);
   font-family: var(--font-sans);
   font-size: var(--fs-label);

@@ -19,7 +19,7 @@
 }
 
 .caption {
-  margin: var(--settings-label-gap, 10px) 0 var(--space-4);
+  margin: var(--settings-label-gap, 12px) 0 var(--space-4);
   font-size: var(--fs-label);
   line-height: var(--settings-body-line, 1.6);
   color: var(--text-2);
@@ -40,9 +40,9 @@
 .btn {
   height: 32px;
   padding: 0 var(--space-3);
-  border: var(--border);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-surface);
+  background: var(--bg-canvas);
   color: var(--text-1);
   font: inherit;
   font-size: var(--fs-label);
@@ -91,16 +91,16 @@
 
 .errors {
   margin: var(--space-3) 0 0;
-  padding-left: 18px;
+  padding-left: 20px;
   font-size: var(--fs-label);
   color: var(--danger);
 }
 
 .pending {
   margin-top: var(--space-3);
-  border: var(--border);
+  border: 1px solid transparent;
   border-radius: 8px;
-  background: var(--bg-subtle);
+  background: var(--bg-canvas);
   padding: var(--space-3);
 }
 
@@ -113,9 +113,10 @@
 
 .segments {
   display: inline-flex;
-  border: var(--border);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
   overflow: hidden;
+  background: var(--bg-canvas);
 }
 
 .seg {
@@ -130,11 +131,11 @@
 }
 
 .seg + .seg {
-  border-left: var(--border);
+  border-left: 1px solid transparent;
 }
 
 .segOn {
-  background: var(--bg-surface);
+  background: var(--bg-selected);
   color: var(--text-1);
   font-weight: 500;
 }
@@ -159,9 +160,10 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  border: var(--border);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
   padding: var(--space-2) var(--space-3);
+  background: var(--bg-canvas);
 }
 
 .itemName {

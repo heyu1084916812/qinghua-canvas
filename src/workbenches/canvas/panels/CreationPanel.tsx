@@ -106,7 +106,7 @@ export {
  * 差异通过 PanelModel 注入的缩略图来源体现。
  *
  * 视觉：无投影，1px 描边 + 背景明度区分层次（§3「画布工作区浮层」）；
- * 宽度约 840px、高度自适应；缩放画布时面板尺寸不变（由调用方用 screen 层定位保证）。
+ * 宽度约 960px（#1416 由 840 加宽）、高度自适应；缩放画布时面板尺寸不变（由调用方用 screen 层定位保证）。
  */
 export function CreationPanel(props: CreationPanelProps) {
   const { data, model, onEvent } = props
