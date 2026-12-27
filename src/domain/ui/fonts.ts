@@ -211,8 +211,15 @@ export type FontChoice =
  * **自定义字体永远排在系统栈前面**：万一这个字体缺字（中文常见），
  * 浏览器会自动回落到后面的系统字体，不会出现"整屏方块"。
  */
+/**
+ * 界面系统字体栈（#1420）：苹方优先，没装苹方时英文数字 Segoe UI、中文微软雅黑。
+ * 与 `ui/tokens.css` 的 `--font-sans` 必须一致（见 fonts.test.ts）。
+ * 族名写 "Segoe UI Variable Text"：Chromium 不认 "Segoe UI Variable"。
+ */
+export const SYSTEM_FONT_STACK = '"PingFang SC", "Segoe UI Variable Text", "Microsoft YaHei UI", sans-serif'
+
 export function fontStackFor(choice: FontChoice, fonts: readonly UserFont[]): string {
-  const SYSTEM = '"Segoe UI Variable", "Microsoft YaHei UI", "PingFang SC", sans-serif'
+  const SYSTEM = SYSTEM_FONT_STACK
   if (choice.kind === 'system') return SYSTEM
   const font = fonts.find((f) => f.id === choice.fontId)
   if (!font) return SYSTEM

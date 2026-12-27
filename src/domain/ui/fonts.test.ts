@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest'
+// @ts-expect-error Vitest runs this structural test in Node; the web tsconfig omits Node globals.
+import { readFileSync } from 'node:fs'
 import {
   FONT_COUNT_MAX,
   FONT_SIZE_MAX,
@@ -11,6 +13,7 @@ import {
   fontFamiliesOf,
   fontFamilyOf,
   fontStackFor,
+  SYSTEM_FONT_STACK,
   sanitizeFamily,
   validateFontFile,
   type UserFont,
@@ -167,7 +170,16 @@ describe('自定义字体 · 纯逻辑', () => {
 
   it('★ 字体被删掉后选择回落系统字体（不留一个指不到的引用）', () => {
     expect(fontStackFor({ kind: 'custom', fontId: 'gone' }, [])).not.toContain('qh-font-')
-    expect(fontStackFor({ kind: 'system' }, [])).toContain('Segoe UI Variable')
+    expect(fontStackFor({ kind: 'system' }, [])).toBe(SYSTEM_FONT_STACK)
+  })
+
+  it('★★ 系统字体栈：苹方优先、Segoe 用 Chromium 认得的族名，且与 tokens.css 一字不差（#1420）', () => {
+    expect(SYSTEM_FONT_STACK.startsWith('"PingFang SC"')).toBe(true)
+    expect(SYSTEM_FONT_STACK).toContain('"Segoe UI Variable Text"')
+    expect(SYSTEM_FONT_STACK).not.toMatch(/"Segoe UI Variable"(?! Text)/)
+    const tokens = readFileSync(new URL('../../ui/tokens.css', import.meta.url), 'utf8')
+    const declared = tokens.match(/--font-sans:s*([^;]+);/)?.[1]?.trim()
+    expect(declared).toBe(SYSTEM_FONT_STACK)
   })
 
   it('★ 上限保护与默认显示名', () => {

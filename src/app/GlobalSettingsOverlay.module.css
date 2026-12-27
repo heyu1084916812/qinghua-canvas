@@ -32,6 +32,15 @@
   overflow: hidden;
 }
 
+/*
+ * 设置页「4 灰 + 1 白」（#1420，用户 2026-12-27：「颜色有点太多了」）：
+ * 底层 --bg-canvas / 卡片 --bg-subtle / 悬停 --bg-hover / 选中 --bg-selected / 主按钮 --accent。
+ * 深色下 --bg-surface（#222222）与卡片 #1f1f1f 只差 3，在弹窗内合并到卡片色；浅色下它本就等于 --bg-canvas，不受影响。
+ */
+:global([data-theme='dark']) .panel {
+  --bg-surface: var(--bg-subtle);
+}
+
 .panelClosing {
   animation: menuInkOut 160ms var(--ease-out) forwards;
 }
@@ -71,10 +80,9 @@
   text-overflow: ellipsis;
 }
 
+/* 只是说明文字，不能点 → 不给底色（#1420「只有能点的东西才有底色」） */
 .overviewHint {
-  padding: 2px 8px;
-  border-radius: 6px;
-  background: var(--bg-subtle);
+  padding: 2px 0;
   color: var(--text-3);
   font-size: 11px;
   white-space: nowrap;

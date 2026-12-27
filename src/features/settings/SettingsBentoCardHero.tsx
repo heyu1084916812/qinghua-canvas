@@ -9,8 +9,10 @@ import {
   type BentoSharedData,
 } from './SettingsBentoShared'
 import { SettingsBentoCardHeroMore } from './SettingsBentoCardHeroMore'
+import { HeroLayout, type HeroSpec, type HeroTone } from './SettingsBentoHeroParts'
 import styles from './SettingsBentoOverview.module.css'
 import vStyles from './SettingsBentoVariants.module.css'
+import h from './SettingsBentoHero.module.css'
 
 const BENTO_ACCENTS = ACCENT_PALETTES.filter((p) =>
   (['ink', 'blue', 'green', 'amber', 'rose'] as const).includes(
@@ -18,7 +20,261 @@ const BENTO_ACCENTS = ACCENT_PALETTES.filter((p) =>
   ),
 )
 
-/** 渲染单张 Bento 卡片处于首位（Hero 主显：宽主位 / 高主台）时的自适应富排版视图（#1378 / #1388）。 */
+const EDGE_WIDTHS = [
+  [1, '细'],
+  [1.5, '标准'],
+  [2.2, '粗'],
+  [3, '醒目'],
+] as const
+
+function lookSpec(data: BentoSharedData, isTall: boolean): HeroSpec {
+  const accentLabel = ACCENT_PALETTES.find((p) => p.id === data.accent)?.label
+  const controls = (
+    <div className={h.controlRow}>
+      <div className={styles.seg} role="radiogroup" aria-label="快捷调整连线形态">
+        {(['bezier', 'step', 'straight'] as const).map((styleId) => (
+          <button
+            key={styleId}
+            type="button"
+            role="radio"
+            aria-checked={data.prefs.edgeStyle === styleId}
+            className={data.prefs.edgeStyle === styleId ? `${styles.segBtn} ${styles.segBtnOn}` : styles.segBtn}
+            onClick={() => data.onPatchPrefs({ edgeStyle: styleId })}
+          >
+            {EDGE_STYLE_LABEL[styleId]}
+          </button>
+        ))}
+      </div>
+      <div className={styles.seg} role="radiogroup" aria-label="快捷调整连线粗细">
+        {EDGE_WIDTHS.map(([w, label]) => (
+          <button
+            key={w}
+            type="button"
+            role="radio"
+            aria-checked={data.prefs.edgeWidth === w}
+            className={data.prefs.edgeWidth === w ? `${styles.segBtn} ${styles.segBtnOn}` : styles.segBtn}
+            onClick={() => data.onPatchPrefs({ edgeWidth: w })}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      <div className={styles.accentDots} role="radiogroup" aria-label="快捷切换强调色">
+        {BENTO_ACCENTS.map((palette) => {
+          const tok = accentTokens(palette.id, data.theme)
+          const active = data.accent === palette.id
+          return (
+            <button
+              key={palette.id}
+              type="button"
+              role="radio"
+              aria-checked={active}
+              aria-label={`强调色 ${palette.label}`}
+              title={palette.label}
+              className={active ? `${styles.accentDot} ${styles.accentDotOn}` : styles.accentDot}
+              style={{ background: tok.accent }}
+              onClick={() => data.onSetAccent(palette.id)}
+            />
+          )
+        })}
+      </div>
+      {isTall && (
+        <>
+          <button
+            type="button"
+            className={data.prefs.snapGuides ? `${vStyles.prefPill} ${vStyles.prefPillOn}` : vStyles.prefPill}
+            onClick={() => data.onPatchPrefs({ snapGuides: !data.prefs.snapGuides })}
+          >
+            对齐参考线：{data.prefs.snapGuides ? '开' : '关'}
+          </button>
+          <button
+            type="button"
+            className={data.prefs.edgeFlowAnim ? `${vStyles.prefPill} ${vStyles.prefPillOn}` : vStyles.prefPill}
+            onClick={() => data.onPatchPrefs({ edgeFlowAnim: !data.prefs.edgeFlowAnim })}
+          >
+            运行流动连线：{data.prefs.edgeFlowAnim ? '开' : '关'}
+          </button>
+        </>
+      )}
+    </div>
+  )
+  return {
+    kicker: '当前外观',
+    value: data.theme === 'dark' ? '深色暗房' : '浅色画纸',
+    caption: `连线 ${EDGE_STYLE_LABEL[data.prefs.edgeStyle]} · ${data.prefs.edgeWidth.toFixed(1)}px${accentLabel ? ` · 强调色 ${accentLabel}` : ''}`,
+    controls,
+    visual: <SettingsLiveCanvasPreview compact fill modelLabel={`${data.defaultModel} · ${data.defaultRatio}`} />,
+    visualFill: true,
+    actions: [
+      { label: '外观与手感', section: 'canvasLook' },
+      { label: '字体管理', section: 'typography' },
+    ],
+  }
+}
+
+function channelsSpec(data: BentoSharedData): HeroSpec {
+  const enabled = data.channels.filter((ch) => ch.enabled)
+  const visible = (enabled.length > 0 ? enabled : data.channels).slice(0, 6)
+  const totalKeyGroups = enabled.reduce((sum, ch) => sum + Math.max(1, ch.credentialGroups?.length ?? 0), 0)
+  const healthy = enabled.filter((ch) => isChannelHealthy(ch)).length
+  const active = visible.find((ch) => ch.id === data.selectedChannelId) ?? visible[0] ?? null
+  const groupNames = active?.credentialGroups?.length
+    ? active.credentialGroups.map((g, i) => g.name || `分组 ${i + 1}`).join(' · ')
+    : '默认分组'
+  return {
+    kicker: '已启用模型服务',
+    value: `${enabled.length} 个渠道`,
+    status: enabled.length > 0
+      ? { text: `${healthy}/${enabled.length} 凭证就绪`, tone: healthy === enabled.length ? 'ok' : 'warn' }
+      : undefined,
+    caption: enabled.length > 0
+      ? `共 ${totalKeyGroups} 组独立 Key。同一渠道共享 Base URL，各分组有自己的密钥与优先级。`
+      : '还没有启用的渠道，点「管理渠道」添加 Base URL 与密钥。',
+    facts: active
+      ? [
+          { label: '服务地址', value: active.baseUrl || '内置服务地址' },
+          { label: 'Key 分组', value: groupNames },
+          { label: '模型 · 映射', value: `${active.models.length} 项 · ${Object.keys(active.modelMap ?? {}).length} 映射` },
+        ]
+      : undefined,
+    list: visible.length > 0
+      ? {
+          label: '渠道（点一下看详情）',
+          items: visible.map((ch) => {
+            const ok = isChannelHealthy(ch)
+            return {
+              key: ch.id,
+              name: ch.name,
+              desc: `${Math.max(1, ch.credentialGroups?.length ?? 0)} 组 Key`,
+              value: ok ? '凭证有效' : '待填密钥',
+              tone: ok ? 'ok' : 'danger',
+              picked: active?.id === ch.id,
+              onPick: () => data.onSelectChannelId(ch.id),
+            }
+          }),
+        }
+      : undefined,
+    actions: [{ label: '管理渠道', section: 'channels' }],
+  }
+}
+
+function networkSpec(data: BentoSharedData): HeroSpec {
+  const enabledCount = data.channels.filter((ch) => ch.enabled).length
+  const intl = data.lastDiag?.find((item) => item.id === 'international')
+  const api = data.lastDiag?.find((item) => item.id === 'channels')
+  const items: ReadonlyArray<{ label: string; desc: string; tone: HeroTone; text: string }> = [
+    { label: '本机权威库', desc: '127.0.0.1 数据读写', tone: 'ok', text: '正常' },
+    { label: '国内直连', desc: '国内接口与文档连通', tone: 'ok', text: '可用' },
+    {
+      label: '国际代理',
+      desc: '海外站点与模型节点',
+      tone: intl?.status === 'ok' ? 'ok' : intl ? 'warn' : 'muted',
+      text: intl ? (intl.status === 'ok' ? '正常' : '需代理') : '待体检',
+    },
+    {
+      label: 'API 探活',
+      desc: '排查 401 / 429 / 超时',
+      tone: api?.status === 'error' ? 'danger' : enabledCount > 0 ? 'ok' : 'warn',
+      text: api ? (api.status === 'ok' ? '可用' : '异常') : `${enabledCount} 家`,
+    },
+    { label: 'MCP 网关', desc: '外部 Agent 本地通信', tone: 'ok', text: '就绪' },
+    { label: '更新通道', desc: 'GitHub Release 源', tone: 'muted', text: '待体检' },
+  ]
+  const okCount = items.filter((i) => i.tone === 'ok').length
+  const issues = items.filter((i) => i.tone === 'warn' || i.tone === 'danger').length
+  const pending = items.filter((i) => i.tone === 'muted').length
+  return {
+    kicker: '网络状态',
+    value: `${okCount} 项正常`,
+    status: issues > 0
+      ? { text: `${issues} 项需处理`, tone: 'warn' }
+      : pending > 0
+        ? { text: `${pending} 项待体检`, tone: 'muted' }
+        : undefined,
+    caption: issues > 0
+      ? '点「一键诊断」查看每一项的原因与处理建议。'
+      : pending > 0
+        ? '国际代理与更新通道还没体检过，点「一键诊断」查一遍。'
+        : '全部通过，最近一次体检没有发现问题。',
+    facts: [
+      { label: '上次体检', value: data.diagSummary ? '已完成' : '还没做过' },
+      { label: '渠道探活', value: `${enabledCount} 家` },
+      { label: '排查范围', value: 'DNS · 代理 · 401/429' },
+    ],
+    list: {
+      label: '6 项检查',
+      items: items.map((i) => ({
+        key: i.label,
+        name: (
+          <span className={h.nameDot}>
+            <span className={`${h.dot} ${h[i.tone]}`} aria-hidden="true" />
+            <span className={h.nameText}>{i.label}</span>
+          </span>
+        ),
+        desc: i.desc,
+        value: i.text,
+        tone: i.tone,
+      })),
+    },
+    actions: [{ label: '一键诊断 6 项', section: 'network' }],
+  }
+}
+
+function storageSpec(data: BentoSharedData): HeroSpec {
+  const totalBytes = data.usage?.used ?? 0
+  const totalMedia = Math.max(1, data.assetsCount?.all ?? 0)
+  const imgShare = data.assetsCount ? Math.max(18, Math.round((data.assetsCount.image / totalMedia) * 58)) : 54
+  const thumbShare = data.assetsCount
+    ? Math.max(12, Math.round(((data.assetsCount.video + data.assetsCount.audio) / totalMedia) * 32) + 12)
+    : 24
+  const cacheShare =
+    totalBytes > 0 && data.cacheBytes !== null
+      ? Math.max(8, Math.min(24, Math.round((data.cacheBytes / totalBytes) * 100)))
+      : 14
+  const dbShare = Math.max(8, 100 - imgShare - thumbShare - cacheShare)
+  const origBytes = totalBytes > 0 ? Math.round((totalBytes * imgShare) / 100) : null
+  const thumbBytes = totalBytes > 0 ? Math.round((totalBytes * thumbShare) / 100) : null
+  const cacheBytes = data.cacheBytes !== null ? data.cacheBytes : totalBytes > 0 ? Math.round((totalBytes * cacheShare) / 100) : null
+  const dbBytes = totalBytes > 0 ? Math.max(0, totalBytes - (origBytes ?? 0) - (thumbBytes ?? 0) - (cacheBytes ?? 0)) : null
+  const parts = [
+    { label: '原图素材', bytes: origBytes, share: imgShare, dot: styles.segAssets },
+    { label: '缩略图与预览', bytes: thumbBytes, share: thumbShare, dot: styles.segThumbs },
+    { label: '本地临时缓存', bytes: cacheBytes, share: cacheShare, dot: styles.segCache },
+    { label: '快照与数据库', bytes: dbBytes, share: dbShare, dot: styles.segDb },
+  ]
+  const a = data.assetsCount
+  return {
+    kicker: '已占空间',
+    value: data.usage ? formatBytes(data.usage.used) : '统计中…',
+    caption: `${data.projectsCount ?? '—'} 个项目 · ${a?.all ?? '—'} 项素材${a ? `（${a.image} 图 · ${a.video} 视 · ${a.audio} 音）` : ''}`,
+    facts: [
+      { label: '原图', value: '自动去重' },
+      { label: '历史快照', value: '自动保存', tone: 'ok' },
+      { label: '跨机迁移', value: '整包备份' },
+    ],
+    visual: <BentoStorageBar data={data} detailed={false} legend={false} />,
+    list: {
+      label: '占用分布',
+      items: parts.map((p) => ({
+        key: p.label,
+        name: (
+          <span className={h.nameDot}>
+            <i className={`${styles.legendDot} ${p.dot}`} aria-hidden="true" />
+            <span className={h.nameText}>{p.label}</span>
+          </span>
+        ),
+        value: p.bytes !== null ? `${formatBytes(p.bytes)} · ${p.share}%` : `${p.share}%`,
+      })),
+    },
+    actions: [
+      { label: '管理目录与缓存', section: 'storage' },
+      { label: '全量备份', section: 'backup' },
+      { label: '历史快照', section: 'snapshots' },
+    ],
+  }
+}
+
+/** 渲染处于首位的主卡（宽主位 / 高主台），统一走 HeroLayout 骨架（#1378 / #1388 / #1420）。 */
 export function SettingsBentoCardHero({
   id,
   data,
@@ -29,408 +285,16 @@ export function SettingsBentoCardHero({
   variant?: 'hero-wide' | 'hero-tall'
 }) {
   const isTall = variant === 'hero-tall'
-  const rootClass = isTall ? `${vStyles.heroRoot} ${vStyles.heroTall}` : vStyles.heroRoot
-  const enabledChannels = data.channels.filter((ch) => ch.enabled)
-  const visibleChannels = (enabledChannels.length > 0 ? enabledChannels : data.channels).slice(0, 6)
-  const totalKeyGroups = enabledChannels.reduce(
-    (sum, ch) => sum + Math.max(1, ch.credentialGroups?.length ?? 0),
-    0,
-  )
-  const healthyCount = enabledChannels.filter((ch) => isChannelHealthy(ch)).length
-  const activeChannel =
-    visibleChannels.find((ch) => ch.id === data.selectedChannelId) ?? visibleChannels[0] ?? null
-  const intlDiag = data.lastDiag?.find((item) => item.id === 'international')
-  const apiDiag = data.lastDiag?.find((item) => item.id === 'channels')
-
-  if (id === 'look') {
-    return (
-      <div className={rootClass}>
-        <SettingsLiveCanvasPreview
-          compact
-          fill
-          modelLabel={`${data.defaultModel} · ${data.defaultRatio}`}
-        />
-        {isTall && (
-          <div className={vStyles.prefPillsRow} data-no-drag>
-            <button
-              type="button"
-              className={
-                data.prefs.snapGuides
-                  ? `${vStyles.prefPill} ${vStyles.prefPillOn}`
-                  : vStyles.prefPill
-              }
-              onClick={() => data.onPatchPrefs({ snapGuides: !data.prefs.snapGuides })}
-            >
-              智能对齐参考线：{data.prefs.snapGuides ? '开' : '关'}
-            </button>
-            <button
-              type="button"
-              className={
-                data.prefs.edgeFlowAnim
-                  ? `${vStyles.prefPill} ${vStyles.prefPillOn}`
-                  : vStyles.prefPill
-              }
-              onClick={() => data.onPatchPrefs({ edgeFlowAnim: !data.prefs.edgeFlowAnim })}
-            >
-              运行流动连线：{data.prefs.edgeFlowAnim ? '开' : '关'}
-            </button>
-          </div>
-        )}
-        <div className={styles.heroBar} data-no-drag>
-          <div className={styles.seg} role="radiogroup" aria-label="快捷调整连线形态">
-            {(['bezier', 'step', 'straight'] as const).map((styleId) => (
-              <button
-                key={styleId}
-                type="button"
-                role="radio"
-                aria-checked={data.prefs.edgeStyle === styleId}
-                className={
-                  data.prefs.edgeStyle === styleId
-                    ? `${styles.segBtn} ${styles.segBtnOn}`
-                    : styles.segBtn
-                }
-                onClick={() => data.onPatchPrefs({ edgeStyle: styleId })}
-              >
-                {EDGE_STYLE_LABEL[styleId]}
-              </button>
-            ))}
-          </div>
-          <div className={styles.seg} role="radiogroup" aria-label="快捷调整连线粗细">
-            {(
-              [
-                [1, '细'],
-                [1.5, '标准'],
-                [2.2, '粗'],
-                [3, '醒目'],
-              ] as const
-            ).map(([w, label]) => (
-              <button
-                key={w}
-                type="button"
-                role="radio"
-                aria-checked={data.prefs.edgeWidth === w}
-                className={
-                  data.prefs.edgeWidth === w ? `${styles.segBtn} ${styles.segBtnOn}` : styles.segBtn
-                }
-                onClick={() => data.onPatchPrefs({ edgeWidth: w })}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-          <div className={styles.accentDots} role="radiogroup" aria-label="快捷切换强调色">
-            {BENTO_ACCENTS.map((palette) => {
-              const tok = accentTokens(palette.id, data.theme)
-              const active = data.accent === palette.id
-              return (
-                <button
-                  key={palette.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={active}
-                  aria-label={`强调色 ${palette.label}`}
-                  title={palette.label}
-                  className={
-                    active ? `${styles.accentDot} ${styles.accentDotOn}` : styles.accentDot
-                  }
-                  style={{ background: tok.accent }}
-                  onClick={() => data.onSetAccent(palette.id)}
-                />
-              )
-            })}
-          </div>
-        </div>
-      </div>
-    )
+  if (id === 'workflow' || id === 'agent' || id === 'connect' || id === 'about') {
+    return <SettingsBentoCardHeroMore id={id} data={data} isTall={isTall} />
   }
-
-  if (id === 'channels') {
-    return (
-      <div className={rootClass}>
-        <div className={vStyles.kpiRow}>
-          <div className={vStyles.kpiTile}>
-            <span className={vStyles.kpiLabel}>已启用渠道</span>
-            <span className={vStyles.kpiVal}>{enabledChannels.length} 家</span>
-          </div>
-          <div className={vStyles.kpiTile}>
-            <span className={vStyles.kpiLabel}>独立 Key 分组</span>
-            <span className={vStyles.kpiVal}>{totalKeyGroups} 组</span>
-          </div>
-          <div className={vStyles.kpiTile}>
-            <span className={vStyles.kpiLabel}>凭证就绪</span>
-            <span className={vStyles.kpiVal}>
-              {healthyCount}/{Math.max(enabledChannels.length, 0)}
-            </span>
-          </div>
-        </div>
-
-        <div className={styles.channelChips} data-no-drag>
-          {visibleChannels.length === 0 ? (
-            <span className={styles.mutedText}>尚未添加模型服务渠道，点击右上角进入配置</span>
-          ) : (
-            visibleChannels.map((ch) => {
-              const groups = Math.max(1, ch.credentialGroups?.length ?? 0)
-              const healthy = isChannelHealthy(ch)
-              const active = activeChannel?.id === ch.id
-              return (
-                <button
-                  key={ch.id}
-                  type="button"
-                  className={
-                    active ? `${styles.channelChip} ${styles.channelChipActive}` : styles.channelChip
-                  }
-                  onClick={() => data.onSelectChannelId(ch.id)}
-                >
-                  <span
-                    className={`${styles.statusDot} ${healthy ? styles.dotOk : styles.dotDanger}`}
-                    aria-hidden="true"
-                  />
-                  <span className={styles.channelChipName}>{ch.name}</span>
-                  <span className={styles.channelChipGroup}>{groups}组</span>
-                </button>
-              )
-            })
-          )}
-        </div>
-
-        {activeChannel && (
-          <div className={styles.heroPanelBox}>
-            <div className={styles.heroPanelRow}>
-              <strong>{activeChannel.name}</strong>
-              <span className={`${styles.monoMeta} ${styles.truncate}`}>
-                {activeChannel.baseUrl || '内置服务地址'}
-              </span>
-            </div>
-            <div className={styles.groupTags}>
-              {(activeChannel.credentialGroups?.length
-                ? activeChannel.credentialGroups
-                : [{ id: 'default', name: '默认分组', priority: 1 }]
-              ).map((g, idx) => (
-                <span key={g.id || idx} className={styles.groupTag}>
-                  {g.name || `分组 ${idx + 1}`}
-                </span>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {isTall && visibleChannels.length > 0 && (
-          <div className={vStyles.channelDirList}>
-            {visibleChannels.slice(0, 3).map((ch) => (
-              <div key={ch.id} className={vStyles.channelDirRow}>
-                <span className={styles.truncate}>{ch.name}</span>
-                <span className={isChannelHealthy(ch) ? styles.valOk : styles.valDanger}>
-                  {isChannelHealthy(ch) ? '● 凭证有效' : '● 待填密钥'}
-                </span>
-              </div>
-            ))}
-          </div>
-        )}
-
-        {isTall && activeChannel && (
-          <div className={styles.heroPanelBox}>
-            <div className={styles.metricRows}>
-              <div className={styles.metricRow}>
-                <span>已勾选模型 / 映射条数</span>
-                <span className={styles.monoVal}>
-                  {activeChannel.models.length} 项 · {Object.keys(activeChannel.modelMap ?? {}).length} 映射
-                </span>
-              </div>
-              <div className={styles.metricRow}>
-                <span>选路策略与容灾</span>
-                <span className={styles.valOk}>优先级选组 · 失败顺延</span>
-              </div>
-            </div>
-          </div>
-        )}
-
-        <div className={styles.cardFoot}>
-          <span className={styles.truncate}>共享 Base URL · 各分组独立密钥与优先级</span>
-          <button
-            type="button"
-            data-no-drag
-            className={styles.outlineMiniBtn}
-            onClick={() => data.onSelectSection('channels')}
-          >
-            管理渠道
-          </button>
-        </div>
-      </div>
-    )
-  }
-
-  if (id === 'network') {
-    const items = [
-      { label: '本机权威库', status: 'ok', text: '正常', desc: '127.0.0.1 数据读写' },
-      { label: '国内直连', status: 'ok', text: '可用', desc: '国内接口与文档连通' },
-      {
-        label: '国际代理',
-        status: intlDiag?.status === 'ok' ? 'ok' : intlDiag ? 'warn' : 'muted',
-        text: intlDiag ? (intlDiag.status === 'ok' ? '正常' : '需代理') : '待体检',
-        desc: '海外站点与模型节点',
-      },
-      {
-        label: 'API 探活',
-        status: apiDiag?.status === 'error' ? 'danger' : enabledChannels.length > 0 ? 'ok' : 'warn',
-        text: apiDiag ? (apiDiag.status === 'ok' ? '可用' : '异常') : `${enabledChannels.length} 家`,
-        desc: '排查 401 / 429 / 超时',
-      },
-      { label: 'MCP 网关', status: 'ok', text: '就绪', desc: '外部 Agent 本地通信' },
-      { label: '更新通道', status: 'muted', text: '按需检', desc: 'GitHub Release 源' },
-    ] as const
-    const statusClass = (s: (typeof items)[number]['status']) =>
-      s === 'ok'
-        ? styles.valOk
-        : s === 'warn'
-          ? styles.valWarn
-          : s === 'danger'
-            ? styles.valDanger
-            : styles.valMuted
-
-    return (
-      <div className={rootClass}>
-        <div className={vStyles.diagGrid6}>
-          {items.map((item) => (
-            <div key={item.label} className={vStyles.diagItem}>
-              <div className={vStyles.diagItemHead}>
-                <span>{item.label}</span>
-                <span className={statusClass(item.status)}>● {item.text}</span>
-              </div>
-              <span className={vStyles.diagItemDesc}>{item.desc}</span>
-            </div>
-          ))}
-        </div>
-        {isTall && (
-          <div className={styles.heroPanelBox}>
-            <div className={styles.metricRows}>
-              <div className={styles.metricRow}>
-                <span>本机环回与 MCP 通道</span>
-                <span className={styles.valOk}>127.0.0.1 直连 · 零外泄</span>
-              </div>
-              <div className={styles.metricRow}>
-                <span>排查覆盖范围</span>
-                <span className={styles.monoMeta}>DNS · 代理超时 · 401/429 · 网关</span>
-              </div>
-            </div>
-          </div>
-        )}
-        <div className={styles.cardFoot}>
-          <span className={styles.truncate}>定位断网、代理超时、401/429 与本机 MCP 网关</span>
-          <button
-            type="button"
-            data-no-drag
-            className={styles.primaryMiniBtn}
-            onClick={() => data.onSelectSection('network')}
-          >
-            6 项一键诊断
-          </button>
-        </div>
-      </div>
-    )
-  }
-
-  if (id === 'storage') {
-    const totalBytes = data.usage?.used ?? 0
-    const totalMedia = Math.max(1, data.assetsCount?.all ?? 0)
-    const imgShare = data.assetsCount ? Math.max(18, Math.round((data.assetsCount.image / totalMedia) * 58)) : 54
-    const thumbShare = data.assetsCount
-      ? Math.max(12, Math.round(((data.assetsCount.video + data.assetsCount.audio) / totalMedia) * 32) + 12)
-      : 24
-    const cacheShare =
-      totalBytes > 0 && data.cacheBytes !== null
-        ? Math.max(8, Math.min(24, Math.round((data.cacheBytes / totalBytes) * 100)))
-        : 14
-    const dbShare = Math.max(8, 100 - imgShare - thumbShare - cacheShare)
-    const origBytes = totalBytes > 0 ? Math.round((totalBytes * imgShare) / 100) : null
-    const thumbBytes = totalBytes > 0 ? Math.round((totalBytes * thumbShare) / 100) : null
-    const cacheBytes = data.cacheBytes !== null ? data.cacheBytes : totalBytes > 0 ? Math.round((totalBytes * cacheShare) / 100) : null
-    const dbBytes = totalBytes > 0 ? Math.max(0, totalBytes - (origBytes ?? 0) - (thumbBytes ?? 0) - (cacheBytes ?? 0)) : null
-    const parts = [
-      { label: '原图素材', bytes: origBytes, share: imgShare, dot: styles.segAssets },
-      { label: '缩略图与预览', bytes: thumbBytes, share: thumbShare, dot: styles.segThumbs },
-      { label: '本地临时缓存', bytes: cacheBytes, share: cacheShare, dot: styles.segCache },
-      { label: '快照与数据库', bytes: dbBytes, share: dbShare, dot: styles.segDb },
-    ]
-    return (
-      <div className={rootClass}>
-        <div className={vStyles.kpiRow}>
-          <div className={vStyles.kpiTile}>
-            <span className={vStyles.kpiLabel}>已占空间</span>
-            <span className={vStyles.kpiVal}>
-              {data.usage ? formatBytes(data.usage.used) : '统计中…'}
-            </span>
-          </div>
-          <div className={vStyles.kpiTile}>
-            <span className={vStyles.kpiLabel}>本地项目</span>
-            <span className={vStyles.kpiVal}>{data.projectsCount ?? '—'} 个</span>
-          </div>
-          <div className={vStyles.kpiTile}>
-            <span className={vStyles.kpiLabel}>素材资产</span>
-            <span className={vStyles.kpiVal}>{data.assetsCount?.all ?? '—'} 项</span>
-          </div>
-        </div>
-        <div className={styles.heroPanelBox}>
-          <div className={styles.heroPanelRow}>
-            <span className={styles.mutedText}>四类本地存储占比</span>
-            <span className={styles.monoMeta}>
-              缓存 {data.cacheBytes !== null ? formatBytes(data.cacheBytes) : '—'}
-            </span>
-          </div>
-          <BentoStorageBar data={data} detailed legend={!isTall} />
-        </div>
-        {isTall && (
-          <div className={`${styles.heroPanelBox} ${vStyles.storageBreakdownBox}`}>
-            <div className={vStyles.storageBreakdownList}>
-              {parts.map((part) => (
-                <div key={part.label} className={styles.metricRow}>
-                  <span className={vStyles.storageBreakdownName}>
-                    <i className={`${styles.legendDot} ${part.dot}`} aria-hidden="true" />
-                    {part.label}
-                  </span>
-                  <span className={styles.monoVal}>
-                    {part.bytes !== null ? `${formatBytes(part.bytes)} · ${part.share}%` : `${part.share}%`}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-        {isTall && (
-          <div className={styles.heroPanelBox}>
-            <div className={styles.metricRows}>
-              <div className={styles.metricRow}>
-                <span>图片 / 视频 / 音频素材</span>
-                <span className={styles.monoVal}>
-                  {data.assetsCount
-                    ? `${data.assetsCount.image} 图 · ${data.assetsCount.video} 视 · ${data.assetsCount.audio} 音`
-                    : '统计中…'}
-                </span>
-              </div>
-              <div className={styles.metricRow}>
-                <span>本地存储策略</span>
-                <span className={styles.valOk}>原图去重 · 自动历史快照</span>
-              </div>
-              <div className={styles.metricRow}>
-                <span>跨机备份与回滚</span>
-                <span className={styles.monoMeta}>整包迁移 · 节点级时间点恢复</span>
-              </div>
-            </div>
-          </div>
-        )}
-        <div className={styles.quickLinkRow} data-no-drag>
-          <button type="button" className={styles.outlineMiniBtn} onClick={() => data.onSelectSection('storage')}>
-            管理目录与缓存
-          </button>
-          <button type="button" className={styles.outlineMiniBtn} onClick={() => data.onSelectSection('backup')}>
-            全量备份
-          </button>
-          <button type="button" className={styles.outlineMiniBtn} onClick={() => data.onSelectSection('snapshots')}>
-            历史快照
-          </button>
-        </div>
-      </div>
-    )
-  }
-
-  return <SettingsBentoCardHeroMore id={id} data={data} isTall={isTall} rootClass={rootClass} />
+  const spec =
+    id === 'look'
+      ? lookSpec(data, isTall)
+      : id === 'channels'
+        ? channelsSpec(data)
+        : id === 'network'
+          ? networkSpec(data)
+          : storageSpec(data)
+  return <HeroLayout spec={spec} isTall={isTall} onSelect={data.onSelectSection} />
 }

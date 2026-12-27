@@ -1,0 +1,326 @@
+/*
+ * 全局设置 Bento 主卡（hero-wide / hero-tall）统一骨架（#1420，用户 2026-12-27：
+ * 「主显这里都看不出来是主显……感觉他不是重点」）。
+ *
+ * - 头条：32px 主值是整个总览最大的字（小卡主值 18、标题 13；主卡标题 16）。
+ * - 排序：头条 → 三项关键信息 → 一个清单 → 操作按钮，组与组之间固定 24px。
+ * - 只有能点的东西才有底色：状态只用圆点 + 文字；按钮静态 --bg-canvas、悬停 --bg-subtle（卡片悬停是 --bg-hover）。
+ * - 高度不够时按容器高度依次收起：清单末行 → 关键信息（容器查询，不在两组之间撑空洞）。
+ */
+.frame {
+  container: bento-hero / size;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.tall,
+.wideCol {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  min-width: 0;
+  min-height: 0;
+}
+
+.tall {
+  height: 100%;
+}
+
+.wide {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  gap: var(--space-8);
+  height: 100%;
+}
+
+.wideCol {
+  height: 100%;
+}
+
+/* 头条 */
+.kicker {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-3);
+}
+
+.line {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  min-width: 0;
+  margin-top: var(--space-1);
+}
+
+.value {
+  min-width: 0;
+  font-size: 32px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.01em;
+  color: var(--text-1);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.status {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.caption {
+  display: -webkit-box;
+  margin-top: var(--space-2);
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-2);
+}
+
+.dot {
+  display: inline-block;
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: currentColor;
+}
+
+.ok { color: var(--success); }
+.warn { color: var(--warn); }
+.danger { color: var(--danger); }
+.muted { color: var(--text-3); }
+
+/* 三项关键信息 */
+.facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4);
+  flex: none;
+}
+
+.factLabel {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-3);
+}
+
+.factValue {
+  margin-top: var(--space-1);
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-1);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 清单 */
+.listLabel {
+  margin-bottom: var(--space-2);
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-3);
+}
+
+.list {
+  min-width: 0;
+}
+
+.cols2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--space-6);
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  height: 36px;
+  min-width: 0;
+  font-size: 13px;
+  color: var(--text-1);
+}
+
+.itemName {
+  flex: none;
+  white-space: nowrap;
+}
+
+/* 名称前带圆点 / 图标；长文本名称（记忆）可收缩省略 */
+.nameDot {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.nameText {
+  white-space: nowrap;
+}
+
+.nameClip {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.item > .itemName:has(> .nameClip) {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* 外观卡的直改控件：分段 + 色点 + 开关，一行放不下就折行 */
+.controlRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+}
+
+.itemDesc {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 12px;
+  color: var(--text-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.itemValue {
+  flex: none;
+  margin-left: auto;
+  font-size: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* 可选中的清单行（渠道）：静态透明，悬停 --bg-canvas，选中 --bg-selected；左右各让出 8px 保持文字对齐 */
+.pick {
+  width: calc(100% + var(--space-4));
+  margin: 0 calc(var(--space-2) * -1);
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--dur-hover) var(--ease-out);
+}
+
+.pick:hover {
+  background: var(--bg-canvas);
+}
+
+.pickOn,
+.pickOn:hover {
+  background: var(--bg-selected);
+}
+
+.pick:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+
+/* 图形区（实时预览 / 存储条 / 分屏轨道） */
+.visual {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.visualFill {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+/* 操作按钮：一组最多一个主按钮 */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: auto;
+  flex: none;
+}
+
+.btn {
+  height: 32px;
+  padding: 0 var(--space-4);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--bg-canvas);
+  color: var(--text-1);
+  font: inherit;
+  font-size: 13px;
+  letter-spacing: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--dur-hover) var(--ease-out);
+}
+
+.btn:hover {
+  background: var(--bg-subtle);
+}
+
+.btnPrimary,
+.btnPrimary:hover {
+  background: var(--accent);
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+.btnPrimary:hover {
+  background: color-mix(in srgb, var(--accent) 88%, var(--bg-surface));
+}
+
+.btn:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* 高度不够时依次收起：清单末行 → 关键信息 → 组间距收到 16px（单列主台按 36px 一行核算） */
+@container bento-hero (max-height: 421px) {
+  .tall { gap: var(--space-4); }
+}
+
+@container bento-hero (max-height: 493px) {
+  .tall .item[data-row='6'] { display: none; }
+}
+
+@container bento-hero (max-height: 457px) {
+  .tall .item[data-row='5'] { display: none; }
+}
+
+@container bento-hero (max-height: 421px) {
+  .tall .facts { display: none; }
+}
+
+@container bento-hero (max-height: 357px) {
+  .tall .item[data-row='4'] { display: none; }
+}
+
+/* 宽主位：右栏只放清单，行数按右栏高度收起；左栏关键信息在矮卡上收起 */
+@container bento-hero (max-height: 243px) {
+  .wide .item[data-row='6'] { display: none; }
+  .wide .facts { display: none; }
+}
+
+@container bento-hero (max-height: 207px) {
+  .wide .item[data-row='5'] { display: none; }
+}

@@ -19568,22 +19568,68 @@
     {
       "module": "src/features/settings/SettingsBentoVariants.module.css",
       "owner": "settings-ui",
-      "responsibility": "定义全局设置 Bento 主显宽/高双形态网格、KPI 指标带、快捷键速查网格与底部通栏横条样式。",
+      "responsibility": "定义全局设置 Bento 外观卡偏好开关与底部通栏横条（strip）样式。",
       "owns": [
-        "SettingsBentoVariants 主显与横条形态局部样式"
+        "SettingsBentoVariants 偏好开关与横条形态局部样式"
       ],
       "doesNotOwn": [
         "全局色彩令牌"
       ],
       "publicApi": [
         "CSS_MODULE:SettingsBentoVariants",
-        "CSS_CLASS:heroRoot",
+        "CSS_CLASS:prefPill",
         "CSS_CLASS:stripRow"
       ],
       "test": [
         "scripts/check-theme.mjs"
       ],
       "budget": 380
+    },
+    {
+      "module": "src/features/settings/SettingsBentoHero.module.css",
+      "owner": "settings-ui",
+      "responsibility": "定义全局设置 Bento 主卡统一骨架（头条 / 关键信息 / 清单 / 操作按钮）与按容器高度收起规则。",
+      "owns": [
+        "SettingsBentoHero 主卡骨架局部样式"
+      ],
+      "doesNotOwn": [
+        "全局色彩令牌",
+        "磁贴与横条形态样式"
+      ],
+      "publicApi": [
+        "CSS_MODULE:SettingsBentoHero",
+        "CSS_CLASS:frame",
+        "CSS_CLASS:value",
+        "CSS_CLASS:item"
+      ],
+      "test": [
+        "src/features/settings/settingsBentoLayout.test.ts"
+      ],
+      "budget": 380
+    },
+    {
+      "module": "src/features/settings/SettingsBentoHeroParts.tsx",
+      "owner": "settings-ui",
+      "responsibility": "把主卡描述（HeroSpec）渲染成宽主位双栏 / 高主台单列的统一骨架。",
+      "owns": [
+        "HeroLayout"
+      ],
+      "doesNotOwn": [
+        "各卡数据计算",
+        "设置跳转路由"
+      ],
+      "publicApi": [
+        "HeroLayout",
+        "HeroSpec",
+        "HeroTone",
+        "HeroFact",
+        "HeroListItem",
+        "HeroAction"
+      ],
+      "test": [
+        "src/features/settings/settingsBentoLayout.test.ts"
+      ],
+      "budget": 200
     },
     {
       "module": "src/features/settings/SettingsBentoTile.module.css",

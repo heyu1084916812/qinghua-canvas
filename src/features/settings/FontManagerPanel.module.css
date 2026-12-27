@@ -65,7 +65,7 @@
 }
 
 .itemOn {
-  background: var(--bg-surface);
+  background: var(--bg-selected);
 }
 
 .chooseArea {

@@ -4,244 +4,192 @@ import {
   type BentoCardId,
   type ExternalSplitRatio,
 } from '../../domain/ui/workspacePrefs'
-import {
-  EXPORT_FORMAT_LABEL,
-  type BentoSharedData,
-} from './SettingsBentoShared'
-import { Globe, Icon, ImageUp, SquareTerminal, type IconGlyph } from '../../ui/icon'
+import { Globe, Icon, ImageUp, SquareTerminal } from '../../ui/icon'
+import { EXPORT_FORMAT_LABEL, type BentoSharedData } from './SettingsBentoShared'
+import { HeroLayout, type HeroSpec } from './SettingsBentoHeroParts'
 import styles from './SettingsBentoOverview.module.css'
-import vStyles from './SettingsBentoVariants.module.css'
+import h from './SettingsBentoHero.module.css'
 
-const QUICK_SHORTCUTS: ReadonlyArray<{ key: string; label: string }> = [
-  { key: 'Ctrl+K', label: '命令面板' },
-  { key: 'Space', label: '美工刀切线' },
-  { key: 'Ctrl+Z', label: '撤销上一步' },
-  { key: 'Shift+点击', label: '容器内多选' },
-  { key: 'Alt+拖动', label: '原地复制' },
-  { key: '滚轮 / 中键', label: '缩放与平移' },
+/** 与「快捷键」设置页同一份口径（ShortcutsPanel / 画布 Ctrl+K 命令面板）。 */
+const QUICK_SHORTCUTS: ReadonlyArray<readonly [string, string]> = [
+  ['命令面板', 'Ctrl + K'],
+  ['生成选中节点', 'R'],
+  ['撤销', 'Ctrl + Z'],
+  ['重做', 'Ctrl + Shift + Z'],
+  ['打组', 'Ctrl + G'],
+  ['复位视图', 'Z'],
+  ['复制 / 粘贴', 'Ctrl + C / V'],
+  ['删除选中', 'Delete'],
+  ['平移画布', '空格 + 拖拽'],
+  ['结果铺到新节点', 'Alt + R'],
 ]
 
-/** 渲染 `workflow` / `agent` / `connect` / `about` 四张卡的主显自适应内容（#1388）。 */
+function workflowSpec(data: BentoSharedData, isTall: boolean): HeroSpec {
+  const ratio = data.prefs.splitRatio
+  return {
+    kicker: '轻画与外部分屏',
+    value: `${ratio} : ${100 - ratio}`,
+    status: data.prefs.autoSplitExternal
+      ? { text: '自动分屏已开', tone: 'ok' }
+      : { text: '自动分屏未开', tone: 'muted' },
+    caption: '外部 Agent 联动时，按这个比例把轻画和外部窗口左右排开。',
+    facts: [
+      { label: '默认配方', value: `${data.defaultModel} · ${data.defaultRatio}` },
+      { label: '导出格式', value: EXPORT_FORMAT_LABEL[data.prefs.exportFormat] },
+      { label: '导出命名', value: data.prefs.exportNaming },
+    ],
+    controls: (
+      <div className={styles.seg} role="radiogroup" aria-label="快捷调整分屏比例">
+        {SPLIT_RATIO_PRESETS.map((r: ExternalSplitRatio) => (
+          <button
+            key={r}
+            type="button"
+            role="radio"
+            aria-checked={ratio === r}
+            className={ratio === r ? `${styles.segBtn} ${styles.segBtnOn}` : styles.segBtn}
+            onClick={() => data.onPatchPrefs({ splitRatio: r, autoSplitExternal: true })}
+          >
+            {r}/{100 - r}
+          </button>
+        ))}
+      </div>
+    ),
+    visual: (
+      <div className={styles.splitTrackHero} aria-hidden="true">
+        <div className={styles.splitLeft} style={{ width: `${ratio}%` }}>
+          轻画 {ratio}%
+        </div>
+        <div className={styles.splitRight} style={{ width: `${100 - ratio}%` }}>
+          外部 {100 - ratio}%
+        </div>
+      </div>
+    ),
+    list: isTall
+      ? {
+          label: '启动与窗口',
+          items: [
+            { key: 'startup', name: '启动时打开', value: data.prefs.startupTarget === 'last-project' ? '上次的项目' : '首页' },
+            { key: 'close', name: '关闭窗口时', value: data.prefs.closeBehavior === 'tray' ? '最小化到托盘' : '直接退出' },
+          ],
+        }
+      : undefined,
+    actions: [
+      { label: '启动与导出偏好', section: 'workspace' },
+      { label: '默认模型配方', section: 'defaults' },
+    ],
+  }
+}
+
+function agentSpec(data: BentoSharedData, isTall: boolean): HeroSpec {
+  const mems = data.memories.slice(0, isTall ? 4 : 3)
+  return {
+    kicker: '上下文回读',
+    value: data.agentContextWindow === 'all' ? '全部历史' : `${data.agentContextWindow} 条消息`,
+    status: data.agentCanvasReview ? { text: '视觉巡检开', tone: 'ok' } : { text: '视觉巡检关', tone: 'muted' },
+    caption: `长期记忆 ${data.memories.length} 条生效，当前画布的记忆优先于全局规则。`,
+    facts: [
+      { label: '记忆优先级', value: '当前画布 > 全局' },
+      { label: '视觉巡检', value: data.agentCanvasReview ? '出图后自动审图' : '按需手动开启' },
+      { label: '外部 MCP', value: '12 项只读工具' },
+    ],
+    list: {
+      label: '最近的长期记忆',
+      items: mems.length > 0
+        ? mems.map((m) => ({
+            key: m.id,
+            name: <span className={h.nameClip}>{m.text}</span>,
+            value: m.scope === 'project' ? '当前画布' : '全局',
+            tone: 'muted' as const,
+          }))
+        : [{ key: 'empty', name: <span className={h.nameClip}>还没有长期记忆：在画布 Agent 里说「这个画布统一用 3:4」就会记在这里</span> }],
+    },
+    actions: [
+      { label: '管理长期记忆', section: 'agentMemory' },
+      { label: '对话与巡检设置', section: 'agent' },
+    ],
+  }
+}
+
+function connectSpec(): HeroSpec {
+  const ways = [
+    [Globe, '网页渠道', 'Google Flow / 豆包等站点登录一次长期复用', '保持会话'],
+    [SquareTerminal, '本机 CLI', 'Codex / 即梦 / RunningHub 本地命令行', '多工具'],
+    [ImageUp, '素材图床', '按渠道自动选 Base64 内联或外链图床', '内联 / 外链'],
+  ] as const
+  return {
+    kicker: '网页渠道',
+    value: 'Flow / 豆包',
+    status: { text: '保持会话', tone: 'ok' },
+    caption: '登录一次就长期复用，生成的图可以直接拉回画布。',
+    facts: [
+      { label: '会话', value: '独立项目浏览器' },
+      { label: 'CLI', value: '子进程隔离' },
+      { label: '传图', value: '原图不降质' },
+    ],
+    list: {
+      label: '三种接入方式',
+      items: ways.map(([glyph, name, desc, value], i) => ({
+        key: name,
+        name: (
+          <span className={h.nameDot}>
+            <Icon icon={glyph} px={16} />
+            <span className={h.nameText}>{name}</span>
+          </span>
+        ),
+        desc,
+        value,
+        tone: i === 0 ? ('ok' as const) : undefined,
+      })),
+    },
+    actions: [
+      { label: '网页渠道', section: 'webChannels' },
+      { label: '本机 CLI', section: 'cli' },
+      { label: '素材图床', section: 'hosting' },
+    ],
+  }
+}
+
+function aboutSpec(): HeroSpec {
+  return {
+    kicker: '当前版本',
+    value: `v${APP_VERSION}`,
+    status: { text: '隐私就地', tone: 'ok' },
+    caption: '本地优先存储，运行日志在画布、电商、漫剧之间统一追溯。',
+    facts: [
+      { label: '数据位置', value: '全部存本机', tone: 'ok' },
+      { label: '云端上传', value: '无' },
+      { label: '命令面板', value: '画布内 Ctrl + K' },
+    ],
+    list: {
+      label: '常用快捷键',
+      columns: 2,
+      items: QUICK_SHORTCUTS.map(([name, keys]) => ({ key: name, name, value: keys })),
+    },
+    actions: [
+      { label: '运行日志', section: 'allLogs' },
+      { label: '全部快捷键', section: 'shortcuts' },
+      { label: '关于与隐私', section: 'about' },
+    ],
+  }
+}
+
+/** 渲染 `workflow` / `agent` / `connect` / `about` 四张主卡（#1388 / #1420）。 */
 export function SettingsBentoCardHeroMore({
   id,
   data,
   isTall,
-  rootClass,
 }: {
   id: Extract<BentoCardId, 'workflow' | 'agent' | 'connect' | 'about'>
   data: BentoSharedData
   isTall: boolean
-  rootClass: string
 }) {
-  if (id === 'workflow') {
-    return (
-      <div className={rootClass}>
-        <div className={styles.heroSplitSection}>
-          <div className={styles.heroPanelRow} data-no-drag>
-            <span className={styles.mutedText}>外部 Agent 联动分屏比例</span>
-            <div className={styles.seg} role="radiogroup" aria-label="快捷调整分屏比例">
-              {SPLIT_RATIO_PRESETS.map((ratio: ExternalSplitRatio) => (
-                <button
-                  key={ratio}
-                  type="button"
-                  role="radio"
-                  aria-checked={data.prefs.splitRatio === ratio}
-                  className={
-                    data.prefs.splitRatio === ratio
-                      ? `${styles.segBtn} ${styles.segBtnOn}`
-                      : styles.segBtn
-                  }
-                  onClick={() => data.onPatchPrefs({ splitRatio: ratio, autoSplitExternal: true })}
-                >
-                  {ratio}/{100 - ratio}
-                </button>
-              ))}
-            </div>
-          </div>
-          <div className={styles.splitTrackHero} aria-hidden="true">
-            <div className={styles.splitLeft} style={{ width: `${data.prefs.splitRatio}%` }}>
-              轻画 ({data.prefs.splitRatio}%)
-            </div>
-            <div className={styles.splitRight} style={{ width: `${100 - data.prefs.splitRatio}%` }}>
-              外部 ({100 - data.prefs.splitRatio}%)
-            </div>
-          </div>
-        </div>
-        <div className={vStyles.dualBoxGrid}>
-          <div className={styles.heroPanelBox}>
-            <span className={vStyles.kpiLabel}>默认新建生图配方</span>
-            <div className={styles.heroPanelRow}>
-              <strong className={styles.truncate}>{data.defaultModel}</strong>
-              <span className={styles.monoVal}>{data.defaultRatio}</span>
-            </div>
-          </div>
-          <div className={styles.heroPanelBox}>
-            <span className={vStyles.kpiLabel}>批量导出命名</span>
-            <div className={styles.heroPanelRow}>
-              <strong>{EXPORT_FORMAT_LABEL[data.prefs.exportFormat]}</strong>
-              <span className={`${styles.monoMeta} ${styles.truncate}`}>{data.prefs.exportNaming}</span>
-            </div>
-          </div>
-        </div>
-        {isTall && (
-          <div className={`${styles.heroPanelBox} ${vStyles.storageBreakdownBox}`}>
-            <div className={vStyles.storageBreakdownList}>
-              {[
-                ['外部联动自动分屏', data.prefs.autoSplitExternal ? '已开启' : '未开启', data.prefs.autoSplitExternal ? styles.valOk : styles.valMuted],
-                ['分屏默认配比', `轻画 ${data.prefs.splitRatio}% / 外部 ${100 - data.prefs.splitRatio}%`, styles.monoVal],
-                ['新建节点默认配方', `${data.defaultModel} · ${data.defaultRatio}`, styles.monoVal],
-                ['批量导出规范', `${EXPORT_FORMAT_LABEL[data.prefs.exportFormat]} · ${data.prefs.exportNaming}`, styles.monoMeta],
-              ].map(([k, v, cls]) => (
-                <div key={k} className={styles.metricRow}><span>{k}</span><span className={cls}>{v}</span></div>
-              ))}
-            </div>
-          </div>
-        )}
-        <div className={styles.quickLinkRow} data-no-drag>
-          <button type="button" className={styles.outlineMiniBtn} onClick={() => data.onSelectSection('workspace')}>
-            编辑启动与导出偏好
-          </button>
-          <button type="button" className={styles.outlineMiniBtn} onClick={() => data.onSelectSection('defaults')}>
-            默认模型配方
-          </button>
-        </div>
-      </div>
-    )
-  }
-
-  if (id === 'agent') {
-    const topMem = data.memories.slice(0, isTall ? 4 : 2)
-    return (
-      <div className={rootClass}>
-        <div className={`${vStyles.kpiRow} ${vStyles.kpiRow2}`}>
-          <div className={vStyles.kpiTile}>
-            <span className={vStyles.kpiLabel}>上下文回读窗口</span>
-            <span className={vStyles.kpiVal}>
-              {data.agentContextWindow === 'all' ? '全部历史' : `${data.agentContextWindow} 条消息`}
-            </span>
-          </div>
-          <div className={vStyles.kpiTile}>
-            <span className={vStyles.kpiLabel}>生效长期记忆 / 巡检</span>
-            <span className={vStyles.kpiVal}>
-              {data.memories.length} 条 · {data.agentCanvasReview ? '巡检开' : '巡检关'}
-            </span>
-          </div>
-        </div>
-        <div className={styles.memoryStack}>
-          {topMem.length > 0 ? (
-            topMem.map((m) => (
-              <div key={m.id} className={styles.heroPanelBox}>
-                <span className={styles.monoMeta}>
-                  {m.scope === 'project' ? '当前画布记忆' : '全局偏好'}
-                </span>
-                <div className={styles.memoryLine}>{m.text}</div>
-              </div>
-            ))
-          ) : (
-            <div className={styles.heroPanelBox}>
-              <span className={styles.monoMeta}>画布长期记忆（自动沉淀）</span>
-              <div className={styles.memoryLine}>
-                在画布 Agent 中告诉它「当前画布统一用 3:4 棚拍风」或个人硬约束，将自动沉淀于此并优先覆盖全局规则。
-              </div>
-            </div>
-          )}
-        </div>
-        {isTall && (
-          <div className={`${styles.heroPanelBox} ${vStyles.storageBreakdownBox}`}>
-            <div className={vStyles.storageBreakdownList}>
-              {[
-                ['上下文回读策略', data.agentContextWindow === 'all' ? '全量历史回读' : `最近 ${data.agentContextWindow} 条消息`, styles.monoVal],
-                ['画布视觉巡检', data.agentCanvasReview ? '已开启（出图后自动审图）' : '已关闭（按需手动开启）', data.agentCanvasReview ? styles.valOk : styles.valMuted],
-                ['记忆生效优先级', '当前画布 > 全局规则', styles.valOk],
-                ['外部 Canvas MCP 共享', '12 项只读 · 含技能库 readSkill', styles.monoMeta],
-              ].map(([k, v, cls]) => (
-                <div key={k} className={styles.metricRow}><span>{k}</span><span className={cls}>{v}</span></div>
-              ))}
-            </div>
-          </div>
-        )}
-        <div className={styles.quickLinkRow} data-no-drag>
-          <button type="button" className={styles.outlineMiniBtn} onClick={() => data.onSelectSection('agentMemory')}>
-            管理长期记忆
-          </button>
-          <button type="button" className={styles.outlineMiniBtn} onClick={() => data.onSelectSection('agent')}>
-            对话与巡检设置
-          </button>
-        </div>
-      </div>
-    )
-  }
-
-  if (id === 'connect') {
-    const connectCards: ReadonlyArray<readonly [IconGlyph, string, string, string, string, string]> = [
-      [Globe, '网页渠道', '● 保持会话', styles.valOk, 'Google Flow / 豆包等站点登录一次长期复用，支持直接拉图回填画布。', '独立项目浏览器 · 自动同步登录态'],
-      [SquareTerminal, '本机 CLI 驱动', '多工具', styles.valMuted, '接入 Codex / 即梦 / RunningHub 本地命令行能力，按需切换不串台。', '本地子进程隔离 · 自动解析产物落盘'],
-      [ImageUp, '素材图床传输', '内联 / 外链', styles.valMuted, '大模型传图按渠道自动适配 Base64 内联或外链图床，大分辨率更稳。', '按协议自动切换 · 原图不降质'],
-    ]
-    return (
-      <div className={rootClass}>
-        <div className={vStyles.connectGrid}>
-          {connectCards.map(([glyph, title, badge, badgeCls, desc, meta]) => (
-            <div key={title} className={vStyles.connectCard}>
-              <span className={vStyles.connectIcon} aria-hidden="true"><Icon icon={glyph} px={18} /></span>
-              <div className={vStyles.connectText}>
-                <div className={vStyles.connectCardTop}><span>{title}</span><span className={badgeCls}>{badge}</span></div>
-                <span className={vStyles.connectCardDesc}>{desc}</span>
-                {isTall && <span className={styles.monoMeta}>{meta}</span>}
-              </div>
-            </div>
-          ))}
-        </div>
-        <div className={styles.quickLinkRow} data-no-drag>
-          <button type="button" className={styles.outlineMiniBtn} onClick={() => data.onSelectSection('webChannels')}>网页渠道</button>
-          <button type="button" className={styles.outlineMiniBtn} onClick={() => data.onSelectSection('cli')}>本机 CLI</button>
-          <button type="button" className={styles.outlineMiniBtn} onClick={() => data.onSelectSection('hosting')}>素材图床</button>
-        </div>
-      </div>
-    )
-  }
-
-  return (
-    <div className={rootClass}>
-      <div className={vStyles.sysBanner}>
-        <div className={vStyles.sysBannerLeft}>
-          <span className={vStyles.sysBannerTitle}>轻画 · QING HUA v{APP_VERSION}</span>
-          <span className={vStyles.sysBannerSub}>本地优先存储 · 跨工作台运行日志可追溯</span>
-        </div>
-        <span className={styles.valOk}>● 隐私就地</span>
-      </div>
-      <div className={vStyles.shortcutGrid}>
-        {QUICK_SHORTCUTS.map((sc) => (
-          <div key={sc.key} className={vStyles.shortcutCell}>
-            <span className={vStyles.shortcutDesc}>{sc.label}</span>
-            <span className={vStyles.kbdPlain}>{sc.key}</span>
-          </div>
-        ))}
-      </div>
-      {isTall && (
-        <div className={`${styles.heroPanelBox} ${vStyles.storageBreakdownBox}`}>
-          <div className={vStyles.storageBreakdownList}>
-            {[
-              ['数据与隐私边界', '全部存本机 · 零云端上传', styles.valOk],
-              ['跨工作台运行日志', '画布 · 电商 · 漫剧统一追溯', ''],
-              ['键盘与命令面板', 'Ctrl+K 全域直达', styles.monoVal],
-            ].map(([k, v, cls]) => (
-              <div key={k} className={styles.metricRow}><span>{k}</span><span className={cls || undefined}>{v}</span></div>
-            ))}
-          </div>
-        </div>
-      )}
-      <div className={styles.quickLinkRow} data-no-drag>
-        <button type="button" className={styles.outlineMiniBtn} onClick={() => data.onSelectSection('allLogs')}>
-          运行日志
-        </button>
-        <button type="button" className={styles.outlineMiniBtn} onClick={() => data.onSelectSection('shortcuts')}>
-          全部快捷键
-        </button>
-        <button type="button" className={styles.outlineMiniBtn} onClick={() => data.onSelectSection('about')}>
-          关于与隐私
-        </button>
-      </div>
-    </div>
-  )
+  const spec =
+    id === 'workflow'
+      ? workflowSpec(data, isTall)
+      : id === 'agent'
+        ? agentSpec(data, isTall)
+        : id === 'connect'
+          ? connectSpec()
+          : aboutSpec()
+  return <HeroLayout spec={spec} isTall={isTall} onSelect={data.onSelectSection} />
 }

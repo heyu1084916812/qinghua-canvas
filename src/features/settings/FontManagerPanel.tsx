@@ -125,7 +125,7 @@ export function FontManagerPanel() {
               onClick={() => fonts.chooseFont({ kind: 'system' })}
             >
               <span className={styles.itemName}>系统默认</span>
-              <span className={styles.itemHint}>Segoe UI / 微软雅黑</span>
+              <span className={styles.itemHint}>苹方 / Segoe UI / 微软雅黑</span>
             </button>
           </div>
 

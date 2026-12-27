@@ -44,7 +44,7 @@
 }
 
 .globalRouteControls [data-choice-picker] > button {
-  background: var(--bg-surface);
+  background: var(--bg-canvas);
 }
 
 .globalRouteControls [data-choice-picker] > button:hover,

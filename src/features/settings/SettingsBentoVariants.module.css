@@ -1,253 +1,12 @@
-/* 全局设置 Bento 主显（宽主位/高主台）与通栏横条（strip）专属排版样式（#1388） */
+/* 全局设置 Bento 的外观卡开关与底部通栏横条（strip）样式（#1388）；主卡骨架见 SettingsBentoHero.module.css（#1420） */
 
-.heroRoot {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  flex: 1 1 auto;
-  min-height: 0;
-}
 
-/*
- * 主显卡只有卡片一层底色（#1419，用户 2026-12-27：「不是很好看啊排版」）：
- * 卡内的指标、诊断项、快捷键、通道说明都不再套色块，按亲密性分组——组内 4–8px、组间 16px。
- * 高主台比内容高时，由每张卡的**主列表**（诊断网格 / 明细行 / 快捷键网格）撑满余量并把行距均分，
- * 其余分组保持 16px 组间距（间距三原则 ③）：不在某两组之间撑出空洞，也不把余量全堆在底部按钮上方。
- */
-.heroTall .diagGrid6,
-.heroTall .storageBreakdownBox {
-  flex: 1 1 auto;
-  min-height: 0;
-}
-
-/* 顶部 KPI 指标带 */
-.kpiRow {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-4);
-  flex: none;
-}
-
-.kpiRow2 {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.kpiTile {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  min-width: 0;
-}
-
-.kpiLabel {
-  font-size: 11px;
-  color: var(--text-3);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.kpiVal {
-  font-variant-numeric: tabular-nums;
-  font-size: 20px;
-  font-weight: 600;
-  color: var(--text-1);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-/* 诊断 6 项网格：宽主位 3×2，高主台 2×3 */
-.diagGrid6 {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-4);
-}
-
-/* 高主台单列 6 行：余量用 space-evenly 均分到每行前后，末行与下一组之间也是同一节奏 */
-.heroTall .diagGrid6 {
-  grid-template-columns: 1fr;
-  align-content: space-evenly;
-  gap: var(--space-3);
-}
-
-.diagItem {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-}
-
-.diagItemHead {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--text-1);
-}
-
-.diagItemDesc {
-  font-size: 11px;
-  color: var(--text-3);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-/* 通道三联卡（connect）：宽主位 3 列横排，高主台 3 行堆叠 */
-.connectGrid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-4);
-}
-
-.heroTall .connectGrid {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-around;
-  flex: 1 1 auto;
-  gap: var(--space-4);
-}
-
-.connectCard {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-3);
-  min-width: 0;
-}
-
-/* 图标井：小元素可以有底色（与芯片同档 --bg-canvas），给每组一个视觉锚点 */
-.connectIcon {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
-  background: var(--bg-canvas);
-  color: var(--text-1);
-}
-
-.connectText {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
-.connectCardTop {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text-1);
-}
-
-.connectCardDesc {
-  font-size: 12px;
-  line-height: 1.5;
-  color: var(--text-2);
-}
-
-/* 系统主卡：身份横幅 + 6 项高频快捷键速查网格 */
-.sysBanner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.sysBannerLeft {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.sysBannerTitle {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text-1);
-}
-
-.sysBannerSub {
-  font-size: 12px;
-  color: var(--text-3);
-}
-
-.shortcutGrid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px 24px;
-  align-content: start;
-}
-
-.heroTall .shortcutGrid {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.shortcutCell {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  min-width: 0;
-}
-
-.shortcutDesc {
-  font-size: 12px;
-  color: var(--text-2);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
 
 .kbdPlain {
   flex: none;
   font-size: 11px;
   color: var(--text-1);
   white-space: nowrap;
-}
-
-/* 工作流双列信息块 */
-.dualBoxGrid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.heroTall .dualBoxGrid {
-  grid-template-columns: 1fr;
-}
-
-/* 渠道主卡高主台摘要列表 */
-.channelDirList {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  overflow: hidden;
-}
-
-.channelDirRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  font-size: 12px;
-  min-width: 0;
-}
-
-/* look 高主台补充交互偏好开关行 */
-.prefPillsRow {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
 }
 
 .prefPill {
@@ -291,21 +50,19 @@
 .stripPills {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 24px;
   flex: 1 1 auto;
   min-width: 0;
   overflow: hidden;
 }
 
+/* 横条里的信息段：不能点 → 不给底色（#1420），靠 24px 间距分组 */
 .stripPill {
   display: inline-flex;
   align-items: center;
   gap: 8px;
   height: 30px;
-  padding: 0 12px;
-  border: 1px solid transparent;
-  border-radius: 8px;
-  background: var(--bg-canvas);
+  padding: 0;
   font-size: 12px;
   color: var(--text-2);
   white-space: nowrap;
@@ -352,9 +109,3 @@
   text-overflow: ellipsis;
 }
 
-.storageBreakdownBox { flex: none; }
-.heroTall .storageBreakdownBox > .storageBreakdownList { flex: 1 1 auto; justify-content: space-evenly; }
-
-.storageBreakdownList { display: flex; flex-direction: column; gap: 8px; }
-
-.storageBreakdownName { display: inline-flex; align-items: center; gap: 8px; color: var(--text-2); }

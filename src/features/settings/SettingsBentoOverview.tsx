@@ -263,7 +263,7 @@ export function SettingsBentoOverview({
                     <Icon icon={meta.icon} px={17} />
                   </span>
                   <span className={styles.cardTitle}>{meta.title}</span>
-                  <span className={styles.heroBadge}>主显</span>
+                  <span className={styles.heroBadge}>主卡</span>
                 </div>
                 <div className={styles.cardHeadRight} data-no-drag>
                   <button

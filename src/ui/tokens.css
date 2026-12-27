@@ -407,7 +407,15 @@
   --radius-pill: 999px;
 
   /* —— 字号与字重（§3.2） —— */
-  --font-sans: "Segoe UI Variable", "Microsoft YaHei UI", "PingFang SC", sans-serif;
+  /*
+   * 系统字体栈（#1420，用户 2026-12-27：「我能不能用苹方？」）。必须与 domain/ui/fonts.ts 的
+   * SYSTEM_FONT_STACK 一字不差（运行时 FontProvider 写的是那一份，fonts.test.ts 守一致）。
+   * - 苹方排第一：装了苹方的 Windows 与 Mac 中英文数字都用苹方；苹方是苹果系统字体，只引用本机已装，不打包。
+   * - 没装苹方：英文数字落 Segoe UI Variable Text，中文落微软雅黑。
+   * - ⚠️ 族名必须写 "Segoe UI Variable Text"：Chromium / WebView2 不认 "Segoe UI Variable"（实测回落宋体），
+   *   此前这一项从未生效，英文数字一直是微软雅黑画的。
+   */
+  --font-sans: "PingFang SC", "Segoe UI Variable Text", "Microsoft YaHei UI", sans-serif;
   /* 等宽：密钥、路径、代码片段。以前 Pinterest 说明区引用了未定义的 --font-mono，整条声明静默作废。 */
   --font-mono: "Cascadia Code", "Consolas", "SF Mono", monospace;
   /**
