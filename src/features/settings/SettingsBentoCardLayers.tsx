@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { APP_VERSION } from '../../app/appVersion'
 import type { BentoCardId } from '../../domain/ui/workspacePrefs'
 import { formatBytes } from './StoragePanel'
@@ -12,6 +13,35 @@ import {
   type BentoSharedData,
 } from './SettingsBentoShared'
 import styles from './SettingsBentoOverview.module.css'
+import tStyles from './SettingsBentoTile.module.css'
+
+/**
+ * 磁贴的统一骨架（#1419，用户 2026-12-27：「不是很好看啊排版」）：
+ * 标题在上（由卡片外壳渲染），**主值 + 一行说明**紧跟标题，图形（存储条 / 渠道芯片）贴底。
+ * 同一行磁贴的主值因此落在同一条基线上，标题与值不被余量拆开；
+ * 字号只用两档（主值 20 / 说明 12）。
+ */
+function Tile({
+  value,
+  caption,
+  tone,
+  children,
+}: {
+  value: string
+  caption: string
+  tone?: 'ok' | 'warn'
+  children?: ReactNode
+}) {
+  const valueClass =
+    tone === 'ok' ? `${tStyles.tileValue} ${tStyles.tileValueOk}` : tone === 'warn' ? `${tStyles.tileValue} ${tStyles.tileValueWarn}` : tStyles.tileValue
+  return (
+    <div className={tStyles.tileBody}>
+      <span className={valueClass}>{value}</span>
+      <span className={tStyles.tileCaption}>{caption}</span>
+      {children}
+    </div>
+  )
+}
 
 function renderCompact(id: BentoCardId, data: BentoSharedData) {
   const enabledChannels = data.channels.filter((ch) => ch.enabled)
@@ -23,34 +53,22 @@ function renderCompact(id: BentoCardId, data: BentoSharedData) {
 
   if (id === 'look') {
     return (
-      <>
-        <div className={styles.metricRows}>
-          <div className={styles.metricRow}>
-            <span>连线外观</span>
-            <span className={styles.monoVal}>
-              {EDGE_STYLE_LABEL[data.prefs.edgeStyle]} · {data.prefs.edgeWidth.toFixed(1)}px
-            </span>
-          </div>
-          <div className={styles.metricRow}>
-            <span>主题模式</span>
-            <span>{data.theme === 'dark' ? '深色暗房' : '浅色画纸'}</span>
-          </div>
-        </div>
-        <div className={styles.cardFoot}>
-          <span className={styles.truncate}>推到首位展开实时画布预览</span>
-        </div>
-      </>
+      <Tile
+        value={data.theme === 'dark' ? '深色暗房' : '浅色画纸'}
+        caption={`连线 ${EDGE_STYLE_LABEL[data.prefs.edgeStyle]} · ${data.prefs.edgeWidth.toFixed(1)}px`}
+      />
     )
   }
 
   if (id === 'channels') {
     return (
-      <>
-        <div className={styles.channelChipsCompact}>
-          {visibleChannels.length === 0 ? (
-            <span className={styles.mutedText}>尚未配置模型渠道</span>
-          ) : (
-            visibleChannels.map((ch) => (
+      <Tile
+        value={`${enabledChannels.length} 个渠道`}
+        caption={visibleChannels.length === 0 ? '尚未配置模型渠道' : `${totalKeyGroups} 组独立 Key`}
+      >
+        {visibleChannels.length > 0 && (
+          <div className={styles.channelChipsCompact}>
+            {visibleChannels.map((ch) => (
               <span key={ch.id} className={styles.channelChipCompact}>
                 <span
                   className={`${styles.statusDot} ${isChannelHealthy(ch) ? styles.dotOk : styles.dotDanger}`}
@@ -58,151 +76,64 @@ function renderCompact(id: BentoCardId, data: BentoSharedData) {
                 />
                 <span className={styles.channelChipName}>{ch.name}</span>
               </span>
-            ))
-          )}
-        </div>
-        <div className={styles.cardFoot}>
-          <span className={styles.truncate}>
-            {enabledChannels.length} 渠道 · {totalKeyGroups} 独立 Key 分组
-          </span>
-        </div>
-      </>
+            ))}
+          </div>
+        )}
+      </Tile>
     )
   }
 
   if (id === 'network') {
+    const summary = data.diagSummary
     return (
-      <>
-        <div className={styles.metricRows}>
-          <div className={styles.metricRow}>
-            <span>本机 &amp; 国内直连</span>
-            <span className={styles.valOk}>● 正常</span>
-          </div>
-          <div className={styles.metricRow}>
-            <span>国际 &amp; API</span>
-            <span
-              className={
-                data.diagSummary?.overall === 'ok'
-                  ? styles.valOk
-                  : data.diagSummary
-                    ? styles.valWarn
-                    : styles.valMuted
-              }
-            >
-              ●{' '}
-              {data.diagSummary
-                ? data.diagSummary.overall === 'ok'
-                  ? '全部通过'
-                  : `发现 ${data.diagSummary.errors + data.diagSummary.warnings} 项`
-                : '点击即测'}
-            </span>
-          </div>
-        </div>
-        <div className={styles.cardFoot}>
-          <span className={styles.truncate}>不知道哪断网？点此一键查因</span>
-        </div>
-      </>
+      <Tile
+        value={
+          summary
+            ? summary.overall === 'ok'
+              ? '全部通过'
+              : `${summary.errors + summary.warnings} 项待处理`
+            : '未体检'
+        }
+        tone={summary ? (summary.overall === 'ok' ? 'ok' : 'warn') : undefined}
+        caption="本机与国内直连正常 · 点此一键查因"
+      />
     )
   }
 
   if (id === 'storage') {
     return (
-      <>
-        <BentoStorageBar data={data} detailed={false} />
-        <div className={styles.cardFoot}>
-          <span className={styles.monoVal}>
-            {data.usage ? formatBytes(data.usage.used) : '统计中…'}
-          </span>
-          <span className={styles.noShrink}>
-            {data.projectsCount ?? '—'} 项目 · {data.assetsCount?.all ?? '—'} 素材
-          </span>
-        </div>
-      </>
+      <Tile
+        value={data.usage ? formatBytes(data.usage.used) : '统计中…'}
+        caption={`${data.projectsCount ?? '—'} 个项目 · ${data.assetsCount?.all ?? '—'} 项素材`}
+      >
+        <BentoStorageBar data={data} detailed={false} legend={false} />
+      </Tile>
     )
   }
 
   if (id === 'workflow') {
     return (
-      <>
-        <div className={styles.splitTrack} aria-hidden="true">
-          <div className={styles.splitLeft} style={{ width: `${data.prefs.splitRatio}%` }}>
-            轻画 {data.prefs.splitRatio}%
-          </div>
-          <div className={styles.splitRight} style={{ width: `${100 - data.prefs.splitRatio}%` }}>
-            外部
-          </div>
-        </div>
-        <div className={styles.cardFoot}>
-          <span className={styles.truncate}>
-            导出：{EXPORT_FORMAT_LABEL[data.prefs.exportFormat]} · {data.prefs.exportNaming}
-          </span>
-          <span className={styles.noShrink}>{data.defaultRatio}</span>
-        </div>
-      </>
+      <Tile
+        value={`${data.prefs.splitRatio} : ${100 - data.prefs.splitRatio}`}
+        caption={`轻画与外部分屏 · 导出${EXPORT_FORMAT_LABEL[data.prefs.exportFormat]}`}
+      />
     )
   }
 
   if (id === 'agent') {
     return (
-      <>
-        <div className={styles.metricRows}>
-          <div className={styles.metricRow}>
-            <span>上下文回读</span>
-            <span className={styles.monoVal}>
-              {data.agentContextWindow === 'all' ? '全部' : `${data.agentContextWindow} 条`}
-            </span>
-          </div>
-          <div className={styles.metricRow}>
-            <span>画布长期记忆</span>
-            <span>{data.memories.length} 条生效</span>
-          </div>
-        </div>
-        <div className={styles.cardFoot}>
-          <span className={styles.truncate}>
-            视觉巡检：{data.agentCanvasReview ? '按需开启' : '关闭'}
-          </span>
-        </div>
-      </>
+      <Tile
+        value={data.agentContextWindow === 'all' ? '全部历史' : `${data.agentContextWindow} 条`}
+        caption={`上下文回读 · 长期记忆 ${data.memories.length} 条 · 巡检${data.agentCanvasReview ? '开' : '关'}`}
+      />
     )
   }
 
   if (id === 'connect') {
-    return (
-      <>
-        <div className={styles.metricRows}>
-          <div className={styles.metricRow}>
-            <span>网页渠道</span>
-            <span className={styles.valOk}>Flow / 豆包</span>
-          </div>
-          <div className={styles.metricRow}>
-            <span>CLI &amp; 图床</span>
-            <span>Codex · 内联</span>
-          </div>
-        </div>
-        <div className={styles.cardFoot}>
-          <span className={styles.truncate}>登录一次自动保持会话</span>
-        </div>
-      </>
-    )
+    return <Tile value="Flow / 豆包" caption="本机 CLI · 图床自动内联 · 登录一次保持会话" />
   }
 
-  return (
-    <>
-      <div className={styles.metricRows}>
-        <div className={styles.metricRow}>
-          <span>运行日志</span>
-          <span className={styles.valOk}>跨工作台追溯</span>
-        </div>
-        <div className={styles.metricRow}>
-          <span>当前版本</span>
-          <span className={styles.monoVal}>v{APP_VERSION}</span>
-        </div>
-      </div>
-      <div className={styles.cardFoot}>
-        <span className={styles.truncate}>快捷键速查 · 帮助 · 隐私</span>
-      </div>
-    </>
-  )
+  return <Tile value={`v${APP_VERSION}`} caption="运行日志 · 快捷键 · 帮助 · 隐私" />
 }
 
 /**

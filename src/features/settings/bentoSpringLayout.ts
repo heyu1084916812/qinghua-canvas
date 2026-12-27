@@ -35,6 +35,12 @@ export interface NeighborSqueezeResult {
 
 export const BENTO_GRID_GAP = 14
 
+/** 尾部第 `rowIndex` 行是否为通栏横条（尾卡数除 3 余 1 时的最后一行）。 */
+function isStripTailRow(tailCount: number, rowIndex: number): boolean {
+  const rows = Math.ceil(tailCount / 3)
+  return tailCount % 3 === 1 && rowIndex === rows - 1
+}
+
 function buildBaseTailHeights(tailCount: number, stripH: number, wideH: number, normalH: number): number[] {
   const rows = Math.ceil(tailCount / 3)
   const rem = tailCount % 3
@@ -109,11 +115,17 @@ export function computeBentoSlotRects(
     const baseTopRow = 152
     const baseTotal = baseTopRow * 2 + gap + (tailRows > 0 ? gap + baseTailH.reduce((a, b) => a + b, 0) + (tailRows - 1) * gap : 0)
     const extra = availH > baseTotal ? Math.min(availH - baseTotal, 240) : 0
-    const rowUnits = 2 + tailRows
+    // 通栏横条只有一行内容，不分摊余量（#1419：分给它只会在标题与内容之间撑出空洞）
+    const growRows = baseTailH.map((_, i) => !isStripTailRow(tailCount, i))
+    const growTail = growRows.filter(Boolean).length
+    const rowUnits = 2 + growTail
     const perUnit = extra > 0 ? Math.floor(extra / rowUnits) : 0
     const rH = baseTopRow + perUnit
     const heroH = rH * 2 + gap
-    const tailH = baseTailH.map((h, i) => h + perUnit + (i === tailRows - 1 ? extra - perUnit * rowUnits : 0))
+    const lastGrow = growRows.lastIndexOf(true)
+    const tailH = baseTailH.map((h, i) =>
+      growRows[i] ? h + perUnit + (i === lastGrow ? extra - perUnit * rowUnits : 0) : h,
+    )
 
     rects.push({ x: colX(0), y: 0, w: spanW(count === 1 ? 12 : 8), h: heroH })
     if (count >= 2) rects.push({ x: colX(8), y: 0, w: spanW(4), h: count === 2 ? heroH : rH })
@@ -131,12 +143,18 @@ export function computeBentoSlotRects(
   const baseHeroH = baseSideH * sideRows + gap * (sideRows - 1)
   const baseTotal = baseHeroH + (tailRows > 0 ? gap + baseTailH.reduce((a, b) => a + b, 0) + (tailRows - 1) * gap : 0)
   const extra = availH > baseTotal ? Math.min(availH - baseTotal, 260) : 0
-  const addPerSide = extra > 0 ? Math.floor((extra * 1.15) / (sideRows * 1.15 + tailRows)) : 0
-  const remExtra = Math.max(0, extra - addPerSide * sideRows)
-  const addPerTail = tailRows > 0 ? Math.floor(remExtra / tailRows) : 0
+  // 通栏横条不分摊余量（#1419），余量全部交给右侧叠卡与非横条的尾行
+  const growRows = baseTailH.map((_, i) => !isStripTailRow(tailCount, i))
+  const growTail = growRows.filter(Boolean).length
+  const addPerSide = extra > 0 ? Math.floor((extra * 1.15) / (sideRows * 1.15 + growTail)) : 0
+  const remExtra = growTail > 0 ? Math.max(0, extra - addPerSide * sideRows) : 0
+  const addPerTail = growTail > 0 ? Math.floor(remExtra / growTail) : 0
   const rH = baseSideH + addPerSide
   const heroH = rH * sideRows + gap * (sideRows - 1)
-  const tailH = baseTailH.map((h, i) => h + addPerTail + (i === tailRows - 1 ? remExtra - addPerTail * tailRows : 0))
+  const lastGrow = growRows.lastIndexOf(true)
+  const tailH = baseTailH.map((h, i) =>
+    growRows[i] ? h + addPerTail + (i === lastGrow ? remExtra - addPerTail * growTail : 0) : h,
+  )
 
   const heroW = count === 1 ? safeW : Math.round((safeW - gap) * 0.415)
   const rightX = heroW + gap

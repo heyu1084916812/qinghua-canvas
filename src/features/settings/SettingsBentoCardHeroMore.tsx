@@ -8,6 +8,7 @@ import {
   EXPORT_FORMAT_LABEL,
   type BentoSharedData,
 } from './SettingsBentoShared'
+import { Globe, Icon, ImageUp, SquareTerminal, type IconGlyph } from '../../ui/icon'
 import styles from './SettingsBentoOverview.module.css'
 import vStyles from './SettingsBentoVariants.module.css'
 
@@ -172,19 +173,22 @@ export function SettingsBentoCardHeroMore({
   }
 
   if (id === 'connect') {
-    const connectCards = [
-      ['网页渠道', '● 保持会话', styles.valOk, 'Google Flow / 豆包等站点登录一次长期复用，支持直接拉图回填画布。', '独立项目浏览器 · 自动同步登录态'],
-      ['本机 CLI 驱动', '多工具', styles.monoMeta, '接入 Codex / 即梦 / RunningHub 本地命令行能力，按需切换不串台。', '本地子进程隔离 · 自动解析产物落盘'],
-      ['素材图床传输', '内联 / 外链', styles.monoMeta, '大模型传图按渠道自动适配 Base64 内联或外链图床，大分辨率更稳。', '按协议自动切换 · 原图不降质'],
-    ] as const
+    const connectCards: ReadonlyArray<readonly [IconGlyph, string, string, string, string, string]> = [
+      [Globe, '网页渠道', '● 保持会话', styles.valOk, 'Google Flow / 豆包等站点登录一次长期复用，支持直接拉图回填画布。', '独立项目浏览器 · 自动同步登录态'],
+      [SquareTerminal, '本机 CLI 驱动', '多工具', styles.valMuted, '接入 Codex / 即梦 / RunningHub 本地命令行能力，按需切换不串台。', '本地子进程隔离 · 自动解析产物落盘'],
+      [ImageUp, '素材图床传输', '内联 / 外链', styles.valMuted, '大模型传图按渠道自动适配 Base64 内联或外链图床，大分辨率更稳。', '按协议自动切换 · 原图不降质'],
+    ]
     return (
       <div className={rootClass}>
         <div className={vStyles.connectGrid}>
-          {connectCards.map(([title, badge, badgeCls, desc, meta]) => (
+          {connectCards.map(([glyph, title, badge, badgeCls, desc, meta]) => (
             <div key={title} className={vStyles.connectCard}>
-              <div className={vStyles.connectCardTop}><span>{title}</span><span className={badgeCls}>{badge}</span></div>
-              <span className={vStyles.connectCardDesc}>{desc}</span>
-              {isTall && <span className={styles.monoMeta}>{meta}</span>}
+              <span className={vStyles.connectIcon} aria-hidden="true"><Icon icon={glyph} px={18} /></span>
+              <div className={vStyles.connectText}>
+                <div className={vStyles.connectCardTop}><span>{title}</span><span className={badgeCls}>{badge}</span></div>
+                <span className={vStyles.connectCardDesc}>{desc}</span>
+                {isTall && <span className={styles.monoMeta}>{meta}</span>}
+              </div>
             </div>
           ))}
         </div>

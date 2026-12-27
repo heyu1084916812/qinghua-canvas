@@ -3,21 +3,28 @@
 .heroRoot {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: var(--space-4);
   flex: 1 1 auto;
   min-height: 0;
 }
 
-.heroTall { gap: var(--space-3); }
-.heroTall .kpiTile { padding: var(--space-3); }
-.heroTall .diagItem { padding: var(--space-3); justify-content: space-between; }
-.heroTall .shortcutCell { padding: var(--space-2) var(--space-3); }
+/*
+ * 主显卡只有卡片一层底色（#1419，用户 2026-12-27：「不是很好看啊排版」）：
+ * 卡内的指标、诊断项、快捷键、通道说明都不再套色块，按亲密性分组——组内 4–8px、组间 16px。
+ * 高主台比内容高时，由每张卡的**主列表**（诊断网格 / 明细行 / 快捷键网格）撑满余量并把行距均分，
+ * 其余分组保持 16px 组间距（间距三原则 ③）：不在某两组之间撑出空洞，也不把余量全堆在底部按钮上方。
+ */
+.heroTall .diagGrid6,
+.heroTall .storageBreakdownBox {
+  flex: 1 1 auto;
+  min-height: 0;
+}
 
 /* 顶部 KPI 指标带 */
 .kpiRow {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
+  gap: var(--space-4);
   flex: none;
 }
 
@@ -29,10 +36,6 @@
   display: flex;
   flex-direction: column;
   gap: 3px;
-  padding: 8px 12px;
-  border: 1px solid transparent;
-  border-radius: 10px;
-  background: var(--bg-canvas);
   min-width: 0;
 }
 
@@ -45,8 +48,8 @@
 }
 
 .kpiVal {
-  font-family: var(--font-mono);
-  font-size: 14.5px;
+  font-variant-numeric: tabular-nums;
+  font-size: 20px;
   font-weight: 600;
   color: var(--text-1);
   white-space: nowrap;
@@ -58,25 +61,20 @@
 .diagGrid6 {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
+  gap: var(--space-4);
 }
 
+/* 高主台单列 6 行：余量用 space-evenly 均分到每行前后，末行与下一组之间也是同一节奏 */
 .heroTall .diagGrid6 {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-auto-rows: minmax(0, 1fr);
-  flex: 1 1 auto;
-  min-height: 0;
-  gap: var(--space-2);
+  grid-template-columns: 1fr;
+  align-content: space-evenly;
+  gap: var(--space-3);
 }
 
 .diagItem {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding: 8px 12px;
-  border: 1px solid transparent;
-  border-radius: 10px;
-  background: var(--bg-canvas);
   min-width: 0;
 }
 
@@ -102,26 +100,42 @@
 .connectGrid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-  flex: 1 1 auto;
-  min-height: 0;
+  gap: var(--space-4);
 }
 
 .heroTall .connectGrid {
-  grid-template-columns: 1fr;
-  grid-template-rows: repeat(3, minmax(0, 1fr));
-  gap: var(--space-3);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  flex: 1 1 auto;
+  gap: var(--space-4);
 }
 
 .connectCard {
   display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 12px 12px;
-  border: 1px solid transparent;
+  align-items: flex-start;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+/* 图标井：小元素可以有底色（与芯片同档 --bg-canvas），给每组一个视觉锚点 */
+.connectIcon {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
   border-radius: 10px;
   background: var(--bg-canvas);
+  color: var(--text-1);
+}
+
+.connectText {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1 1 auto;
   min-width: 0;
 }
 
@@ -130,14 +144,14 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--text-1);
 }
 
 .connectCardDesc {
-  font-size: 11.5px;
-  line-height: 1.45;
+  font-size: 12px;
+  line-height: 1.5;
   color: var(--text-2);
 }
 
@@ -147,10 +161,6 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 12px 12px;
-  border: 1px solid transparent;
-  border-radius: 10px;
-  background: var(--bg-canvas);
 }
 
 .sysBannerLeft {
@@ -167,20 +177,19 @@
 }
 
 .sysBannerSub {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-3);
 }
 
 .shortcutGrid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
+  gap: 8px 24px;
   align-content: start;
 }
 
 .heroTall .shortcutGrid {
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
 }
 
 .shortcutCell {
@@ -188,15 +197,11 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 8px 12px;
-  border: 1px solid transparent;
-  border-radius: 9px;
-  background: var(--bg-canvas);
   min-width: 0;
 }
 
 .shortcutDesc {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-2);
   white-space: nowrap;
   overflow: hidden;
@@ -205,7 +210,6 @@
 
 .kbdPlain {
   flex: none;
-  font-family: var(--font-mono);
   font-size: 11px;
   color: var(--text-1);
   white-space: nowrap;
@@ -227,8 +231,6 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  flex: 1 1 auto;
-  min-height: 0;
   overflow: hidden;
 }
 
@@ -237,11 +239,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 8px 12px;
-  border: 1px solid transparent;
-  border-radius: 8px;
-  background: var(--bg-canvas);
-  font-size: 11.5px;
+  font-size: 12px;
   min-width: 0;
 }
 
@@ -263,7 +261,7 @@
   background: var(--bg-canvas);
   color: var(--text-2);
   font: inherit;
-  font-size: 11.5px;
+  font-size: 12px;
   cursor: pointer;
 }
 
@@ -308,7 +306,7 @@
   border: 1px solid transparent;
   border-radius: 8px;
   background: var(--bg-canvas);
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-2);
   white-space: nowrap;
   flex: 0 1 auto;
@@ -347,15 +345,16 @@
 }
 
 .stripDesc {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-3);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.storageBreakdownBox { flex: 1 1 auto; justify-content: center; }
+.storageBreakdownBox { flex: none; }
+.heroTall .storageBreakdownBox > .storageBreakdownList { flex: 1 1 auto; justify-content: space-evenly; }
 
-.storageBreakdownList { display: flex; flex-direction: column; justify-content: space-between; gap: 8px; height: 100%; }
+.storageBreakdownList { display: flex; flex-direction: column; gap: 8px; }
 
 .storageBreakdownName { display: inline-flex; align-items: center; gap: 8px; color: var(--text-2); }

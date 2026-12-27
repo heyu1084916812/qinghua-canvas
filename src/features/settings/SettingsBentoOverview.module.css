@@ -1,6 +1,6 @@
 .wrap { display: flex; flex-direction: column; gap: 12px; }
 .toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
-.toolbarHint { font-size: 11.5px; color: var(--text-3); }
+.toolbarHint { font-size: 12px; color: var(--text-3); }
 .toolbarRight { display: inline-flex; align-items: center; gap: 8px; }
 
 .resetBtn {
@@ -14,7 +14,7 @@
   background: var(--bg-subtle);
   color: var(--text-2);
   font: inherit;
-  font-size: 11.5px;
+  font-size: 12px;
   cursor: pointer;
 }
 
@@ -59,7 +59,7 @@
 .plainIcon { flex: none; display: inline-flex; color: var(--text-1); }
 
 .cardTitle {
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--text-1);
   white-space: nowrap;
@@ -74,7 +74,7 @@
   border-radius: 5px;
   background: var(--accent);
   color: var(--accent-text);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
 }
 
@@ -136,7 +136,7 @@
   background: transparent;
   color: var(--text-2);
   font: inherit;
-  font-size: 11.5px;
+  font-size: 12px;
   cursor: pointer;
   white-space: nowrap;
 }
@@ -175,6 +175,11 @@
 .layerStrip {
   justify-content: center;
 }
+
+.layerCompact {
+  justify-content: flex-start;
+}
+
 
 .card[data-hero='true'] .layerHero,
 .card[data-slot-variant='tile'] .layerCompact,
@@ -227,7 +232,7 @@
   background: transparent;
   color: var(--text-2);
   font: inherit;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 500;
   cursor: pointer;
   white-space: nowrap;
@@ -276,7 +281,7 @@
   background: var(--bg-canvas);
   color: var(--text-1);
   font: inherit;
-  font-size: 11.5px;
+  font-size: 12px;
   cursor: pointer;
 }
 
@@ -298,8 +303,8 @@
 }
 
 .channelChipGroup {
-  font-family: var(--font-mono);
-  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
   color: var(--text-3);
 }
 
@@ -313,11 +318,8 @@
 .dotOk { background: var(--success); }
 .dotDanger { background: var(--danger); }
 
+/* 卡内信息分组：只有卡片一层底色，分组靠间距（#1419），不再套色块 */
 .heroPanelBox {
-  border: 1px solid transparent;
-  border-radius: 10px;
-  background: var(--bg-canvas);
-  padding: 8px 12px;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -347,7 +349,7 @@
   padding: 2px 8px;
   border: 1px solid transparent;
   border-radius: 6px;
-  background: var(--bg-subtle);
+  background: var(--bg-canvas);
   font-size: 11px;
   color: var(--text-2);
 }
@@ -367,13 +369,13 @@
   border: 1px solid transparent;
   border-radius: 9px;
   background: var(--bg-canvas);
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-2);
 }
 
 .heroBigMetric {
-  font-family: var(--font-mono);
-  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+  font-size: 20px;
   font-weight: 600;
   color: var(--text-1);
   flex: none;
@@ -394,7 +396,7 @@
   background: var(--bg-canvas);
   color: var(--text-1);
   font: inherit;
-  font-size: 11.5px;
+  font-size: 12px;
   cursor: pointer;
 }
 
@@ -409,7 +411,7 @@
   background: var(--accent);
   color: var(--accent-text);
   font: inherit;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
   cursor: pointer;
 }
@@ -430,7 +432,7 @@
   background: var(--bg-canvas);
 }
 
-.splitTrack { height: 22px; font-size: 10.5px; }
+.splitTrack { height: 22px; font-size: 11px; }
 .splitTrackHero { height: 36px; padding: 4px; border-radius: 10px; font-size: 12px; }
 
 .splitLeft {
@@ -438,7 +440,7 @@
   align-items: center;
   justify-content: center;
   border-radius: 5px;
-  background: var(--bg-subtle);
+  background: var(--bg-selected);
   color: var(--text-1);
   font-weight: 500;
   white-space: nowrap;
@@ -450,8 +452,8 @@
   align-items: center;
   justify-content: center;
   border-radius: 5px;
-  background: var(--bg-selected);
-  color: var(--text-2);
+  background: transparent;
+  color: var(--text-3);
   white-space: nowrap;
   overflow: hidden;
 }
@@ -468,7 +470,7 @@
   height: 9px;
   border-radius: var(--radius-pill);
   overflow: hidden;
-  background: var(--bg-subtle);
+  background: var(--bg-canvas);
 }
 
 .barSeg { display: block; height: 100%; }
@@ -545,8 +547,8 @@
 }
 
 .mutedText { font-size: 12px; color: var(--text-2); }
-.monoMeta { font-family: var(--font-mono); font-size: 10.5px; color: var(--text-3); }
-.monoVal { font-family: var(--font-mono); color: var(--text-1); }
+.monoMeta { font-size: 11px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+.monoVal { color: var(--text-1); font-variant-numeric: tabular-nums; }
 .valOk { color: var(--success); white-space: nowrap; }
 .valWarn { color: var(--warn); white-space: nowrap; }
 .valDanger { color: var(--danger); white-space: nowrap; }

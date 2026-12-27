@@ -122,4 +122,25 @@ describe('#1378 全局设置自适应弹性 Bento 弹簧几何与排序引擎', 
     expect(tallLeft.totalHeight).toBeGreaterThanOrEqual(750)
     expect(tallLeft.rects[0]!.h).toBeGreaterThan(baseLeft.rects[0]!.h)
   })
+
+  it('通栏横条不分摊富余高度，余量全部给主台与非横条行，总高仍铺满（#1419）', () => {
+    // left-hero 8 张：右侧 6 张叠卡 + 第 8 张为通栏横条
+    const base = computeBentoSlotRects(1200, 'left-hero', { cardCount: 8 })
+    const tall = computeBentoSlotRects(1200, 'left-hero', { cardCount: 8, availableHeight: 760 })
+    expect(slotVariantFor(7, 'left-hero', 8)).toBe('strip')
+    expect(tall.rects[7]!.h).toBe(base.rects[7]!.h)
+    expect(tall.rects[1]!.h).toBeGreaterThan(base.rects[1]!.h)
+    expect(tall.totalHeight).toBeGreaterThanOrEqual(750)
+
+    // top-hero 5 张：尾部 2 张是 6+6 双宽磁贴（不是横条），仍应分到余量
+    const baseTop = computeBentoSlotRects(1200, 'top-hero', { cardCount: 5 })
+    const tallTop = computeBentoSlotRects(1200, 'top-hero', { cardCount: 5, availableHeight: 760 })
+    expect(tallTop.rects[3]!.h).toBeGreaterThan(baseTop.rects[3]!.h)
+
+    // top-hero 4 张：尾部 1 张是通栏横条，高度不变，余量全给首行
+    const baseTop4 = computeBentoSlotRects(1200, 'top-hero', { cardCount: 4 })
+    const tallTop4 = computeBentoSlotRects(1200, 'top-hero', { cardCount: 4, availableHeight: 760 })
+    expect(tallTop4.rects[3]!.h).toBe(baseTop4.rects[3]!.h)
+    expect(tallTop4.rects[0]!.h).toBeGreaterThan(baseTop4.rects[0]!.h)
+  })
 })

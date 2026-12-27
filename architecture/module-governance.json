@@ -19586,6 +19586,28 @@
       "budget": 380
     },
     {
+      "module": "src/features/settings/SettingsBentoTile.module.css",
+      "owner": "settings-ui",
+      "responsibility": "定义全局设置 Bento 磁贴（tile / wide-tile）的「主值 + 一行说明 + 贴底图形」骨架样式。",
+      "owns": [
+        "SettingsBentoTile 磁贴骨架局部样式"
+      ],
+      "doesNotOwn": [
+        "全局色彩令牌",
+        "主显与横条形态样式"
+      ],
+      "publicApi": [
+        "CSS_MODULE:SettingsBentoTile",
+        "CSS_CLASS:tileBody",
+        "CSS_CLASS:tileValue",
+        "CSS_CLASS:tileCaption"
+      ],
+      "test": [
+        "src/features/settings/settingsBentoLayout.test.ts"
+      ],
+      "budget": 80
+    },
+    {
       "module": "src/workbenches/canvas/panels/creation/CollectionCardView.tsx",
       "owner": "canvas-panel-ui",
       "responsibility": "渲染创作面板上游批量集合卡（方案 B 立体叠牌扇面 + 悬停预览抽屉、小眼睛开关与移除连线）。",

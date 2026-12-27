@@ -89,9 +89,12 @@ export function isChannelHealthy(ch: Channel): boolean {
 export function BentoStorageBar({
   data,
   detailed,
+  legend = true,
 }: {
   data: BentoSharedData
   detailed: boolean
+  /** 磁贴里主值与说明已经给出总量，只留色条（#1419） */
+  legend?: boolean
 }) {
   const totalBytes = data.usage?.used ?? 0
   const totalMedia = Math.max(1, data.assetsCount?.all ?? 0)
@@ -128,7 +131,7 @@ export function BentoStorageBar({
         <span className={`${styles.barSeg} ${styles.segCache}`} style={{ width: `${cacheShare}%` }} />
         <span className={`${styles.barSeg} ${styles.segDb}`} style={{ width: `${dbShare}%` }} />
       </div>
-      <div className={styles.storageLegend}>
+      {legend && <div className={styles.storageLegend}>
         <span className={styles.legendItem}>
           <span className={`${styles.legendDot} ${styles.segAssets}`} />
           原图 {approxOrig !== null ? formatBytes(approxOrig) : `${imgShare}%`}
@@ -149,7 +152,7 @@ export function BentoStorageBar({
             </span>
           </>
         )}
-      </div>
+      </div>}
     </div>
   )
 }

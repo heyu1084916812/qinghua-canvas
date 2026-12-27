@@ -376,7 +376,7 @@ export function SettingsBentoCardHero({
               缓存 {data.cacheBytes !== null ? formatBytes(data.cacheBytes) : '—'}
             </span>
           </div>
-          <BentoStorageBar data={data} detailed />
+          <BentoStorageBar data={data} detailed legend={!isTall} />
         </div>
         {isTall && (
           <div className={`${styles.heroPanelBox} ${vStyles.storageBreakdownBox}`}>
