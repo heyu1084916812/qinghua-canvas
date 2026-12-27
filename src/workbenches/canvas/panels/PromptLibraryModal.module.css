@@ -192,9 +192,9 @@
   height: 36px;
   padding: 0 var(--space-3);
   box-sizing: border-box;
-  border: 1px solid var(--stroke);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-subtle);
+  background: var(--bg-app);
   color: var(--text-1);
   font-family: var(--font-sans);
   font-size: var(--fs-label);
@@ -233,8 +233,8 @@
 }
 
 .btnGhost {
-  border: 1px solid var(--stroke);
-  background: transparent;
+  border: 1px solid transparent;
+  background: var(--bg-app);
   color: var(--text-1);
 }
 
@@ -258,7 +258,7 @@
   flex-direction: column;
   gap: var(--space-2);
   padding: var(--space-3);
-  border: 1px solid var(--stroke);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
   background: var(--bg-app);
   min-width: 0;
@@ -434,9 +434,9 @@
   width: 100%;
   box-sizing: border-box;
   padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--stroke);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-subtle);
+  background: var(--bg-app);
   color: var(--text-1);
   font-family: var(--font-sans);
   font-size: var(--fs-body);

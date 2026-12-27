@@ -44,9 +44,9 @@
 .chip {
   height: 22px;
   padding: 0 8px;
-  border: 1px solid var(--stroke);
+  border: 1px solid transparent;
   border-radius: var(--radius-pill);
-  background: var(--bg-subtle);
+  background: var(--bg-app);
   color: var(--text-2);
   font-family: var(--font-sans);
   font-size: 11px;
@@ -90,9 +90,9 @@
   box-sizing: border-box;
   resize: vertical;
   padding: 8px 12px;
-  border: 1px solid var(--stroke);
+  border: 1px solid transparent;
   border-radius: calc(var(--radius-control) - 4px);
-  background: var(--bg-subtle);
+  background: var(--bg-app);
   color: var(--text-1);
   font-family: var(--font-sans);
   font-size: 12px;

@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { fileURLToPath } from 'node:url'
-import { findBorderedRules, scanSettingsBorders } from './settingsBorderless.mjs'
+import { findBorderedRules, scanBorders } from './borderless.mjs'
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
 
-describe('settingsBorderless（#1417 设置去框守卫）', () => {
+describe('borderless（#1417 / #1422 去框守卫）', () => {
   it('抓得到可见的四边框：--border 与 --stroke 两种写法都算', () => {
     const hits = findBorderedRules(`
       .card { border: 1px solid var(--stroke); background: var(--bg-subtle); }
@@ -24,14 +24,14 @@ describe('settingsBorderless（#1417 设置去框守卫）', () => {
     expect(hits).toEqual([])
   })
 
-  it('当前仓库的设置样式没有多余描边，白名单也没有过期条目', () => {
-    const { problems, staleAllow } = scanSettingsBorders(ROOT)
+  it('已登记区域没有多余描边，白名单也没有过期条目', () => {
+    const { problems, staleAllow } = scanBorders(ROOT)
     expect(problems).toEqual([])
     expect(staleAllow).toEqual([])
   })
 
   it('故障注入：白名单外新增一条描边会被报出来', () => {
-    const { problems } = scanSettingsBorders(ROOT, ['src/features/settings/AboutPanel.module.css'], {})
+    const { problems } = scanBorders(ROOT, ['src/features/settings/AboutPanel.module.css'], {})
     expect(problems).toEqual([])
     const injected = findBorderedRules('.block { border-radius: 8px; border: 1px solid var(--stroke); }')
     expect(injected).toHaveLength(1)

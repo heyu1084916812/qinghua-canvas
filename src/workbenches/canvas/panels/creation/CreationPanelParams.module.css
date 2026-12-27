@@ -92,9 +92,9 @@
   justify-content: space-between;
   gap: var(--space-2);
   padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--stroke);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-subtle);
+  background: var(--bg-app);
   color: var(--text-2);
   font-family: var(--font-sans);
   font-size: var(--fs-label);
@@ -139,9 +139,9 @@
   height: 30px;
   box-sizing: border-box;
   padding: 0 var(--space-1);
-  border: 1px solid var(--stroke);
+  border: 1px solid transparent;
   border-radius: calc(var(--radius-control) - 4px);
-  background: var(--bg-surface);
+  background: var(--bg-app);
   font-family: var(--font-sans);
   /**
    * 数字与它右边那个「秒」**同一档**（用户 2026-10-15：参数面板里的数字要和文字一样）。
@@ -164,35 +164,9 @@
   color: var(--text-2);
 }
 
-.countGroup {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-}
 
-.countBtn {
-  height: 30px;
-  padding: 0 12px;
-  border: 1px solid var(--stroke);
-  border-radius: var(--radius-pill);
-  background: transparent;
-  color: var(--text-1);
-  font: inherit;
-  font-size: var(--fs-chip);
-  font-weight: var(--fw-chip);
-  cursor: pointer;
-}
 
-.countActive {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-text);
-}
 
-.countBtn:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
 
 /* 生成按钮：圆形 46×46，实色 --accent，高度与参数行（chip 46px）齐平（§6.8） */
 .run {
@@ -411,8 +385,7 @@
 }
 
 .subPanelToggleOn {
-  background: var(--bg-hover);
-  border-color: var(--stroke);
+  background: var(--bg-selected);
   color: var(--text-1);
 }
 

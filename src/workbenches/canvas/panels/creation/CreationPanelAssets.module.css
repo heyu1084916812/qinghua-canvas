@@ -36,8 +36,9 @@
   flex: 0 0 auto;
   gap: 2px;
   padding: 2px;
-  border: 1px solid var(--stroke);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
+  background: var(--bg-app);
 }
 
 .catBtn {

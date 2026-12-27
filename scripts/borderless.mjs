@@ -1,24 +1,38 @@
 /**
- * 全局设置「实色分层、不加框」的判据（#1417；口径源自 #394，用户 2026-12-27 再次强调）。
+ * 「实色分层、不加框」的判据（设置页 #1417 → 全仓分批 #1422；口径源自 #394，用户 2026-12-27 / 12-28 强调）。
  *
- * 规则：设置相关样式里，`border` 简写（四边框）不得画出可见的 `--stroke` / `--border` 线。
- * 容器与控件靠底色分层：区块 `--bg-subtle`、区块内小块与控件 `--bg-canvas`、选中 `--bg-selected`；
- * 需要保留几何时写 `1px solid transparent`。单边分隔线（`border-top` / `border-bottom`）不在此列。
+ * 规则：已登记区域里，`border` 简写（四边框）不得画出可见的 `--stroke` / `--border` 线。
+ * 容器与控件靠底色分层，需要保留几何时写 `1px solid transparent`；单边分隔线（`border-top` 等）不在此列。
+ * - 设置页：区块 `--bg-subtle`、区块内小块与控件 `--bg-canvas`、选中 `--bg-selected`。
+ * - 画布工作区浮层（创作面板等，底色 `--bg-surface`）：小块与控件 `--bg-app`、悬停 `--bg-hover`、选中 `--bg-selected`。
  *
- * 白名单只收「描边承担语义」的元素，每条写明理由。
+ * 白名单只收「描边承担语义」的元素：浮层外壳（视觉规范 §3.3）、媒体缩略图框、虚线放入位、焦点框、色样，
+ * 每条写明理由。新区域去完框后加进 `BORDERLESS_SCOPES`。
  */
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
 
-export const SETTINGS_BORDERLESS_SCOPES = Object.freeze([
+export const BORDERLESS_SCOPES = Object.freeze([
+  // #1417 全局设置
   'src/features/settings',
   'src/pages/SettingsPage',
   'src/pages/HostingPage/HostingPage.module.css',
   'src/app/GlobalSettingsOverlay.module.css',
+  // #1422 第一批：创作面板及其浮层
+  'src/workbenches/canvas/panels/creation',
+  'src/workbenches/canvas/panels/PanelShell.module.css',
+  'src/workbenches/canvas/panels/ParamPicker.module.css',
+  'src/workbenches/canvas/panels/PresetMenu.module.css',
+  'src/workbenches/canvas/panels/SkillPicker.module.css',
+  'src/workbenches/canvas/panels/EmotionBox.module.css',
+  'src/workbenches/canvas/panels/PromptLibraryModal.module.css',
+  'src/workbenches/canvas/panels/AssetMenu.module.css',
+  'src/workbenches/canvas/panels/AssetHistoryMenu.module.css',
 ])
 
 /** `文件名（不含 .module.css）::选择器` → 理由 */
-export const SETTINGS_BORDER_ALLOW = Object.freeze({
+export const BORDER_ALLOW = Object.freeze({
+  // —— #1417 全局设置 ——
   'GlobalSettingsOverlay::.panel': '设置弹窗外壳：大对话框，靠描边 + 投影与画布分开（§3.3）',
   'GlobalSettingsOverlay::.searchPopover': '浮层：画布工作区浮层口径保留 1px 描边（§3.3）',
   'SettingsPicker::.popup': '浮层',
@@ -40,6 +54,28 @@ export const SETTINGS_BORDER_ALLOW = Object.freeze({
   'WorkflowGraphView::.node': '工作流图节点（还原画布节点原样）',
   'MemoryGraph::.node': '记忆图节点：描边颜色区分记忆类型',
   'WorkspacePrefsPanel::.splitRight': '分屏示意里的「待放入」虚线占位',
+  // —— #1422 第一批：创作面板及其浮层 ——
+  'PanelShell::.panel': '创作面板外壳：画布工作区浮层，无投影，靠 1px 描边与画布分开（§3.3）',
+  'ParamPicker::.popup': '参数选择浮层外壳（§3.3）',
+  'PresetMenu::.menu': '调节菜单浮层外壳',
+  'PresetMenu::.options': '人像质感选项浮层外壳',
+  'SkillPicker::.popup': '技能选择浮层外壳',
+  'AudioSubPanel::.subPanel': '音频子面板浮层外壳',
+  'CreationPanelPrompt::.mentionMenu': '@ 引用菜单浮层外壳',
+  'CreationPromptLibraryView::.catMenu': '词库分类下拉浮层外壳',
+  'CollectionCardView::.collectionDrawer': '批量集合抽屉浮层外壳',
+  'PromptLibraryModal::.dialog': '词库管理弹窗外壳',
+  'AssetMenu::.menu': '素材菜单浮层外壳',
+  'AssetHistoryMenu::.popover': '历史素材浮层外壳',
+  'CreationPanelAssets::.thumbFrame': '素材缩略图框：浅色图片贴在白面板上需要边缘',
+  'CreationPanelAssets::.eye': '叠在缩略图上的小眼睛：底下是任意图片，描边保证看得见',
+  'CreationPanelAssets::.assetEmpty': '「放入素材」虚线占位',
+  'CreationPanelAssets::.addUpstream': '「添加上游」虚线占位',
+  'CollectionCardView::.deckLayer': '集合卡叠牌：每层是一张缩略图的边缘',
+  'CollectionCardView::.collectionPill': '叠在缩略图上的数量角标',
+  'CollectionCardView::.collectionDrawerThumb': '抽屉里的素材缩略图框',
+  'EmotionBox::.preview': '情绪面板人物预览图框',
+  'AssetHistoryMenu::.thumb': '历史素材缩略图框',
 })
 
 const VISIBLE = /(var\(--border\)|var\(--stroke)/
@@ -70,7 +106,7 @@ export function findBorderedRules(css) {
   return out
 }
 
-export function scanSettingsBorders(root, scopes = SETTINGS_BORDERLESS_SCOPES, allow = SETTINGS_BORDER_ALLOW) {
+export function scanBorders(root, scopes = BORDERLESS_SCOPES, allow = BORDER_ALLOW) {
   const problems = []
   const usedAllow = new Set()
   for (const scope of scopes) {

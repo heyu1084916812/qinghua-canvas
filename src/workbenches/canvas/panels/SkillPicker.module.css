@@ -178,9 +178,9 @@
 .emptyBtn {
   margin-top: var(--space-2);
   padding: 4px 10px;
-  border: 1px solid var(--stroke);
+  border: 1px solid transparent;
   border-radius: var(--radius-pill, 999px);
-  background: var(--bg-surface);
+  background: var(--bg-app);
   color: var(--text-1);
   font-family: var(--font-sans);
   font-size: var(--fs-chip);
