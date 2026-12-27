@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react'
 import type { GlobalSettingsSection } from '../../state/ui/globalSettings'
+import { ChevronRight, Icon } from '../../ui/icon'
 import h from './SettingsBentoHero.module.css'
+import { useFitChildren } from './useFitChildren'
 
 export type HeroTone = 'ok' | 'warn' | 'danger' | 'muted'
 
@@ -16,9 +18,33 @@ export interface HeroListItem {
   desc?: string
   value?: string
   tone?: HeroTone
-  /** 给了就渲染成可选中的行（按钮） */
-  onPick?: () => void
-  picked?: boolean
+  /** 给了就渲染成链接行（右侧带 ›），点了直接进对应配置（#1421：不再做「选中」态） */
+  onOpen?: () => void
+  /** 从属行（如渠道下的 Key 分组）：缩进、小一号，和父行绑成一组，放不下时整组一起藏 */
+  children?: readonly HeroListItem[]
+}
+
+function Row({ item, sub = false }: { item: HeroListItem; sub?: boolean }) {
+  const cls = [h.item, sub ? h.sub : '', item.onOpen ? h.link : ''].filter(Boolean).join(' ')
+  const inner = (
+    <>
+      <span className={h.itemName}>{item.name}</span>
+      {item.desc && <span className={h.itemDesc}>{item.desc}</span>}
+      {item.value && <span className={`${h.itemValue} ${toneClass(item.tone)}`}>{item.value}</span>}
+      {item.onOpen && (
+        <span className={h.chev} aria-hidden="true">
+          <Icon icon={ChevronRight} px={14} />
+        </span>
+      )}
+    </>
+  )
+  return item.onOpen ? (
+    <button type="button" className={cls} onClick={item.onOpen}>
+      {inner}
+    </button>
+  ) : (
+    <div className={cls}>{inner}</div>
+  )
 }
 
 export interface HeroAction {
@@ -82,41 +108,35 @@ function Facts({ facts }: { facts: readonly HeroFact[] }) {
   )
 }
 
+/**
+ * 清单：放得下几行就显示几行，放不下的整行藏起来（列方向 flex 折行 + 溢出裁切，
+ * 折到第二列的行落在可见宽度之外），不会出现半行，也不用按高度手写阈值（#1421）。
+ */
 function List({ list }: { list: NonNullable<HeroSpec['list']> }) {
   const columns = list.columns ?? 1
+  const hasLinks = list.items.some((i) => i.onOpen)
+  const { ref: rowsRef, withChildren } = useFitChildren(list.items.some((i) => i.children?.length))
   return (
-    <div data-hero-list>
+    <div className={h.listBlock} data-hero-list>
       <div className={h.listLabel}>{list.label}</div>
-      <div className={columns === 2 ? `${h.list} ${h.cols2}` : h.list} data-no-drag={list.items.some((i) => i.onPick) || undefined}>
-        {list.items.map((item, i) => {
-          const row = String(Math.floor(i / columns) + 1)
-          const inner = (
-            <>
-              <span className={h.itemName}>{item.name}</span>
-              {item.desc && <span className={h.itemDesc}>{item.desc}</span>}
-              {item.value && <span className={`${h.itemValue} ${toneClass(item.tone)}`}>{item.value}</span>}
-            </>
-          )
-          if (item.onPick) {
-            return (
-              <button
-                key={item.key}
-                type="button"
-                className={`${h.item} ${h.pick} ${item.picked ? h.pickOn : ''}`}
-                data-row={row}
-                aria-pressed={item.picked === true}
-                onClick={item.onPick}
-              >
-                {inner}
-              </button>
-            )
-          }
-          return (
-            <div key={item.key} className={h.item} data-row={row}>
-              {inner}
+      <div
+        ref={rowsRef}
+        className={columns === 2 ? `${h.rows} ${h.cols2}` : h.rows}
+        data-no-drag={hasLinks || undefined}
+        data-with-children={String(withChildren)}
+      >
+        {list.items.map((item) =>
+          withChildren && item.children?.length ? (
+            <div key={item.key} className={h.group}>
+              <Row item={item} />
+              {item.children.map((c) => (
+                <Row key={c.key} item={c} sub />
+              ))}
             </div>
-          )
-        })}
+          ) : (
+            <Row key={item.key} item={item} />
+          ),
+        )}
       </div>
     </div>
   )

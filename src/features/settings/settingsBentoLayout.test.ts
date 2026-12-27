@@ -17,7 +17,7 @@ const ruleBody = (source: string, selector: string): string => {
   return source.match(new RegExp(`(?:^|\\n)${escaped}\\s*\\{([^}]*)\\}`))?.[1] ?? ''
 }
 
-describe('全局设置暗房 Bento 排版（#1419 / #1420）', () => {
+describe('全局设置暗房 Bento 排版（#1419 / #1420 / #1421）', () => {
   it('字号收敛到 11 / 12 / 13 / 16 / 18 / 32 六档，32 只给主卡头条', () => {
     const sizes = new Set([...allCss.matchAll(/font-size:\s*([0-9.]+)px/g)].map((m) => Number(m[1])))
     for (const px of sizes) expect([11, 12, 13, 16, 18, 20, 32]).toContain(px)
@@ -72,10 +72,18 @@ describe('全局设置暗房 Bento 排版（#1419 / #1420）', () => {
     expect(overview).toMatch(/\n\.channelChipsCompact \{\s*flex-wrap:\s*nowrap;[^}]*overflow:\s*hidden;/)
   })
 
-  it('主卡按容器高度依次收起清单末行与关键信息，不靠固定高度表', () => {
+  it('主卡清单放得下几行显示几行（整行收起），关键信息按容器高度收起，不靠行号阈值', () => {
     expect(ruleBody(hero, '.frame')).toMatch(/container:\s*bento-hero \/ size/)
     expect(hero).toMatch(/@container bento-hero \(max-height: 421px\)[\s\S]*\.tall \.facts \{ display: none; \}/)
-    expect(hero).toMatch(/\.tall \.item\[data-row='6'\]/)
-    expect(hero).toMatch(/\.wide \.item\[data-row='6'\]/)
+    expect(ruleBody(hero, '.rows')).toMatch(/flex-wrap:\s*wrap/)
+    expect(ruleBody(hero, '.rows')).toMatch(/overflow:\s*hidden/)
+    expect(hero).not.toMatch(/data-row=/)
+  })
+
+  it('渠道清单是链接行：没有悬停 / 选中色带，靠右侧箭头表示能点（#1421）', () => {
+    expect(hero).not.toMatch(/\.pick(On)?\b/)
+    expect(ruleBody(hero, '.link')).toMatch(/background:\s*transparent/)
+    expect(hero).toMatch(/\.link:hover \.chev,\s*\.link:focus-visible \.chev\s*\{[^}]*color:\s*var\(--text-1\)/)
+    expect(heroTsx).toContain('onOpen: () => openChannelSettings(ch.id)')
   })
 })

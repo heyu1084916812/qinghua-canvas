@@ -91,7 +91,6 @@ export function SettingsBentoOverview({
   )
   const [cacheBytes, setCacheBytes] = useState<number | null>(cachedStorage?.cacheBytes ?? null)
   const [memories, setMemories] = useState<ContextMemory[]>([])
-  const [selectedChannelId, setSelectedChannelId] = useState('')
   const [defaultSummary, setDefaultSummary] = useState({ model: 'Nano Banana 2', ratio: '3:4' })
 
   useEffect(() => {
@@ -166,8 +165,6 @@ export function SettingsBentoOverview({
     prefs,
     onPatchPrefs: patchWorkspacePrefs,
     channels: channelList,
-    selectedChannelId,
-    onSelectChannelId: setSelectedChannelId,
     diagSummary,
     lastDiag,
     defaultModel: defaultSummary.model,

@@ -61,8 +61,6 @@ export interface BentoSharedData {
   prefs: WorkspacePrefs
   onPatchPrefs: (patch: Partial<WorkspacePrefs>) => void
   channels: readonly Channel[]
-  selectedChannelId: string
-  onSelectChannelId: (id: string) => void
   diagSummary: DiagnosticSummary | null
   lastDiag: readonly DiagnosticCheckResult[] | null
   defaultModel: string

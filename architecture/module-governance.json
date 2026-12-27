@@ -19610,7 +19610,7 @@
     {
       "module": "src/features/settings/SettingsBentoHeroParts.tsx",
       "owner": "settings-ui",
-      "responsibility": "把主卡描述（HeroSpec）渲染成宽主位双栏 / 高主台单列的统一骨架。",
+      "responsibility": "把主卡描述（HeroSpec）渲染成宽主位双栏 / 高主台单列的统一骨架，含链接行与可收起的从属行清单。",
       "owns": [
         "HeroLayout"
       ],
@@ -19629,7 +19629,25 @@
       "test": [
         "src/features/settings/settingsBentoLayout.test.ts"
       ],
-      "budget": 200
+      "budget": 240
+    },
+    {
+      "module": "src/features/settings/useFitChildren.ts",
+      "owner": "settings-ui",
+      "responsibility": "量主卡清单行容器是否溢出，放不下时收起从属行（Key 分组），容器高度变化后重试。",
+      "owns": [
+        "useFitChildren"
+      ],
+      "doesNotOwn": [
+        "清单行的渲染与样式"
+      ],
+      "publicApi": [
+        "useFitChildren"
+      ],
+      "test": [
+        "src/features/settings/settingsBentoLayout.test.ts"
+      ],
+      "budget": 60
     },
     {
       "module": "src/features/settings/SettingsBentoTile.module.css",

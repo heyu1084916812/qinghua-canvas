@@ -9,7 +9,8 @@ import {
   type BentoSharedData,
 } from './SettingsBentoShared'
 import { SettingsBentoCardHeroMore } from './SettingsBentoCardHeroMore'
-import { HeroLayout, type HeroSpec, type HeroTone } from './SettingsBentoHeroParts'
+import { HeroLayout, type HeroListItem, type HeroSpec, type HeroTone } from './SettingsBentoHeroParts'
+import { openChannelSettings } from '../../state/ui/globalSettings'
 import styles from './SettingsBentoOverview.module.css'
 import vStyles from './SettingsBentoVariants.module.css'
 import h from './SettingsBentoHero.module.css'
@@ -114,13 +115,35 @@ function lookSpec(data: BentoSharedData, isTall: boolean): HeroSpec {
 
 function channelsSpec(data: BentoSharedData): HeroSpec {
   const enabled = data.channels.filter((ch) => ch.enabled)
-  const visible = (enabled.length > 0 ? enabled : data.channels).slice(0, 6)
-  const totalKeyGroups = enabled.reduce((sum, ch) => sum + Math.max(1, ch.credentialGroups?.length ?? 0), 0)
+  const visible = enabled.length > 0 ? enabled : data.channels
+  const groupsOf = (ch: (typeof visible)[number]) => Math.max(1, ch.credentialGroups?.length ?? 0)
+  const totalKeyGroups = enabled.reduce((sum, ch) => sum + groupsOf(ch), 0)
   const healthy = enabled.filter((ch) => isChannelHealthy(ch)).length
-  const active = visible.find((ch) => ch.id === data.selectedChannelId) ?? visible[0] ?? null
-  const groupNames = active?.credentialGroups?.length
-    ? active.credentialGroups.map((g, i) => g.name || `分组 ${i + 1}`).join(' · ')
-    : '默认分组'
+  const totalModels = enabled.reduce((sum, ch) => sum + ch.models.length, 0)
+  const totalMaps = enabled.reduce((sum, ch) => sum + Object.keys(ch.modelMap ?? {}).length, 0)
+  // 每条渠道下的 Key 分组作为从属行（卡片标题就是「多 Key」）；放不下时清单自动只留渠道本身。
+  // 只有一组默认分组时不重复列。
+  const items: HeroListItem[] = visible.map((ch) => {
+    const ok = isChannelHealthy(ch)
+    const groups = (ch.credentialGroups?.length ?? 0) > 1 ? ch.credentialGroups.slice(0, 4) : []
+    return {
+      key: ch.id,
+      name: ch.name,
+      desc: `${groupsOf(ch)} 组 Key`,
+      value: ok ? '凭证有效' : '待填密钥',
+      tone: ok ? 'ok' : 'danger',
+      onOpen: () => openChannelSettings(ch.id),
+      children: groups.map((g) => {
+        const has = Boolean(g.hasToken || g.tokenTail)
+        return {
+          key: `${ch.id}:${g.id}`,
+          name: g.name || '未命名分组',
+          value: has ? '有 Key' : '缺 Key',
+          tone: has ? ('muted' as const) : ('danger' as const),
+        }
+      }),
+    }
+  })
   return {
     kicker: '已启用模型服务',
     value: `${enabled.length} 个渠道`,
@@ -128,32 +151,14 @@ function channelsSpec(data: BentoSharedData): HeroSpec {
       ? { text: `${healthy}/${enabled.length} 凭证就绪`, tone: healthy === enabled.length ? 'ok' : 'warn' }
       : undefined,
     caption: enabled.length > 0
-      ? `共 ${totalKeyGroups} 组独立 Key。同一渠道共享 Base URL，各分组有自己的密钥与优先级。`
+      ? '每组 Key 有自己的密钥与优先级，点渠道进它的配置。'
       : '还没有启用的渠道，点「管理渠道」添加 Base URL 与密钥。',
-    facts: active
-      ? [
-          { label: '服务地址', value: active.baseUrl || '内置服务地址' },
-          { label: 'Key 分组', value: groupNames },
-          { label: '模型 · 映射', value: `${active.models.length} 项 · ${Object.keys(active.modelMap ?? {}).length} 映射` },
-        ]
-      : undefined,
-    list: visible.length > 0
-      ? {
-          label: '渠道（点一下看详情）',
-          items: visible.map((ch) => {
-            const ok = isChannelHealthy(ch)
-            return {
-              key: ch.id,
-              name: ch.name,
-              desc: `${Math.max(1, ch.credentialGroups?.length ?? 0)} 组 Key`,
-              value: ok ? '凭证有效' : '待填密钥',
-              tone: ok ? 'ok' : 'danger',
-              picked: active?.id === ch.id,
-              onPick: () => data.onSelectChannelId(ch.id),
-            }
-          }),
-        }
-      : undefined,
+    facts: [
+      { label: 'Key 分组', value: `${totalKeyGroups} 组` },
+      { label: '已勾选模型', value: `${totalModels} 个` },
+      { label: '模型映射', value: `${totalMaps} 条` },
+    ],
+    list: items.length > 0 ? { label: '渠道', items } : undefined,
     actions: [{ label: '管理渠道', section: 'channels' }],
   }
 }

@@ -131,17 +131,10 @@
   color: var(--text-3);
 }
 
-.list {
-  min-width: 0;
-}
 
-.cols2 {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  column-gap: var(--space-6);
-}
 
 .item {
+  box-sizing: border-box;
   display: flex;
   align-items: center;
   gap: var(--space-3);
@@ -208,35 +201,6 @@
   white-space: nowrap;
 }
 
-/* 可选中的清单行（渠道）：静态透明，悬停 --bg-canvas，选中 --bg-selected；左右各让出 8px 保持文字对齐 */
-.pick {
-  width: calc(100% + var(--space-4));
-  margin: 0 calc(var(--space-2) * -1);
-  padding: 0 var(--space-2);
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  font: inherit;
-  letter-spacing: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition: background-color var(--dur-hover) var(--ease-out);
-}
-
-.pick:hover {
-  background: var(--bg-canvas);
-}
-
-.pickOn,
-.pickOn:hover {
-  background: var(--bg-selected);
-}
-
-.pick:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: -2px;
-}
-
 /* 图形区（实时预览 / 存储条 / 分屏轨道） */
 .visual {
   display: flex;
@@ -294,33 +258,107 @@
   outline-offset: 2px;
 }
 
-/* 高度不够时依次收起：清单末行 → 关键信息 → 组间距收到 16px（单列主台按 36px 一行核算） */
+/*
+ * 链接行（渠道 → 直接进它的配置，#1421）：不画底色带，靠右侧 › 和文字变亮表示能点。
+ * 之前「悬停 --bg-canvas + 选中 --bg-selected」在深色下是一黑一灰两条色带，文字还贴着色块边。
+ */
+.link {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.chev {
+  display: inline-flex;
+  flex: none;
+  color: var(--text-3);
+  transition: color var(--dur-hover) var(--ease-out), transform var(--dur-hover) var(--ease-out);
+}
+
+.link:hover .chev,
+.link:focus-visible .chev {
+  color: var(--text-1);
+  transform: translateX(2px);
+}
+
+.link:hover .itemDesc,
+.link:focus-visible .itemDesc {
+  color: var(--text-2);
+}
+
+.link:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* 从属行（渠道下的 Key 分组）：缩进 20、小一号，紧跟在父行下面 */
+.sub {
+  height: 28px;
+  padding-left: var(--space-5);
+  font-size: 12px;
+  color: var(--text-2);
+}
+
+.sub .itemValue {
+  font-weight: 400;
+}
+
+/*
+ * 清单自动适配高度：清单块吃掉剩余高度，行容器按列方向折行，放不下的行折到可见宽度外被裁掉，
+ * 永远是整行显示或整行隐藏。两列清单（快捷键）按列先排满左列再排右列。
+ */
+.tall > .listBlock,
+.wideCol > .listBlock {
+  flex: 1 1 0;
+}
+
+.listBlock {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.rows {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.rows > * {
+  flex: none;
+  width: 100%;
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+}
+
+.rows.cols2 {
+  column-gap: var(--space-6);
+}
+
+.rows.cols2 > * {
+  width: calc(50% - var(--space-3));
+}
+
+/* 卡太矮时先收起关键信息，再把组间距收到 16px */
 @container bento-hero (max-height: 421px) {
   .tall { gap: var(--space-4); }
-}
-
-@container bento-hero (max-height: 493px) {
-  .tall .item[data-row='6'] { display: none; }
-}
-
-@container bento-hero (max-height: 457px) {
-  .tall .item[data-row='5'] { display: none; }
-}
-
-@container bento-hero (max-height: 421px) {
   .tall .facts { display: none; }
 }
 
-@container bento-hero (max-height: 357px) {
-  .tall .item[data-row='4'] { display: none; }
-}
-
-/* 宽主位：右栏只放清单，行数按右栏高度收起；左栏关键信息在矮卡上收起 */
 @container bento-hero (max-height: 243px) {
-  .wide .item[data-row='6'] { display: none; }
   .wide .facts { display: none; }
-}
-
-@container bento-hero (max-height: 207px) {
-  .wide .item[data-row='5'] { display: none; }
 }
