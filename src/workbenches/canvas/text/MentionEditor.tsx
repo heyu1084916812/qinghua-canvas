@@ -429,10 +429,28 @@ export const MentionEditor = forwardRef<
     else el.dataset.empty = 'true'
   }
 
-  const emit = () => {
+  const emit = (cleanEmptyResidual = true) => {
     const el = ref.current
     if (!el) return
-    const next = readEditorText(el)
+    let next = readEditorText(el)
+    if (
+      cleanEmptyResidual &&
+      !el.querySelector('[data-token]') &&
+      next.replace(/\u200b/g, '').trim() === ''
+    ) {
+      if (el.childNodes.length > 0) {
+        el.replaceChildren()
+        const sel = window.getSelection()
+        if (sel && document.activeElement === el) {
+          const r = document.createRange()
+          r.setStart(el, 0)
+          r.collapse(true)
+          sel.removeAllRanges()
+          sel.addRange(r)
+        }
+      }
+      next = ''
+    }
     currentRef.current = next
     syncPlaceholderFlag()
     onChange(next)
@@ -654,7 +672,7 @@ export const MentionEditor = forwardRef<
         if (e.shiftKey || !onEnter) {
           e.preventDefault()
           document.execCommand('insertLineBreak')
-          emit()
+          emit(false)
           return
         }
         e.preventDefault()

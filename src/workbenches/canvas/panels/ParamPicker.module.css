@@ -67,7 +67,7 @@
  * 160px 只够显示开头两段。放开上限，让「比例 · 画质 · 质量 · 张数」读得完。
  */
 .chipWideLabel .chipLabel {
-  max-width: 320px;
+  max-width: 256px;
 }
 
 /**
@@ -189,7 +189,7 @@
 .section {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
+  gap: var(--space-2);
 }
 
 /*
@@ -202,26 +202,16 @@
 }
 
 .sectionTitle {
-  padding: 0 var(--space-1) 2px;
+  padding: 0 var(--space-1);
   font-family: var(--font-sans);
   font-size: var(--picker-hint-fs, var(--fs-chip));
   font-weight: var(--fw-title);
   color: var(--text-2);
 }
 
-/*
- * **空标题的段 = 并入上一组**（用户 2026-10-15 参考图：质量并进「画质」那一组）。
- *
- * 组与组之间的间距是「这是两段」的唯一线索；组**内**的两行若留一样宽，
- * 「画质」那个标题到底管一行还是两行就读不出来了。这里把并入的那一段往上收一档，
- * 视觉上就成「一个标题 + 两行」。
- *
- * ⚠️ 2026-10-16：收的幅度从 4px 降到 **2px**（用户：「容器与容器之间要有间隙，
- * 不能重叠在一起」）。原来 16 − 4 只剩 12px（面板单位）≈ 8px 屏幕，暗色下两块轨道
- * 直接糊成一块；留 2px 的「更近一点」足够读出归属，又不会贴在一起（实测 10.5px 屏幕）。
- */
+/* 并入上一组的无标题段（如质量并入画质）：收回到组内同档 8px（16 - 8） */
 .section:not(:has(> .sectionTitle)) {
-  margin-top: -2px;
+  margin-top: calc(var(--space-2) * -1);
 }
 
 /*
@@ -263,12 +253,25 @@
   font-variant-numeric: tabular-nums;
 }
 
+.sliderInputWrap { flex: 0 0 auto; display: inline-flex; align-items: center; gap: var(--space-1); }
+.sliderNum {
+  width: 52px; height: 34px; box-sizing: border-box; padding: 0 var(--space-1); border: 0;
+  border-radius: calc(var(--radius-control) - 2px); background: var(--bg-hover);
+  font-family: var(--font-sans); font-size: var(--picker-option-fs, 18px); font-weight: 600;
+  color: var(--text-1); text-align: center; font-variant-numeric: tabular-nums;
+  appearance: textfield; -moz-appearance: textfield;
+}
+.sliderNum::-webkit-inner-spin-button,
+.sliderNum::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.sliderNum:focus-visible { outline: 1px solid var(--stroke-focus); }
+.sliderUnit { font-family: var(--font-sans); font-size: var(--picker-hint-fs, var(--fs-chip)); font-weight: 500; color: var(--text-2); }
+
 .textInput {
   width: 100%;
   min-width: var(--picker-inner, 316px);
   box-sizing: border-box;
   height: 32px;
-  padding: 0 10px;
+  padding: 0 var(--space-3);
   border: 1px solid var(--stroke);
   border-radius: calc(var(--radius-control) - 4px);
   background: var(--bg-surface);
@@ -406,7 +409,7 @@
    * 12 → **14**（用户 2026-10-15：「整体的面板适当加高」）：轨道与格子各自加高之后，
    * 四周还是显得贴边；上下左右各放 2px，整块面板才和「加高了的行」成比例。
    */
-  padding: 14px;
+  padding: var(--space-4);
   /**
    * 浮层**自己就是滚动容器**（高度上限由 `ParamPicker` 按剩余空间算好挂在内联样式上）。
    *
@@ -433,12 +436,12 @@
 }
 
 .above {
-  bottom: calc(100% + 6px);
+  bottom: calc(100% + var(--space-2));
   transform-origin: bottom center;
 }
 
 .below {
-  top: calc(100% + 6px);
+  top: calc(100% + var(--space-2));
   transform-origin: top center;
   animation-name: menuInkInBelow;
 }

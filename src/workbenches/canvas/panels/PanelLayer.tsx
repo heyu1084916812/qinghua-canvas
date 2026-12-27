@@ -172,6 +172,13 @@ export function PanelLayer({
       data-panel-anchor={visibleNode.id}
       data-panel-closing={closing ? 'true' : undefined}
       ref={panelRef}
+      onContextMenu={(e) => {
+        e.stopPropagation()
+        const target = e.target as HTMLElement | null
+        if (!target?.closest('input, textarea, [contenteditable="true"]')) {
+          e.preventDefault()
+        }
+      }}
     >
       <div ref={panelMotionRef} data-hud-motion-layer="panel">
       {/**

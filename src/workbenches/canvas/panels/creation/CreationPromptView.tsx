@@ -184,7 +184,7 @@ export function CreationPromptView({
               data-panel-save-library
               onClick={onSaveToLibrary}
             >
-              + 存进词库
+              存进词库
             </button>
           ) : null}
         </div>

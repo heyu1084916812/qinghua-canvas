@@ -69,6 +69,10 @@ export interface ParamSection {
   min?: number
   max?: number
   step?: number
+  /** `slider` 数值后缀单位（如 `秒`） */
+  unit?: string
+  /** `slider` 数值改为可直接键入的紧凑数字框（视频时长用） */
+  editableNumber?: boolean
   /** `text` 形态的占位文案 */
   placeholder?: string
   /**
@@ -662,11 +666,12 @@ export function ParamPicker(props: ParamPickerProps) {
                       值沿 `value` + `onSelect(新值)` 走同一条路（见 `ParamSection` 的说明）。
                     */}
                     {s.variant === 'slider' ? (
-                      <span className={styles.sliderRow}>
+                      <span className={styles.sliderRow} data-param-duration={s.name === 'duration' ? '' : undefined}>
                         <input
                           type="range"
                           className={styles.slider}
                           data-param-slider={s.name}
+                          data-param-duration-range={s.name === 'duration' ? '' : undefined}
                           aria-label={s.label}
                           min={s.min ?? 0}
                           max={s.max ?? 100}
@@ -674,9 +679,27 @@ export function ParamPicker(props: ParamPickerProps) {
                           value={Number(s.value) || 0}
                           onChange={(e) => s.onSelect(e.target.value)}
                         />
-                        <span className={styles.sliderValue} data-param-slider-value={s.name}>
-                          {s.value}
-                        </span>
+                        {s.editableNumber ? (
+                          <span className={styles.sliderInputWrap}>
+                            <input
+                              type="number"
+                              className={styles.sliderNum}
+                              data-param-slider-input={s.name}
+                              data-param-duration-input={s.name === 'duration' ? '' : undefined}
+                              aria-label={`${s.label}数值`}
+                              min={s.min ?? 0}
+                              max={s.max ?? 100}
+                              step={s.step ?? 1}
+                              value={s.value}
+                              onChange={(e) => s.onSelect(e.target.value)}
+                            />
+                            {s.unit ? <span className={styles.sliderUnit}>{s.unit}</span> : null}
+                          </span>
+                        ) : (
+                          <span className={styles.sliderValue} data-param-slider-value={s.name}>
+                            {s.unit ? `${s.value} ${s.unit}` : s.value}
+                          </span>
+                        )}
                       </span>
                     ) : s.variant === 'text' ? (
                       <>

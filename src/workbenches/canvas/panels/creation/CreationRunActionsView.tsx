@@ -97,7 +97,7 @@ export function CreationRunActionsView({
           onBlur={() => onPreviewAction?.(null)}
           onClick={() => { onPreviewAction?.(null); onSameSourceAction?.() }}
         >
-          <Icon icon={RefreshCw} px={14} /><span>同源再抽</span>
+          <Icon icon={RefreshCw} px={18} />
         </button>
       )}
       <button

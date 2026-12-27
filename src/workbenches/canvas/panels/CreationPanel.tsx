@@ -335,7 +335,10 @@ export function CreationPanel(props: CreationPanelProps) {
     applyPromptValueChange(next, {
       currentPreset: model.preset ?? null,
       presetIdOf: (v) => parseMentions(v).find((m) => m.kind === 'preset')?.id ?? null,
-      plainTextOf: (v) => stripMentionMarkup(v),
+      plainTextOf: (v) => {
+        const plain = stripMentionMarkup(v).replace(/\u200b/g, '')
+        return plain.trim() === '' ? '' : plain
+      },
       setPreset: (preset) => onEvent({ type: 'setPreset', preset }),
       schedulePrompt: onPromptChange,
     })
@@ -760,6 +763,13 @@ export function CreationPanel(props: CreationPanelProps) {
     <div
       className={styles.panelStack}
       onPointerDown={(e) => e.stopPropagation()}
+      onContextMenu={(e) => {
+        e.stopPropagation()
+        const target = e.target as HTMLElement | null
+        if (!target?.closest('input, textarea, [contenteditable="true"]')) {
+          e.preventDefault()
+        }
+      }}
       onKeyDown={(e) => {
         if (e.key !== 'Escape') return
         if (openPicker) {
@@ -835,7 +845,7 @@ export function CreationPanel(props: CreationPanelProps) {
           }
           mentionOpen={mentionOpen} mentionPos={mentionPos} mentionCandidates={mentionCandidates} mentionHashOf={mentionHashOf}
           mentionThumbRef={mentionThumbRef} mentionThumbVersion={mentionThumbVersion} mentionThumbOf={mentionThumbOf}
-          dimmedNodeIds={model.offNodeIds} promptToggle={model.promptToggle} promptMode={promptMode} promptLength={promptDraft.length}
+          dimmedNodeIds={model.offNodeIds} promptToggle={model.promptToggle} promptMode={promptMode} promptLength={promptDraft.replace(/\u200b/g, '').trim().length}
           onSaveToLibrary={props.onOpenPromptLibrary ? () => props.onOpenPromptLibrary?.({ mode: 'create', prefillContent: promptDraft.trim(), scope: libraryScope }) : undefined}
           onToggleExpand={togglePromptExpand} onPromptValueChange={onPromptValueChange} onMentionTrigger={openMentionAtCaret}
           onChipClick={onClickPromptChip} onPromptBlur={onPromptBlur} onInsertMention={insertMention}

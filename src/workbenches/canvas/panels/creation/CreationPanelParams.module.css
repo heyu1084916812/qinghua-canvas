@@ -14,6 +14,11 @@
   row-gap: var(--space-3);
 }
 
+/* 可见边缘对齐（#1415）：首枚透明底参数 chip 收 8px，使模型名左缘贴齐上方输入框与素材框 */
+.params > :first-child:not(.setupHint) {
+  margin-left: calc(var(--space-2) * -1);
+}
+
 /*
  * 参数行里的**分组竖线**（用户 2026-09-24 定下的做法，与 `.toolGroup::before` 同一套）。
  *
@@ -25,6 +30,7 @@
   flex: none;
   width: 1px;
   height: 22px;
+  margin: 0 var(--space-1);
   background: var(--stroke);
 }
 
@@ -185,17 +191,35 @@
   cursor: not-allowed;
 }
 
+/* 同源再抽（#1415）：与生成按钮等大的 46×46 实心圆钮，纯图标表达 */
 .sameSourceBtn {
-  margin-left: auto; height: 34px; padding: 0 11px; flex: 0 0 auto;
-  display: inline-flex; align-items: center; gap: 5px;
-  border: 1px solid var(--stroke); border-radius: var(--radius-pill);
-  background: transparent; color: var(--text-2); font-family: var(--font-sans);
-  font-size: var(--fs-chip); font-weight: var(--fw-chip); white-space: nowrap; cursor: pointer;
-  transition: background var(--dur-hover) var(--ease-out), color var(--dur-hover) var(--ease-out), border-color var(--dur-hover) var(--ease-out);
+  margin-left: auto;
+  width: 46px;
+  height: 46px;
+  box-sizing: border-box;
+  padding: 0;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-text);
+  cursor: pointer;
+  transition: opacity var(--dur-hover) var(--ease-out);
 }
-.sameSourceBtn:hover:not(:disabled), .sameSourceBtn:focus-visible { background: var(--bg-hover); border-color: var(--stroke-strong); color: var(--text-1); }
-.sameSourceBtn:disabled { opacity: 0.45; cursor: not-allowed; }
-.runTight { margin-left: 0; }
+.sameSourceBtn:hover:not(:disabled),
+.sameSourceBtn:focus-visible {
+  opacity: 0.88;
+}
+.sameSourceBtn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.runTight {
+  margin-left: 0;
+}
 
 /*
  * 生成按钮里的箭头：与按钮同色（`currentColor`），`display:block` 去掉基线偏移。
@@ -290,7 +314,7 @@
   justify-content: center;
   gap: 5px;
   height: 46px;
-  padding: 0 12px;
+  padding: 0 var(--space-2);
   border: 0;
   border-radius: var(--radius-control);
   background: transparent;

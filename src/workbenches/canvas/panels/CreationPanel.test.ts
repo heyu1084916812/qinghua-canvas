@@ -742,20 +742,15 @@ describe('CreationPanel · 功能类别切换（图片 / 视频）', () => {
     expect(html).not.toContain('2 张 ·')
   })
 
-  it('视频模式：换成 生成模式 / 清晰度 / 时长，「生成参数」胶囊整块退场', async () => {
+  it('视频模式：聚合进单一「视频参数」胶囊（与图片节点对称），「生成参数」退场 (#1415)', async () => {
     const html = render(
       await withBoth(),
       { ...generationSpec.createDefaultData(), channelId: 'ch-1', model: 'relay-video', mode: 'video' },
       true,
     )
-    expect(html).toContain('data-param-chip="size"')
-    expect(html).toContain('data-param-duration')
-    expect(html).toContain('data-param-duration-range')
-    /**
-     * 参考模式那一枚换成了**生成模式**（用户 2026-10-03 图四/图五那种下拉）——
-     * 它不再只有「首尾帧 / 全能参考」两个值，而是按模型摆子集。
-     */
-    expect(html).toContain('data-param-chip="videoMode"')
+    expect(html).toContain('data-param-chip="video-params"')
+    expect(html).toContain('文生视频')
+    expect(html).toContain('秒')
     expect(html).not.toContain('data-param-chip="refMode"')
     expect(html).not.toContain('data-param-chip="gen-params"')
     expect(html).not.toContain('张')
@@ -789,9 +784,9 @@ describe('CreationPanel · 功能类别切换（图片 / 视频）', () => {
       },
       true,
     )
-    expect(html).toContain('data-param-chip="videoMode"')
+    expect(html).toContain('data-param-chip="video-params"')
     expect(html).toContain('图生视频')
-    expect(html).not.toMatch(/data-param-chip="videoMode"[^>]*><span[^>]*>文生视频</)
+    expect(html).not.toMatch(/data-param-chip="video-params"[^>]*><span[^>]*>文生视频/)
   })
 
   it('分组 / 批量共用本面板，但不给功能类别切换', async () => {

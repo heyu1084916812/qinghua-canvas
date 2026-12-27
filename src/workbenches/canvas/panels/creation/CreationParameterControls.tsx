@@ -68,9 +68,9 @@ export function CreationParameterControls({
     countChoices,
     maxCount,
     paramsLabel,
+    videoParamsLabel,
     sizeChoices,
     sizeValue,
-    sizeLabel,
     minSec,
     maxSec,
     duration,
@@ -84,6 +84,82 @@ export function CreationParameterControls({
     showGenerateAudio,
     generateAudio,
   } = quality
+
+  const videoParamSections: ParamSection[] = videoMode
+    ? [
+        ...(showVideoMode
+          ? [
+              {
+                name: 'videoMode',
+                label: '生成模式',
+                variant: 'pill' as const,
+                options: videoModeOptions,
+                value: videoModeValue,
+                onSelect: (value: string) => onSelectVideoMode(value as VideoModeId),
+              },
+            ]
+          : []),
+        ...(sizeChoices.length > 0
+          ? [
+              {
+                name: 'size',
+                label: '清晰度',
+                variant: 'pill' as const,
+                options: sizeChoices,
+                value: sizeValue,
+                onSelect: onSelectSize,
+              },
+            ]
+          : []),
+        ...(ratios.length > 0
+          ? [
+              {
+                name: 'ratio',
+                label: '画面比例',
+                variant: 'ratioGrid' as const,
+                options: ratios.map((ratio) => ({
+                  value: ratio,
+                  label: isAutoRatio(ratio) ? '自适应' : ratio,
+                })),
+                value: shownRatio,
+                onSelect: onSelectRatio,
+              },
+            ]
+          : []),
+        ...(showDuration
+          ? [
+              {
+                name: 'duration',
+                label: '视频时长',
+                variant: 'slider' as const,
+                options: [],
+                min: minSec,
+                max: maxSec,
+                step: 1,
+                unit: '秒',
+                editableNumber: true,
+                value: String(duration),
+                onSelect: onDurationChange,
+              },
+            ]
+          : []),
+        ...(showGenerateAudio
+          ? [
+              {
+                name: 'generateAudio',
+                label: '生成音频',
+                variant: 'pill' as const,
+                options: [
+                  { value: 'on', label: '开启' },
+                  { value: 'off', label: '关闭' },
+                ],
+                value: generateAudio ? 'on' : 'off',
+                onSelect: onSelectGenerateAudio,
+              },
+            ]
+          : []),
+      ]
+    : []
 
   return (
     <>
@@ -116,89 +192,15 @@ export function CreationParameterControls({
         <>
           {videoMode ? (
             <>
-              {showVideoMode && (
+              {videoParamSections.length > 0 && (
                 <ParamPicker
-                  name="videoMode"
-                  ariaLabel="视频生成模式"
-                  label={videoModeLabel}
-                  options={videoModeOptions}
-                  value={videoModeValue}
-                  variant="list"
-                  open={openPicker === 'videoMode'}
-                  onToggle={() => onTogglePicker('videoMode')}
+                  name="video-params"
+                  ariaLabel={`视频参数（${videoParamsLabel}）`}
+                  label={videoParamsLabel || videoModeLabel}
+                  sections={videoParamSections}
+                  open={openPicker === 'video-params'}
+                  onToggle={() => onTogglePicker('video-params')}
                   onClose={onClosePicker}
-                  onSelect={(value) => onSelectVideoMode(value as VideoModeId)}
-                />
-              )}
-              <ParamPicker
-                name="ratio"
-                ariaLabel="画面比例"
-                label={shownRatio || '比例'}
-                options={ratios.map((ratio) => ({
-                  value: ratio,
-                  label: isAutoRatio(ratio) ? '自适应' : ratio,
-                }))}
-                value={shownRatio}
-                variant="ratioGrid"
-                open={openPicker === 'ratio'}
-                onToggle={() => onTogglePicker('ratio')}
-                onClose={onClosePicker}
-                onSelect={onSelectRatio}
-              />
-              <ParamPicker
-                name="size"
-                ariaLabel="视频清晰度"
-                label={sizeLabel}
-                options={sizeChoices}
-                value={sizeValue}
-                variant="list"
-                open={openPicker === 'size'}
-                onToggle={() => onTogglePicker('size')}
-                onClose={onClosePicker}
-                onSelect={onSelectSize}
-              />
-              {showDuration && (
-                <span className={styles.duration} data-param-duration>
-                  <input
-                    type="range"
-                    className={styles.slider}
-                    data-param-duration-range
-                    aria-label="视频时长滑块"
-                    min={minSec}
-                    max={maxSec}
-                    step={1}
-                    value={duration}
-                    onChange={(event) => onDurationChange(event.target.value)}
-                  />
-                  <input
-                    type="number"
-                    className={styles.durationNum}
-                    data-param-duration-input
-                    aria-label="视频时长秒数"
-                    min={minSec}
-                    max={maxSec}
-                    step={1}
-                    value={duration}
-                    onChange={(event) => onDurationChange(event.target.value)}
-                  />
-                  <span className={styles.durationUnit}>秒</span>
-                </span>
-              )}
-              {showGenerateAudio && (
-                <ParamPicker
-                  name="generateAudio"
-                  ariaLabel="生成音频"
-                  label={generateAudio ? '生成音频 · 开' : '生成音频 · 关'}
-                  options={[
-                    { value: 'on', label: '开启' },
-                    { value: 'off', label: '关闭' },
-                  ]}
-                  value={generateAudio ? 'on' : 'off'}
-                  variant="pill"
-                  open={openPicker === 'generateAudio'}
-                  onToggle={() => onTogglePicker('generateAudio')}
-                  onClose={onClosePicker}
-                  onSelect={onSelectGenerateAudio}
                 />
               )}
               {showVideoCount && (

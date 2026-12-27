@@ -33,7 +33,20 @@ describe('PromptLibrary UI & PresetMenu 样式统一 (#1412–#1414)', () => {
     expect(html).toContain('高清放大')
     expect(html).toContain('data-library-inline-new')
     expect(html).toContain('data-library-inline-manage')
+    expect(html).toMatch(/data-library-inline-new[^>]*><span>新建<\/span><\/button>/)
     expect(html).not.toContain('点击任意标签直接注入到下方输入框')
+
+    const libCss = fs
+      .readFileSync(new URL('./creation/CreationPromptLibraryView.module.css', import.meta.url), 'utf8')
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+    expect(libCss).toMatch(/\.pill\s*\{[^}]*border:\s*0;[^}]*background:\s*var\(--bg-hover\);/s)
+  })
+
+  it('PresetMenu 人像调节选项去掉 .choice:hover 避免反差异常 (#1415)', () => {
+    const css = fs
+      .readFileSync(new URL('./PresetMenu.module.css', import.meta.url), 'utf8')
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+    expect(css).not.toContain('.choice:hover')
   })
 
   it('PromptLibraryModal 居中弹窗渲染左侧分类栏、卡片网格与新建词条入口', () => {

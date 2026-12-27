@@ -8,11 +8,11 @@
   position: absolute;
   z-index: 30;
   left: 50%;
-  bottom: calc(100% + 6px);
+  bottom: calc(100% + var(--space-2));
   transform: translateX(-50%);
   width: 280px;
   box-sizing: border-box;
-  padding: 12px;
+  padding: var(--space-3);
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
@@ -83,56 +83,63 @@
   color: var(--accent);
 }
 
-/* 人像质感调节二级搭配面板：保留原有 5 组 × 3 档布局与尺寸，仅去阴影并对齐 ParamPicker 背景与描边 */
+/* 人像质感调节二级搭配面板（#1415）：按 4px 间距三原则配平，去悬停态避免反差错误 */
 .options {
   position: absolute;
   z-index: 31;
   left: 50%;
-  bottom: calc(100% + 6px);
+  bottom: calc(100% + var(--space-2));
   transform: translateX(-50%);
-  width: 520px;
+  width: 408px;
   box-sizing: border-box;
-  padding: 14px;
+  padding: var(--space-4);
   background: var(--bg-surface);
   border: 1px solid var(--stroke);
   border-radius: var(--radius-control);
   animation: adjustMenuIn var(--dur-menu) var(--ease-panel);
 }
 
+.optionGroup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
 .optionGroup + .optionGroup {
   margin-top: var(--space-4);
 }
 
+.options .groupLabel {
+  padding: 0 var(--space-1);
+  line-height: 1.2;
+}
+
 .choices {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--space-2);
 }
 
 .choice {
-  flex: 1 1 0;
-  height: var(--settings-control-height, 34px);
-  min-height: var(--settings-control-height, 34px);
+  height: 40px;
+  min-height: 40px;
   box-sizing: border-box;
-  padding: 0 var(--space-2);
-  border: 1px solid var(--stroke);
-  border-radius: var(--radius-control);
-  background: var(--bg-surface);
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: calc(var(--radius-control) - 2px);
+  background: var(--bg-hover);
   color: var(--text-1);
   font-family: var(--font-sans);
-  font-size: 20px;
+  font-size: var(--picker-option-fs, 18px);
+  font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
-  transition: background var(--dur-hover) var(--ease-out);
-}
-
-.choice:hover {
-  background: var(--bg-hover);
 }
 
 .choiceOn {
   background: var(--accent);
-  border-color: var(--accent);
   color: var(--accent-text);
+  font-weight: 600;
 }
 
 @keyframes adjustMenuIn {

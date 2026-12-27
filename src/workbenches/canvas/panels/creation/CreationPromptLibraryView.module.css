@@ -122,16 +122,16 @@
 .searchInput {
   width: 176px;
   height: 36px;
-  padding: 0 12px;
+  padding: 0 var(--space-3);
   box-sizing: border-box;
-  border: 1px solid var(--stroke);
+  border: 0;
   border-radius: var(--radius-control);
-  background: var(--bg-subtle);
+  background: var(--bg-hover);
   color: var(--text-1);
   font-family: var(--font-sans);
   font-size: 15px;
   outline: none;
-  transition: border-color var(--dur-hover) var(--ease-out), background var(--dur-hover) var(--ease-out);
+  transition: background var(--dur-hover) var(--ease-out);
 }
 
 .searchInput::placeholder {
@@ -139,47 +139,46 @@
 }
 
 .searchInput:focus-visible {
-  border-color: var(--stroke-focus);
-  background: var(--bg-surface);
+  background: var(--bg-selected);
+  outline: 1px solid var(--stroke-focus);
 }
 
 .actionBtn {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   height: 36px;
-  padding: 0 12px;
-  border: 1px solid var(--stroke);
+  padding: 0 14px;
+  border: 0;
   border-radius: var(--radius-control);
-  background: transparent;
-  color: var(--text-2);
+  background: var(--bg-hover);
+  color: var(--text-1);
   font-family: var(--font-sans);
   font-size: 15px;
   font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
-  transition: background var(--dur-hover) var(--ease-out), color var(--dur-hover) var(--ease-out);
+  transition: background var(--dur-hover) var(--ease-out);
 }
 
 .actionBtn:hover,
 .actionBtn:focus-visible {
-  background: var(--bg-hover);
-  color: var(--text-1);
+  background: var(--bg-selected);
   outline: none;
 }
 
-/* 流式换行标签瀑布流（图三风格，不含多余底部说明条） */
+/* 流式换行标签瀑布流（#1415：浅底无描边 + 4px 间距阶梯 8px） */
 .cloud {
   flex: 1 1 0;
   min-height: 0;
   display: flex;
   flex-wrap: wrap;
   align-content: flex-start;
-  gap: 9px;
+  gap: var(--space-2);
   overflow-y: auto;
   overflow-x: hidden;
   overscroll-behavior: contain;
-  padding-right: 4px;
+  padding-right: var(--space-1);
 }
 
 .cloud::-webkit-scrollbar {
@@ -202,25 +201,22 @@
   gap: 6px;
   max-width: 100%;
   height: 40px;
-  padding: 0 14px;
-  border: 1px solid var(--stroke);
+  padding: 0 var(--space-4);
+  border: 0;
   border-radius: var(--radius-control);
-  background: var(--bg-app);
+  background: var(--bg-hover);
   color: var(--text-1);
   font-family: var(--font-sans);
   font-size: 16px;
   font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
-  transition:
-    background var(--dur-hover) var(--ease-out),
-    border-color var(--dur-hover) var(--ease-out);
+  transition: background var(--dur-hover) var(--ease-out);
 }
 
 .pill:hover,
 .pill:focus-visible {
-  background: var(--bg-hover);
-  border-color: var(--stroke-strong);
+  background: var(--bg-selected);
   outline: none;
 }
 

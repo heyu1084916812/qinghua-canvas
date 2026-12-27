@@ -32,6 +32,7 @@ export interface CreationQualityParams {
   qualityChoices: readonly string[]
   backgroundChoices: readonly string[]
   paramsLabel: string
+  videoParamsLabel: string
   canCustomSize: boolean
   customResolutionOn: boolean
   resolutionPillValue: string
@@ -174,6 +175,17 @@ export function deriveCreationQualityParams(input: CreationQualityInput): Creati
   const videoCounts: readonly number[] = videoSpec ? videoSpec.counts : [1]
   const videoMaxCount = Math.max(...videoCounts)
   const videoCount = Math.max(1, Math.min(Math.round(data.count ?? 1), videoMaxCount))
+  const showVideoMode = modeIds.length > 1
+  const showGenerateAudio = videoSpec?.supportsAudio === true
+  const generateAudio = data.generateAudio ?? true
+  const videoParamsLabel = [
+    showVideoMode ? VIDEO_MODE_LABELS[videoModeValue].label : '',
+    shownRatio || '比例',
+    sizeLabel,
+    showDuration ? `${duration}秒` : '',
+  ]
+    .filter(Boolean)
+    .join(' · ')
 
   return {
     ratios,
@@ -186,6 +198,7 @@ export function deriveCreationQualityParams(input: CreationQualityInput): Creati
     qualityChoices,
     backgroundChoices,
     paramsLabel,
+    videoParamsLabel,
     canCustomSize,
     customResolutionOn,
     resolutionPillValue,
@@ -199,11 +212,11 @@ export function deriveCreationQualityParams(input: CreationQualityInput): Creati
     showDuration,
     videoModeOptions,
     videoModeValue,
-    showVideoMode: modeIds.length > 1,
+    showVideoMode,
     videoCounts,
     videoCount,
     showVideoCount: videoCounts.length > 1,
-    showGenerateAudio: videoSpec?.supportsAudio === true,
-    generateAudio: data.generateAudio ?? true,
+    showGenerateAudio,
+    generateAudio,
   }
 }

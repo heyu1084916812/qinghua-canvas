@@ -8,7 +8,7 @@ import {
   type PromptLibraryItem,
   type PromptLibraryScope,
 } from '../../../../domain/prompt/promptLibrary'
-import { ChevronDown, Icon, Plus, Settings2, Star } from '../../../../ui/icon'
+import { ChevronDown, Icon, Settings2, Star } from '../../../../ui/icon'
 import styles from './CreationPromptLibraryView.module.css'
 
 export interface CreationPromptLibraryViewProps {
@@ -138,7 +138,6 @@ export function CreationPromptLibraryView({
             data-library-inline-new
             onClick={onOpenCreate}
           >
-            <Icon icon={Plus} px={15} />
             <span>新建</span>
           </button>
           <button
