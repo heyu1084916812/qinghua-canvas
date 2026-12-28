@@ -26,6 +26,8 @@ export interface CanvasProjectExecutionRuntime {
   channelInterruptedPlans: Set<string>
   preparingPrompt: Set<string>
   planProgress: Map<string, { done: number; total: number }>
+  /** planId → taskId → 按历史记录估出的耗时（#1434，只活在内存里） */
+  durationEstimates: Map<string, Map<string, number>>
   versionMax: Map<string, number>
   versionInitialization?: Promise<void>
 }
@@ -57,6 +59,7 @@ function createCanvasExecutionRuntime(
     channelInterruptedPlans: new Set(),
     preparingPrompt: new Set(),
     planProgress: new Map(),
+    durationEstimates: new Map(),
     versionMax: new Map(),
   }
 }
@@ -240,6 +243,7 @@ export function beginCanvasExecutionRuntimeShutdown(
       runtime.channelInterruptedPlans.clear()
       runtime.preparingPrompt.clear()
       runtime.planProgress.clear()
+      runtime.durationEstimates.clear()
       runtime.versionMax.clear()
       if (runtimes.get(projectId) !== runtime) return true
       clearCanvasRunStates(projectId)

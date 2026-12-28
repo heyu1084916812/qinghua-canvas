@@ -125,9 +125,12 @@ export function createCanvasRunCallbacks(ports: CanvasRunCallbacksPorts) {
     onTaskUpdate(planId: string, taskId: string, state: RunTaskState): void {
       const nodeId = runtime.taskToNodeMaps.get(planId)?.get(taskId)
       if (nodeId) {
+        // 估算耗时若已到手，开跑那一刻就带上（#1434）；晚到的由 trackPlanDurationEstimates 补
+        const estimateMs = state.kind === 'running' ? runtime.durationEstimates.get(planId)?.get(taskId) : undefined
+        const next = estimateMs ? { ...state, estimateMs } : state
         updateRunStates(
           store.getSnapshot().projectId,
-          (previous) => new Map(previous).set(nodeId, state),
+          (previous) => new Map(previous).set(nodeId, next),
         )
       }
       if (state.kind !== 'queued' && state.kind !== 'running') {
@@ -140,6 +143,18 @@ export function createCanvasRunCallbacks(ports: CanvasRunCallbacksPorts) {
           }
         }
       }
+    },
+    /** 渠道真实进度（#1434）：只前进不后退；整数百分比没变就不触发重渲染 */
+    onTaskProgress(planId: string, taskId: string, fraction: number): void {
+      const nodeId = runtime.taskToNodeMaps.get(planId)?.get(taskId)
+      if (!nodeId || !Number.isFinite(fraction)) return
+      updateRunStates(store.getSnapshot().projectId, (previous) => {
+        const state = previous.get(nodeId)
+        if (state?.kind !== 'running') return previous
+        const progress = Math.min(1, Math.max(state.progress ?? 0, fraction))
+        if (Math.round(progress * 100) === Math.round((state.progress ?? -1) * 100)) return previous
+        return new Map(previous).set(nodeId, { ...state, progress })
+      })
     },
     onTaskTarget(planId: string, taskId: string, targetId: string): void {
       const mapping = runtime.taskToNodeMaps.get(planId)

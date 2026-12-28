@@ -1,0 +1,456 @@
+/*
+ * 节点生成态（#1434 方向 A：光带 + 进度线）。
+ * 循环动画只有两处：`.sweep` 与 `.indeterminate`，都只改 transform；排队三点只改 opacity。
+ * 不用 backdrop-filter，不动 box-shadow / background-position。
+ */
+
+.layer {
+  --gen-sweep: color-mix(in srgb, var(--text-1) 6%, transparent);
+  --gen-track: color-mix(in srgb, var(--text-1) 8%, transparent);
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.onMedia {
+  --gen-sweep: color-mix(in srgb, var(--node-inset) 42%, transparent);
+  --gen-track: color-mix(in srgb, var(--node-inset) 36%, transparent);
+}
+
+.veil {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--node-inset) 50%, transparent);
+}
+
+.glyph {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-3);
+  opacity: 0.55;
+}
+
+.sweep {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 60%;
+  background: linear-gradient(100deg, transparent 0%, var(--gen-sweep) 50%, transparent 100%);
+  transform: translateX(-100%);
+  animation: genSweep 2.6s cubic-bezier(0.45, 0, 0.25, 1) infinite;
+}
+
+@keyframes genSweep {
+  0% {
+    transform: translateX(-100%);
+  }
+  75%,
+  100% {
+    transform: translateX(170%);
+  }
+}
+
+/* 状态胶囊：与历史版本胶囊同位置、同形状；实色底、无描边 */
+.chip {
+  position: absolute;
+  left: var(--space-2);
+  bottom: var(--space-2);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  box-sizing: border-box;
+  max-width: calc(100% - var(--space-4));
+  height: 22px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--bg-app);
+  color: var(--text-2);
+  font-family: var(--font-sans);
+  font-size: var(--fs-chip);
+  font-weight: var(--fw-chip);
+  line-height: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  font-variant-numeric: tabular-nums;
+}
+
+.onMedia .chip {
+  background: var(--node-glass-bg);
+  color: var(--node-glass-text);
+}
+
+.dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: currentColor;
+  opacity: 0.9;
+}
+
+.readout {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.sub {
+  font-weight: 500;
+  color: var(--text-3);
+}
+
+.onMedia .chip .sub {
+  color: color-mix(in srgb, var(--node-glass-text) 64%, transparent);
+}
+
+.chipDone {
+  color: var(--success);
+}
+
+.onMedia .chipDone {
+  color: var(--node-glass-text);
+}
+
+.onMedia .chipDone svg {
+  color: var(--success);
+}
+
+/* 进度线：贴节点底边，靠媒体框圆角裁切 */
+.bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  overflow: hidden;
+  background: var(--gen-track);
+}
+
+.fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  background: var(--accent);
+  transform-origin: 0 50%;
+  transform: scaleX(0);
+  transition: transform 400ms var(--ease-panel);
+}
+
+.indeterminate {
+  width: 36%;
+  transform: translateX(-100%);
+  transition: none;
+  animation: genIndeterminate 1.6s cubic-bezier(0.45, 0, 0.25, 1) infinite;
+}
+
+@keyframes genIndeterminate {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(280%);
+  }
+}
+
+.dots {
+  display: inline-flex;
+  gap: 3px;
+  margin-left: 2px;
+}
+
+.dots i {
+  width: 3px;
+  height: 3px;
+  border-radius: var(--radius-pill);
+  background: currentColor;
+  animation: genDot 1.2s ease-in-out infinite;
+}
+
+.dots i:nth-child(2) {
+  animation-delay: 0.2s;
+}
+
+.dots i:nth-child(3) {
+  animation-delay: 0.4s;
+}
+
+@keyframes genDot {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  40% {
+    opacity: 1;
+  }
+}
+
+/* 完成：进度线补满 → 淡出；胶囊停约 1.8 秒后淡出（JS 同时在 1.8 秒时移除） */
+.done .fill {
+  transform: scaleX(1);
+}
+
+.barDone {
+  animation: genFadeOut 240ms var(--ease-out) 420ms forwards;
+}
+
+.done .chip,
+.doneNote {
+  animation: genFadeLate 1800ms var(--ease-out) forwards;
+}
+
+@keyframes genFadeOut {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes genFadeLate {
+  0%,
+  78% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.doneNote {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--success);
+  font-size: var(--fs-chip);
+  font-weight: var(--fw-chip);
+  white-space: nowrap;
+}
+
+/* 新内容一次性入场：opacity 0→1 + scale 1.02→1 */
+.enter,
+.enterChild > :first-child {
+  animation: genEnter 420ms var(--ease-panel) 80ms both;
+}
+
+@keyframes genEnter {
+  from {
+    opacity: 0;
+    transform: scale(1.02);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* 失败：底部实色条（不加框），原因两行截断，就地重试 */
+.sheet {
+  position: absolute;
+  left: var(--space-2);
+  right: var(--space-2);
+  bottom: var(--space-2);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  box-sizing: border-box;
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
+  border-radius: var(--radius-control);
+  background: var(--danger-soft);
+  pointer-events: auto;
+  cursor: default;
+  animation: genRise var(--dur-panel) var(--ease-panel);
+}
+
+.sheetFill {
+  top: var(--space-2);
+  justify-content: center;
+}
+
+@keyframes genRise {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.sheetTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.sheetTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  color: var(--danger);
+  font-size: var(--fs-chip);
+  font-weight: var(--fw-chip);
+  white-space: nowrap;
+}
+
+.sheetActions {
+  display: flex;
+  flex: none;
+  gap: var(--space-1);
+}
+
+.sheetMsg {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--text-1);
+  font-size: var(--fs-chip);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  user-select: text;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.sheetFill .sheetMsg {
+  -webkit-line-clamp: 1;
+}
+
+.btn {
+  height: 24px;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-sans);
+  font-size: var(--fs-chip);
+  font-weight: var(--fw-chip);
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: opacity var(--dur-hover) var(--ease-out);
+}
+
+.btn:hover {
+  opacity: 0.88;
+}
+
+.btn:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.btnPrimary {
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+.btnSecondary {
+  background: color-mix(in srgb, var(--danger) 14%, var(--danger-soft));
+  color: var(--danger);
+}
+
+/* 音频：生成中 / 排队 / 失败都画成骨架胶囊，不再透出空态文案与「上传音频」 */
+.audioWrap {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  background: var(--node-inset);
+  border-radius: inherit;
+}
+
+.audioSkel {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  box-sizing: border-box;
+}
+
+.audioSquare {
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-control);
+  background: var(--bg-subtle);
+}
+
+.audioBody {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.audioStatus {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 16px;
+  color: var(--text-2);
+  font-size: var(--fs-label);
+  font-weight: var(--fw-chip);
+  line-height: 1.2;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.audioWave {
+  height: 12px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--text-1) 8%, transparent);
+}
+
+/* 减少动效：系统设置 + 应用内 data-motion='reduced' 两路兜底，循环动画全停 */
+:global([data-motion='reduced']) .sweep,
+:global([data-motion='reduced']) .indeterminate {
+  display: none;
+}
+
+:global([data-motion='reduced']) .dots i,
+:global([data-motion='reduced']) .sheet,
+:global([data-motion='reduced']) .enter,
+:global([data-motion='reduced']) .enterChild > :first-child,
+:global([data-motion='reduced']) .barDone,
+:global([data-motion='reduced']) .done .chip,
+:global([data-motion='reduced']) .doneNote {
+  animation: none;
+}
+
+:global([data-motion='reduced']) .fill {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sweep,
+  .indeterminate {
+    display: none;
+  }
+
+  .dots i,
+  .sheet,
+  .enter,
+  .enterChild > :first-child,
+  .barDone,
+  .done .chip,
+  .doneNote {
+    animation: none;
+  }
+
+  .fill {
+    transition: none;
+  }
+}

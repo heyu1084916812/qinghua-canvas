@@ -35,6 +35,7 @@ function setup() {
     channelInterruptedPlans: new Set<string>(),
     preparingPrompt: new Set<string>(),
     planProgress: new Map<string, { done: number; total: number }>(),
+    durationEstimates: new Map<string, Map<string, number>>(),
     versionMax: new Map<string, number>(),
   }
   const sendSystemNotify = vi.fn(async () => true)
@@ -53,7 +54,7 @@ function setup() {
     createPlacement: vi.fn(() => ({ placement: true }) as never),
     adapterKey: (channelId, groupId, kind) => `${channelId}:${groupId ?? ''}:${kind}`,
     updateRunStates: (_projectId, update) => {
-      const next = update(states as never)
+      const next = [...update(states as never)]
       states.clear()
       for (const [key, value] of next) states.set(key, value)
     },
@@ -154,5 +155,28 @@ describe('canvas run callbacks', () => {
     expect(store.notify).toHaveBeenCalledWith('生成完成：1 张', 'info')
     expect(sendSystemNotify).toHaveBeenCalledTimes(1)
     expect(sendSystemNotify).toHaveBeenCalledWith(undefined, '轻画', '生成完成：1 张')
+  })
+})
+
+describe('canvas run callbacks · 生成进度（#1434）', () => {
+  it('开跑时带上已到手的估算耗时', () => {
+    const { callbacks, runtime, states } = setup()
+    runtime.taskToNodeMaps.set('plan-1', new Map([['task-1', 'node-1']]))
+    runtime.durationEstimates.set('plan-1', new Map([['task-1', 20_000]]))
+    callbacks.onTaskUpdate('plan-1', 'task-1', { kind: 'running', startedAt: 5 })
+    expect(states.get('node-1')).toEqual({ kind: 'running', startedAt: 5, estimateMs: 20_000 })
+  })
+
+  it('真实进度只前进不后退，只改运行中的节点', () => {
+    const { callbacks, runtime, states } = setup()
+    runtime.taskToNodeMaps.set('plan-1', new Map([['task-1', 'node-1']]))
+    callbacks.onTaskProgress('plan-1', 'task-1', 0.4)
+    expect(states.get('node-1')).toBeUndefined()
+    callbacks.onTaskUpdate('plan-1', 'task-1', { kind: 'running', startedAt: 5 })
+    callbacks.onTaskProgress('plan-1', 'task-1', 0.4)
+    callbacks.onTaskProgress('plan-1', 'task-1', 0.2)
+    expect(states.get('node-1')).toEqual({ kind: 'running', startedAt: 5, progress: 0.4 })
+    callbacks.onTaskProgress('plan-1', 'task-1', 0.75)
+    expect((states.get('node-1') as { progress: number }).progress).toBe(0.75)
   })
 })

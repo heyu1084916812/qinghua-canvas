@@ -180,6 +180,15 @@ describe('FlowSurface flow action coordinator', () => {
     expect(ports.emit).toHaveBeenCalledWith('a', { type: 'open' })
   })
 
+  it('#1434 失败态「重试」与「生成」落到同一个 run 入口，不另走页面事件', () => {
+    const ports = { run: vi.fn(), cancel: vi.fn(), clearError: vi.fn(), emit: vi.fn() }
+    routeFlowNodeEvent('n1', { type: 'retry' }, ports)
+    expect(ports.run).toHaveBeenCalledTimes(1)
+    expect(ports.run).toHaveBeenCalledWith('n1')
+    expect(ports.emit).not.toHaveBeenCalled()
+    expect(ports.clearError).not.toHaveBeenCalled()
+  })
+
   it('builds marquee sessions and filters against current graph geometry', () => {
     const session = beginSelectionMarquee({
       point: { x: 0, y: 0 },

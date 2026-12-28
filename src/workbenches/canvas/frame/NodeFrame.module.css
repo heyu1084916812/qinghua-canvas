@@ -45,14 +45,15 @@
   opacity: 1;
 }
 
+/* 排队：保留虚线，改中性色（#1434：排队不是警告，不再用 --warn） */
 .frame.queued {
   border-style: dashed;
-  border-color: var(--warn);
+  border-color: var(--stroke-strong);
 }
 
+/* 失败：只换描边色，不向外扩投影（节点内禁外溢投影，见 MEMORY §3） */
 .frame.errored {
   border-color: var(--danger);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--danger) 24%, transparent);
 }
 
 /*

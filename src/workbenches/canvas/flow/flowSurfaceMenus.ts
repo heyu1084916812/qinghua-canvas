@@ -24,8 +24,9 @@ export function shouldSelectNodeForMenu(selection: readonly string[], nodeId: st
   return !selection.includes(nodeId)
 }
 
+/** 失败态「重试」与「生成」同一入口（#1434）：都落到 `exec.runNode`，预检与取消只有一套 */
 export function shouldRouteRun(event: { type: string }): boolean {
-  return event.type === 'requestRun'
+  return event.type === 'requestRun' || event.type === 'retry'
 }
 
 export function shouldRouteCancel(event: { type: string }): boolean {

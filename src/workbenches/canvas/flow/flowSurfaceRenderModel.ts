@@ -34,6 +34,10 @@ export function flowRunPresentationOf(state: RunTaskState | undefined): {
   queued: boolean
   error: string | null
   runMode: RunMode
+  /** 生成态进度三件套（#1434）：开跑时刻、渠道真实进度、历史估算耗时 */
+  startedAt?: number
+  progress: number | null
+  progressEstimateMs?: number
 } {
   const running = state?.kind === 'running'
   const queued = state?.kind === 'queued'
@@ -42,7 +46,17 @@ export function flowRunPresentationOf(state: RunTaskState | undefined): {
     state && (state.kind === 'queued' || state.kind === 'running' || state.kind === 'canceled')
       ? 'single'
       : 'idle'
-  return { running, queued, error, runMode }
+  if (state?.kind !== 'running') return { running, queued, error, runMode, progress: null }
+  return {
+    running, queued, error, runMode,
+    startedAt: state.startedAt,
+    progress: state.progress ?? null,
+    ...(state.estimateMs ? { progressEstimateMs: state.estimateMs } : {}),
+  }
+}
+
+function sameRunProgress(previous: FlowNodeData, next: ReturnType<typeof flowRunPresentationOf>): boolean {
+  return previous.startedAt === next.startedAt && previous.progress === next.progress && previous.progressEstimateMs === next.progressEstimateMs
 }
 
 export interface FlowNodeProjectionInput {
@@ -122,6 +136,7 @@ export function flowNodesFor(
       old.data.error === run.error &&
       old.data.errorKey === errorKey &&
       old.data.runMode === run.runMode &&
+      sameRunProgress(old.data, run) &&
       old.data.emit === emit &&
       sameDerivedProjection(old.data, derived)
     if (
@@ -139,6 +154,7 @@ export function flowNodesFor(
       old.data.error === run.error &&
       old.data.errorKey === errorKey &&
       old.data.runMode === run.runMode &&
+      sameRunProgress(old.data, run) &&
       old.data.emit === emit &&
       sameDerivedProjection(old.data, derived)
     ) {

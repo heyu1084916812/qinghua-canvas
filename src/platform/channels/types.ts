@@ -144,12 +144,20 @@ export type ChannelDeps = Pick<PlatformKit, 'network' | 'assets'> & {
   browserView?: PlatformKit['browserView']
 }
 
+/**
+ * 生成调用的可选回调（#1434）。不进请求体、不落库，只给界面画进度用。
+ * `onProgress` 收 0–1 的真实进度（如视频任务轮询里的 `internal_progress`）。
+ */
+export interface GenerationHooks {
+  onProgress?: (fraction: number) => void
+}
+
 export interface ChannelAdapter {
   protocol: string
   verify(config: SafeChannelConfig, signal: AbortSignal): Promise<VerifyResult>
   listModels(config: SafeChannelConfig, signal: AbortSignal): Promise<ModelCapability[]>
   generateImage(request: ImageRunRequest, signal: AbortSignal): Promise<GeneratedAsset[]>
-  generateVideo(request: VideoRunRequest, signal: AbortSignal): Promise<GeneratedAsset[]>
+  generateVideo(request: VideoRunRequest, signal: AbortSignal, hooks?: GenerationHooks): Promise<GeneratedAsset[]>
   completeText(request: TextRunRequest, signal: AbortSignal): Promise<TextResult>
   /** TTS；未实现音频能力的协议不提供 */
   generateSpeech?(request: SpeechRunRequest, signal: AbortSignal): Promise<GeneratedAsset>

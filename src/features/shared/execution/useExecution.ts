@@ -55,6 +55,8 @@ export interface ExecutionHost<TTask extends RunTask, TCommand> {
    * 带 `planId` 便于宿主在并发时精确定位本计划。
    */
   onTaskUpdate?: (planId: string, taskId: string, state: RunTaskState) => void
+  /** 渠道上报的真实进度（0–1，#1434） */
+  onTaskProgress?: (planId: string, taskId: string, fraction: number) => void
   policy?: Partial<RunPolicy>
   nextVersion?: (nodeId: string) => number
 }
@@ -127,6 +129,9 @@ export function useExecution<TTask extends RunTask, TCommand>(
            * 源节点已有素材时会另建承载节点，用户看到的就是
            * 「我没让它生成，它却在生成」（2026-09-17 实测确认）。
            */
+          onTaskProgress: (planId, taskId, fraction) => {
+            hostRef.current.onTaskProgress?.(planId, taskId, fraction)
+          },
           onTaskTarget: (planId, taskId, targetId) => {
             hostRef.current.onTaskTarget?.(planId, taskId, targetId)
           },

@@ -25,6 +25,15 @@ export interface NodeViewProps<TData extends NodeData = NodeData> {
   /** 后续波次排队中（等待上游完成后再启动，不转圈、不计时） */
   queued?: boolean
   /**
+   * 生成态进度（#1434，执行宿主按 nodeId 下发；都只在 `running` 时有值）：
+   * - `startedAt`：本次开跑时刻，读秒从这里算（切项目再回来也接得上）；
+   * - `progress`：渠道上报的真实进度 0–1（视频轮询），null = 渠道没给；
+   * - `progressEstimateMs`：按历史运行记录估出的耗时，没有真实进度时用它画进度线。
+   */
+  startedAt?: number
+  progress?: number | null
+  progressEstimateMs?: number
+  /**
    * 全局工作流运行中（本节点自身未在运行）。
    *
    * **只给生成按钮用**（产品文档 §6.8：按钮变旋转 `LoaderCircle` 并禁用），
@@ -156,6 +165,11 @@ compareWith?: string
   | { type: 'toggleUpstream'; upstreamId: string }
   | { type: 'removeOwnAsset' }
   | { type: 'dismissError' }
+  /**
+   * 失败态「重试」（#1434）：与创作面板「生成」走**同一条执行链**
+   * （画布表面把它翻成 `exec.runNode`：同一套预检、排队与取消），节点自己不另起运行。
+   */
+  | { type: 'retry' }
   | { type: 'restoreAssetHistory'; versionId: string }
   | { type: 'deleteAssetHistory'; versionId: string }
   /** 删除某一张缩略图：self = 清空自身素材，upstream = 删掉那条连线 */

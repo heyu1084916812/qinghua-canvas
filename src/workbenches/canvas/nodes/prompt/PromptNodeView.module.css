@@ -248,19 +248,29 @@
   flex: none;
 }
 
-.runningOverlay {
+.textDim,
+.textHidden {
+  transition: opacity var(--dur-panel) var(--ease-out);
+}
+
+.textDim {
+  opacity: 0.45;
+}
+
+.textHidden {
+  opacity: 0;
+}
+
+/* 撰写中骨架（#1434）：静态行，扫光由共享状态层的光带负责；不再逐行动 background-position、不再 backdrop-filter */
+.skeleton {
   position: absolute;
-  inset: 0 0 28px 0;
+  inset: var(--space-4) var(--space-4) 42px;
   z-index: 2;
   display: flex;
   flex-direction: column;
-  justify-content: flex-start;
   gap: 10px;
-  padding: var(--space-3);
   overflow: hidden;
-  background: color-mix(in srgb, var(--node-inset) 86%, transparent);
-  backdrop-filter: blur(2px);
-  box-sizing: border-box;
+  pointer-events: none;
 }
 
 .skelRow {
@@ -277,14 +287,7 @@
 .skelBar {
   height: 10px;
   border-radius: var(--radius-pill);
-  background: linear-gradient(
-    90deg,
-    color-mix(in srgb, var(--text-1) 7%, transparent) 25%,
-    color-mix(in srgb, var(--text-1) 14%, transparent) 50%,
-    color-mix(in srgb, var(--text-1) 7%, transparent) 75%
-  );
-  background-size: 200% 100%;
-  animation: promptSkelSweep 1.6s ease-in-out infinite;
+  background: color-mix(in srgb, var(--text-1) 8%, transparent);
 }
 
 .caret {
@@ -294,15 +297,6 @@
   background: var(--accent);
   flex: none;
   animation: promptCaretBlink 0.95s steps(1) infinite;
-}
-
-@keyframes promptSkelSweep {
-  0% {
-    background-position: 100% 0;
-  }
-  100% {
-    background-position: -100% 0;
-  }
 }
 
 @keyframes promptCaretBlink {
@@ -316,60 +310,22 @@
   }
 }
 
-.queuedOverlay {
-  position: absolute;
-  inset: 0;
-  z-index: 4;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: var(--space-3);
-  background: color-mix(in srgb, var(--node-inset) 76%, transparent);
-  box-sizing: border-box;
+:global([data-motion='reduced']) .caret {
+  animation: none;
 }
 
-.queued {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.queuedPill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 11px;
-  border-radius: var(--radius-pill);
-  background: color-mix(in srgb, var(--warn) 16%, transparent);
-  border: 1px solid color-mix(in srgb, var(--warn) 46%, transparent);
-  color: var(--warn);
-  font-size: var(--fs-label);
-  font-weight: var(--fw-chip);
-  white-space: nowrap;
-}
-
-.queuedDot {
-  width: 6px;
-  height: 6px;
-  border-radius: var(--radius-pill);
-  background: var(--warn);
-  animation: promptQueuedPulse 1.6s ease-in-out infinite;
-}
-
-@keyframes promptQueuedPulse {
-  0%,
-  100% {
-    opacity: 0.35;
-  }
-  50% {
-    opacity: 1;
-  }
+:global([data-motion='reduced']) .textDim,
+:global([data-motion='reduced']) .textHidden {
+  transition: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .skelBar,
-  .caret,
-  .queuedDot {
+  .caret {
     animation: none;
+  }
+
+  .textDim,
+  .textHidden {
+    transition: none;
   }
 }

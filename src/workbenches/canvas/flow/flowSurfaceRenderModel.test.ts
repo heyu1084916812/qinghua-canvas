@@ -52,6 +52,7 @@ describe('FlowSurface render model', () => {
       queued: false,
       error: null,
       runMode: 'idle',
+      progress: null,
     })
     expect(flowRunPresentationOf({ kind: 'queued' } as never)).toMatchObject({
       running: false,
@@ -70,6 +71,18 @@ describe('FlowSurface render model', () => {
       queued: false,
       runMode: 'single',
     })
+  })
+
+  it('#1434 运行中投影开跑时刻、真实进度与估算耗时；非运行态不带', () => {
+    expect(flowRunPresentationOf({ kind: 'running', startedAt: 10, progress: 0.4, estimateMs: 9000 })).toMatchObject({
+      running: true,
+      startedAt: 10,
+      progress: 0.4,
+      progressEstimateMs: 9000,
+    })
+    expect(flowRunPresentationOf({ kind: 'running', startedAt: 10 })).toMatchObject({ progress: null, startedAt: 10 })
+    expect(flowRunPresentationOf({ kind: 'running', startedAt: 10 })).not.toHaveProperty('progressEstimateMs')
+    expect(flowRunPresentationOf({ kind: 'queued' })).not.toHaveProperty('startedAt')
   })
 
   it('maps graph-level derived values by node id', () => {

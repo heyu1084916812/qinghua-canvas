@@ -50,6 +50,10 @@ export interface FlowNodeData extends FlowNodeDerivedProps, Record<string, unkno
   error: string | null
   errorKey?: number
   runMode: RunMode
+  /** 生成态进度（#1434）：见 `NodeViewProps.startedAt / progress / progressEstimateMs` */
+  startedAt?: number
+  progress?: number | null
+  progressEstimateMs?: number
   emit: (event: NodeViewEvent) => void
   /**
    * 缩放提交（绝对矩形 + 阶段）。**阶段必须带上**：`node.resize` 用 `begin/move/end`
@@ -67,7 +71,7 @@ function handlePosition(side: 'left' | 'right') {
 }
 
 function FlowNodeInner({ data, selected }: NodeProps) {
-  const { node, running, queued, error, errorKey, runMode, emit, resize, childNodes, renderChild, ...derived } =
+  const { node, running, queued, error, errorKey, runMode, emit, resize, childNodes, renderChild, startedAt, progress, progressEstimateMs, ...derived } =
     data as unknown as FlowNodeData
   const def = getNodeDefinition(node.type)
   /**
@@ -176,6 +180,9 @@ function FlowNodeInner({ data, selected }: NodeProps) {
         selected={!!selected}
         running={running}
         queued={Boolean(queued)}
+        startedAt={startedAt}
+        progress={progress}
+        progressEstimateMs={progressEstimateMs}
         globalRunning={false}
         runMode={runMode}
         error={error}
@@ -206,6 +213,9 @@ export function FlowChildFrame({
   error,
   errorKey,
   runMode,
+  startedAt,
+  progress,
+  progressEstimateMs,
   emit,
   resize,
   onFramePointerDown,
@@ -218,6 +228,9 @@ export function FlowChildFrame({
   error: string | null
   errorKey?: number
   runMode: RunMode
+  startedAt?: number
+  progress?: number | null
+  progressEstimateMs?: number
   emit: (event: NodeViewEvent) => void
   resize: (rect: Rect, phase: 'begin' | 'move' | 'end') => void
   /**
@@ -253,6 +266,9 @@ export function FlowChildFrame({
         selected={selected}
         running={running}
         queued={Boolean(queued)}
+        startedAt={startedAt}
+        progress={progress}
+        progressEstimateMs={progressEstimateMs}
         globalRunning={false}
         runMode={runMode}
         error={error}

@@ -37,6 +37,7 @@ import { cliRouteDepsOf } from './cliSourceRoute'
 import { webChannelRouteDepsOf } from './webChannelRoute'
 import { adapterKey, canceledRun, CanvasRunPreflightError, prepareCanvasRun, type CanvasRunLaunchResult, type CanvasRunPreflightFailure } from './canvasRunPreflight'
 import { useCanvasRunRecorder } from './useCanvasRunRecorder'
+import { trackPlanDurationEstimates } from './runDurationEstimates'
 import { createCanvasRunCallbacks } from './provider/runCallbacks'
 import { completeCanvasText, type CanvasTextRequest } from './provider/textExecution'
 import { applyComposeFromDraft, applySelectedSkill } from './provider/promptPreparation'
@@ -442,6 +443,9 @@ export function CanvasExecutionProvider({
       )
       const taskChannels = preflight.taskChannels
       runtime.taskToNodeMaps.set(plan.id, taskToNode)
+      // 按历史记录估耗时画进度（#1434）：后台查、不挡出图
+      void trackPlanDurationEstimates({ planId: plan.id, tasks: plan.tasks, storage: platform.storage, estimates: runtime.durationEstimates,
+        taskToNode: () => runtime.taskToNodeMaps.get(plan.id), updateRunStates: (u) => updateCanvasRunStates(store.getSnapshot().projectId, u) })
       runtime.nodeScopedRunCancellation.trackPlan(plan.id, [
         ...(originNodeId ? [originNodeId] : []),
         ...plan.tasks.map((task) => task.nodeId),
@@ -565,6 +569,7 @@ export function CanvasExecutionProvider({
         runtime.nodeScopedRunCancellation.release(plan.id)
         runtime.adapterMaps.delete(plan.id)
         runtime.taskToNodeMaps.delete(plan.id)
+        runtime.durationEstimates.delete(plan.id)
       }
       return { ok: true, planId: plan.id, executedNodeIds: [...new Set(taskToNode.values())] } as const
     },

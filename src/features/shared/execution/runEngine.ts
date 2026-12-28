@@ -13,7 +13,7 @@ import {
 } from '../../../domain/shared/execution/runRecord'
 import type { TransactionBoundary } from '../../../state/shared/types'
 import { describeError, type AppError } from '../../../shared/result'
-import type { ChannelAdapter, GeneratedAsset } from '../../../platform/channels/types'
+import type { ChannelAdapter, GeneratedAsset, GenerationHooks } from '../../../platform/channels/types'
 import { ChannelError } from '../../../platform/channels/types'
 import {
   backoffMs,
@@ -44,7 +44,11 @@ import { actualPromptOf, applyCallOrdinal } from './runPrompt'
  */
 export type RunTaskState =
   | { kind: 'queued' }
-  | { kind: 'running'; startedAt: number }
+  /**
+   * `progress`：渠道上报的真实进度（0–1，如视频轮询的 `internal_progress`）；
+   * `estimateMs`：宿主按历史运行记录估出的时长（#1434）。两者都只活在内存里、不落库。
+   */
+  | { kind: 'running'; startedAt: number; progress?: number; estimateMs?: number }
   | { kind: 'succeeded'; result: GeneratedAsset[]; duration: number }
   | { kind: 'failed'; error: AppError; attempts: number }
   | { kind: 'canceled' }
@@ -98,6 +102,8 @@ export interface RunEngineDeps<TTask extends RunTask, TCommand> {
    * 属于哪条链路，避免遍历全部计划时误改别的计划的状态。
    */
   onTaskUpdate?: (planId: string, taskId: string, state: RunTaskState) => void
+  /** 渠道上报的真实进度（0–1）；只有支持进度的渠道（如视频任务轮询）才会调用（#1434）。 */
+  onTaskProgress?: (planId: string, taskId: string, fraction: number) => void
   /**
    * 任务的实际落点（`placement.begin` 返回的 `targetId`）。
    *
@@ -183,12 +189,13 @@ function callChannel(
   adapter: ChannelAdapter,
   request: RunRequest,
   signal: AbortSignal,
+  hooks?: GenerationHooks,
 ): Promise<GeneratedAsset[]> {
   switch (request.kind) {
     case 'image':
       return adapter.generateImage(request, signal)
     case 'video':
-      return adapter.generateVideo(request, signal)
+      return adapter.generateVideo(request, signal, hooks)
     case 'text':
       throw new ChannelError({ kind: 'channel', detail: 'unsupported' })
     case 'speech': {
@@ -428,6 +435,11 @@ export async function runEngine<TTask extends RunTask, TCommand>(
 
   type PreparedTask = StartedTask & { beganCommands: TCommand[] }
 
+  const progressHooks = (taskId: string): GenerationHooks | undefined =>
+    deps.onTaskProgress
+      ? { onProgress: (fraction) => deps.onTaskProgress?.(plan.id, taskId, fraction) }
+      : undefined
+
   const executeTask = async ({
     task,
     startedAt,
@@ -466,7 +478,7 @@ export async function runEngine<TTask extends RunTask, TCommand>(
           const key = id + '/' + attempt
           let pending = batches.get(key)
           if (!pending) {
-            pending = callChannel(adapter, callRequest, deps.signal)
+            pending = callChannel(adapter, callRequest, deps.signal, progressHooks(task.id))
             batches.set(key, pending)
           }
           const outputs = await pending
@@ -487,7 +499,7 @@ export async function runEngine<TTask extends RunTask, TCommand>(
           }
           assets = [uniqueOutputs[index]!]
         } else {
-          assets = await callChannel(adapter, callRequest, deps.signal)
+          assets = await callChannel(adapter, callRequest, deps.signal, progressHooks(task.id))
         }
         const attemptFinishedAt = now()
         if (deps.signal.aborted) {

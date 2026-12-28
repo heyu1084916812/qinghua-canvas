@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import type { GenerationData } from '../../../../domain/canvas/model/node'
 import { assetBoxCorrection } from '../../../../domain/canvas/layout/assetBoxCorrection'
 import type { NodeViewProps } from '../registry'
@@ -9,6 +9,7 @@ import { getWorkspacePrefs } from '../../../../state/ui/workspacePrefs'
 import { AssetHistoryMenu } from '../../panels/AssetHistoryMenu'
 import { AssetMenu } from '../../panels/AssetMenu'
 import { IconHistory, IconReplace } from '../../toolbar/icons'
+import { GenStatusLayer, genEnterChildClass, useGenPhase } from '../../nodeStatus/GenStatusLayer'
 import styles from './GenerationNodeView.module.css'
 
 /** 生成数量：固定四项（产品文档 §6.8「1张 / 2张 / 4张 / 9张，固定四项」） */
@@ -101,48 +102,21 @@ export function GenerationNodeView(props: NodeViewProps) {
   const isAudio = assetIsAudio(mime)
   const isVideo = !isAudio && assetIsVideo(mime, data.mode)
   /**
-   * 居中覆盖层只表达**本节点自己**的状态：运行中 / 失败（§6.19.5）。
+   * 生成态只表达**本节点自己**的状态：排队 / 生成中 / 失败 / 刚完成（§6.19.5、#1434）。
    *
    * 刻意**不**渲染「全局运行中」：那是**生成按钮**的状态（§6.8 按钮在全局运行时变
    * `LoaderCircle` 并禁用），不属于节点本体。此前把 `globalRunning` 也画成本体覆盖层，
    * 于是跑任意一个节点时，画布上**所有**未参与的生成节点都跟着转圈——
    * 用户看到的是「我没让它生成，它却在生成」。
    * 节点是否在跑，只认 `props.running`（由执行宿主按 nodeId 反查，见 画布表面）。
+   * 读秒走全局共享时钟（`nodeStatus/sharedClock`），不再每个节点一个 setInterval。
    */
-  const overlay = props.error
-    ? 'error'
-    : props.running
-      ? 'running'
-      : props.queued
-        ? 'queued'
-        : null
-
-  /**
-   * 这次生成**已经跑了多少秒**（用户 2026-10-06 第 13 批第 9 条：
-   * 「改成生成中的动画，同时显示时长」）。
-   *
-   * 只认 `props.running` 的**边沿**：从"没跑"到"在跑"的那一刻起算，跑完/失败立刻归零 ——
-   * 这样它显示的是**这一次**的耗时，而不是"这个节点被打开多久了"。
-   * 500ms 一跳（而不是 1000ms）：整秒切换时不会因为取整时刻漂移而"跳两格"。
-   */
-  const [elapsed, setElapsed] = useState(0)
-  const running = props.running === true
-  useEffect(() => {
-    if (!running) {
-      setElapsed(0)
-      return
-    }
-    const startedAt = Date.now()
-    setElapsed(0)
-    const timer = window.setInterval(() => {
-      setElapsed(Math.floor((Date.now() - startedAt) / 1000))
-    }, 500)
-    return () => window.clearInterval(timer)
-  }, [running])
+  const gen = useGenPhase(props)
+  const overlay = gen.phase
 
   return (
     <div
-      className={`${styles.media} ${dropping ? styles.dropping : ''}`}
+      className={`${styles.media} ${dropping ? styles.dropping : ''} ${overlay === 'done' ? genEnterChildClass : ''}`}
       data-generation-media
       data-natural-width={data.naturalSize?.width}
       data-natural-height={data.naturalSize?.height}
@@ -262,43 +236,18 @@ export function GenerationNodeView(props: NodeViewProps) {
         </div>
       )}
 
-      {overlay && (
-        <div className={styles.overlay} data-node-status={overlay}>
-          {overlay === 'error' ? (
-            <div className={styles.errorBox}>
-              <span className={styles.errorText} data-node-error>
-                {props.error}
-              </span>
-              <button
-                type="button"
-                className={`${styles.dismissErrorBtn} nodrag`}
-                data-node-dismiss-error
-                onPointerDown={(e) => e.stopPropagation()}
-                onClick={(e) => {
-                  e.stopPropagation()
-                  props.emit({ type: 'dismissError' })
-                }}
-              >
-                {data.assetHash ? '恢复显示' : '清除提示'}
-              </button>
-            </div>
-          ) : overlay === 'queued' ? (
-            <div className={styles.queued} data-node-queued-indicator>
-              <span className={styles.queuedPill}>
-                <span className={styles.queuedDot} aria-hidden="true" />
-                等待上游完成
-              </span>
-            </div>
-          ) : (
-            <div className={styles.running} data-node-running>
-              <span className={styles.orbit} aria-hidden="true" />
-              <span className={styles.runningText} data-node-elapsed={elapsed}>
-                生成中 {elapsed}s
-              </span>
-            </div>
-          )}
-        </div>
-      )}
+      <GenStatusLayer
+        {...gen}
+        layout="media"
+        error={props.error}
+        progress={props.progress}
+        progressEstimateMs={props.progressEstimateMs}
+        onMedia={Boolean(data.assetHash && url)}
+        glyph={isVideo ? 'video' : 'image'}
+        dismissLabel={data.assetHash ? '恢复显示' : '清除'}
+        onDismiss={() => props.emit({ type: 'dismissError' })}
+        onRetry={() => props.emit({ type: 'retry' })}
+      />
 
       {resolvedBatchResult && batchResult.url ? (
         <button

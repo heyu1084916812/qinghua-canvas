@@ -8,6 +8,7 @@ import {
   agnesVideoFrameCount,
   collectVideoUrls,
   createOpenAiVideoAdapter,
+  videoTaskProgress,
   videoTaskStatus,
 } from './openaiVideo'
 import { bytesToBase64 } from './base64'
@@ -925,5 +926,40 @@ describe('视频参数 · 按模型分派（用户 2026-10-03 图三～图十一
       resolution: '720p',
     })
     expect(bodies[0]).not.toHaveProperty('duration')
+  })
+})
+
+describe('视频轮询 · 真实进度（#1434）', () => {
+  it('进度取 data.progress → internal_progress → progress，归一到 0–1，越界或缺失返回 null', () => {
+    expect(videoTaskProgress({ data: { progress: 42 } })).toBeCloseTo(0.42)
+    expect(videoTaskProgress({ internal_status: 'inference', internal_progress: 30 })).toBeCloseTo(0.3)
+    expect(videoTaskProgress({ progress: '65%' })).toBeCloseTo(0.65)
+    expect(videoTaskProgress({ progress: 140 })).toBeNull()
+    expect(videoTaskProgress({ status: 'queued' })).toBeNull()
+    expect(videoTaskProgress(null)).toBeNull()
+  })
+
+  it('★ 轮询中把 internal_progress 逐次上报给 hooks.onProgress，完成那一拍不再上报', async () => {
+    let polls = 0
+    const platform = createMemoryPlatform({
+      handler: async (req: NetworkRequest) => {
+        if (req.method === 'POST') return json(200, { task_id: 't9', video_id: 'v9', status: 'queued' })
+        if (req.url.includes('/agnesapi')) {
+          polls += 1
+          if (polls === 1) return json(200, { internal_status: 'inference', internal_progress: 30 })
+          if (polls === 2) return json(200, { internal_status: 'inference', internal_progress: 70 })
+          return json(200, { internal_status: 'completed', internal_progress: 100, url: 'https://x/v9.mp4' })
+        }
+        if (req.url.includes('v9.mp4')) return json(200, {})
+        return json(404, {})
+      },
+    })
+    const adapter = createOpenAiVideoAdapter(config, platform, { sleep: async () => {}, now: () => 0 })
+    const seen: number[] = []
+    const assets = await adapter.generateVideo(videoRequest, new AbortController().signal, {
+      onProgress: (p) => seen.push(p),
+    })
+    expect(assets).toHaveLength(1)
+    expect(seen.map((p) => Math.round(p * 100))).toEqual([30, 70])
   })
 })

@@ -74,9 +74,9 @@ function createOpenAiCompatibleAdapter(
       if (!images) throw new ChannelError({ kind: 'channel', detail: 'unsupported' })
       return images.generateImage(request, signal)
     },
-    generateVideo(request, signal) {
+    generateVideo(request, signal, hooks) {
       if (!video) throw new ChannelError({ kind: 'channel', detail: 'unsupported' })
-      return video.generateVideo(request, signal)
+      return video.generateVideo(request, signal, hooks)
     },
     completeText(request, signal) {
       if (!chat) throw new ChannelError({ kind: 'channel', detail: 'unsupported' })

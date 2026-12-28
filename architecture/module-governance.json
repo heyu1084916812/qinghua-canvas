@@ -5405,7 +5405,7 @@
     {
       "module": "src/workbenches/canvas/nodes/audio/AudioNodeView.module.css",
       "owner": "canvas-nodes-ui",
-      "responsibility": "专有音频节点空态、拖入态、生成中计时环与错误覆盖层样式，严格使用主题令牌。",
+      "responsibility": "专有音频节点空态、拖入态、加载与素材操作样式（生成态交给共享状态层 GenStatusLayer，#1434），严格使用主题令牌。",
       "owns": [
         "音频节点壳内布局样式"
       ],
@@ -5415,7 +5415,6 @@
       "publicApi": [
         "CSS_MODULE:AudioNodeView 局部样式域",
         "CSS_CLASS:root",
-        "CSS_CLASS:rootRunning",
         "CSS_CLASS:dropping",
         "CSS_CLASS:emptyWrap",
         "CSS_CLASS:emptyLead",
@@ -5423,17 +5422,176 @@
         "CSS_CLASS:uploadBtn",
         "CSS_CLASS:loading",
         "CSS_CLASS:assetActions",
-        "CSS_CLASS:assetMenuTrigger",
-        "CSS_CLASS:overlay",
-        "CSS_CLASS:running",
-        "CSS_CLASS:orbit",
-        "CSS_CLASS:runningText",
-        "CSS_CLASS:errorText"
+        "CSS_CLASS:assetMenuTrigger"
       ],
       "test": [
         "src/workbenches/canvas/nodes/audio/AudioNodeView.test.ts"
       ],
       "budget": 200
+    },
+    {
+      "module": "src/domain/shared/execution/runDurationEstimate.ts",
+      "owner": "shared-execution-domain",
+      "responsibility": "按历史运行记录估算一次生成的耗时与进度（#1434）：取同渠道同模型最近成功记录的耗时中位数，不足时退到同模型，进度封顶 95% 直到真正完成。",
+      "owns": [
+        "成功运行记录到耗时样本的提取（含多次尝试取最后一次成功）",
+        "渠道 + 模型 / 仅模型两级的近期中位数估算",
+        "已用时到估算进度的换算与 95% 封顶"
+      ],
+      "doesNotOwn": [
+        "运行记录的读取与持久化",
+        "进度条的绘制"
+      ],
+      "publicApi": [
+        "RUN_DURATION_RECORD_FIELDS",
+        "RunDurationRecordLike",
+        "RunDurationSample",
+        "RunDurationEstimate",
+        "RunDurationEstimateOptions",
+        "ESTIMATED_PROGRESS_CAP",
+        "runDurationSamplesOf",
+        "estimateRunDurationMs",
+        "estimatedRunProgress"
+      ],
+      "test": [
+        "src/domain/shared/execution/runDurationEstimate.test.ts"
+      ],
+      "budget": 130
+    },
+    {
+      "module": "src/workbenches/canvas/execution/runDurationEstimates.ts",
+      "owner": "canvas-execution-provider",
+      "responsibility": "在画布执行宿主里为每个开跑的任务按渠道与模型查历史耗时，挂上估算时长供节点生成态画进度（#1434）。",
+      "owns": [
+        "按任务读取最近运行记录并计算估算时长",
+        "运行计划开跑时批量登记估算"
+      ],
+      "doesNotOwn": [
+        "估算算法本身（见 domain/shared/execution/runDurationEstimate）",
+        "运行引擎调度"
+      ],
+      "publicApi": [
+        "DURATION_RECORD_LIMIT",
+        "DurationEstimateTask",
+        "withDurationEstimates",
+        "trackPlanDurationEstimates"
+      ],
+      "test": [
+        "src/workbenches/canvas/execution/runDurationEstimates.test.ts"
+      ],
+      "budget": 110
+    },
+    {
+      "module": "src/workbenches/canvas/nodeStatus/sharedClock.ts",
+      "owner": "canvas-nodes-ui",
+      "responsibility": "全画布共用的一只读秒时钟（#1434）：所有生成中的节点订阅同一个计时器，替代每个节点各开一个 setInterval。",
+      "owns": [
+        "共享计时器的订阅 / 退订与按需启停",
+        "当前时刻读取与订阅数统计（供测试）",
+        "React 订阅钩子"
+      ],
+      "doesNotOwn": [
+        "读秒文字的格式与绘制",
+        "运行状态"
+      ],
+      "publicApi": [
+        "CLOCK_TICK_MS",
+        "subscribeSharedClock",
+        "sharedClockNow",
+        "sharedClockStats",
+        "useSharedClock"
+      ],
+      "test": [
+        "src/workbenches/canvas/nodeStatus/sharedClock.test.ts"
+      ],
+      "budget": 70
+    },
+    {
+      "module": "src/workbenches/canvas/nodeStatus/GenStatusLayer.tsx",
+      "owner": "canvas-nodes-ui",
+      "responsibility": "图片 / 视频 / 提示词 / 音频节点共用的生成态层（#1434 方向 A）：排队、生成中（真实进度或按历史耗时估算）、完成停留后淡出、失败原因与重试 / 清除。",
+      "owns": [
+        "生成阶段状态机（排队 → 生成中 → 完成停留 → 空闲 / 失败）",
+        "光带、进度线、状态胶囊、失败条的渲染与测试钩子",
+        "新素材入场类"
+      ],
+      "doesNotOwn": [
+        "运行调度与重试执行（走画布表面的 exec.runNode）",
+        "各节点自己的内容布局"
+      ],
+      "publicApi": [
+        "GenRunInput",
+        "GenPhase",
+        "GEN_DONE_HOLD_MS",
+        "GenPhaseState",
+        "useGenPhase",
+        "genProgressAt",
+        "RunReadout",
+        "QueuedDots",
+        "GenStatusLayerProps",
+        "GenStatusLayer",
+        "GenDoneNote",
+        "genEnterClass",
+        "genEnterChildClass"
+      ],
+      "test": [
+        "src/workbenches/canvas/nodeStatus/GenStatusLayer.test.ts",
+        "src/workbenches/canvas/nodeStatus/nodeViewsGenStatus.test.ts"
+      ],
+      "budget": 380
+    },
+    {
+      "module": "src/workbenches/canvas/nodeStatus/GenStatusLayer.module.css",
+      "owner": "canvas-nodes-ui",
+      "responsibility": "生成态层样式（#1434 方向 A）：低对比光带、2px 进度线、实色状态胶囊、失败条与入场过渡，动画只改 transform / opacity，减少动效时循环全停。",
+      "owns": [
+        "生成态各部件的布局、颜色令牌与动画"
+      ],
+      "doesNotOwn": [
+        "节点外框排队 / 失败描边（见 NodeFrame.module.css）"
+      ],
+      "publicApi": [
+        "CSS_MODULE:GenStatusLayer 生成态样式域",
+        "CSS_CLASS:sweep",
+        "CSS_CLASS:indeterminate",
+        "CSS_CLASS:layer",
+        "CSS_CLASS:onMedia",
+        "CSS_CLASS:veil",
+        "CSS_CLASS:glyph",
+        "CSS_CLASS:chip",
+        "CSS_CLASS:dot",
+        "CSS_CLASS:readout",
+        "CSS_CLASS:sub",
+        "CSS_CLASS:chipDone",
+        "CSS_CLASS:bar",
+        "CSS_CLASS:fill",
+        "CSS_CLASS:dots",
+        "CSS_CLASS:done",
+        "CSS_CLASS:barDone",
+        "CSS_CLASS:doneNote",
+        "CSS_CLASS:enter",
+        "CSS_CLASS:enterChild",
+        "CSS_CLASS:sheet",
+        "CSS_CLASS:sheetFill",
+        "CSS_CLASS:sheetTop",
+        "CSS_CLASS:sheetTitle",
+        "CSS_CLASS:sheetActions",
+        "CSS_CLASS:sheetMsg",
+        "CSS_CLASS:btn",
+        "CSS_CLASS:btnPrimary",
+        "CSS_CLASS:btnSecondary",
+        "CSS_CLASS:audioWrap",
+        "CSS_CLASS:audioSkel",
+        "CSS_CLASS:audioSquare",
+        "CSS_CLASS:audioBody",
+        "CSS_CLASS:audioStatus",
+        "CSS_CLASS:audioWave"
+      ],
+      "test": [
+        "src/workbenches/canvas/nodeStatus/GenStatusLayer.test.ts",
+        "scripts/check-theme.mjs"
+      ],
+      "budget": 480
     },
     {
       "module": "src/workbenches/canvas/panels/creation/CreationPanelBase.module.css",
@@ -6528,7 +6686,7 @@
       "test": [
         "src/workbenches/canvas/execution/provider/runCallbacks.test.ts"
       ],
-      "budget": 175
+      "budget": 200
     },
     {
       "module": "src/workbenches/canvas/execution/provider/textExecution.ts",
@@ -7490,7 +7648,7 @@
       "test": [
         "src/workbenches/canvas/flow/flowSurfaceRenderModel.test.ts"
       ],
-      "budget": 290
+      "budget": 320
     },
     {
       "module": "src/workbenches/ecommerce/studio/EcommerceStudioCategoryRail.tsx",

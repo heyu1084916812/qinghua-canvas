@@ -4,6 +4,7 @@ import type { PromptData } from '../../../../domain/canvas/model/node'
 import { MarkdownBlocks } from '../../text/MarkdownBlocks'
 import { Icon, PenLine } from '../../../../ui/icon'
 import { IconPrompt } from '../../toolbar/icons'
+import { GenDoneNote, GenStatusLayer, QueuedDots, RunReadout, genEnterClass, useGenPhase } from '../../nodeStatus/GenStatusLayer'
 import styles from './PromptNodeView.module.css'
 
 export function promptOwnsWheel(renderedHeight: number, overflowing: boolean): boolean {
@@ -80,20 +81,11 @@ export function PromptNodeView(props: NodeViewProps) {
     return () => root.removeEventListener('wheel', onWheel, true)
   }, [editing])
 
-  const isRunning = props.running === true
-  const [elapsed, setElapsed] = useState(0)
-  useEffect(() => {
-    if (!isRunning) {
-      setElapsed(0)
-      return
-    }
-    const startedAt = Date.now()
-    setElapsed(0)
-    const timer = window.setInterval(() => {
-      setElapsed(Math.floor((Date.now() - startedAt) / 1000))
-    }, 500)
-    return () => window.clearInterval(timer)
-  }, [isRunning])
+  /** 生成态（#1434）：只认 `props.running`；读秒走共享时钟，只重渲染底栏那个读数 */
+  const gen = useGenPhase(props)
+  const isRunning = gen.phase === 'running'
+  const textTone =
+    gen.phase === 'running' ? styles.textHidden : gen.phase === 'queued' || gen.phase === 'error' ? styles.textDim : gen.phase === 'done' ? genEnterClass : ''
 
   const onBodyDoubleClick = () => {
     if (!editing) {
@@ -148,7 +140,7 @@ export function PromptNodeView(props: NodeViewProps) {
         />
       ) : (
         <div
-          className={styles.text}
+          className={textTone ? `${styles.text} ${textTone}` : styles.text}
           ref={bodyRef}
           data-prompt-scroll
           onDoubleClick={onBodyDoubleClick}
@@ -162,47 +154,48 @@ export function PromptNodeView(props: NodeViewProps) {
       )}
       <div className={isRunning ? `${styles.footer} ${styles.footerBusy}` : styles.footer}>
         {isRunning ? (
-          <span
-            className={`${styles.count} ${styles.countRunning}`}
-            data-prompt-count
-            data-node-elapsed={elapsed}
-          >
+          <span className={`${styles.count} ${styles.countRunning}`} data-prompt-count>
             <Icon icon={PenLine} px={13} />
-            <span>撰写中 {elapsed}s</span>
+            <RunReadout verb="撰写中" runStart={gen.runStart} progress={props.progress} estimateMs={props.progressEstimateMs} />
           </span>
-        ) : (
-          <span className={styles.count} data-prompt-count>
-            {(data.text ?? '').length} 字
+        ) : gen.phase === 'queued' ? (
+          <span className={`${styles.count} ${styles.countRunning}`} data-prompt-count data-node-status="queued" data-node-queued-indicator>
+            等待上游完成
+            <QueuedDots />
           </span>
+        ) : gen.phase === 'error' ? null : (
+          <>
+            <span className={styles.count} data-prompt-count>
+              {(data.text ?? '').length} 字
+            </span>
+            {gen.phase === 'done' ? <GenDoneNote seconds={gen.doneSeconds ?? 0} /> : null}
+          </>
         )}
       </div>
-      {!isRunning && props.queued && (
-        <div className={styles.queuedOverlay} data-node-status="queued">
-          <div className={styles.queued} data-node-queued-indicator>
-            <span className={styles.queuedPill}>
-              <span className={styles.queuedDot} aria-hidden="true" />
-              等待上游完成
-            </span>
-          </div>
-        </div>
-      )}
       {isRunning && (
-        <div className={styles.runningOverlay} data-node-status="running" data-node-running>
+        <div className={styles.skeleton} aria-hidden="true">
           {promptSkeletonRowsFor(props.node.h).map((row, idx) => (
             <div
               key={idx}
               className={row.paraBreak ? `${styles.skelRow} ${styles.skelParaBreak}` : styles.skelRow}
               data-prompt-skel-row
             >
-              <span
-                className={styles.skelBar}
-                style={{ width: `${row.widthPct}%`, animationDelay: `${(idx % 6) * 110}ms` }}
-              />
+              <span className={styles.skelBar} style={{ width: `${row.widthPct}%` }} />
               {row.isLast ? <span className={styles.caret} aria-hidden="true" /> : null}
             </div>
           ))}
         </div>
       )}
+      <GenStatusLayer
+        {...gen}
+        layout="prompt"
+        error={props.error}
+        progress={props.progress}
+        progressEstimateMs={props.progressEstimateMs}
+        errorTitle="撰写失败"
+        onDismiss={() => props.emit({ type: 'dismissError' })}
+        onRetry={() => props.emit({ type: 'retry' })}
+      />
     </div>
   )
 }

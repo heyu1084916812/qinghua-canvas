@@ -1453,3 +1453,26 @@ describe('runEngine / 语音任务', () => {
     )
   })
 })
+
+describe('runEngine / 真实进度透传（#1434）', () => {
+  it('视频渠道 hooks.onProgress → deps.onTaskProgress(planId, taskId, fraction)', async () => {
+    const plan = makePlan()
+    plan.tasks[0]!.request = { ...plan.tasks[0]!.request, kind: 'video' }
+    const seen: [string, string, number][] = []
+    await runEngine(plan, {
+      projectId: 'p', signal: new AbortController().signal, recordScope: scopeOf,
+      channelResolver: () => ({
+        protocol: 'mock',
+        async generateVideo(_req: RunRequest, _signal: AbortSignal, hooks?: { onProgress?: (p: number) => void }) {
+          hooks?.onProgress?.(0.3)
+          hooks?.onProgress?.(0.8)
+          return [{ hash: 'v1', mime: 'video/mp4', bytes: new Uint8Array(1) }]
+        },
+      }) as never,
+      writeBack: () => {},
+      placement: { begin: t => ({ targetId: t.id, commands: [] }), commit: () => [], shouldCollect: () => false, record: () => null, finalize: () => [] },
+      onTaskProgress: (planId, taskId, fraction) => seen.push([planId, taskId, fraction]),
+    })
+    expect(seen).toEqual([['plan_1', 'task_1', 0.3], ['plan_1', 'task_1', 0.8]])
+  })
+})

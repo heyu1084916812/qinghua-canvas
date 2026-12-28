@@ -587,11 +587,8 @@ function FlowSurfaceInner({
           key={child.id}
           child={child}
           selected={selection.includes(child.id)}
-          running={run.running}
-          queued={run.queued}
-          error={run.error}
+          {...run}
           errorKey={rawState?.kind === 'failed' ? rawState.attempts : 0}
-          runMode={run.runMode}
           emit={emitForNode(child.id)}
           resize={(rect, phase) => store.dispatch({ kind: 'node.resize', id: child.id, rect, phase })}
           onFramePointerDown={(e) => onChildPointerDown(e, child.id)}

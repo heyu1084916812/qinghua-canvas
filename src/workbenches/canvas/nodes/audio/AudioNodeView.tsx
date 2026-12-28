@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import type { AudioData } from '../../../../domain/canvas/model/node'
 import { useAssetMeta } from '../../../../features/shared/assets/index'
 import { Icon, Music } from '../../../../ui/icon'
 import { IconReplace } from '../../toolbar/icons'
 import { AudioCapsulePlayer } from '../../media/AudioCapsulePlayer'
 import { AssetMenu } from '../../panels/AssetMenu'
+import { GenStatusLayer, genEnterChildClass, useGenPhase } from '../../nodeStatus/GenStatusLayer'
 import type { NodeViewProps } from '../registry'
 import styles from './AudioNodeView.module.css'
 
@@ -12,7 +13,8 @@ import styles from './AudioNodeView.module.css'
  * 专有音频节点视图（方案 B · 极简音频胶囊，#1307）。
  *
  * - 空态：紧凑横向提示区 +「上传音频」按钮，支持拖入音频文件；
- * - 有内容：渲染 `AudioCapsulePlayer` 声波胶囊（接入全局音视频单播互斥总线）。
+ * - 有内容：渲染 `AudioCapsulePlayer` 声波胶囊（接入全局音视频单播互斥总线）；
+ * - 排队 / 生成中 / 失败：共享状态层画骨架胶囊（#1434），空态文案与「上传音频」不再透出来。
  */
 export function AudioNodeView(props: NodeViewProps) {
   const data = props.node.data as AudioData
@@ -20,31 +22,12 @@ export function AudioNodeView(props: NodeViewProps) {
   const [dropping, setDropping] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const [triggerEl, setTriggerEl] = useState<HTMLButtonElement | null>(null)
-  const [elapsed, setElapsed] = useState(0)
-  const running = props.running === true
-  useEffect(() => {
-    if (!running) {
-      setElapsed(0)
-      return
-    }
-    const startedAt = Date.now()
-    setElapsed(0)
-    const timer = setInterval(() => {
-      setElapsed(Math.floor((Date.now() - startedAt) / 1000))
-    }, 500)
-    return () => clearInterval(timer)
-  }, [running])
-  const overlay = props.error
-    ? 'error'
-    : running
-      ? 'running'
-      : props.queued
-        ? 'queued'
-        : null
+  const gen = useGenPhase(props)
+  const busy = gen.phase === 'queued' || gen.phase === 'running' || gen.phase === 'error'
 
   return (
     <div
-      className={`${styles.root} ${dropping ? styles.dropping : ''} ${running ? styles.rootRunning : ''}`}
+      className={`${styles.root} ${dropping ? styles.dropping : ''} ${gen.phase === 'done' ? genEnterChildClass : ''}`}
       data-audio-node
       onDragOver={(e) => {
         if (!e.dataTransfer.types.includes('Files')) return
@@ -73,7 +56,7 @@ export function AudioNodeView(props: NodeViewProps) {
               nodeId={props.node.id}
               durationHintSec={data.durationSec}
             />
-            {props.selected && (
+            {props.selected && !busy && (
               <div className={styles.assetActions} data-node-asset-actions>
                 <button
                   ref={setTriggerEl}
@@ -120,7 +103,7 @@ export function AudioNodeView(props: NodeViewProps) {
         ) : (
           <div className={styles.loading} data-node-asset-loading />
         )
-      ) : (
+      ) : busy ? null : (
         <div className={styles.emptyWrap} data-audio-empty>
           <span className={styles.emptyLead}>
             <Icon icon={Music} px={16} />
@@ -140,41 +123,16 @@ export function AudioNodeView(props: NodeViewProps) {
           </button>
         </div>
       )}
-      {overlay && (
-        <div className={styles.overlay} data-node-status={overlay}>
-          {overlay === 'error' ? (
-            <div className={styles.errorRow}>
-              <span className={styles.errorText} data-node-error title={props.error ?? undefined}>
-                {props.error}
-              </span>
-              <button
-                type="button"
-                className={`${styles.dismissErrorBtn} nodrag`}
-                data-node-dismiss-error
-                onPointerDown={(e) => e.stopPropagation()}
-                onClick={(e) => {
-                  e.stopPropagation()
-                  props.emit({ type: 'dismissError' })
-                }}
-              >
-                {data.assetHash ? '恢复' : '清除'}
-              </button>
-            </div>
-          ) : overlay === 'queued' ? (
-            <div className={styles.running} data-node-queued-indicator>
-              <span className={styles.queuedDot} aria-hidden="true" />
-              <span className={styles.queuedText}>等待上游完成</span>
-            </div>
-          ) : (
-            <div className={styles.running} data-node-running>
-              <span className={styles.orbit} aria-hidden="true" />
-              <span className={styles.runningText} data-node-elapsed={elapsed}>
-                生成中 {elapsed}s
-              </span>
-            </div>
-          )}
-        </div>
-      )}
+      <GenStatusLayer
+        {...gen}
+        layout="audio"
+        error={props.error}
+        progress={props.progress}
+        progressEstimateMs={props.progressEstimateMs}
+        dismissLabel={data.assetHash ? '恢复' : '清除'}
+        onDismiss={() => props.emit({ type: 'dismissError' })}
+        onRetry={() => props.emit({ type: 'retry' })}
+      />
     </div>
   )
 }

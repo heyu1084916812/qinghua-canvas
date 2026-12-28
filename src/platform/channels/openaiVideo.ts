@@ -297,6 +297,21 @@ export function videoTaskStatus(raw: unknown): string {
   return typeof value === 'string' ? value.trim().toUpperCase() : ''
 }
 
+/**
+ * 任务进度（#1434）：`data.progress` → Agnes 的 `internal_progress` → 顶层 `progress`。
+ * 服务端给的是 0–100（偶见 `"30%"` 字符串），这里归一成 0–1；读不到或越界返回 null（不猜）。
+ */
+export function videoTaskProgress(raw: unknown): number | null {
+  if (!raw || typeof raw !== 'object') return null
+  const obj = raw as Record<string, unknown>
+  const data = obj.data && typeof obj.data === 'object' ? (obj.data as Record<string, unknown>) : null
+  for (const value of [data?.progress, obj.internal_progress, obj.progress]) {
+    const n = typeof value === 'number' ? value : typeof value === 'string' ? Number.parseFloat(value) : Number.NaN
+    if (Number.isFinite(n) && n >= 0 && n <= 100) return n / 100
+  }
+  return null
+}
+
 /** 失败原因：尽量把服务端原话带出来，只报「失败」等于没说 */
 function failureReasonOf(raw: unknown): string {
   if (!raw || typeof raw !== 'object') return ''
@@ -398,6 +413,7 @@ export function createOpenAiVideoAdapter(
     videoId: string | null,
     model: string,
     signal: AbortSignal,
+    onProgress?: (fraction: number) => void,
   ): Promise<unknown> => {
     /**
      * 候选顺序照官方推荐排：`/agnesapi?video_id=` 在前，再回落两条 REST 路由。
@@ -453,6 +469,8 @@ export function createOpenAiVideoAdapter(
         const urls = collectVideoUrls(payload)
         const status = videoTaskStatus(payload)
         if (SUCCESS_STATUS.has(status) || urls.length > 0) return payload
+        const progress = videoTaskProgress(payload)
+        if (progress !== null && !FAILURE_STATUS.has(status)) onProgress?.(progress)
         if (FAILURE_STATUS.has(status)) {
           throw acceptedAfterSubmit(
             `视频任务 ${taskId} 已提交但失败：${failureReasonOf(payload) || '视频任务失败'}`,
@@ -481,7 +499,7 @@ export function createOpenAiVideoAdapter(
       signal,
     )
 
-  const generateVideo: ChannelAdapter['generateVideo'] = async (request, signal) => {
+  const generateVideo: ChannelAdapter['generateVideo'] = async (request, signal, hooks) => {
     /**
      * **发出去之前按模型能力收口**（用户 2026-10-03：「每个视频模型应该有的参数单独做，
      * 因为有些模型他不支持」）。值域来自 `videoParamsFor`（Agnes 官方文档）。
@@ -703,7 +721,7 @@ export function createOpenAiVideoAdapter(
         throw acceptedAfterSubmit('视频任务已提交，但响应里没有 task_id')
       }
       const videoId = typeof submitted?.video_id === 'string' ? submitted.video_id : null
-      return poll(taskId, videoId, request.model, signal)
+      return poll(taskId, videoId, request.model, signal, hooks?.onProgress)
     })()
 
     const urls = collectVideoUrls(final)
