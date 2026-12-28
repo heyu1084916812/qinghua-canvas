@@ -95,7 +95,8 @@ export function heightFromContentOf(node: NodeSnapshot): boolean {
  * 最小尺寸优先但**不破坏比例**：任一轴不足时整体按比例抬升（同乘一个 ≥1 的因子），
  * 不做逐轴 `Math.max`——那会在贴近最小尺寸时把比例掰歪。
  *
- * 返回矩形锚定 base 的左上角（x/y 不变），与自由缩放的锚点语义一致。
+ * 锚点 = **被拖角的对角**（缺省 `se` ⇒ 左上不动，与键盘缩放、老调用一致）。
+ * 用户 2026-12-28：节点四角都要能按比例缩放 ⇒ 拖 `nw` 时右下不动，位移按「往外拉为正」折算。
  */
 export function lockedResize(
   base: Rect,
@@ -103,7 +104,12 @@ export function lockedResize(
   dy: number,
   min: { w: number; h: number },
   ratio: number,
+  corner: ResizeCorner = 'se',
 ): Rect {
+  const west = corner === 'sw' || corner === 'nw'
+  const north = corner === 'ne' || corner === 'nw'
+  if (west) dx = -dx
+  if (north) dy = -dy
   const byWidth = Math.abs(dx / base.w) >= Math.abs(dy / base.h)
   // 主导轴先夹住自己的最小值：拖到越过左上时 along 可能 ≤ 0，会让除比例后的另一轴变负
   const driveMin = byWidth ? min.w : min.h
@@ -111,7 +117,9 @@ export function lockedResize(
   const w = byWidth ? along : along * ratio
   const h = byWidth ? along / ratio : along
   const f = Math.max(1, min.w / w, min.h / h)
-  return { x: base.x, y: base.y, w: w * f, h: h * f }
+  const W = w * f
+  const H = h * f
+  return { x: west ? base.x + base.w - W : base.x, y: north ? base.y + base.h - H : base.y, w: W, h: H }
 }
 
 /**

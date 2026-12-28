@@ -244,6 +244,33 @@
   background: var(--bg-hover);
 }
 
+/*
+ * 四角小把柄（用户 2026-12-28 图五）：选中时在四个角上各显一个 8px 实心小方块，
+ * 中心落在节点框的角点上；它只是提示，不接指针（命中仍是外面那块 14px 区域）。
+ */
+.resizeHandle::before {
+  position: absolute;
+  z-index: 5;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--stroke-focus);
+  content: "";
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 160ms var(--ease-panel);
+}
+
+.frame.selected .resizeHandle::before,
+.resizeHandle:hover::before {
+  opacity: 1;
+}
+
+.cornerSe::before { right: -4px; bottom: -4px; }
+.cornerSw::before { left: -4px; bottom: -4px; }
+.cornerNe::before { right: -4px; top: -4px; }
+.cornerNw::before { left: -4px; top: -4px; }
+
 /* 右下（历史唯一的那只）：对角是左上 */
 .cornerSe {
   right: 0;

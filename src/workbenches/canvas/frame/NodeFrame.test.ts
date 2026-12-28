@@ -89,12 +89,15 @@ describe('NodeFrame 缩放手柄', () => {
    * `data-node-resize-handle`（无值）**只在右下那只上**是契约 ——
    * 老探针 / `audit-doc.mjs` / 冒烟都按它取"那个手柄"，四只都挂会让它们命中多元素。
    */
-  it('传 resizeCorners 时四角各一只手柄；缺省仍只有右下', () => {
-    const four = renderFrame({ corners: ['se', 'sw', 'ne', 'nw'] })
+  it('缺省四角各一只手柄（用户 2026-12-28：节点四周都要能缩放）；右下锚点仍只有一个', () => {
+    const four = renderFrame()
     expect([...four.matchAll(/data-node-resize-corner="(\w+)"/g)].map((m) => m[1])).toEqual(['se', 'sw', 'ne', 'nw'])
     expect([...four.matchAll(/data-node-resize-handle/g)]).toHaveLength(1)
+    // 有内容的图片（锁比）也是四角
+    const locked = renderFrame({ type: 'generation', data: { assetHash: 'h', naturalSize: { width: 1600, height: 900 } } })
+    expect([...locked.matchAll(/data-node-resize-corner="(\w+)"/g)].map((m) => m[1])).toEqual(['se', 'sw', 'ne', 'nw'])
 
-    const one = renderFrame()
+    const one = renderFrame({ corners: ['se'] })
     expect([...one.matchAll(/data-node-resize-corner="(\w+)"/g)].map((m) => m[1])).toEqual(['se'])
   })
 

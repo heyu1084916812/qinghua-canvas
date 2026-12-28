@@ -7,6 +7,7 @@ import {
   aspectLockedResize,
   freeResize,
   lockedResize,
+  RESIZE_CORNERS,
   type ResizeCorner,
 } from '../../../domain/canvas/nodeSpecs/resizeLock'
 import { useCanvasStore, useSelection } from '../storeContext'
@@ -172,13 +173,12 @@ export function NodeFrame(props: NodeFrameProps) {
   /** 缩放锁的**解析值**（与手柄的 `move` 里保持一致：组件内只解析一次） */
   const resizeLock = props.resizeLock ?? 'free'
   /**
-   * 实际渲染哪几只角的手柄。比例锁 / 高度归内容的节点强制只有右下：
-   * 等比锚点与"高度不吃纵向位移"两条都只按右下角推导（见 `resizeCorners` 的说明）。
+   * 实际渲染哪几只角的手柄：**缺省四角**（用户 2026-12-28：「节点四周要能出现小把柄，能按比例缩放，
+   * 之前只能朝右下角缩放」）。锁比节点四角都等比，锚点是被拖角的对角（`lockedResize` 的 `corner`）。
+   * 只有高度归内容的节点（循环）仍只有右下：它只吃横向位移、高度交给内容写回。
    */
   const resizeCorners: readonly ResizeCorner[] =
-    resizeLock !== 'free' || props.heightFromContent === true
-      ? ['se']
-      : props.resizeCorners ?? ['se']
+    props.heightFromContent === true ? ['se'] : props.resizeCorners ?? RESIZE_CORNERS
   const store = useCanvasStore()
   /**
    * 产物像素（用户 2026-09-17）：**挂在节点外**的右上角、与节点名同一排。
@@ -218,8 +218,10 @@ export function NodeFrame(props: NodeFrameProps) {
       const dx = (ev.clientX - startX) / scale
       /** 高度归内容的节点：纵向位移**整份丢掉**（不是取一半），高度交给内容同步 */
       const dy = ((ev.clientY - startY) / scale) * (heightFromContent ? 0 : 1)
-      if (ratio !== null) {
-        latest = lockedResize(base, dx, dy, minSize, ratio)
+      /** 自由缩放的节点按住 Shift = 保持按下时的比例（与常见设计工具一致） */
+      const held = ratio ?? (ev.shiftKey && !heightFromContent && !props.lockAspect ? base.w / base.h : null)
+      if (held !== null) {
+        latest = lockedResize(base, dx, dy, minSize, held, corner)
       } else if (heightFromContent) {
         /** 高度归内容的节点只吃横向位移（纵向由内容写回），且只可能拖右下角 */
         latest = {

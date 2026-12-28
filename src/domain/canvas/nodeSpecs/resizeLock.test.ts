@@ -202,3 +202,29 @@ describe('aspectLockedResize / 批量框的等比锁', () => {
     expect(r.h).toBe(grid.h)
   })
 })
+
+describe('lockedResize 四角（用户 2026-12-28：四角都能按比例缩放）', () => {
+  const base = { x: 100, y: 100, w: 400, h: 300 }
+  const min = { w: 100, h: 75 }
+  it('拖左上往外拉：右下角不动、比例不变', () => {
+    const r = lockedResize(base, -80, -10, min, 4 / 3, 'nw')
+    expect(r.w).toBeCloseTo(480)
+    expect(r.h).toBeCloseTo(360)
+    expect(r.x + r.w).toBeCloseTo(500)
+    expect(r.y + r.h).toBeCloseTo(400)
+  })
+  it('拖右上：左下角不动；拖左下：右上角不动', () => {
+    const ne = lockedResize(base, 40, 0, min, 4 / 3, 'ne')
+    expect([ne.x, ne.y + ne.h]).toEqual([100, 400])
+    expect(ne.w / ne.h).toBeCloseTo(4 / 3)
+    const sw = lockedResize(base, -40, 0, min, 4 / 3, 'sw')
+    expect([sw.x + sw.w, sw.y]).toEqual([500, 100])
+    expect(sw.w).toBeCloseTo(440)
+  })
+  it('往里收到最小尺寸：按比例停住、对角仍不动', () => {
+    const r = lockedResize(base, 9999, 9999, min, 4 / 3, 'nw')
+    expect(r.w).toBeCloseTo(100)
+    expect(r.h).toBeCloseTo(75)
+    expect(r.x + r.w).toBeCloseTo(500)
+  })
+})
