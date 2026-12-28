@@ -1,0 +1,766 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>轻画 · 节点漏扫描边（#1441，循环节点优先）样稿</title>
+<style>
+  /* ===== 令牌：逐项复制自 src/ui/tokens.css（浅 / 深两套），样稿不自造色 ===== */
+  :root {
+    --bg-canvas: #ffffff; --bg-app: #f5f5f5; --bg-surface: #ffffff; --bg-subtle: #f5f5f5;
+    --bg-hover: #ececec; --bg-selected: #e2e2e2;
+    --ctl-on-card: #f5f5f5; --ctl-on-card-hover: #ececec;
+    --node-fill: #ffffff; --node-inset: #ffffff; --node-control: #dfdfdf; --node-control-hover: #d5d5d5;
+    --node-border: #d7d7d7; --node-border-inner: #d0d0d0;
+    --node-contrast-bg: #171716; --node-contrast-text: #ffffff;
+    --node-contrast-hover: color-mix(in srgb, #171716 88%, #ffffff);
+    --group-bg-slate: #e4e3e0;
+    --stroke: #e2e2e2; --stroke-strong: #cccccc;
+    --canvas-tone: #f0efed; --canvas-dot: #dad8d4;
+    --text-1: #171717; --text-2: #6f6f6f; --text-3: #9a9a9a;
+    --accent: #171716; --accent-text: #ffffff; --stroke-focus: #171716; --focus-ring: #5b67d6;
+    --success: #2f7d5a; --success-soft: #e7f3ee; --danger: #b4473a;
+    --overlay-scrim: rgba(23, 23, 22, 0.72); --overlay-text: #ffffff; --scrim: rgba(0, 0, 0, 0.18);
+    --control-inverse-bg: #303030; --control-inverse-text: #f5f4ef;
+    --node-glass-bg: rgba(20, 22, 26, 0.76); --node-glass-bg-hover: rgba(24, 26, 32, 0.94);
+    --node-glass-border: rgba(255, 255, 255, 0.22); --node-glass-border-hover: rgba(255, 255, 255, 0.34);
+    --node-glass-text: #ffffff;
+    --video-bar-scrim: rgba(16, 16, 18, 0.72); --video-bar-text: #ffffff;
+    --wave-bar-idle: #c4c4ca; --wave-bar-hover: #7c7c85; --wave-bar-active: #171716;
+    --sticky-bg: #fff7c2; --sticky-band: #f8eb9a; --sticky-border: #e9da84; --sticky-sel: #c7941a;
+    --sticky-ink: #362d10; --sticky-muted: #7e6c2e;
+    --sticky-yellow-sel: #c7941a; --sticky-blue-sel: #2d76d8; --sticky-mint-sel: #229968; --sticky-rose-sel: #cc4b6e; --sticky-slate-sel: #696863;
+    --shadow-float: 0 2px 8px rgba(23, 23, 22, 0.06);
+    --radius-node: 14px; --radius-node-inner: 13px; --radius-control: 10px; --radius-pill: 999px;
+    --font-sans: "PingFang SC", "Segoe UI Variable Text", "Microsoft YaHei UI", sans-serif;
+    --font-mono: "Cascadia Code", "Consolas", "SF Mono", monospace;
+    --fs-body: 14px; --fs-title: 14px; --fw-title: 500; --fs-label: 13px; --fs-chip: 12px; --fw-chip: 600;
+    --dur-hover: 120ms; --ease-out: ease-out;
+  }
+  [data-theme='dark'] {
+    --bg-canvas: #161616; --bg-app: #1a1a1a; --bg-surface: #222222; --bg-subtle: #1f1f1f;
+    --bg-hover: #2a2a2a; --bg-selected: #333333;
+    --ctl-on-card: #2a2a2a; --ctl-on-card-hover: #333333;
+    --node-fill: #222222; --node-inset: #222222; --node-control: #2b2b2b; --node-control-hover: #353535;
+    --node-border: #353535; --node-border-inner: #3e3e3e;
+    --node-contrast-bg: #efefef; --node-contrast-text: #161616;
+    --node-contrast-hover: color-mix(in srgb, #efefef 88%, #222222);
+    --group-bg-slate: #111214;
+    --stroke: #3a3a3a; --stroke-strong: #4d4d4d;
+    --canvas-tone: #161616; --canvas-dot: #303030;
+    --text-1: #efefef; --text-2: #a2a2a2; --text-3: #767676;
+    --accent: #efefef; --accent-text: #161616; --stroke-focus: #efefef; --focus-ring: #8f9bf5;
+    --success: #57c08a; --success-soft: #17342a; --danger: #e8776a;
+    --overlay-scrim: rgba(239, 239, 239, 0.86); --overlay-text: #161616; --scrim: rgba(0, 0, 0, 0.52);
+    --control-inverse-bg: #303030; --control-inverse-text: #f5f4ef;
+    --node-glass-bg: rgba(16, 18, 22, 0.74); --node-glass-bg-hover: rgba(24, 26, 32, 0.94);
+    --node-glass-border: rgba(255, 255, 255, 0.16); --node-glass-border-hover: rgba(255, 255, 255, 0.34);
+    --node-glass-text: #f4f5f7;
+    --video-bar-scrim: rgba(18, 18, 22, 0.78); --video-bar-text: #ffffff;
+    --wave-bar-idle: #47474e; --wave-bar-hover: #8d8d97; --wave-bar-active: #efefef;
+    --sticky-bg: #3a331b; --sticky-band: #473e21; --sticky-border: #5a4f2b; --sticky-sel: #d6a947;
+    --sticky-ink: #faf0c8; --sticky-muted: #cbb97b;
+    --sticky-yellow-sel: #d6a947; --sticky-blue-sel: #64a0ee; --sticky-mint-sel: #4dbb88; --sticky-rose-sel: #df6f8d; --sticky-slate-sel: #aba79e;
+    --shadow-float: 0 2px 10px rgba(0, 0, 0, 0.45);
+  }
+
+  /* ===== 文档外壳（与上一份样稿同一写法：不加框、实色底分层） ===== */
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { font-family: var(--font-sans); background: var(--bg-app); color: var(--text-1); font-size: 14px; line-height: 1.7; }
+  button { font: inherit; color: inherit; }
+  .top { position: sticky; top: 0; z-index: 50; background: var(--bg-app); max-width: 1360px; margin: 0 auto; padding: 16px 32px; display: flex; align-items: center; justify-content: space-between; gap: 12px 16px; flex-wrap: wrap; }
+  .top h1 { margin: 0; font-size: 20px; font-weight: 600; line-height: 1.4; }
+  .top .sub { font-size: 13px; color: var(--text-2); }
+  .top nav { display: flex; gap: 4px; flex-wrap: wrap; }
+  .top nav a { font-size: 13px; color: var(--text-2); text-decoration: none; padding: 4px 8px; border-radius: 8px; white-space: nowrap; }
+  .top nav a:hover { background: var(--bg-hover); color: var(--text-1); }
+  .tools { display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; font-size: 13px; color: var(--text-2); }
+  .seg { display: inline-flex; padding: 2px; gap: 2px; border-radius: 10px; background: var(--bg-surface); }
+  .seg button { height: 28px; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; cursor: pointer; font-size: 13px; color: var(--text-2); white-space: nowrap; }
+  .seg button:hover { color: var(--text-1); }
+  .seg button.on { background: var(--bg-selected); color: var(--text-1); font-weight: 600; }
+  .wrap { max-width: 1360px; margin: 0 auto; padding: 0 32px 48px; }
+  section.doc { background: var(--bg-surface); border-radius: 12px; padding: 24px; margin-bottom: 16px; }
+  .doc h2 { margin: 0 0 8px; font-size: 18px; font-weight: 600; line-height: 1.5; }
+  .doc h3 { margin: 32px 0 8px; font-size: 15px; font-weight: 600; line-height: 1.5; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+  .doc h3 .muted { font-weight: 400; font-size: 13px; }
+  .doc p { margin: 0 0 8px; }
+  .doc ul, .doc ol { margin: 0 0 8px; padding-left: 20px; }
+  .doc li { margin: 4px 0; }
+  .muted { color: var(--text-2); }
+  .small { font-size: 13px; }
+  code { font-family: var(--font-mono); font-size: 12px; background: var(--bg-subtle); padding: 1px 4px; border-radius: 4px; overflow-wrap: anywhere; }
+  pre { margin: 8px 0 12px; padding: 12px 16px; background: var(--bg-subtle); border-radius: 8px; overflow-x: auto; font-family: var(--font-mono); font-size: 12px; line-height: 1.6; }
+  pre code { background: transparent; padding: 0; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; margin: 8px 0 12px; line-height: 1.6; }
+  th, td { text-align: left; vertical-align: top; padding: 8px; }
+  th { font-weight: 600; color: var(--text-2); background: var(--bg-subtle); white-space: nowrap; }
+  tbody tr:nth-child(even) td { background: var(--bg-subtle); }
+  td.grp { font-weight: 600; color: var(--text-2); background: transparent !important; padding-top: 16px; }
+  .tag { display: inline-block; padding: 0 8px; border-radius: 999px; font-size: 12px; line-height: 20px; background: var(--bg-selected); color: var(--text-1); white-space: nowrap; font-weight: 600; }
+  .tag.swap { background: var(--bg-subtle); color: var(--text-1); }
+  .tag.keep { background: var(--bg-subtle); color: var(--text-2); font-weight: 500; }
+  .note { background: var(--bg-subtle); border-radius: 8px; padding: 12px 16px; margin: 8px 0; font-size: 13px; }
+  .ask { background: var(--bg-subtle); border-radius: 8px; padding: 12px 16px; margin: 12px 0 0; font-size: 13px; }
+  .ask b.q { display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 20px; padding: 0 6px; margin-right: 8px; border-radius: 999px; background: var(--accent); color: var(--accent-text); font-size: 12px; }
+  .ask p { margin: 4px 0 0; }
+  .chain { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; font-size: 12px; }
+  .chain .sw { display: inline-flex; align-items: center; gap: 8px; padding: 4px 8px 4px 4px; border-radius: 8px; background: var(--bg-subtle); }
+  .chain .sw i { width: 20px; height: 20px; border-radius: 6px; display: inline-block; box-shadow: inset 0 0 0 1px var(--stroke); }
+  .chain .arrow { color: var(--text-3); }
+  .legend { display: inline-flex; align-items: center; gap: 6px; }
+  .legend i { width: 14px; height: 10px; border-radius: 3px; outline: 2px dashed var(--focus-ring); outline-offset: -1px; display: inline-block; }
+
+  /* 标出改动处：outline 不占几何。贴边铺满的元素用内缩版 */
+  html.marks [data-mk] { outline: 2px dashed var(--focus-ring); outline-offset: 2px; }
+  html.marks [data-mk='in'] { outline-offset: -3px; }
+
+  /* ===== 对比格：现在 / 方案 ===== */
+  .cmp { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 8px 0; }
+  .col-h { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--text-2); margin-bottom: 8px; }
+  .stage { position: relative; background-color: var(--canvas-tone); background-image: radial-gradient(var(--canvas-dot) 1px, transparent 1.2px); background-size: 20px 20px; border-radius: 10px; padding: 16px 24px 24px; display: flex; flex-wrap: wrap; gap: 16px 24px; align-items: flex-start; min-height: 120px; }
+  .stage.popup { padding-top: 16px; }
+  .cap { font-size: 12px; color: var(--text-2); margin-top: 8px; width: 100%; }
+
+  /* ===== 节点外框（NodeFrame.module.css） ===== */
+  .nwrap { position: relative; margin-top: 26px; }
+  .nhead { position: absolute; left: 0; right: 0; bottom: calc(100% + 4px); height: 22px; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 2px; }
+  .ntitle { font-size: var(--fs-title); font-weight: var(--fw-title); color: var(--text-1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .npx { font-size: var(--fs-chip); font-weight: var(--fw-chip); color: var(--text-3); line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .frame { position: relative; display: flex; flex-direction: column; background: var(--node-fill); border: 1px solid var(--node-border); border-radius: var(--radius-node); user-select: none; }
+  .frame::after { position: absolute; inset: 0; z-index: 4; border: 2px solid var(--stroke-focus); border-radius: inherit; content: ""; opacity: 0; pointer-events: none; }
+  .frame.selected::after { opacity: 1; }
+  .frame.f-sticky { background: transparent; border: 0; }
+  .frame.f-sticky::after { display: none; }
+  .nbody { position: relative; flex: 1 1 auto; min-height: 0; overflow: clip; border-radius: var(--radius-node-inner); }
+  .nbody.vis { overflow: visible; }
+  /* #1433 四角把柄（照原样） */
+  .rh { position: absolute; z-index: 6; width: 16px; height: 16px; }
+  .rh::before { position: absolute; top: 3px; left: 3px; width: 10px; height: 10px; border-radius: 3px; background: var(--stroke-focus); content: ""; }
+  .rh.nw { left: -4px; top: -4px; }
+  .tbicon { display: inline-flex; flex: none; }
+
+  /* 占位图（代替用户素材） */
+  .pic, .pic2, .pic3, .vid { position: absolute; inset: 0; }
+  .pic { background: radial-gradient(circle at 72% 30%, #f7dcae 0 9%, rgba(247, 220, 174, 0) 22%), linear-gradient(180deg, #92b2d2 0%, #c9d7e4 52%, #7d927b 53%, #4f6a55 78%, #34493b 100%); }
+  .pic2 { background: radial-gradient(circle at 30% 35%, #ffffff 0 10%, rgba(255,255,255,0) 26%), linear-gradient(160deg, #f4efe6 0%, #e9e2d6 55%, #d9cfbf 100%); }
+  .pic3 { background: radial-gradient(circle at 40% 60%, #e9a07a 0 14%, rgba(233,160,122,0) 30%), linear-gradient(200deg, #5b4a6e 0%, #8a6f86 50%, #c99a8c 100%); }
+  .vid { background: radial-gradient(ellipse at 50% 120%, #3c5a73 0 30%, rgba(60,90,115,0) 60%), linear-gradient(180deg, #121a22 0%, #1d2b38 60%, #0c1117 100%); }
+
+  /* ===================================================================
+     循环节点：LoopNodeView.module.css + text/TokenEditor.module.css
+     「现在」= HEAD + 正在落地的 #1440（.upstream / .numCustom / .lastRound 已按上份样稿改）
+     =================================================================== */
+  .lp { width: 100%; padding: 8px 12px; display: flex; flex-direction: column; color: var(--text-1); }
+  .lp-content { display: flex; flex-direction: column; gap: 8px; width: 100%; }
+  .lp-row { width: 100%; display: flex; align-items: center; gap: 7px; min-width: 0; }
+  .lp-seg { position: relative; flex: 1 1 auto; display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 2px; padding: 2px; border-radius: var(--radius-control); background: transparent; border: 1px solid var(--node-border-inner); overflow: hidden; }
+  .lp-segThumb { position: absolute; top: 2px; bottom: 2px; left: 2px; width: calc((100% - 6px) / 2); border-radius: calc(var(--radius-control) - 1px); background: var(--node-contrast-bg); transition: transform 180ms var(--ease-out); }
+  .lp-seg[data-mode='parallel'] .lp-segThumb { transform: translateX(calc(100% + 2px)); }
+  .lp-segBtn { position: relative; z-index: 1; height: 25px; min-width: 0; padding: 0 8px; border: 0; border-radius: calc(var(--radius-control) - 1px); background: transparent; color: var(--text-2); font-size: 11px; font-weight: 700; line-height: 1; white-space: nowrap; cursor: pointer; }
+  .lp-segBtn:hover { color: var(--text-1); }
+  .lp-segBtn.on { color: var(--node-contrast-text); }
+  .lp-tg { flex: 1 1 0; min-width: 0; height: 30px; padding: 0 9px; border-radius: var(--radius-control); border: 1px solid var(--node-border-inner); background: transparent; color: var(--text-2); display: inline-flex; align-items: center; justify-content: center; gap: 5px; font-size: 11px; font-weight: 700; white-space: nowrap; overflow: hidden; cursor: pointer; }
+  .lp-tg:hover, .lp-tg.is-hover { border-color: var(--text-3); color: var(--text-1); }
+  .lp-tg.on { background: var(--node-contrast-bg); color: var(--node-contrast-text); border-color: var(--node-contrast-bg); }
+  .lp-panel { width: 100%; min-width: 0; border: 1px solid var(--node-border-inner); border-radius: calc(var(--radius-control) + 2px); background: var(--node-inset); padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+  .lp-panel.prompt { padding: 0; border: none; background: transparent; }
+  .lp-thumbRow { display: flex; gap: 6px; min-width: 0; overflow: hidden; }
+  .lp-thumb { position: relative; flex: none; width: 40px; height: 40px; border-radius: calc(var(--radius-control) - 2px); overflow: hidden; background: var(--node-inset); }
+  .lp-thumbBadge { position: absolute; left: 0; top: 0; min-width: 12px; padding: 0 3px; border-radius: 0 0 8px 0; background: var(--overlay-scrim); color: var(--overlay-text); font-size: 10px; font-weight: 700; line-height: 1.3; text-align: center; font-variant-numeric: tabular-nums; }
+  .lp-note { color: var(--text-3); font-size: 10px; line-height: 1.35; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .lp-up { border: 1px solid transparent; border-radius: calc(var(--radius-control) - 1px); background: var(--ctl-on-card); padding: 7px 8px; display: flex; flex-direction: column; gap: 4px; }
+  .lp-upLabel { color: var(--text-3); font-size: 10px; line-height: 1.2; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lp-last { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+  .lp-lastHead { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .lp-lastHead span { color: var(--text-3); font-size: 10px; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
+  .lp-lastPrompt { margin: 0; color: var(--text-2); font-size: 10px; line-height: 1.4; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+  .lp-list { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+  .lp-item { position: relative; min-width: 0; border-radius: var(--radius-control); }
+  .lp-idx { position: absolute; left: 0; top: 0; z-index: 2; width: 18px; height: 18px; border-radius: 999px; display: flex; align-items: center; justify-content: center; background: var(--accent); color: var(--accent-text); border: 2px solid var(--bg-surface); font-size: 10px; line-height: 1; font-weight: 900; font-variant-numeric: tabular-nums; transform: translate(-50%, -50%); }
+  .lp-del { position: absolute; right: 0; top: 0; z-index: 2; width: 18px; height: 18px; padding: 0; border: 2px solid var(--bg-surface); border-radius: 999px; background: var(--accent); color: var(--accent-text); display: grid; place-items: center; line-height: 0; transform: translate(50%, -50%); cursor: pointer; }
+  .lp-del:disabled { opacity: 0.32; cursor: not-allowed; }
+  .tk-editor { width: 100%; min-height: 54px; max-height: 112px; overflow: hidden; border: 1px solid var(--stroke); border-radius: var(--radius-control); background: var(--bg-surface); color: var(--text-1); padding: 8px 9px; font-size: 11px; line-height: 1.45; word-break: break-word; cursor: text; }
+  .tk-editor:hover { border-color: var(--text-3); }
+  .tk-editor.is-focus { border-color: var(--stroke-focus); }
+  .tk-ph { color: var(--text-3); }
+  .tk-caret { display: inline-block; width: 1px; height: 1.2em; margin-left: 1px; vertical-align: -0.2em; background: var(--text-1); animation: caret 1s steps(1) infinite; }
+  @keyframes caret { 50% { opacity: 0; } }
+  .tk-chip { display: inline-flex; align-items: center; justify-content: center; height: 1.72em; padding: 0 3px; margin: 0 1px; border-radius: 6px; border: 1px solid var(--node-border-inner); background: transparent; color: var(--text-1); font-size: 11px; font-weight: 400; line-height: 1; vertical-align: middle; white-space: nowrap; }
+  .lp-actions { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 6px; margin-top: 1px; }
+  .lp-counter { display: inline-flex; align-items: center; justify-content: center; height: 28px; padding: 0 12px; border-radius: var(--radius-control); border: 1px solid var(--node-border-inner); background: transparent; color: var(--text-1); font-size: 11px; font-weight: 900; line-height: 1; white-space: nowrap; cursor: pointer; }
+  .lp-counter:hover, .lp-counter.is-hover { opacity: 0.9; }
+  .lp-add { width: 28px; height: 28px; padding: 0; border-radius: 999px; display: grid; place-items: center; background: var(--node-contrast-bg); border: none; color: var(--node-contrast-text); line-height: 0; cursor: pointer; }
+  .lp-footer { width: 100%; display: flex; flex-direction: column; gap: 7px; }
+  .lp-params { width: 100%; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 7px; align-items: stretch; }
+  .lp-num { position: relative; min-width: 0; z-index: 1; }
+  .lp-num.open { z-index: 60; }
+  .lp-trig { width: 100%; height: 30px; min-width: 0; padding: 0 6px; border-radius: var(--radius-control); border: 1px solid var(--node-border-inner); background: transparent; color: var(--text-2); display: flex; align-items: center; justify-content: center; gap: 4px; font-size: 9px; font-weight: 700; line-height: 1; white-space: nowrap; overflow: hidden; cursor: pointer; }
+  .lp-trig > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .lp-trig strong { color: var(--text-1); font-size: 11px; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
+  .lp-run { width: 100%; min-height: 32px; padding: 0 12px; border-radius: var(--radius-control); border: none; background: var(--node-contrast-bg); color: var(--node-contrast-text); font-size: 12px; font-weight: 700; white-space: nowrap; cursor: pointer; }
+  .lp-run:hover { background: var(--node-contrast-hover); }
+  .lp-pop { position: absolute; left: 50%; bottom: calc(100% + 4px); z-index: 40; width: 156px; padding: 7px; border-radius: calc(var(--radius-control) + 2px); background: var(--bg-surface); border: 1px solid var(--stroke); box-shadow: var(--shadow-float); transform: translateX(-50%); }
+  .lp-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; padding: 3px; border-radius: var(--radius-control); background: transparent; }
+  .lp-cell { height: 24px; border: none; border-radius: calc(var(--radius-control) - 3px); background: transparent; color: var(--text-2); font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; cursor: pointer; }
+  .lp-cell:hover { color: var(--text-1); }
+  .lp-cell.on { background: var(--node-contrast-bg); color: var(--node-contrast-text); }
+  .lp-custom { margin-top: 6px; height: 30px; padding: 0 3px 0 8px; border-radius: calc(var(--radius-control) - 1px); border: 1px solid transparent; background: var(--ctl-on-card); display: flex; align-items: center; gap: 6px; }
+  .lp-customLabel { flex: none; color: var(--text-3); font-size: 10px; font-weight: 700; white-space: nowrap; }
+  .lp-customVal { flex: 1 1 auto; min-width: 0; color: var(--text-1); font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .lp-apply { flex: none; width: 24px; height: 24px; padding: 0; border: none; border-radius: 999px; background: var(--accent); color: var(--accent-text); display: grid; place-items: center; line-height: 0; }
+
+  /* —— 循环节点 · 方案 —— */
+  .new .lp-seg { border-color: transparent; background: var(--ctl-on-card); }
+  .new .lp-segThumb { background: var(--bg-selected); }
+  .new .lp-segBtn { font-weight: 500; }
+  .new .lp-segBtn.on { color: var(--text-1); font-weight: 600; }
+  .new .lp-tg { border-color: transparent; background: var(--ctl-on-card); font-weight: 500; }
+  .new .lp-tg:hover, .new .lp-tg.is-hover { border-color: transparent; color: var(--text-1); }
+  .new .lp-tg.on { background: var(--bg-selected); color: var(--text-1); font-weight: 600; border-color: transparent; }
+  .new .lp-panel:not(.prompt) { border-color: transparent; background: var(--ctl-on-card); }
+  .new .tk-editor { border-color: transparent; background: var(--ctl-on-card); }
+  .new .tk-editor:hover { border-color: transparent; }
+  .new .tk-editor.is-focus { border-color: var(--stroke-focus); }
+  .new .tk-chip { border-color: transparent; background: var(--bg-selected); }
+  .new .lp-counter { border-color: transparent; background: var(--ctl-on-card); }
+  .new .lp-counter:hover, .new .lp-counter.is-hover { opacity: 1; background: var(--ctl-on-card-hover); }
+  .new .lp-trig { border-color: transparent; background: var(--ctl-on-card); }
+  .new .lp-trig:hover, .new .lp-trig.is-open { background: var(--ctl-on-card-hover); }
+  .new .lp-grid { background: var(--ctl-on-card); }
+  .new .lp-cell { font-weight: 500; }
+  .new .lp-cell.on { background: var(--bg-selected); color: var(--text-1); font-weight: 600; }
+
+  /* ===================================================================
+     生成节点：GenerationNodeView.module.css + media/VideoNodePlayer.module.css
+     =================================================================== */
+  .gmedia { position: relative; display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; overflow: hidden; background: var(--node-inset); border-radius: var(--radius-node-inner); }
+  .g-batch { position: absolute; top: 5px; left: 5px; z-index: 2; display: inline-flex; align-items: center; padding: 2px; border: 1px solid var(--node-border-inner); border-radius: 7px; background: var(--overlay-scrim); cursor: pointer; transition: transform var(--dur-hover) var(--ease-out), border-color var(--dur-hover) var(--ease-out); }
+  .g-batch:hover { transform: translateY(-1px); border-color: var(--text-1); }
+  .g-batch .t { position: relative; display: block; width: 28px; height: 28px; border-radius: 5px; overflow: hidden; }
+  .g-acts { position: absolute; top: 8px; right: 8px; z-index: 5; }
+  .g-menu { width: 26px; height: 26px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--node-glass-border); border-radius: 8px; background: var(--node-glass-bg); backdrop-filter: blur(10px); color: var(--node-glass-text); cursor: pointer; }
+  .g-menu:hover { background: var(--node-glass-bg-hover); border-color: var(--node-glass-border-hover); }
+  .g-hist { position: absolute; left: 8px; bottom: 8px; z-index: 5; height: 22px; padding: 0 8px; border-radius: 999px; border: 1px solid var(--node-glass-border); background: var(--node-glass-bg); backdrop-filter: blur(10px); color: var(--node-glass-text); font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
+  .g-hist:hover { background: var(--node-glass-bg-hover); border-color: var(--node-glass-border-hover); }
+  .g-missing { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 12px; background: var(--node-inset); border: 1px solid var(--node-border-inner); border-radius: var(--radius-control); text-align: center; overflow: hidden; }
+  .g-mTitle { font-size: var(--fs-label); font-weight: 600; color: var(--text-1); }
+  .g-mPath { max-width: 100%; font-size: var(--fs-label); color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; direction: rtl; }
+  .g-mHint { font-size: var(--fs-label); color: var(--text-3); }
+  .g-mAct { margin-top: 2px; height: 26px; padding: 0 12px; border: none; border-radius: 999px; background: var(--accent); color: var(--accent-text); font-size: var(--fs-chip); font-weight: var(--fw-chip); line-height: 1; white-space: nowrap; }
+  .v-play { position: absolute; inset: 0; margin: auto; width: 38px; height: 38px; display: flex; align-items: center; justify-content: center; border: 1px solid var(--stroke); border-radius: 999px; background: var(--video-bar-scrim); color: var(--video-bar-text); cursor: pointer; transition: transform var(--dur-hover) var(--ease-out); }
+  .v-play:hover { transform: scale(1.06); }
+  /* #1434 生成态方向 A（GenStatusLayer.module.css，照原样） */
+  .gs-layer { --gen-sweep: color-mix(in srgb, var(--node-inset) 42%, transparent); --gen-track: color-mix(in srgb, var(--node-inset) 36%, transparent); position: absolute; inset: 0; z-index: 3; overflow: hidden; border-radius: inherit; pointer-events: none; }
+  .gs-veil { position: absolute; inset: 0; background: color-mix(in srgb, var(--node-inset) 50%, transparent); }
+  .gs-sweep { position: absolute; top: 0; bottom: 0; left: 0; width: 60%; background: linear-gradient(100deg, transparent 0%, var(--gen-sweep) 50%, transparent 100%); transform: translateX(-100%); animation: genSweep 2.6s cubic-bezier(0.45, 0, 0.25, 1) infinite; }
+  @keyframes genSweep { 0% { transform: translateX(-100%); } 75%, 100% { transform: translateX(170%); } }
+  .gs-chip { position: absolute; left: 8px; bottom: 8px; display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; border-radius: 999px; background: var(--node-glass-bg); color: var(--node-glass-text); font-size: var(--fs-chip); font-weight: var(--fw-chip); line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .gs-chip .sub { font-weight: 500; color: color-mix(in srgb, var(--node-glass-text) 64%, transparent); }
+  .gs-dot { width: 6px; height: 6px; border-radius: 999px; background: currentColor; opacity: .9; }
+  .gs-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; overflow: hidden; background: var(--gen-track); }
+  .gs-fill { position: absolute; inset: 0; background: var(--accent); transform-origin: 0 50%; transform: scaleX(.34); }
+  /* —— 生成节点 · 方案 —— */
+  .new .g-missing { border-color: transparent; background: var(--ctl-on-card); border-radius: var(--radius-node-inner); }
+  .new .g-batch { background: var(--node-glass-bg); border-color: var(--node-glass-border); backdrop-filter: blur(10px); }
+  .new .g-batch:hover { background: var(--node-glass-bg-hover); border-color: var(--node-glass-border-hover); }
+  .new .v-play { border-color: var(--node-glass-border); }
+
+  /* ===================================================================
+     音频播放胶囊：media/AudioCapsulePlayer.module.css（音频节点与生成节点的音频结果共用）
+     =================================================================== */
+  .capsule { position: absolute; inset: 0; display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: var(--radius-node-inner); background: var(--bg-surface); color: var(--text-1); overflow: hidden; }
+  .cap-play { width: 44px; height: 44px; flex: 0 0 44px; padding: 0; border-radius: var(--radius-control); border: 1px solid var(--stroke); background: var(--bg-subtle); color: var(--text-1); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; transition: background var(--dur-hover) var(--ease-out); }
+  .cap-play:hover { background: var(--bg-hover); }
+  .cap-play.playing { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+  .cap-body { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 6px; }
+  .cap-top { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .cap-title { flex: 1 1 auto; min-width: 0; font-size: var(--fs-label); font-weight: 600; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cap-badge { flex: none; padding: 1px 5px; border-radius: 4px; background: var(--bg-subtle); border: 1px solid var(--stroke); color: var(--text-2); font-size: 10px; font-weight: 700; line-height: 1.25; letter-spacing: .02em; }
+  .cap-time { flex: none; font-family: var(--font-mono); font-size: 11px; line-height: 1; color: var(--text-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .wave { width: 100%; height: 24px; display: flex; align-items: center; gap: 2px; }
+  .wave i { flex: 1 1 0; min-width: 2px; border-radius: 999px; background: var(--wave-bar-idle); }
+  .wave i.on { background: var(--wave-bar-active); }
+  .cap-mute { width: 26px; height: 26px; flex: 0 0 26px; padding: 0; border: none; border-radius: 7px; background: transparent; color: var(--text-2); display: inline-flex; align-items: center; justify-content: center; }
+  .new .cap-play { border-color: transparent; background: var(--ctl-on-card); }
+  .new .cap-play:hover { background: var(--ctl-on-card-hover); }
+  .new .cap-play.playing { background: var(--accent); border-color: transparent; }
+  .new .cap-badge { border-color: transparent; background: var(--ctl-on-card); }
+
+  /* ===================================================================
+     融合节点：FusionNodeView.module.css
+     =================================================================== */
+  .fu { width: 100%; height: 100%; padding: 12px; display: flex; flex-direction: column; color: var(--text-1); }
+  .fu-content { display: flex; flex-direction: column; gap: 8px; width: 100%; flex: 1 1 auto; min-height: 0; }
+  .fu-panes { display: flex; gap: 8px; width: 100%; min-width: 0; align-items: stretch; flex: 1 1 auto; min-height: 72px; }
+  .fu-pane { position: relative; min-width: 0; min-height: 0; flex: 1 1 0; border-radius: var(--radius-control); border: 1px solid var(--node-border-inner); background: var(--node-inset); overflow: hidden; }
+  .fu-stack { flex: 1 1 0; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+  .fu-stack .fu-pane { min-height: 44px; }
+  .fu-empty { position: absolute; inset: 0; display: grid; place-items: center; color: var(--text-3); }
+  .fu-label { position: absolute; left: 6px; bottom: 6px; height: 20px; padding: 0 8px; border-radius: 999px; background: var(--control-inverse-bg); color: var(--control-inverse-text); font-size: var(--fs-chip); font-weight: 700; line-height: 20px; white-space: nowrap; }
+  .fu-chips { display: flex; flex-wrap: wrap; gap: 6px; width: 100%; min-width: 0; }
+  .fu-chip { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 8px; border-radius: 999px; font-size: var(--fs-chip); font-weight: 600; white-space: nowrap; max-width: 100%; overflow: hidden; }
+  .fu-chip.ok { background: var(--success-soft); color: var(--success); }
+  .fu-chip.off { background: var(--node-inset); color: var(--text-3); }
+  .fu-actions { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; width: 100%; }
+  .fu-check { display: inline-flex; align-items: center; justify-content: center; height: 40px; padding: 0 14px; min-width: 0; border: 1px solid var(--node-border-inner); border-radius: var(--radius-control); background: transparent; color: var(--text-1); font-size: var(--fs-body); font-weight: 600; white-space: nowrap; cursor: pointer; }
+  .fu-check.on { background: var(--node-contrast-bg); border-color: var(--node-contrast-bg); color: var(--node-contrast-text); }
+  .fu-run { height: 40px; border: none; border-radius: var(--radius-control); background: var(--node-contrast-bg); color: var(--node-contrast-text); font-size: var(--fs-body); font-weight: 600; white-space: nowrap; }
+  .new .fu-check { border-color: transparent; background: var(--ctl-on-card); color: var(--text-2); font-weight: 500; }
+  .new .fu-check:hover { color: var(--text-1); }
+  .new .fu-check.on { background: var(--bg-selected); color: var(--text-1); font-weight: 600; border-color: transparent; }
+
+  /* ===================================================================
+     批量节点：frame/ContainerBody.module.css
+     =================================================================== */
+  .bt-body { position: relative; height: 100%; border-radius: var(--radius-node-inner); background: var(--node-fill); border: 1px solid transparent; overflow: hidden; }
+  .cur .bt-body.hov { border-color: var(--stroke-strong); }
+  .bt-cell { position: absolute; left: 19px; top: 19px; width: 200px; height: 160px; }
+  .bt-cell .frame { width: 100%; height: 100%; }
+  .bt-strip { position: absolute; top: 7px; right: 7px; z-index: 3; display: flex; gap: 3px; padding: 3px; border: 1px solid var(--node-border-inner); border-radius: 7px; background: var(--overlay-scrim); }
+  .bt-strip .t { position: relative; width: 28px; height: 28px; overflow: hidden; border-radius: 5px; background: var(--node-inset); }
+  .new .bt-strip { background: var(--node-glass-bg); border-color: var(--node-glass-border); backdrop-filter: blur(10px); }
+
+  /* ===================================================================
+     便签：StickyNodeView.module.css
+     =================================================================== */
+  .st-paper { position: relative; display: flex; flex-direction: column; width: 100%; height: 100%; border-radius: var(--radius-node); background: linear-gradient(180deg, color-mix(in srgb, var(--sticky-band) 48%, var(--sticky-bg)) 0%, var(--sticky-bg) 32%); border: 1px solid var(--sticky-border); box-shadow: inset 0 3px 0 color-mix(in srgb, var(--sticky-sel) 55%, transparent); color: var(--sticky-ink); overflow: hidden; }
+  .st-paper.sel { border-color: var(--sticky-sel); box-shadow: inset 0 0 0 1px var(--sticky-sel), inset 0 3px 0 var(--sticky-sel); }
+  .st-pin { position: absolute; top: 12px; left: 12px; z-index: 4; color: var(--sticky-sel); opacity: .88; transform: rotate(-32deg); display: inline-flex; }
+  .st-titleRow { flex: none; padding: 13px 16px 0 34px; }
+  .st-input { width: 100%; height: 22px; padding: 0 6px; border: 1px solid var(--sticky-border); border-radius: 6px; background: var(--sticky-bg); color: var(--sticky-ink); font-size: 12px; font-weight: 600; display: flex; align-items: center; white-space: nowrap; overflow: hidden; }
+  .st-input .tk-caret { background: var(--sticky-ink); }
+  .st-text { padding: 8px 16px; font-size: 14px; line-height: 1.65; }
+  .st-tools { position: absolute; left: 12px; right: 12px; bottom: 7px; display: flex; align-items: center; justify-content: space-between; gap: 6px; height: 24px; }
+  .st-sw { display: inline-flex; align-items: center; gap: 6px; }
+  .st-sw i { width: 12px; height: 12px; border-radius: 999px; border: 1px solid var(--stroke-strong); display: inline-block; }
+  .st-sw i.on { outline: 1.5px solid var(--sticky-ink); outline-offset: 1.5px; }
+  .new .st-input { background: var(--sticky-band); border-color: var(--sticky-sel); }
+
+  @media (max-width: 1100px) {
+    .wrap, .top { padding-left: 24px; padding-right: 24px; }
+    section.doc { padding: 20px; }
+    .stage { padding: 16px 16px 24px; }
+  }
+</style>
+</head>
+<body>
+<header class="top">
+  <div>
+    <h1>节点漏扫描边 · 循环节点优先（#1441 样稿）</h1>
+    <div class="sub">上一份样稿（#1440）判据没扫到的节点内框，逐处给「现在 / 方案」。颜色全部取自 <code>src/ui/tokens.css</code>，尺寸照抄对应 CSS。</div>
+  </div>
+  <div class="tools">
+    <nav><a href="#s1">一 循环节点</a><a href="#s2">二 其余节点</a><a href="#s3">总表</a><a href="#s4">扫描补丁</a><a href="#s5">拍板</a></nav>
+    <span>主题</span>
+    <div class="seg" id="themeSeg"><button data-v="light" class="on">浅色</button><button data-v="dark">深色</button></div>
+    <span class="legend"><i></i>改动处</span>
+    <div class="seg" id="markSeg"><button data-v="on" class="on">标出</button><button data-v="off">不标</button></div>
+  </div>
+</header>
+
+<main class="wrap">
+
+<section class="doc">
+  <h2>盘点口径</h2>
+  <p class="small">在 <code>canvas/nodes</code>、<code>frame</code>、<code>nodeStatus</code>、<code>flow</code>，以及渲染在节点里的 <code>media/</code>、<code>text/TokenEditor</code> 下，把所有看得见的框都列出来：四边框、悬停 / 选中时才出现的 <code>border-color</code>、<code>outline</code>、<code>0 0 0 Npx</code> 外圈与内描边阴影，任何颜色令牌都算。已被 #1440 覆盖的那批不再列。</p>
+  <div class="note"><b>共 30 条（37 个选择器）</b>：去框 13 条，保留描边但换令牌 3 条，保留不动 14 条。比上一份估的「约 15 处」多查出 3 处：<code>TokenEditor .chip</code>（<code>[计数]</code> 胶囊）、<code>ContainerBody .body</code> 的悬停内线、便签 <code>.titleInput</code>。另有 <code>MentionEditor .chip</code> 已随 #1440 的 D1 改掉，这里不重复计。</div>
+  <p class="small muted">「现在」一栏画的是 HEAD 加上工作区里正在落地的 #1440：循环节点的 <code>.upstream</code>、<code>.numCustom</code> 已改成 <code>--ctl-on-card</code>，<code>.lastRound</code> 的上边线已删。这样左右对比只剩 #1441 的改动。</p>
+  <p class="small">口径与 #1440 一致：节点就是一张卡（浅 <code>#ffffff</code> / 深 <code>#222222</code>），卡里的控件用全局令牌 <code>--ctl-on-card</code>，再往前一档用 <code>--ctl-on-card-hover</code> 或 <code>--bg-selected</code>，不新造节点专用色。</p>
+  <div class="chain" id="chain1"></div>
+</section>
+
+<!-- ======================================================= 一 ======================================================= -->
+<section class="doc" id="s1">
+  <h2>一、循环节点（<code>LoopNodeView</code>）</h2>
+  <p class="small">循环节点几乎每个控件都靠 <code>--node-border-inner</code> 描边分组，选中态用 <code>--node-contrast-bg</code> 反色，所以一张 240 宽的卡上同时有 6 种框和 3 块黑底。方案：分段、开关、次数格按用户刚定的成组选项写法（轨道 <code>--ctl-on-card</code>、选中 <code>--bg-selected</code> + <code>--text-1</code> + 600、悬停只变字色），面板、按钮、输入框改 <code>--ctl-on-card</code> 实底。反色只留给「开始循环」「+ 新增一条」两个主操作。</p>
+
+  <h3>A. 空闲 <span class="muted">刚放到画布：默认两路都开、次数 3、无上游</span></h3>
+  <div class="cmp">
+    <div><div class="col-h">现在</div><div class="stage cur" data-loop="idle"></div></div>
+    <div><div class="col-h">方案</div><div class="stage new" data-loop="idle"></div></div>
+  </div>
+
+  <h3>B. 配了上游 <span class="muted">上游 3 张图 + 2 个提示词节点，跑过一轮</span></h3>
+  <div class="cmp">
+    <div><div class="col-h">现在</div><div class="stage cur" data-loop="upstream"></div></div>
+    <div><div class="col-h">方案</div><div class="stage new" data-loop="upstream"></div></div>
+  </div>
+
+  <h3>C. 展开参数 <span class="muted">并发、只开提示词、写了 2 条；第 1 条正在编辑，鼠标停在「计数」上</span></h3>
+  <div class="cmp">
+    <div><div class="col-h">现在</div><div class="stage cur" data-loop="edit"></div></div>
+    <div><div class="col-h">方案</div><div class="stage new" data-loop="edit"></div></div>
+  </div>
+  <p class="small muted">「图片」关、「提示词」开并排时最能看出开关状态。方案里开启态是 <code>--bg-selected</code>，深色下与关闭态 <code>--ctl-on-card</code> 只差 9/255，主要靠字色（<code>--text-2</code> → <code>--text-1</code>）和字重区分，见 D1。</p>
+
+  <h3>D. 次数浮层 <span class="muted">点开「次数」，浮层朝上弹（装不下才朝下）</span></h3>
+  <div class="cmp">
+    <div><div class="col-h">现在</div><div class="stage cur popup" data-loop="popover"></div></div>
+    <div><div class="col-h">方案</div><div class="stage new popup" data-loop="popover"></div></div>
+  </div>
+
+  <h3>逐处说明</h3>
+  <table>
+    <thead><tr><th>元素</th><th>现在</th><th>方案</th><th>悬停 / 选中 / 聚焦</th></tr></thead>
+    <tbody>
+      <tr><td><code>.seg</code> 循环 / 并发</td><td>1px <code>--node-border-inner</code> 框，滑块 <code>--node-contrast-bg</code> 反色</td><td><span class="tag">去框</span> 轨道 <code>--ctl-on-card</code>，滑块 <code>--bg-selected</code>；留 <code>1px solid transparent</code> 保 31px 高</td><td>选中字 <code>--text-1</code> 600，其余 <code>--text-2</code> 500；悬停只变字色</td></tr>
+      <tr><td><code>.toggle</code> / <code>.toggleActive</code> 图片 / 提示词</td><td>1px 框，悬停描边变 <code>--text-3</code>，开启反色</td><td><span class="tag">去框</span> 关：<code>--ctl-on-card</code> + <code>--text-2</code>；开：<code>--bg-selected</code> + <code>--text-1</code> 600（D1）</td><td>悬停只把字变 <code>--text-1</code>，不改底（深色下悬停底与开启底同为 <code>#333333</code>，改底会分不清）</td></tr>
+      <tr><td><code>.panel</code> 图片面板</td><td>1px 框 + <code>--node-inset</code>（与卡同色）</td><td><span class="tag">去框</span> <code>--ctl-on-card</code></td><td>无</td></tr>
+      <tr><td><code>.counterToken</code> 「计数」</td><td>1px 框、透明底，悬停降透明度</td><td><span class="tag">去框</span> <code>--ctl-on-card</code></td><td>悬停 <code>--ctl-on-card-hover</code>（不再用 opacity）</td></tr>
+      <tr><td><code>.numTrigger</code> 批次 / 起始计数 / 次数</td><td>1px 框、透明底，无悬停态</td><td><span class="tag">去框</span> <code>--ctl-on-card</code></td><td>悬停与浮层打开时 <code>--ctl-on-card-hover</code></td></tr>
+      <tr><td><code>.numGrid</code> / <code>.numCellActive</code></td><td>格子透明，选中反色</td><td><span class="tag swap">顺带</span> 轨道 <code>--ctl-on-card</code>，选中 <code>--bg-selected</code> + <code>--text-1</code> 600</td><td>比例格同一写法；不是框，但不改就会剩一块黑底</td></tr>
+      <tr><td><code>TokenEditor .editor</code> 提示词输入框</td><td>1px <code>--stroke</code>，底 <code>--bg-surface</code>；悬停描边 <code>--text-3</code>，聚焦 <code>--stroke-focus</code></td><td><span class="tag">去框</span> 底 <code>--ctl-on-card</code>，平时 <code>1px solid transparent</code></td><td>去掉悬停描边；聚焦保留 1px <code>--stroke-focus</code>（焦点框，在白名单）</td></tr>
+      <tr><td><code>TokenEditor .chip</code> <code>[计数]</code> 胶囊</td><td>1px <code>--node-border-inner</code></td><td><span class="tag">去框</span> 底 <code>--bg-selected</code>（在 <code>--ctl-on-card</code> 输入框里再往前一档）</td><td>无；深色下比输入框亮 9/255</td></tr>
+      <tr><td><code>.promptIndex</code> / <code>.iconBtn</code> 编号圆点、删除</td><td>2px <code>--bg-surface</code> 圈</td><td><span class="tag keep">保留</span></td><td>圈与卡同色，是把圆点从输入框角上抠出来的镂空，不是框。输入框改实底后这圈反而更必要</td></tr>
+      <tr><td><code>.numPopover</code></td><td>1px <code>--stroke</code> + 投影</td><td><span class="tag keep">保留</span>（#1440 已定）</td><td>浮层外壳 §3.3</td></tr>
+      <tr><td><code>.run</code>、<code>.addPrompt</code>、<code>.numApply</code></td><td>反色 / 强调色实底，无框</td><td><span class="tag keep">不动</span></td><td>主操作，反色只留给它们</td></tr>
+    </tbody>
+  </table>
+  <p class="small muted">高度：方案不改任何几何（统一 <code>1px solid transparent</code>），节点高度与「现在」一致；各状态标题右边的尺寸是渲染后实测。</p>
+</section>
+
+<!-- ======================================================= 二 ======================================================= -->
+<section class="doc" id="s2">
+  <h2>二、其余节点</h2>
+
+  <h3>1. 生成节点（图片 / 视频） <span class="muted"><code>.assetMissing</code> 去框；<code>.batchResult</code>、<code>VideoNodePlayer .centerPlay</code> 保留描边、换玻璃令牌</span></h3>
+  <div class="cmp">
+    <div><div class="col-h">现在</div><div class="stage cur" data-gen></div></div>
+    <div><div class="col-h">方案</div><div class="stage new" data-gen></div></div>
+  </div>
+  <ul class="small">
+    <li><code>.assetMissing</code>（素材缺失）：铺满媒体区，又自带 10px 圆角的 1px 框，贴着节点外框（13px 内圆角）形成两道弧。去框，底改 <code>--ctl-on-card</code>、圆角跟 <code>--radius-node-inner</code> 走。原注释写的「底色压深一档」现在其实没压（<code>--node-inset</code> 与卡同色），这次补上。</li>
+    <li><code>.batchResult</code>（左上角批量结果小图）：叠在用户图片上，按白名单保留描边。但它用 <code>--overlay-scrim</code> + <code>--node-border-inner</code>，深色主题下 scrim 变成 86% 浅灰，成了一块灰底黑框，和右上角替换按钮、左下角历史胶囊不是一套。换成 <code>--node-glass-bg</code> / <code>--node-glass-border</code>，悬停 <code>-hover</code> 两支，与 <code>.historyPill</code> 同源（D3）。</li>
+    <li><code>.centerPlay</code>（视频中间的播放键）：叠在视频上，保留描边。现在用的 <code>--stroke</code> 是页面描边：浅色下是一圈 <code>#e2e2e2</code> 亮环，深色下 <code>#3a3a3a</code> 压在暗 scrim 上几乎看不见。换 <code>--node-glass-border</code>（D3）。</li>
+    <li><code>.assetMenuTrigger</code>、<code>.historyPill</code>：已是玻璃描边，叠在图上，保留。<code>.dropping</code> 虚线放入位保留。</li>
+    <li>#1434 生成态（光带、状态胶囊、进度线）与 #1433 四角把柄照原样画，不改。</li>
+  </ul>
+
+  <h3>2. 音频播放胶囊 <span class="tag">去框 2 处</span><span class="muted"><code>media/AudioCapsulePlayer</code> 的 <code>.playBtn</code>、<code>.badge</code>（音频节点与生成节点的音频结果共用）</span></h3>
+  <div class="cmp">
+    <div><div class="col-h">现在</div><div class="stage cur" data-audio></div></div>
+    <div><div class="col-h">方案</div><div class="stage new" data-audio></div></div>
+  </div>
+  <p class="small">两处都是 <code>--bg-subtle</code> + 1px <code>--stroke</code>。深色下 <code>--bg-subtle</code> 是 <code>#1f1f1f</code>，比胶囊底 <code>#222222</code> 还暗，属于「颜色往回走」，只能靠描边撑出形状。改成 <code>--ctl-on-card</code>（深 <code>#2a2a2a</code>），播放键悬停 <code>--ctl-on-card-hover</code>；播放中仍是 <code>--accent</code> 实底，不变。</p>
+
+  <h3>3. 融合节点 <span class="tag">去框 1 处</span><span class="muted"><code>.check</code>「颜色匹配」去框；<code>.pane</code> 本批保留</span></h3>
+  <div class="cmp">
+    <div><div class="col-h">现在</div><div class="stage cur" data-fusion></div></div>
+    <div><div class="col-h">方案</div><div class="stage new" data-fusion></div></div>
+  </div>
+  <ul class="small">
+    <li><code>.check</code>：和循环节点的开关同一类。现在勾上后是反色，紧挨着同样反色的「开始融合」，两块黑底并排分不出主次。方案：未勾 <code>--ctl-on-card</code> + <code>--text-2</code>，勾上 <code>--bg-selected</code> + <code>--text-1</code> 600（D1）。<code>:focus-within</code> 的 2px <code>--focus-ring</code> 焦点环保留。</li>
+    <li><code>.pane</code>（原图 / 局部图格子）：图片 <code>cover</code> 铺满格子，浅色图贴在白卡上要靠边缘，按「媒体缩略图框」保留（D2）。</li>
+  </ul>
+
+  <h3>4. 批量节点 <span class="tag">删规则</span><span class="muted"><code>ContainerBody .body</code> 悬停 / 选中线；<code>.resultStrip</code> 换玻璃令牌</span></h3>
+  <div class="cmp">
+    <div><div class="col-h">现在</div><div class="stage cur" data-batch></div></div>
+    <div><div class="col-h">方案</div><div class="stage new" data-batch></div></div>
+  </div>
+  <ul class="small">
+    <li><code>:global([data-node-type='batch']:hover) .body</code> 等 4 个选择器写的是 <code>border-color: var(--stroke-strong)</code>，扫描只认 <code>border:</code> 简写所以漏了。批量节点 <code>.body</code> 自带 <code>1px solid transparent</code>，悬停时这条线就紧贴节点外框画出来，成了一深一浅两道框。选中时被 2px 焦点框盖住，看不出。</li>
+    <li>分组已改用 <code>GroupBody</code>，两个 <code>group</code> 选择器是死的；批量节点的悬停也不需要第二道框（其它节点悬停都不画框）。整条规则删掉，<code>.body</code> 的 <code>border</code> 与 <code>transition</code> 一起删。</li>
+    <li><code>.resultStrip</code>（右上角结果缩略条）：叠在格子内容上，同 <code>.batchResult</code>，保留描边换玻璃令牌（D3）。</li>
+  </ul>
+
+  <h3>5. 便签 <span class="tag">去框 1 处</span><span class="muted"><code>.titleInput</code>；<code>.paper</code> 外框、选中内描边、色样选中圈保留</span></h3>
+  <div class="cmp">
+    <div><div class="col-h">现在</div><div class="stage cur" data-sticky></div></div>
+    <div><div class="col-h">方案</div><div class="stage new" data-sticky></div></div>
+  </div>
+  <ul class="small">
+    <li><code>.titleInput</code>（双击标题后的输入框）：现在 1px <code>--sticky-border</code> + <code>--sticky-bg</code>。它只在编辑时出现，本身就是聚焦态。方案：底改 <code>--sticky-band</code>（浅色往深、深色往亮，正好是便签自己的「往前一档」），框改成 1px <code>--sticky-sel</code> 焦点框，与选中便签的内描边同色。</li>
+    <li><code>.paper</code> 的 <code>--sticky-border</code> 是节点外壳（等同 <code>NodeFrame .frame</code>），<code>.root.selected .paper</code> 的内描边是选中框，<code>.swatchActive</code> 是色样选中圈，都保留。</li>
+  </ul>
+
+  <h3>6. 提示词 · 对比 <span class="tag keep">无新增</span></h3>
+  <ul class="small">
+    <li>提示词节点本体：编辑区 <code>.editArea</code> 是无框 textarea；「已链接」胶囊 <code>.linked</code> 与正文 @ 胶囊（<code>MentionEditor .chip</code>）已在 #1440 改掉。上一份说的「提示词输入框」是 <code>text/TokenEditor</code>，只在循环节点里用，见第一节。</li>
+    <li>对比节点：<code>.handle</code> 已在 #1440 处理；剩下的 <code>.divider</code> 用 <code>box-shadow: 0 0 0 1px var(--scrim)</code> 给白线描暗边，线本身就是对比位置，保留。</li>
+  </ul>
+
+  <h3>7. 画布层（只列不画） <span class="tag keep">保留</span></h3>
+  <ul class="small">
+    <li><code>NodeFrame .frame</code> 1px <code>--node-border</code>：节点外壳，画布上对象的边界。<code>.queued</code> 虚线、<code>.errored</code> 危险色、「部分下游隐藏」虚线是状态，靠外框换样表达。</li>
+    <li><code>FlowPortLayer</code> 共用口 <code>.dot</code> 的 2px <code>--accent</code> 圈：端口图形，反着画是为了和实心出口区分。</li>
+    <li><code>FlowHoverPreviewLayer .previewBox</code>（将要新建节点的虚线占位）、<code>.wfBoxWave</code> / <code>.wfBoxError</code>（圈出范围的标记框与失败状态）。</li>
+  </ul>
+</section>
+
+<!-- ======================================================= 总表 ======================================================= -->
+<section class="doc" id="s3">
+  <h2>总表</h2>
+  <table>
+    <thead><tr><th>文件</th><th>选择器</th><th>现在用的令牌</th><th>方案</th><th>理由</th></tr></thead>
+    <tbody>
+      <tr><td class="grp" colspan="5">去框（13）</td></tr>
+      <tr><td>LoopNodeView</td><td><code>.seg</code>（连带 <code>.segThumb</code> <code>.segActive</code>）</td><td>1px <code>--node-border-inner</code>；滑块 <code>--node-contrast-bg</code></td><td>轨道 <code>--ctl-on-card</code>，滑块 <code>--bg-selected</code></td><td>成组选项新写法</td></tr>
+      <tr><td>LoopNodeView</td><td><code>.toggle</code> <code>.toggleActive</code> <code>.toggle:hover</code></td><td>1px <code>--node-border-inner</code>；悬停 <code>--text-3</code>；开 <code>--node-contrast-bg</code></td><td>关 <code>--ctl-on-card</code>，开 <code>--bg-selected</code>（D1）</td><td>卡内控件往前一档</td></tr>
+      <tr><td>LoopNodeView</td><td><code>.panel</code></td><td>1px <code>--node-border-inner</code> + <code>--node-inset</code></td><td><code>--ctl-on-card</code></td><td>容器靠底色</td></tr>
+      <tr><td>LoopNodeView</td><td><code>.counterToken</code></td><td>1px <code>--node-border-inner</code></td><td><code>--ctl-on-card</code> / 悬停 <code>--ctl-on-card-hover</code></td><td>卡内按钮</td></tr>
+      <tr><td>LoopNodeView</td><td><code>.numTrigger</code></td><td>1px <code>--node-border-inner</code></td><td><code>--ctl-on-card</code> / 悬停、展开 <code>--ctl-on-card-hover</code></td><td>卡内按钮</td></tr>
+      <tr><td>TokenEditor</td><td><code>.editor</code> <code>:hover</code> <code>:focus</code></td><td>1px <code>--stroke</code> + <code>--bg-surface</code>；悬停 <code>--text-3</code></td><td><code>--ctl-on-card</code>；聚焦 1px <code>--stroke-focus</code></td><td>输入框，焦点框在白名单</td></tr>
+      <tr><td>TokenEditor</td><td><code>.chip</code></td><td>1px <code>--node-border-inner</code></td><td><code>--bg-selected</code></td><td>在输入框里再往前一档</td></tr>
+      <tr><td>GenerationNodeView</td><td><code>.assetMissing</code></td><td>1px <code>--node-border-inner</code> + <code>--node-inset</code></td><td><code>--ctl-on-card</code>，圆角 <code>--radius-node-inner</code></td><td>与外框叠成两道弧</td></tr>
+      <tr><td>AudioCapsulePlayer</td><td><code>.playBtn</code> <code>.playBtnPlaying</code></td><td>1px <code>--stroke</code> + <code>--bg-subtle</code></td><td><code>--ctl-on-card</code> / 悬停 <code>--ctl-on-card-hover</code>；播放中 <code>--accent</code></td><td>深色 <code>--bg-subtle</code> 比卡暗</td></tr>
+      <tr><td>AudioCapsulePlayer</td><td><code>.badge</code></td><td>1px <code>--stroke</code> + <code>--bg-subtle</code></td><td><code>--ctl-on-card</code></td><td>同上</td></tr>
+      <tr><td>FusionNodeView</td><td><code>.check</code> <code>.check:has(:checked)</code></td><td>1px <code>--node-border-inner</code>；勾上 <code>--node-contrast-bg</code></td><td>未勾 <code>--ctl-on-card</code>，勾上 <code>--bg-selected</code>（D1）</td><td>与反色主按钮分开</td></tr>
+      <tr><td>ContainerBody</td><td><code>[data-node-type='group'|'batch']:hover / .selected .body</code></td><td><code>border-color: --stroke-strong</code></td><td>删整条规则</td><td>分组不用；批量悬停多一道框</td></tr>
+      <tr><td>StickyNodeView</td><td><code>.titleInput</code></td><td>1px <code>--sticky-border</code> + <code>--sticky-bg</code></td><td><code>--sticky-band</code> + 1px <code>--sticky-sel</code> 焦点框</td><td>只在编辑时出现</td></tr>
+      <tr><td class="grp" colspan="5">保留描边，换令牌（3）</td></tr>
+      <tr><td>GenerationNodeView</td><td><code>.batchResult</code> <code>:hover</code></td><td>1px <code>--node-border-inner</code> + <code>--overlay-scrim</code>；悬停 <code>--text-1</code></td><td><code>--node-glass-bg</code> / <code>--node-glass-border</code>（悬停 <code>-hover</code>）</td><td>叠在图上；深色 scrim 变浅灰（D3）</td></tr>
+      <tr><td>ContainerBody</td><td><code>.resultStrip</code></td><td>1px <code>--node-border-inner</code> + <code>--overlay-scrim</code></td><td>同上</td><td>同上（D3）</td></tr>
+      <tr><td>VideoNodePlayer</td><td><code>.centerPlay</code></td><td>1px <code>--stroke</code> + <code>--video-bar-scrim</code></td><td>边框换 <code>--node-glass-border</code></td><td>深色下看不见、浅色下太亮（D3）</td></tr>
+      <tr><td class="grp" colspan="5">保留（14）</td></tr>
+      <tr><td>LoopNodeView</td><td><code>.promptIndex</code> <code>.iconBtn</code></td><td>2px <code>--bg-surface</code></td><td>不动</td><td>镂空圈，与卡同色</td></tr>
+      <tr><td>FusionNodeView</td><td><code>.pane</code></td><td>1px <code>--node-border-inner</code></td><td>不动（D2）</td><td>媒体框：图片铺满</td></tr>
+      <tr><td>Fusion / Generation</td><td><code>.check:focus-within</code> <code>.missingAction:focus-visible</code></td><td>2px <code>--focus-ring</code> outline</td><td>不动</td><td>焦点环</td></tr>
+      <tr><td>GenerationNodeView</td><td><code>.assetMenuTrigger</code> <code>.historyPill</code></td><td><code>--node-glass-border</code></td><td>不动</td><td>叠在图上的小按钮</td></tr>
+      <tr><td>Generation / Audio</td><td><code>.dropping</code></td><td>2px 虚线 outline</td><td>不动</td><td>放入位</td></tr>
+      <tr><td>StickyNodeView</td><td><code>.paper</code></td><td>1px <code>--sticky-border</code></td><td>不动</td><td>节点外壳</td></tr>
+      <tr><td>StickyNodeView</td><td><code>.root.selected .paper</code></td><td>inset 1px <code>--sticky-sel</code></td><td>不动</td><td>选中框</td></tr>
+      <tr><td>StickyNodeView</td><td><code>.swatchActive</code></td><td>1.5px outline <code>--sticky-ink</code></td><td>不动</td><td>色样选中圈</td></tr>
+      <tr><td>NodeFrame</td><td><code>.frame</code></td><td>1px <code>--node-border</code></td><td>不动</td><td>节点外壳</td></tr>
+      <tr><td>NodeFrame</td><td><code>.queued</code> <code>.errored</code> <code>:has([data-node-use-badge='local'])</code></td><td>虚线 <code>--stroke-strong</code> / <code>--danger</code> / 虚线</td><td>不动</td><td>状态</td></tr>
+      <tr><td>FlowPortLayer</td><td><code>.hit[data-port-kind='both'] .dot</code></td><td>2px <code>--accent</code></td><td>不动</td><td>端口图形</td></tr>
+      <tr><td>FlowHoverPreviewLayer</td><td><code>.previewBox</code></td><td>1.5px 虚线 <code>--accent</code></td><td>不动</td><td>新建占位</td></tr>
+      <tr><td>FlowHoverPreviewLayer</td><td><code>.wfBoxWave</code> <code>.wfBoxError</code></td><td>2px + 3px 外圈</td><td>不动</td><td>标记框 / 状态</td></tr>
+      <tr><td>CompareNodeView</td><td><code>.divider</code></td><td><code>0 0 0 1px --scrim</code></td><td>不动</td><td>分界线</td></tr>
+    </tbody>
+  </table>
+  <p class="small muted">GenStatusLayer（#1434）只有一条 <code>:focus-visible</code> 焦点环，按要求不改，不计入。</p>
+</section>
+
+<!-- ======================================================= 扫描补丁 ======================================================= -->
+<section class="doc" id="s4">
+  <h2>扫描规则补丁建议（<code>scripts/borderless.mjs</code>，只写建议，不改脚本）</h2>
+  <p class="small">这次漏扫有两层原因：</p>
+  <ol class="small">
+    <li><b>区域没登记</b>：<code>BORDERLESS_SCOPES</code> 里画布节点相关只有 <code>flow/FlowSurface.module.css</code> 和 <code>text/TextEditorLayer.module.css</code>，<code>nodes/</code>、<code>frame/</code>、<code>flow/</code> 其余文件、<code>nodeStatus/</code>、<code>media/</code>、<code>text/</code> 其余文件都不在扫描范围。上一份的盘点是手工把判据套到这些目录上的。单边线判据 <code>SIDE_VISIBLE</code> 其实认 <code>1px solid</code>，<code>.lastRound</code> 漏掉也只是因为目录没登记。</li>
+    <li><b>判据太窄</b>：<code>findBorderedRules</code> 只看 <code>border:</code> 简写，且值里要出现 <code>var(--border)</code> 或 <code>var(--stroke…)</code>。下面这些写法都看得见却不报。</li>
+  </ol>
+  <table>
+    <thead><tr><th>漏掉的写法</th><th>本次的例子</th><th>建议</th></tr></thead>
+    <tbody>
+      <tr><td>别的颜色令牌</td><td><code>--node-border-inner</code>、<code>--node-glass-border</code>、<code>--sticky-border</code>、<code>--bg-surface</code>、<code>--accent</code>、<code>--danger</code></td><td>改成「非透明即可见」：宽度大于 0、样式不是 <code>none</code>、颜色不是 <code>transparent</code> 就算框，不再列令牌名</td></tr>
+      <tr><td>悬停 / 状态里单写 <code>border-color</code></td><td><code>.toggle:hover</code>、<code>TokenEditor .editor:hover</code>、<code>ContainerBody .body</code> 悬停</td><td>同时扫 <code>border-color</code>（以及 <code>border-width</code> / <code>border-style</code>）；基础规则是 <code>1px solid transparent</code> 时，任何把颜色改成非透明的状态规则都算框</td></tr>
+      <tr><td><code>outline</code></td><td><code>.swatchActive</code>、<code>.dropping</code></td><td>扫 <code>outline</code>；选择器含 <code>:focus</code> / <code>:focus-visible</code> / <code>:focus-within</code> 自动放行（焦点框），其余进白名单</td></tr>
+      <tr><td>阴影画的框</td><td><code>box-shadow: 0 0 0 1px var(--scrim)</code>、<code>inset 0 0 0 1px var(--sticky-sel)</code></td><td>按逗号拆层，任一层是 <code>[inset] 0 0 0 Npx 颜色</code>（只有扩散半径）就算框；<code>inset 0 3px 0</code> 这种单边色带归单边线判据</td></tr>
+    </tbody>
+  </table>
+<pre><code>// 示意：替换 VISIBLE 判断，四边框与状态框同一套
+const HIDDEN = /transparent|^(none|0|0px)$|\bnone\b/
+const RING = /(?:^|,)\s*(?:inset\s+)?0(?:px)?\s+0(?:px)?\s+0(?:px)?\s+[\d.]+px\s+(?!transparent)/
+for (const d of body.matchAll(/(?:^|[;\s{])(border|border-color|border-width|border-style|outline)\s*:\s*([^;]+);/g)) {
+  if (HIDDEN.test(d[2].trim())) continue
+  if (d[1] === 'outline' &amp;&amp; /:focus(-visible|-within)?\b/.test(selector)) continue
+  hit(selector, `${d[1]}: ${d[2].trim()}`)
+}
+for (const d of body.matchAll(/(?:^|[;\s{])box-shadow\s*:\s*([^;]+);/g)) {
+  if (RING.test(d[1])) hit(selector, `box-shadow: ${d[1].trim()}`)
+}</code></pre>
+  <ul class="small">
+    <li>区域：本批落地时把 <code>src/workbenches/canvas/nodes</code>、<code>frame</code>、<code>flow</code>、<code>nodeStatus</code>、<code>media</code>、<code>text</code> 整目录加进 <code>BORDERLESS_SCOPES</code> 与 <code>SIDE_LINE_SCOPES</code>（D4），删掉现有的两个单文件条目。</li>
+    <li>白名单键要能写 <code>:global(...)</code> 与 <code>:has(...)</code> 选择器，如 <code>'NodeFrame::.frame:has(&gt; [data-node-use-badge=\'local\'])'</code>；选择器归一化沿用现有的空白压缩即可。</li>
+    <li>放宽判据后，已登记的老区域也会多报。落地前先在全仓跑一遍，把新冒出来的逐条判「去框」还是「进白名单」，别一次性全塞白名单。</li>
+    <li><code>borderless.test.mjs</code> 每种新写法补一条正例、一条透明反例：<code>border-color</code> 悬停、<code>outline</code> 非焦点、<code>0 0 0 1px</code> 外圈、<code>inset 0 0 0 1px</code> 内圈、局部自定义属性（<code>--sticky-border: var(--sticky-yellow-border)</code>）。</li>
+  </ul>
+  <div class="note">用上面的判据在这 6 个目录里试跑（临时脚本，没改仓库）：命中 53 条规则。其中 30 条是本表，其余是 #1440 已处理或已在白名单的（<code>.numPopover</code>、<code>.swatch</code>、<code>.board</code>、<code>.wfBoxSource</code>、<code>FlowSurface</code> 两处、<code>.frame::after</code>、<code>TextEditorLayer .panel</code>、<code>#1440</code> 新加的 <code>.numCustom:focus-within</code> 内描边等），没有本表之外的漏网项。</div>
+</section>
+
+<!-- ======================================================= 拍板 ======================================================= -->
+<section class="doc" id="s5">
+  <h2>需要用户拍板</h2>
+  <div class="ask"><b class="q">D1</b>开关类（循环「图片 / 提示词」、融合「颜色匹配」）开启态怎么画？
+    <p><b>推荐 甲</b>：<code>--bg-selected</code> + <code>--text-1</code> + 600，与分段、比例格同一套；反色只留给「开始循环」「开始融合」「+」这些主操作。代价是深色下开 / 关底色只差 9/255，主要靠字色和字重区分。</p>
+    <p>乙：保留现在的反色，只去框。开关状态最醒目，但融合节点会继续两块黑底并排。</p></div>
+  <div class="ask"><b class="q">D2</b>融合节点的原图 / 局部图格子 <code>.pane</code>：<b>推荐保留描边</b>，当媒体缩略图框处理（图片铺满，浅色图贴白卡要边缘）。另一选项是去框改 <code>--ctl-on-card</code>，空格子更干净，但白底产品图会和卡片连成一片。</div>
+  <div class="ask"><b class="q">D3</b>叠在媒体上的三处（<code>.batchResult</code>、<code>.resultStrip</code>、<code>.centerPlay</code>）：<b>推荐保留描边、统一换成 <code>--node-glass-*</code></b>，与替换按钮、历史胶囊同一套，深色下也不再出现浅灰块。另一选项是原样不动，只做本批去框。</div>
+  <div class="ask"><b class="q">D4</b>扫描补丁：<b>推荐本批落地时一起做</b>，即扩判据并把 6 个节点相关目录登记进 <code>BORDERLESS_SCOPES</code> / <code>SIDE_LINE_SCOPES</code>，否则这批改完没有守卫。另一选项是只扩判据、目录下一批再登记。</div>
+</section>
+</main>
+
+<script>
+/* ===== 图标：lucide 路径，按 absoluteStrokeWidth 1.5 换算线宽 ===== */
+const IC = {
+  'plus': '<path d="M5 12h14"/><path d="M12 5v14"/>',
+  'x': '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+  'image': '<rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>',
+  'text-cursor': '<path d="M17 22h-1a4 4 0 0 1-4-4V6a4 4 0 0 1 4-4h1"/><path d="M7 22h1a4 4 0 0 0 4-4"/><path d="M7 2h1a4 4 0 0 1 4 4"/>',
+  'replace': '<path d="M14 4a1 1 0 0 1 1-1"/><path d="M15 10a1 1 0 0 1-1-1"/><path d="M21 4a1 1 0 0 0-1-1"/><path d="M21 9a1 1 0 0 1-1 1"/><path d="m3 7 3 3 3-3"/><path d="M6 10V5a2 2 0 0 1 2-2h2"/><rect x="3" y="14" width="7" height="7" rx="1"/>',
+  'history': '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>',
+  'play': '<path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/>',
+  'pause': '<rect x="14" y="3" width="5" height="18" rx="1"/><rect x="5" y="3" width="5" height="18" rx="1"/>',
+  'volume': '<path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.364 18.364a9 9 0 0 0 0-12.728"/>',
+  'check': '<path d="M20 6 9 17l-5-5"/>',
+  'dot': '<circle cx="12.1" cy="12.1" r="1"/>',
+  'pin': '<path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/>',
+  'copy': '<rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
+};
+function svg(name, px) {
+  const sw = (1.5 * 24 / px).toFixed(2);
+  const fill = name === 'play' || name === 'pause' ? 'currentColor' : 'none';
+  return `<svg width="${px}" height="${px}" viewBox="0 0 24 24" fill="${fill}" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[name] || ''}</svg>`;
+}
+const ic = (n, px) => `<span class="tbicon">${svg(n, px)}</span>`;
+
+/* ===== 一 · 循环节点：按 LoopNodeView.tsx 的结构拼 ===== */
+const LOOP_STATES = {
+  idle: { title: '循环 · 空闲', mode: 'serial', img: true, prm: true, thumbs: 0, upPrompts: 0, prompts: [''], params: [1, 1, 3] },
+  upstream: { title: '循环 · 配了上游', mode: 'serial', img: true, prm: true, thumbs: 3, upPrompts: 2,
+    prompts: ['现在生成第 {计数} 个卖点的主图'], params: [1, 1, 3],
+    last: { idx: 3, thumbs: 1, prompt: '白底三分之二侧面，突出防滑握把。现在生成第 3 个卖点的主图' } },
+  edit: { title: '循环 · 展开参数', mode: 'parallel', img: false, prm: true, thumbs: 0, upPrompts: 0,
+    prompts: ['现在生成第 {计数} 个卖点的主图', '第 {计数} 张换成俯拍角度'], focus: 0, hoverCounter: true, hoverToggle: true, params: [1, 2, 4] },
+  popover: { title: '循环 · 次数浮层', mode: 'serial', img: true, prm: true, thumbs: 3, upPrompts: 2,
+    prompts: ['现在生成第 {计数} 个卖点的主图'], params: [1, 1, 3], pop: 2 },
+};
+const PICS = ['pic', 'pic2', 'pic3'];
+function editorHTML(text, focus) {
+  const body = text
+    ? text.replace(/\{计数\}/g, '<span class="tk-chip" data-mk>计数</span>') + (focus ? '<span class="tk-caret"></span>' : '')
+    : '<span class="tk-ph">例如：现在生成第 [计数] 个卖点</span>';
+  return `<div class="tk-editor${focus ? ' is-focus' : ''}" data-mk>${body}</div>`;
+}
+function numHTML(label, v, open) {
+  const pop = open ? `<div class="lp-pop"><div class="lp-grid" data-mk>${[1, 2, 3, 4, 5, 6, 8, 10].map((n) => `<button class="lp-cell${n === v ? ' on' : ''}">${n}</button>`).join('')}</div>
+    <div class="lp-custom"><span class="lp-customLabel">自定义</span><span class="lp-customVal">${v}</span><button class="lp-apply">${ic('plus', 12)}</button></div></div>` : '';
+  return `<div class="lp-num${open ? ' open' : ''}"><button class="lp-trig${open ? ' is-open' : ''}" data-mk><span>${label}</span><strong>${v}</strong></button>${pop}</div>`;
+}
+function loopHTML(s) {
+  const willOut = s.img ? Math.max(0, Math.min(s.params[0], s.thumbs - (s.params[1] - 1))) : 0;
+  const imgStatus = s.thumbs <= 0 ? '上游没有可用的图片' : willOut > 0 ? `当前会输出 ${willOut} 张图片` : `无可取图片：起始 ${s.params[1]} / 共 ${s.thumbs} 张`;
+  const hint = s.upPrompts ? `识别到 ${s.upPrompts} 条上游提示词，按计数轮流输出` : '可使用 [计数] 作为变量';
+  const thumb = (i) => `<span class="lp-thumb"><span class="${PICS[i % 3]}"></span><span class="lp-thumbBadge">${i + 1}</span></span>`;
+  const imgPanel = s.img ? `<div class="lp-panel" data-mk>${s.thumbs ? `<div class="lp-thumbRow">${Array.from({ length: s.thumbs }, (_, i) => thumb(i)).join('')}</div>` : ''}<div class="lp-note">${imgStatus}</div></div>` : '';
+  const rows = s.prompts.map((t, i) => `<div class="lp-item"><span class="lp-idx">${i + 1}</span>${editorHTML(t, s.focus === i)}<button class="lp-del"${s.prompts.length <= 1 ? ' disabled' : ''}>${ic('x', 10)}</button></div>`).join('');
+  const prmPanel = s.prm ? `<div class="lp-panel prompt">${s.upPrompts ? `<div class="lp-up"><div class="lp-upLabel">${hint}</div></div>` : ''}
+    <div class="lp-list">${rows}</div>
+    <div class="lp-actions"><button class="lp-counter${s.hoverCounter ? ' is-hover' : ''}" data-mk>计数</button><span class="lp-note">${hint}</span><button class="lp-add">${ic('plus', 14)}</button></div></div>` : '';
+  const last = s.last ? `<div class="lp-last"><div class="lp-lastHead"><span>最近一轮</span><span>第 ${s.last.idx} 轮</span></div>
+    <div class="lp-thumbRow">${Array.from({ length: s.last.thumbs }, (_, i) => thumb(i)).join('')}</div><p class="lp-lastPrompt">${s.last.prompt}</p></div>` : '';
+  const [b, st, c] = s.params;
+  return `<div class="nwrap"><div class="nhead"><span class="ntitle">${s.title}</span><span class="npx" data-size></span></div>
+<div class="frame" style="width:240px"><div class="nbody vis"><div class="lp"><div class="lp-content">
+  <div class="lp-row"><div class="lp-seg" data-mode="${s.mode}" data-mk><span class="lp-segThumb"></span><button class="lp-segBtn${s.mode === 'serial' ? ' on' : ''}">循环</button><button class="lp-segBtn${s.mode === 'parallel' ? ' on' : ''}">并发</button></div></div>
+  <div class="lp-row"><button class="lp-tg${s.img ? ' on' : ''}${s.hoverToggle ? ' is-hover' : ''}" data-mk>${ic('image', 12)}<span>图片</span></button><button class="lp-tg${s.prm ? ' on' : ''}" data-mk>${ic('text-cursor', 12)}<span>提示词</span></button></div>
+  ${imgPanel}${prmPanel}${last}
+  <div class="lp-footer"><div class="lp-params">${numHTML('批次', b, s.pop === 0)}${numHTML('起始计数', st, s.pop === 1)}${numHTML('次数', c, s.pop === 2)}</div>
+  <button class="lp-run">${s.mode === 'parallel' ? '开始并发' : '开始循环'}</button></div>
+</div></div></div></div></div>`;
+}
+
+/* ===== 二 · 其余节点 ===== */
+const GEN = `
+<div class="nwrap"><div class="nhead"><span class="ntitle">图片 · 选中</span><span class="npx">240×192</span></div>
+  <div class="frame selected" style="width:240px;height:192px"><div class="nbody"><div class="gmedia"><span class="pic"></span>
+    <button class="g-batch" data-mk><span class="t"><span class="pic2"></span></span></button>
+    <span class="g-acts"><button class="g-menu">${ic('replace', 14)}</button></span>
+    <button class="g-hist">${ic('history', 12)}<span>1/3</span></button>
+  </div></div></div></div>
+<div class="nwrap"><div class="nhead"><span class="ntitle">视频 · 暂停</span><span class="npx">240×192</span></div>
+  <div class="frame" style="width:240px;height:192px"><div class="nbody"><div class="gmedia"><span class="vid"></span>
+    <button class="v-play" data-mk>${ic('play', 16)}</button>
+  </div></div></div></div>
+<div class="nwrap"><div class="nhead"><span class="ntitle">素材缺失</span><span class="npx">240×192</span></div>
+  <div class="frame" style="width:240px;height:192px"><div class="nbody"><div class="gmedia">
+    <div class="g-missing" data-mk="in"><span class="g-mTitle">素材缺失</span><span class="g-mPath">D:\\素材\\春季上新\\主图-03.png</span><span class="g-mHint">把文件放回原路径，或一键重新定位</span><button class="g-mAct">重新定位</button></div>
+  </div></div></div></div>
+<div class="nwrap"><div class="nhead"><span class="ntitle">生成中（不改）</span><span class="npx">240×192</span></div>
+  <div class="frame" style="width:240px;height:192px"><div class="nbody"><div class="gmedia"><span class="pic"></span>
+    <div class="gs-layer"><span class="gs-veil"></span><span class="gs-sweep"></span><span class="gs-chip"><span class="gs-dot"></span>生成中 12s<span class="sub">约 40s</span></span><span class="gs-bar"><span class="gs-fill"></span></span></div>
+  </div></div><span class="rh nw"></span></div></div>`;
+
+const waveHTML = (played) => { let s = ''; for (let i = 0; i < 40; i++) { const h = 5 + Math.round(17 * Math.abs(Math.sin(i * 0.7) * Math.cos(i * 0.23))); s += `<i class="${i < played ? 'on' : ''}" style="height:${h}px"></i>`; } return s; };
+const capsule = (title, playing, played, time) => `
+<div class="nwrap"><div class="nhead"><span class="ntitle">${title}</span><span class="npx">280×78</span></div>
+  <div class="frame" style="width:280px;height:78px"><div class="nbody"><div class="capsule">
+    <button class="cap-play${playing ? ' playing' : ''}" data-mk>${ic(playing ? 'pause' : 'play', 16)}</button>
+    <div class="cap-body"><div class="cap-top"><span class="cap-title">旁白-第一段.mp3</span><span class="cap-badge" data-mk>MP3</span><span class="cap-time">${time}</span></div><div class="wave">${waveHTML(played)}</div></div>
+    <button class="cap-mute">${ic('volume', 14)}</button>
+  </div></div></div></div>`;
+const AUDIO = capsule('音频 · 暂停', false, 0, '00:00 / 00:42') + capsule('音频 · 播放中', true, 15, '00:16 / 00:42');
+
+const fusion = (title, patches, on) => {
+  const patchPanes = patches ? Array.from({ length: patches }, (_, i) => `<div class="fu-pane"><span class="${PICS[(i + 1) % 3]}"></span><span class="fu-label">局部 ${i + 1}</span></div>`).join('')
+    : `<div class="fu-pane"><span class="fu-empty">${ic('image', 28)}</span><span class="fu-label">局部修改</span></div>`;
+  return `
+<div class="nwrap"><div class="nhead"><span class="ntitle">${title}</span><span class="npx">280×260</span></div>
+  <div class="frame" style="width:280px;height:260px"><div class="nbody"><div class="fu"><div class="fu-content">
+    <div class="fu-panes"><div class="fu-pane"><span class="pic"></span><span class="fu-label">原图</span></div><div class="fu-stack">${patchPanes}</div></div>
+    <div class="fu-chips"><span class="fu-chip ok">${ic('check', 12)}原图</span>${patches ? `<span class="fu-chip ok">${ic('check', 12)}局部修改 ${patches} 张</span>` : `<span class="fu-chip off">${ic('dot', 12)}未连接局部修改 0 张</span>`}</div>
+    <div class="fu-actions"><button class="fu-check${on ? ' on' : ''}" data-mk>颜色匹配</button><button class="fu-run">开始融合</button></div>
+  </div></div></div></div></div>`;
+};
+const FUSION = fusion('融合 · 颜色匹配未勾', 0, false) + fusion('融合 · 颜色匹配已勾', 2, true);
+
+const BATCH = `
+<div class="nwrap"><div class="nhead"><span class="ntitle">批量 · 鼠标悬停</span><span class="npx">240×200</span></div>
+  <div class="frame" style="width:242px;height:202px"><div class="nbody"><div class="bt-body hov" data-mk="in">
+    <div class="bt-cell"><div class="frame"><div class="nbody"><div class="gmedia"><span class="pic"></span></div></div></div></div>
+    <div class="bt-strip" data-mk><span class="t"><span class="pic"></span></span><span class="t"><span class="pic2"></span></span><span class="t"><span class="pic3"></span></span></div>
+  </div></div></div></div>`;
+
+const sticky = (title, editing) => `
+<div class="nwrap"><div class="nhead"><span class="ntitle">${title}</span><span class="npx">196×172</span></div>
+  <div class="frame f-sticky" style="width:196px;height:172px"><div class="st-paper${editing ? ' sel' : ''}">
+    <span class="st-pin">${ic('pin', 16)}</span>
+    <div class="st-titleRow">${editing ? `<span class="st-input" data-mk>拍摄备忘<span class="tk-caret"></span></span>` : `<span style="font-size:12px;font-weight:600;line-height:16px;color:var(--sticky-muted)">拍摄备忘</span>`}</div>
+    <div class="st-text">主图三张：正面、45°、细节。背景统一浅灰。</div>
+    <div class="st-tools"><span class="st-sw"><i class="on" style="background:var(--sticky-yellow-sel)"></i><i style="background:var(--sticky-blue-sel)"></i><i style="background:var(--sticky-mint-sel)"></i><i style="background:var(--sticky-rose-sel)"></i><i style="background:var(--sticky-slate-sel)"></i></span></div>
+  </div></div></div>`;
+const STICKY = sticky('便签 · 编辑标题', true);
+
+function render() {
+  document.querySelectorAll('[data-loop]').forEach((el) => { el.innerHTML = loopHTML(LOOP_STATES[el.dataset.loop]); });
+  document.querySelectorAll('[data-gen]').forEach((el) => { el.innerHTML = GEN; });
+  document.querySelectorAll('[data-audio]').forEach((el) => { el.innerHTML = AUDIO; });
+  document.querySelectorAll('[data-fusion]').forEach((el) => { el.innerHTML = FUSION; });
+  document.querySelectorAll('[data-batch]').forEach((el) => { el.innerHTML = BATCH; });
+  document.querySelectorAll('[data-sticky]').forEach((el) => { el.innerHTML = STICKY; });
+  measure();
+}
+/* 节点高度跟内容走（LoopNodeView 的 syncHeight），标题右边写实测尺寸 */
+function measure() {
+  document.querySelectorAll('[data-loop] .nwrap').forEach((w) => {
+    const f = w.querySelector('.frame');
+    w.querySelector('[data-size]').textContent = `${f.offsetWidth}×${f.offsetHeight}`;
+  });
+}
+/* 浮层朝上弹会越过节点上沿：给舞台上方留出浮层高度 */
+function padPopups() {
+  document.querySelectorAll('.stage.popup').forEach((st) => {
+    const pop = st.querySelector('.lp-pop'); const fr = st.querySelector('.frame');
+    if (!pop || !fr) return;
+    const over = fr.getBoundingClientRect().top - pop.getBoundingClientRect().top;
+    st.style.paddingTop = `${Math.max(16, 16 + over - 26)}px`;
+  });
+}
+
+/* ===== 色阶链 ===== */
+function chain() {
+  const cs = getComputedStyle(document.documentElement);
+  const items = [['--node-fill', '卡 / 节点'], ['--ctl-on-card', '卡内控件'], ['--ctl-on-card-hover', '悬停'], ['--bg-selected', '选中 / 再往前一档']];
+  document.getElementById('chain1').innerHTML = items.map(([t, l], i) => `${i ? '<span class="arrow">→</span>' : ''}<span class="sw"><i style="background:var(${t})"></i><span>${l} <code>${t}</code> ${cs.getPropertyValue(t).trim()}</span></span>`).join('');
+}
+
+document.getElementById('themeSeg').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  document.documentElement.dataset.theme = b.dataset.v;
+  document.querySelectorAll('#themeSeg button').forEach((x) => x.classList.toggle('on', x === b));
+  chain();
+});
+document.getElementById('markSeg').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  document.documentElement.classList.toggle('marks', b.dataset.v === 'on');
+  document.querySelectorAll('#markSeg button').forEach((x) => x.classList.toggle('on', x === b));
+});
+document.documentElement.classList.add('marks');
+render(); chain(); padPopups();
+window.addEventListener('resize', () => { measure(); padPopups(); });
+</script>
+</body>
+</html>
