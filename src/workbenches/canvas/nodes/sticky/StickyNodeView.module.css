@@ -136,10 +136,10 @@
   width: 100%;
   box-sizing: border-box;
   height: 22px;
-  padding: 0 6px;
-  border: 1px solid var(--sticky-border);
+  padding: 0 8px;
+  border: 1px solid var(--sticky-sel);
   border-radius: 6px;
-  background: var(--sticky-bg);
+  background: var(--sticky-band);
   color: var(--sticky-ink);
   font-family: var(--font-sans);
   font-size: 12px;

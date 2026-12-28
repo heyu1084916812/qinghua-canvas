@@ -39,7 +39,7 @@
 }
 
 .primary:disabled {
-  border-color: var(--stroke);
+  border-color: transparent;
   background: var(--bg-hover);
   color: var(--text-3);
 }

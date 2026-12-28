@@ -50,9 +50,9 @@
   color: var(--text-2);
   cursor: pointer;
 }
+/* 悬停只变底色（#1441） */
 .close:hover,
 .close:focus-visible {
-  border-color: var(--stroke);
   background: var(--bg-hover);
   color: var(--text-1);
 }

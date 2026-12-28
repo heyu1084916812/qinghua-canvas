@@ -10,9 +10,9 @@
   min-height: 54px;
   max-height: 112px;
   overflow: auto;
-  border: 1px solid var(--stroke);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-surface);
+  background: var(--ctl-on-card);
   color: var(--text-1);
   outline: none;
   padding: 8px 9px;
@@ -25,10 +25,6 @@
   /* 编辑器内要能选中文字：节点框的 user-select:none 会继承下来 */
   user-select: text;
   transition: border-color var(--dur-hover), background var(--dur-hover);
-}
-
-.editor:hover {
-  border-color: var(--text-3);
 }
 
 .editor:focus {
@@ -57,8 +53,8 @@
   padding: 0 3px;
   margin: 0 1px;
   border-radius: 6px;
-  border: 1px solid var(--node-border-inner);
-  background: transparent;
+  border: 1px solid transparent;
+  background: var(--bg-selected);
   color: var(--text-1);
   font-family: var(--font-sans);
   font-size: 11px;

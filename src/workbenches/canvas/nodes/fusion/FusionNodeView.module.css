@@ -221,15 +221,15 @@
   align-items: center;
   justify-content: center;
   height: 40px;
-  padding: 0 14px;
+  padding: 0 16px;
   min-width: 0;
   box-sizing: border-box;
-  border: 1px solid var(--node-border-inner);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: transparent;
-  color: var(--text-1);
+  background: var(--ctl-on-card);
+  color: var(--text-2);
   font-size: var(--fs-body);
-  font-weight: 600;
+  font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
 }
@@ -250,9 +250,9 @@
 }
 
 .check:has(.checkBox:checked) {
-  background: var(--node-contrast-bg);
-  border-color: var(--node-contrast-bg);
-  color: var(--node-contrast-text);
+  background: var(--bg-selected);
+  color: var(--text-1);
+  font-weight: 600;
 }
 
 .check:focus-within {
@@ -292,4 +292,9 @@
 
 .run svg {
   display: none;
+}
+
+/* 悬停只变文字色，不改底（#1441 E1：深色下悬停底与选中底同为 #333） */
+.check:hover {
+  color: var(--text-1);
 }

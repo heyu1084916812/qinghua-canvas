@@ -18,12 +18,17 @@
     border-color var(--dur-hover) var(--ease-out),
     background var(--dur-hover) var(--ease-out);
 }
+/* 悬停只变底色；键盘焦点保留焦点框（#1441） */
 .webRow:hover,
 .webRow:focus-visible,
 .galleryEntry:hover,
 .galleryEntry:focus-visible {
-  border-color: var(--stroke-focus);
   background: var(--bg-hover);
+}
+
+.webRow:focus-visible,
+.galleryEntry:focus-visible {
+  border-color: var(--stroke-focus);
 }
 .webRow {
   display: grid;

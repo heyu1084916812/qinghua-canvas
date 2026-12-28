@@ -5,7 +5,7 @@
  * 因此样式只写一份、两处复用；语义差异（收纳物种类、空态文案）留在各自视图里。
  *
  * - 尺寸由 domain 算（内容 + 四边等距 20px），这里不写死宽高
- * - 虚线边框默认透明，hover / 选中时显形
+ * - 边框保持透明（只占 1px 几何）；悬停 / 选中不显形，选中由节点外框的焦点框表达（#1441）
  * - 背景**常显**，档位由 `data-container-bg` 选（六档色值在 ui/tokens.css）
  */
 .body {
@@ -17,9 +17,9 @@
   border-radius: var(--radius-node-inner);
   /* 常显背景（用户 2026-10-06 第 13 批第 5 条：「打组后要有个背景」）。默认档 = slate */
   background: var(--group-bg-slate);
+  /* 透明边只为保住 1px 几何（内容不挪位）；悬停 / 选中不再显形（#1441） */
   border: 1px dashed transparent;
   overflow: hidden;
-  transition: border-color var(--dur-edge) var(--ease-out);
 }
 
 /*
@@ -47,13 +47,6 @@
 
 .body[data-container-bg='violet'] {
   background: var(--group-bg-violet);
-}
-
-:global([data-node-type='group']:hover) .body,
-:global([data-node-type='group'].selected) .body,
-:global([data-node-type='batch']:hover) .body,
-:global([data-node-type='batch'].selected) .body {
-  border-color: var(--stroke-strong);
 }
 
 /*
@@ -91,9 +84,9 @@
   display: flex;
   gap: 3px;
   padding: 3px;
-  border: 1px solid var(--node-border-inner);
+  border: 1px solid var(--node-glass-border);
   border-radius: 7px;
-  background: var(--overlay-scrim);
+  background: var(--node-glass-bg);
   pointer-events: none;
 }
 

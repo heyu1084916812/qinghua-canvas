@@ -16,8 +16,8 @@ const { problems, staleAllow } = scanBorders(ROOT)
 let failed = false
 if (problems.length) {
   failed = true
-  console.error(`✗ 去框守卫：${problems.length} 处可见四边框（改用实色底，见 scripts/borderless.mjs 顶部说明）`)
-  for (const p of problems) console.error(`  ${p.file}:${p.line}  ${p.selector}  border: ${p.value}`)
+  console.error(`✗ 去框守卫：${problems.length} 处可见四边框（非透明即可见：改用实色底，或进白名单写理由，见 scripts/borderless.mjs）`)
+  for (const p of problems) console.error(`  ${p.file}:${p.line}  ${p.selector}  ${/^[a-z-]+:/.test(p.value) ? p.value : `border: ${p.value}`}`)
 }
 if (staleAllow.length) {
   failed = true

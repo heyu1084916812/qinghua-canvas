@@ -27,7 +27,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid var(--stroke);
+  border: 1px solid var(--node-glass-border);
   border-radius: var(--radius-pill);
   background: var(--video-bar-scrim);
   color: var(--video-bar-text);

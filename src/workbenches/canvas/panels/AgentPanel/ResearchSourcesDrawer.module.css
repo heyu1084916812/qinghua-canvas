@@ -61,9 +61,9 @@
   color: var(--text-2);
   cursor: pointer;
 }
+/* 悬停只变底色（#1441） */
 .close:hover,
 .close:focus-visible {
-  border-color: var(--stroke);
   background: var(--bg-hover);
   color: var(--text-1);
 }
@@ -99,11 +99,12 @@
   margin-top: var(--space-2);
 }
 
+/* 悬停只变底色；键盘焦点保留焦点框（#1441） */
 .source:hover,
 .source:focus-visible {
-  border-color: var(--stroke-focus);
-  background: var(--bg-hover);
+  background: var(--ctl-on-card-hover);
 }
+.source:focus-visible { border-color: var(--stroke-focus); }
 
 .sourceIcon {
   display: inline-flex;

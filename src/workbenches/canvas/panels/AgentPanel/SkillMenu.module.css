@@ -263,11 +263,12 @@
   text-align: left;
   cursor: pointer;
 }
+/* 悬停只变底色、选中走 --bg-selected，不画框（#1441） */
 .card:hover {
-  border-color: var(--stroke-focus);
+  background: var(--ctl-on-card-hover);
 }
 .cardOn {
-  border-color: var(--stroke-focus);
+  background: var(--bg-selected);
 }
 
 /*

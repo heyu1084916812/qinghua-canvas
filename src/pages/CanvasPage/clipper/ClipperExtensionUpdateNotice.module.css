@@ -41,9 +41,6 @@
   cursor: pointer;
 }
 
-.action:hover:not(:disabled) {
-  border-color: var(--text-3);
-}
 
 .action:focus-visible {
   outline: 2px solid var(--accent);

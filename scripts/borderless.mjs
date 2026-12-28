@@ -43,8 +43,6 @@ export const BORDERLESS_SCOPES = Object.freeze([
   'src/workbenches/canvas/palette',
   'src/workbenches/canvas/lightbox',
   'src/workbenches/canvas/panels/LogPanel.module.css',
-  'src/workbenches/canvas/text/TextEditorLayer.module.css',
-  'src/workbenches/canvas/flow/FlowSurface.module.css',
   // #1439：页面（素材 / 灵感 / 项目 / 首页 / 技能 / 工作流 / 电商 / 漫剧）
   'src/pages/AssetsPage',
   'src/pages/InspirationPage',
@@ -69,12 +67,13 @@ export const BORDERLESS_SCOPES = Object.freeze([
   'src/app/ThemeToggle.module.css',
   'src/app/TitleBar.module.css',
   'src/app/update.module.css',
-  // #1440：画布节点层（节点框、节点内控件、@ 引用胶囊、分组背景板、连线悬停预览）
+  // #1440 / #1441：画布节点层整目录（节点框、节点内控件、连线与端口层、生成态、节点内媒体、文本编辑）
   'src/workbenches/canvas/frame',
   'src/workbenches/canvas/nodes',
-  'src/workbenches/canvas/flow/FlowGroupBoardLayer.module.css',
-  'src/workbenches/canvas/flow/FlowHoverPreviewLayer.module.css',
-  'src/workbenches/canvas/text/MentionEditor.module.css',
+  'src/workbenches/canvas/flow',
+  'src/workbenches/canvas/nodeStatus',
+  'src/workbenches/canvas/media',
+  'src/workbenches/canvas/text',
 ])
 
 /** `文件名（不含 .module.css）::选择器` → 理由 */
@@ -294,6 +293,114 @@ export const BORDER_ALLOW = Object.freeze({
   'LoopNodeView::.numPopover': '循环次数浮层外壳（层级 + --shadow-float，§3.3）',
   'FlowGroupBoardLayer::.board': '分组背景板虚线：深色分组底比画布暗，去掉虚线整块会消失；用户 2026-12-29 定 D2 本批保留',
   'FlowHoverPreviewLayer::.wfBoxSource': '连线悬停时套在起点节点外围的虚线标记框，线本身就是「圈出范围」',
+  // —— #1441 E4：判据改为「非透明即可见」后全仓复扫，逐条判定为语义描边 ——
+  'CanvasLookPanel::.swatchOn': '色样选中圈：强调色边表示当前选中的颜色',
+  'CanvasLookPanel::.accentDotOn': '强调色圆点选中圈',
+  'CanvasLookPanel::.colorWellOn': '色井选中圈',
+  'CliPanel::.confirmDanger': '危险确认按钮：危险色边表示破坏性操作',
+  'InterfacePanel::.swatchOn': '色样选中圈',
+  'MemoryGraph::.hub': '记忆图中心节点：描边颜色区分记忆类型（图形语义）',
+  'SettingsBentoOverview::.accentDotOn': '强调色圆点选中圈',
+  'SettingsLiveCanvasPreview::.miniNode': '画布实景预览里的节点（还原画布节点外框）',
+  'SettingsLiveCanvasPreview::.nodeAccent': '画布实景预览里选中节点的强调色外框',
+  'WorkflowGraphView::.nodeOn': '工作流图选中节点的焦点框',
+  'SettingsChannelForm::.confirmBox': '删除确认块：危险色边表示破坏性操作',
+  'SettingsModelCategory::.globalCommonSwitch': '开关轨道的内描边：开启态强调色圈',
+  'SettingsModelCategory::.globalCommonButtonOff .globalCommonSwitch': '开关轨道关闭态的内描边：开关外形',
+  'SettingsPicker::.comboOpen': '下拉展开态的焦点框（--stroke-focus）',
+  'GlobalSettingsOverlay::.netPillOn': '网络状态胶囊选中态',
+  'GlobalSettingsOverlay::.panel [data-choice-picker] > button[aria-expanded=\'true\']': '下拉展开态的焦点框（--stroke-focus）',
+  'CollectionCardView::.deckFront': '叠牌最上面一张缩略图的边缘（媒体框）',
+  'CollectionCardView::.collection:hover .deckFront': '叠牌悬停时缩略图边缘加深（媒体框状态）',
+  'CreationPanelAssets::.deleteBadge': '叠在缩略图角上的删除角标：与卡同色的镂空圈把角标从图上抠出来',
+  'CreationPanelAssets::.assetMenuBtn': '叠在缩略图上的菜单小按钮',
+  'ParamPicker::.ratioGlyph': '比例图标的笔画（用边框画出的比例矩形）',
+  'EmotionBox::.faceBox': '叠在人像上的人脸框（图像标注）',
+  'EmotionBox::.dotOn': '情绪坐标点的外圈（图形语义）',
+  'AgentActivityViews::.runTaskQueuedDot': '排队中的空心圆点（状态图形）',
+  'AgentAssetMentionMenu::.cell:hover': '素材缩略图格的悬停标记（媒体框）',
+  'AgentComposerPane::.sendIdle::after': '发送按钮空闲态图标的笔画',
+  'AgentPanel::.libraryItem:hover': '素材库缩略图格的悬停标记（媒体框）',
+  'CanvasPixelCatPet::.statusDot': '像素猫状态点的镂空圈：与底同色，把圆点从猫身上抠出来',
+  'CanvasPixelCatPet::.modelChipOn': '模型胶囊选中态',
+  'ResearchGalleryOverlay::.tile[data-selected=\'true\']': '调研图库选中图片的强调色圈',
+  'TaskPlanCard::.confirmTag': '待确认标签：焦点色边表示需要用户确认',
+  'CanvasBrowserToolbar::.address[data-focused=\'true\']': '地址栏聚焦态的焦点框',
+  'CanvasMcpQuickLauncher::.bannerWarn': '警告横幅：状态色边',
+  'CanvasMcpQuickLauncher::.bannerError': '错误横幅：危险色边',
+  'ClipperItemCard::.item[data-selected="true"]': '采集条目选中框',
+  'ClipperItemCard::.selectCheck': '叠在采集图上的复选框外形',
+  'FlowTemplatesDrawer::.cardNew': '新增模板卡：成功色边表示刚加入',
+  'ReferenceKitItems::.imageItem:hover .image': '参考图缩略图悬停时边缘加深（媒体框状态）',
+  'CanvasToolbar::.pressed': '工具条按下态内描边（按下标记）',
+  'CanvasCommandPalette::.stickyPreview': '便签预览：还原便签节点的外框',
+  'LightboxLayer::.cropRect': '裁剪框（图像编辑语义）',
+  'LightboxLayer::.cropHandle': '裁剪框把柄',
+  'LightboxLayer::.compareKnob': '对比滑杆把手',
+  'LightboxLayer::.annTextBodyOn': '选中的标注文字框',
+  'LightboxLayer::.annTextEditor': '正在编辑的标注文字框',
+  'LightboxLayer::.annTextResize': '标注文字框的缩放把柄',
+  'AssetsPageCards::.cardSelected': '素材卡选中框',
+  'AssetsPageCards::.cardChecked': '素材卡多选勾选框',
+  'AssetsPagePreview::.promptBlockCopied': '已复制提示的短暂焦点圈（反馈状态）',
+  'AssetsPageShellDetails::.marquee': '框选矩形',
+  'ContextKitsAssets::.uploadIcon::after': '用边框画出的上传箭头图标',
+  'ContextKitsImport::.guideSpinner': '加载转圈（用边框画出的环）',
+  'ContextKitsImport::.webTileOn': '网页导入候选的选中框',
+  'DesignResearchPanel::.itemOn': '调研结果选中框',
+  'DesignResearchPanel::.check': '复选框外形',
+  'HomeAgentComposer::.assetDeleteBadge': '叠在缩略图角上的删除角标：与卡同色的镂空圈',
+  'HomeAgentComposer::.mentionCell:hover': '@ 引用缩略图格的悬停标记（媒体框）',
+  'HomeAgentComposer::.mentionCellActive': '@ 引用缩略图格的选中标记（媒体框）',
+  'HomePage::.featuredCardMedia .eyebrow': '叠在精选卡图片上的玻璃胶囊',
+  'HomePage::.featuredCardMedia .featuredTitle': '叠在精选卡图片上的玻璃标题条',
+  'SkillsDetailEditor::.noticeErr': '错误提示：危险色边',
+  'EcommerceStudioForms::.blockDrop': '拖入时的虚线放入位',
+  'EcommerceStudioForms::.choiceCardOn .choiceRadio': '单选圆圈选中态（粗边画出实心点）',
+  'EcommerceLaunchpad::.viewfinderOver': '取景框拖入态：强调色边表示可放入',
+  'EcommerceLaunchpad::.corner': '取景框四角的取景标记',
+  'EcommerceLaunchpad::.frameBadge': '叠在取景图上的玻璃角标',
+  'EcommerceLaunchpad::.filmstrip': '叠在取景图上的玻璃胶片条',
+  'EcommerceLaunchpad::.stripItemOn': '胶片条选中帧的圈',
+  'EcommerceLaunchpad::.stripAdd': '胶片条里的虚线添加位',
+  'EcommerceWorkbench::.itemSelected': '画布上选中图片的选中框',
+  'EcommerceWorkbench::.resizeHandle': '画布上的缩放把柄',
+  'EcommerceWorkbench::.selectionMarquee': '画布框选矩形',
+  'EcommerceWorkbench::.textEditor': '画布上正在编辑的文字框',
+  'EcommerceWorkbench::.minimapViewport': '小地图里的视口框',
+  'EcommerceWorkbench::.emptyCorner': '空画布四角的取景标记',
+  'StoryboardLaunchpad::.dropZoneOver': '放入位拖入态：强调色边',
+  'StoryboardLaunchpad::.dropZoneLoaded': '放入位已载入态：成功色边',
+  'StoryboardPage::.itemOn': '分集行选中框',
+  'ColorPickerPopover::.saturationKnob': '取色盘上的取色把手',
+  'ColorPickerPopover::.hueKnob': '色相条上的把手',
+  'ColorPickerPopover::.hexInvalid': '色值输入错误：危险色边',
+  'PinterestPanel::.pinSelected': 'Pinterest 图片选中框',
+  'PixelCatWardrobeGrid::.cardActive': '当前穿着的衣服：选中框',
+  // —— #1441：画布节点层保留的描边（样稿「保留」一栏）——
+  'AudioNodeView::.dropping': '拖入音频时的虚线放入位',
+  'GenerationNodeView::.dropping': '拖入素材时的虚线放入位',
+  'CompareNodeView::.divider': '对比分界线的暗边：线本身就是对比位置',
+  'CompareNodeView::.handle': '叠在图上的分割把手：只留 scrim 外圈（#1440）',
+  'FusionNodeView::.pane': '原图 / 局部图格子：图片铺满，按媒体缩略图框保留（#1441 E2）',
+  'GenerationNodeView::.batchResult': '叠在图上的批量结果小图：玻璃描边（#1441 E3）',
+  'GenerationNodeView::.assetMenuTrigger': '叠在图上的替换按钮：玻璃描边',
+  'GenerationNodeView::.historyPill': '叠在图上的历史胶囊：玻璃描边',
+  'LoopNodeView::.promptIndex': '编号圆点的镂空圈：与卡同色，把圆点从输入框角上抠出来',
+  'LoopNodeView::.iconBtn': '删除圆点的镂空圈：与卡同色',
+  'StickyNodeView::.paper': '便签节点外壳（等同 NodeFrame .frame）',
+  'StickyNodeView::.root.selected .paper': '选中便签的选中框',
+  'StickyNodeView::.titleInput': '便签标题编辑框：只在编辑时出现，1px --sticky-sel 焦点框（#1441）',
+  'StickyNodeView::.swatchActive': '色样选中圈',
+  'ContainerBody::.resultStrip': '叠在格子内容上的结果缩略条：玻璃描边（#1441 E3）',
+  'NodeFrame::.frame': '节点外壳：画布上对象的边界',
+  'NodeFrame::.frame.queued': '排队状态：外框换样表达',
+  'NodeFrame::.frame.errored': '失败状态：危险色外框',
+  'FlowHoverPreviewLayer::.previewBox': '将要新建节点的虚线占位',
+  'FlowHoverPreviewLayer::.wfBoxWave': '工作流波次标记框的外圈',
+  'FlowHoverPreviewLayer::.wfBoxError': '工作流失败节点的标记框（状态）',
+  'FlowPortLayer::.hit[data-port-kind=\'both\'] .dot': '共用端口图形：空心圈与实心出口区分',
+  'VideoNodePlayer::.centerPlay': '叠在视频上的播放键：玻璃描边（#1441 E3）',
 })
 
 /** 不许划单边分隔线的区域（#1425 起：全局设置） */
@@ -312,8 +419,6 @@ export const SIDE_LINE_SCOPES = Object.freeze([
   'src/workbenches/canvas/palette',
   'src/workbenches/canvas/lightbox',
   'src/workbenches/canvas/panels/LogPanel.module.css',
-  'src/workbenches/canvas/text/TextEditorLayer.module.css',
-  'src/workbenches/canvas/flow/FlowSurface.module.css',
   // #1439：页面（素材 / 灵感 / 项目 / 首页 / 技能 / 工作流 / 电商 / 漫剧）
   'src/pages/AssetsPage',
   'src/pages/InspirationPage',
@@ -338,12 +443,13 @@ export const SIDE_LINE_SCOPES = Object.freeze([
   'src/app/ThemeToggle.module.css',
   'src/app/TitleBar.module.css',
   'src/app/update.module.css',
-  // #1440：画布节点层（节点框、节点内控件、@ 引用胶囊、分组背景板、连线悬停预览）
+  // #1440 / #1441：画布节点层整目录（节点框、节点内控件、连线与端口层、生成态、节点内媒体、文本编辑）
   'src/workbenches/canvas/frame',
   'src/workbenches/canvas/nodes',
-  'src/workbenches/canvas/flow/FlowGroupBoardLayer.module.css',
-  'src/workbenches/canvas/flow/FlowHoverPreviewLayer.module.css',
-  'src/workbenches/canvas/text/MentionEditor.module.css',
+  'src/workbenches/canvas/flow',
+  'src/workbenches/canvas/nodeStatus',
+  'src/workbenches/canvas/media',
+  'src/workbenches/canvas/text',
 ])
 
 /** 单边线白名单：线本身就是内容 */
@@ -358,7 +464,6 @@ export const SIDE_LINE_ALLOW = Object.freeze({
   'ProjectTree::.listGuide': '项目树缩进引导线：表示树的层级（树结构语义，不是分隔线）',
 })
 
-const VISIBLE = /(var\(--border\)|var\(--stroke)/
 const SIDE_VISIBLE = /(var\(--border\)|var\(--stroke|var\(--accent|currentColor|\d+(\.\d+)?px (solid|dashed))/
 
 function cssFiles(root, scope) {
@@ -371,20 +476,80 @@ function cssFiles(root, scope) {
   })
 }
 
+/*
+ * 「看得见的框」判据（#1441 E4 起，用户 2026-12-29「都可以，就按照你的来」）：非透明即可见。
+ * 原来只认 `border:` 简写里的 `--stroke` / `--border`，节点里 `--node-border-inner`、`--sticky-border`、
+ * 悬停态单写的 `border-color`、`outline`、`0 0 0 1px` 阴影圈都看得见却漏扫（#1441 盘点 30 条）。
+ */
+const HIDDEN_VALUE = /transparent|^(none|0|0px|initial|unset|inherit)$|\bnone\b|\bhidden\b/
+const RING_LAYER = /^(?:inset\s+)?0(?:px)?\s+0(?:px)?\s+0(?:px)?\s+[\d.]+px\s+(?!transparent\b)\S/
+const FOCUS_SELECTOR = /:focus(-visible|-within)?\b/
+
+/** 按顶层逗号拆（括号里的逗号不拆）：阴影层、选择器组都用它 */
+function splitTop(value) {
+  const layers = []
+  let depth = 0
+  let start = 0
+  for (let i = 0; i < value.length; i += 1) {
+    const ch = value[i]
+    if (ch === '(') depth += 1
+    else if (ch === ')') depth -= 1
+    else if (ch === ',' && depth === 0) {
+      layers.push(value.slice(start, i).trim())
+      start = i + 1
+    }
+  }
+  layers.push(value.slice(start).trim())
+  return layers
+}
+
 export function findBorderedRules(css) {
   const text = css.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '))
   const out = []
   for (const m of text.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
-    const decl = /(?:^|[;\s{])border\s*:\s*([^;]+);/.exec(m[2])
-    if (!decl) continue
-    const value = decl[1].trim()
-    if (/transparent/.test(value) || !VISIBLE.test(value)) continue
+    if (/^\s*@/.test(m[1])) continue
+    const found = []
+    for (const d of m[2].matchAll(/(?:^|[;\s{])(border|border-color|outline)\s*:\s*([^;]+);/g)) {
+      const value = d[2].trim()
+      if (HIDDEN_VALUE.test(value)) continue
+      found.push({ prop: d[1], value })
+    }
+    for (const d of m[2].matchAll(/(?:^|[;\s{])box-shadow\s*:\s*([^;]+);/g)) {
+      const value = d[1].trim()
+      if (splitTop(value).some((layer) => RING_LAYER.test(layer))) found.push({ prop: 'box-shadow', value })
+    }
+    // 边框颜色与同一规则的底色是同一个令牌时画不出框（如强调色实底按钮的同色边），放行
+    const bg = /(?:^|[;\s{])background(?:-color)?\s*:\s*([^;]+);/.exec(m[2])?.[1].trim()
+    const colorOf = (v) => /var\(--[a-z0-9-]+\)/.exec(v)?.[0]
+    const visible = found.filter((h) => !(bg && h.prop !== 'box-shadow' && colorOf(h.value) && colorOf(h.value) === bg))
+    if (!visible.length) continue
     const line = text.slice(0, m.index).split('\n').length + (m[1].match(/^\s*/)?.[0].split('\n').length ?? 1) - 1
-    for (const sel of m[1].split(',').map((s) => s.trim().replace(/\s+/g, ' ')).filter(Boolean)) {
-      out.push({ selector: sel, value, line })
+    for (const sel of splitTop(m[1]).map((s) => s.trim().replace(/\s+/g, ' ')).filter(Boolean)) {
+      // 焦点态的 outline / border-color / 阴影圈就是焦点框，放行（§3.3 焦点框）
+      if (FOCUS_SELECTOR.test(sel)) continue
+      const hit = visible[0]
+      out.push({ selector: sel, value: hit.prop === 'border' ? hit.value : `${hit.prop}: ${hit.value}`, line })
     }
   }
   return out
+}
+
+/**
+ * 白名单查找：先按原选择器；找不到时去掉尾部的伪类与属性状态（:hover、:not(...)、[data-selected='true']…）再找，
+ * 白名单元素的状态变体（悬停换色、选中换色）随它放行。改成别的类名（.cardSelected）不算变体，要另外登记。
+ */
+export function isAllowedSelector(base, selector, allow) {
+  const exact = `${base}::${selector}`
+  if (allow[exact]) return exact
+  let stripped = selector
+  for (;;) {
+    const next = stripped.replace(/(?::[a-z-]+(?:\([^()]*(?:\([^()]*\)[^()]*)*\))?|\[[^\]]*\])$/, '')
+    if (next === stripped) break
+    stripped = next
+    const key = `${base}::${stripped}`
+    if (allow[key]) return key
+  }
+  return null
 }
 
 /** 找单边分隔线：border-top / right / bottom / left 画出可见的线 */
@@ -431,8 +596,8 @@ export function scanBorders(root, scopes = BORDERLESS_SCOPES, allow = BORDER_ALL
     for (const file of cssFiles(root, scope)) {
       const base = file.split(sep).pop().replace(/\.module\.css$|\.css$/, '')
       for (const hit of findBorderedRules(readFileSync(file, 'utf8'))) {
-        const key = `${base}::${hit.selector}`
-        if (allow[key]) {
+        const key = isAllowedSelector(base, hit.selector, allow)
+        if (key) {
           usedAllow.add(key)
           continue
         }

@@ -37,7 +37,6 @@
 }
 
 .iconButton:hover {
-  border-color: var(--stroke);
   background: var(--bg-hover);
   color: var(--text-1);
 }
