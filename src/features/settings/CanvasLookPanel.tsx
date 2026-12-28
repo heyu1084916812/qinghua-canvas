@@ -26,6 +26,7 @@ import { ColorPickerPopover } from '../shared/colorPicker/ColorPickerPopover'
 import { CanvasFeelSettings } from './CanvasFeelSettings'
 import { SettingsLiveCanvasPreview } from './SettingsLiveCanvasPreview'
 import styles from './CanvasLookPanel.module.css'
+import { SegTrack } from '../../ui/SegTrack'
 
 const EDGE_STYLE_TEXT = {
   bezier: '贝塞尔',
@@ -188,7 +189,7 @@ export function CanvasLookPanel() {
           <div className={styles.cardRow}>
             <span className={styles.rowLabel}>背景纹理与护眼底色</span>
             <div className={styles.controlCluster}>
-              <div className={styles.seg} role="radiogroup" aria-label="画布背景样式">
+              <SegTrack className={styles.seg} role="radiogroup" aria-label="画布背景样式">
                 {CANVAS_BACKGROUNDS.map((kind) => (
                   <button
                     key={kind}
@@ -207,7 +208,7 @@ export function CanvasLookPanel() {
                     {canvasBackgroundLabel(kind)}
                   </button>
                 ))}
-              </div>
+              </SegTrack>
               <div className={styles.swatches} role="radiogroup" aria-label="画布背景色调">
                 {CANVAS_TONES.map((tone) => (
                   <button
@@ -242,7 +243,7 @@ export function CanvasLookPanel() {
 
           <div className={styles.cardRow}>
             <span className={styles.rowLabel}>新节点默认尺寸</span>
-            <div className={styles.seg} role="radiogroup" aria-label="新节点默认尺寸">
+            <SegTrack className={styles.seg} role="radiogroup" aria-label="新节点默认尺寸">
               {NODE_DENSITIES.map((density) => (
                 <button
                   key={density}
@@ -261,7 +262,7 @@ export function CanvasLookPanel() {
                   {nodeDensityLabel(density)}
                 </button>
               ))}
-            </div>
+            </SegTrack>
           </div>
 
           <details className={styles.customDetails}>
@@ -314,7 +315,7 @@ export function CanvasLookPanel() {
           </div>
 
           <div className={styles.cardRow}>
-            <div className={styles.seg} role="radiogroup" aria-label="配色">
+            <SegTrack className={styles.seg} role="radiogroup" aria-label="配色">
               {(
                 [
                   ['light', '浅色画纸'],
@@ -335,7 +336,7 @@ export function CanvasLookPanel() {
                   {label}
                 </button>
               ))}
-            </div>
+            </SegTrack>
 
             <div className={styles.accentDots} role="radiogroup" aria-label="强调色">
               {ACCENT_PALETTES.map((palette) => {
@@ -366,7 +367,7 @@ export function CanvasLookPanel() {
           <div className={styles.cardRow}>
             <div className={styles.controlCluster}>
               <span className={styles.rowLabel}>界面缩放与字体</span>
-              <div className={styles.seg} role="radiogroup" aria-label="界面字号档位">
+              <SegTrack className={styles.seg} role="radiogroup" aria-label="界面字号档位">
                 {UI_SCALES.map((scale) => (
                   <button
                     key={scale}
@@ -383,7 +384,7 @@ export function CanvasLookPanel() {
                     {uiScaleLabel(scale)}
                   </button>
                 ))}
-              </div>
+              </SegTrack>
               <button
                 type="button"
                 className={styles.ghostOutlineBtn}

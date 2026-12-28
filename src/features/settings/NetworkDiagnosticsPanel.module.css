@@ -111,7 +111,7 @@
 }
 
 .rowIdle .statusIcon {
-  background: var(--bg-subtle);
+  background: var(--bg-hover);
   color: var(--text-3);
 }
 
@@ -136,9 +136,9 @@
 }
 
 .latency {
-  padding: 1px 8px;
+  padding: 0;
   border-radius: 5px;
-  background: var(--bg-subtle);
+  background: transparent;
   font-family: var(--font-mono);
   font-size: 11px;
   color: var(--text-3);
@@ -167,14 +167,14 @@
   padding: 0 12px;
   border: 1px solid transparent;
   border-radius: 7px;
-  background: var(--bg-canvas);
+  background: var(--set-ctl, var(--bg-subtle));
   color: var(--text-1);
   font-size: 12px;
   cursor: pointer;
 }
 
 .jumpBtn:hover {
-  background: var(--bg-hover);
+  background: var(--set-ctl-hover, var(--bg-selected));
 }
 
 .advanced {
@@ -217,7 +217,7 @@
   padding: 0 12px;
   border: 1px solid transparent;
   border-radius: 7px;
-  background: var(--bg-canvas);
+  background: var(--set-field, var(--bg-hover));
   color: var(--text-1);
   font-family: var(--font-mono);
   font-size: 12.5px;
@@ -228,7 +228,7 @@
   padding: 0 16px;
   border: 1px solid transparent;
   border-radius: 7px;
-  background: var(--bg-canvas);
+  background: var(--set-ctl, var(--bg-subtle));
   color: var(--text-1);
   font-size: 12.5px;
   font-weight: 600;
@@ -236,5 +236,22 @@
 }
 
 .saveProxyBtn:hover {
+  background: var(--set-ctl-hover, var(--bg-selected));
+}
+
+/* 区块 = 一张卡：静态卡片色，悬停抬一档，里面的滑轨 / 次按钮跟着显形（#1424 v3） */
+.hero,
+.row,
+.advanced {
+  --set-ctl: var(--bg-subtle);
+  --set-ctl-hover: var(--bg-selected);
+  --set-field: var(--bg-hover);
+  transition: background-color var(--dur-hover) var(--ease-out);
+}
+
+.hero:is(:hover, :focus-within),
+.row:is(:hover, :focus-within),
+.advanced:is(:hover, :focus-within) {
   background: var(--bg-hover);
+  --set-field: var(--bg-selected);
 }

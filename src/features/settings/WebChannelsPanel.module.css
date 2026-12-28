@@ -23,7 +23,7 @@
   padding: var(--space-3);
   border: 0;
   border-radius: var(--radius-control);
-  background: var(--bg-surface);
+  background: var(--bg-subtle);
 }
 
 .cardOff .brand {
@@ -58,6 +58,8 @@
 .cap {
   color: var(--text-3);
   font-size: var(--fs-chip);
+  background: transparent;
+  padding: 0;
 }
 
 .cap + .cap::before {
@@ -110,4 +112,17 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
+}
+
+/* 区块 = 一张卡：静态卡片色，悬停抬一档，里面的滑轨 / 次按钮跟着显形（#1424 v3） */
+.card {
+  --set-ctl: var(--bg-subtle);
+  --set-ctl-hover: var(--bg-selected);
+  --set-field: var(--bg-hover);
+  transition: background-color var(--dur-hover) var(--ease-out);
+}
+
+.card:is(:hover, :focus-within) {
+  background: var(--bg-hover);
+  --set-field: var(--bg-selected);
 }

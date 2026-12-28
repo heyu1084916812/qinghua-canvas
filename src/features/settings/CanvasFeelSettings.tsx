@@ -11,6 +11,7 @@ import {
   subscribeWorkspacePrefs,
 } from '../../state/ui/workspacePrefs'
 import styles from './CanvasLookPanel.module.css'
+import { SegTrack } from '../../ui/SegTrack'
 
 const EDGE_STYLES: readonly { value: CanvasEdgeStyle; label: string }[] = [
   { value: 'bezier', label: '贝塞尔曲线' },
@@ -68,7 +69,7 @@ export function CanvasFeelSettings() {
             <div className={styles.rowLabel}>连线形状</div>
             <div className={styles.rowHint}>切换曲线、直角折线或极简直线</div>
           </div>
-          <div className={styles.seg} role="radiogroup" aria-label="节点连线形态">
+          <SegTrack className={styles.seg} role="radiogroup" aria-label="节点连线形态">
             {EDGE_STYLES.map((opt) => (
               <button
                 key={opt.value}
@@ -84,7 +85,7 @@ export function CanvasFeelSettings() {
                 {opt.label}
               </button>
             ))}
-          </div>
+          </SegTrack>
         </div>
 
         <div className={styles.cardRow}>
@@ -92,7 +93,7 @@ export function CanvasFeelSettings() {
             <div className={styles.rowLabel}>连线粗细</div>
             <div className={styles.rowHint}>高分屏觉得线太细时可直接调粗</div>
           </div>
-          <div className={styles.seg} role="radiogroup" aria-label="节点连线粗细">
+          <SegTrack className={styles.seg} role="radiogroup" aria-label="节点连线粗细">
             {EDGE_WIDTHS.map((opt) => (
               <button
                 key={opt.value}
@@ -108,7 +109,7 @@ export function CanvasFeelSettings() {
                 {opt.label}
               </button>
             ))}
-          </div>
+          </SegTrack>
         </div>
 
         <div className={styles.cardRow}>
@@ -141,7 +142,7 @@ export function CanvasFeelSettings() {
             <div className={styles.rowLabel}>滚轮与触控板习惯</div>
             <div className={styles.rowHint}>鼠标党推荐直接缩放；笔记本触控板可选滚轮平移</div>
           </div>
-          <div className={styles.seg} role="radiogroup" aria-label="滚轮行为">
+          <SegTrack className={styles.seg} role="radiogroup" aria-label="滚轮行为">
             {WHEEL_MODES.map((opt) => (
               <button
                 key={opt.value}
@@ -157,12 +158,12 @@ export function CanvasFeelSettings() {
                 {opt.label}
               </button>
             ))}
-          </div>
+          </SegTrack>
         </div>
 
         <div className={styles.cardRow}>
           <div className={styles.rowLabel}>拖动画布手势</div>
-          <div className={styles.seg} role="radiogroup" aria-label="画布平移方式">
+          <SegTrack className={styles.seg} role="radiogroup" aria-label="画布平移方式">
             {PAN_MODES.map((opt) => (
               <button
                 key={opt.value}
@@ -178,7 +179,7 @@ export function CanvasFeelSettings() {
                 {opt.label}
               </button>
             ))}
-          </div>
+          </SegTrack>
         </div>
 
         <div className={styles.cardRow}>

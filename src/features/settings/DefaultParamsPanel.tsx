@@ -7,6 +7,7 @@ import { ChoicePicker } from '../shared/choicePicker/ChoicePicker'
 import styles from './DefaultParamsPanel.module.css'
 import { defaultRecipeChannelFor } from './defaultRecipeTarget'
 import { SettingsRow } from './SettingsRow'
+import { SegTrack } from '../../ui/SegTrack'
 
 /**
  * 「生成 → 默认参数」面板（对账 #386 的 E4）。
@@ -160,7 +161,7 @@ export function DefaultParamsPanel() {
             </span>
           }
           control={
-            <div className={styles.segments} role="radiogroup" aria-label="默认参数类别">
+            <SegTrack className={styles.segments} role="radiogroup" aria-label="默认参数类别">
               {(Object.keys(DEFAULT_CATEGORY_LABELS) as DefaultCategory[]).map((id) => (
                 <button
                   key={id}
@@ -174,7 +175,7 @@ export function DefaultParamsPanel() {
                   {DEFAULT_CATEGORY_LABELS[id]}
                 </button>
               ))}
-            </div>
+            </SegTrack>
           }
         />
 

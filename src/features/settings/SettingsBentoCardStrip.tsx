@@ -15,6 +15,7 @@ import {
 } from './SettingsBentoShared'
 import styles from './SettingsBentoOverview.module.css'
 import vStyles from './SettingsBentoVariants.module.css'
+import { SegTrack } from '../../ui/SegTrack'
 
 const STRIP_ACCENTS = ACCENT_PALETTES.filter((p) =>
   (['ink', 'blue', 'green', 'amber', 'rose'] as const).includes(
@@ -46,7 +47,7 @@ export function SettingsBentoCardStrip({
     return (
       <div className={vStyles.stripRow} data-no-drag>
         <div className={vStyles.stripPills}>
-          <div className={styles.seg} role="radiogroup" aria-label="快捷调整连线形态">
+          <SegTrack className={styles.seg} role="radiogroup" aria-label="快捷调整连线形态">
             {(['bezier', 'step', 'straight'] as const).map((styleId) => (
               <button
                 key={styleId}
@@ -61,7 +62,7 @@ export function SettingsBentoCardStrip({
                 {EDGE_STYLE_LABEL[styleId]}
               </button>
             ))}
-          </div>
+          </SegTrack>
           <span className={vStyles.stripPill}>
             <span className={vStyles.stripPillLabel}>线宽</span>
             <span className={`${vStyles.stripPillVal} ${styles.monoVal}`}>
@@ -213,7 +214,7 @@ export function SettingsBentoCardStrip({
     return (
       <div className={vStyles.stripRow}>
         <div className={vStyles.stripLead} data-no-drag>
-          <div className={styles.seg} role="radiogroup" aria-label="快捷调整分屏比例">
+          <SegTrack className={styles.seg} role="radiogroup" aria-label="快捷调整分屏比例">
             {SPLIT_RATIO_PRESETS.map((ratio: ExternalSplitRatio) => (
               <button
                 key={ratio}
@@ -228,7 +229,7 @@ export function SettingsBentoCardStrip({
                 {ratio}/{100 - ratio}
               </button>
             ))}
-          </div>
+          </SegTrack>
         </div>
         <div className={vStyles.stripSplitMid}>
           <div className={styles.splitTrack} aria-hidden="true">

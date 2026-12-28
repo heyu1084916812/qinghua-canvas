@@ -12,6 +12,7 @@ import { UI_SCALES, uiScaleLabel } from '../../domain/ui/appearance'
 import { NODE_BODY_SIZES, NODE_TITLE_SIZES } from '../../domain/project/canvasStyle'
 import styles from './FontManagerPanel.module.css'
 import { SettingsRow } from './SettingsRow'
+import { SegTrack } from '../../ui/SegTrack'
 
 /**
  * 「外观与体验 → 字体」面板（用户 2026-10-09：「我能加入字体吗？可以的话给我加一个」）。
@@ -266,7 +267,7 @@ export function FontManagerPanel() {
           label="界面字号"
           control={
             <div className={styles.inlineControls}>
-              <div className={styles.seg} role="radiogroup" aria-label="界面字号">
+              <SegTrack className={styles.seg} role="radiogroup" aria-label="界面字号">
                 {UI_SCALES.map((scale) => (
                   <button
                     key={scale}
@@ -282,7 +283,7 @@ export function FontManagerPanel() {
                     {uiScaleLabel(scale)}
                   </button>
                 ))}
-              </div>
+              </SegTrack>
               <button
                 type="button"
                 className={styles.resetBtn}
@@ -298,7 +299,7 @@ export function FontManagerPanel() {
         <SettingsRow
           label="字距"
           control={
-            <div className={styles.seg} role="radiogroup" aria-label="字距">
+            <SegTrack className={styles.seg} role="radiogroup" aria-label="字距">
               {(['normal', 'wide'] as const).map((value) => (
                 <button
                   key={value}
@@ -316,7 +317,7 @@ export function FontManagerPanel() {
                   {value === 'normal' ? '标准' : '宽松'}
                 </button>
               ))}
-            </div>
+            </SegTrack>
           }
         />
       </section>
@@ -327,7 +328,7 @@ export function FontManagerPanel() {
         <SettingsRow
           label="节点标题字号"
           control={
-            <div className={styles.seg} role="radiogroup" aria-label="节点标题字号">
+            <SegTrack className={styles.seg} role="radiogroup" aria-label="节点标题字号">
               {NODE_TITLE_SIZES.map((size) => (
                 <button
                   key={size}
@@ -346,13 +347,13 @@ export function FontManagerPanel() {
                   {size}
                 </button>
               ))}
-            </div>
+            </SegTrack>
           }
         />
         <SettingsRow
           label="提示词正文字号"
           control={
-            <div className={styles.seg} role="radiogroup" aria-label="提示词正文字号">
+            <SegTrack className={styles.seg} role="radiogroup" aria-label="提示词正文字号">
               {NODE_BODY_SIZES.map((size) => (
                 <button
                   key={size}
@@ -371,7 +372,7 @@ export function FontManagerPanel() {
                   {size}
                 </button>
               ))}
-            </div>
+            </SegTrack>
           }
         />
         {!canvas.projectId ? <p className={styles.hint}>打开项目后可调整。</p> : null}

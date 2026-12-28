@@ -53,7 +53,6 @@
   gap: 12px;
   padding: 0 20px;
   height: 54px;
-  border-bottom: 1px solid var(--stroke);
   background: var(--bg-canvas);
 }
 
@@ -99,7 +98,7 @@
   background: transparent;
   color: var(--text-2);
   font: inherit;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 500;
   cursor: pointer;
   transition: background var(--dur-hover) var(--ease-out), color var(--dur-hover) var(--ease-out);
@@ -147,11 +146,7 @@
   color: var(--text-3);
 }
 
-.searchInput:focus {
-  outline: none;
-  border-color: var(--stroke-strong);
-  background: var(--bg-surface);
-}
+/* 聚焦样式见文件末尾「输入框聚焦统一」（#1425 ④），这里不再换底色 */
 
 .searchClear {
   position: absolute;
@@ -310,20 +305,20 @@
   align-items: center;
   gap: 8px;
   padding: 12px 20px;
-  border-bottom: 1px solid var(--stroke);
   background: var(--bg-subtle);
   overflow-x: auto;
 }
 
+/* 子标签 = 导航，字号与区块标题同级（#1425：12.5px 比内容还小，层级掉下去了） */
 .subTab {
-  height: 28px;
-  padding: 0 12px;
+  height: 32px;
+  padding: 0 16px;
   border: 1px solid transparent;
   border-radius: 8px;
   background: transparent;
   color: var(--text-2);
   font: inherit;
-  font-size: 12.5px;
+  font-size: 14px;
   font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
@@ -335,8 +330,9 @@
   color: var(--text-1);
 }
 
+/* 选中：选中色（滑块就位后由 SegTrack 的滑块画，见 src/ui/SegTrack.module.css） */
 .subTabOn {
-  background: var(--bg-canvas);
+  background: var(--bg-selected);
   border-color: transparent;
   color: var(--text-1);
   font-weight: 600;
@@ -372,7 +368,16 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  --choice-trigger-bg: var(--bg-subtle);
+  /*
+   * 「谁悬停谁显形」（#1424 v3）：控件的底色跟着所在那一层走，见下方区块规则。
+   * - --set-ctl：滑轨、次按钮、可点小块的底 = 所在层自己的静态色（平时看不见）
+   * - --set-ctl-hover：指着这个控件时往前一档
+   * - --set-field：输入框、下拉框 = 比所在层往前一档（一直看得见）
+   * 这一层是弹窗底（--bg-canvas）。
+   */
+  --set-ctl: var(--bg-canvas);
+  --set-ctl-hover: var(--bg-hover);
+  --set-field: var(--bg-subtle);
   --choice-trigger-border: 1px solid transparent;
 }
 
@@ -410,9 +415,10 @@
 }
 
 /*
- * 设置区块的实色分层（#1417，用户 2026-12-27：「框加框太多了…不要加框，最好用实色底」）。
- * 回到 #394 的口径：区块 = 比弹窗底重一档的 `--bg-subtle`、无描边；1px 透明边只为保几何不跳。
- * 区块里的控件 / 小块统一用 `--bg-canvas`（与区块差一档），见 docs/product/03-视觉系统.md §3.3「设置页实色分层」。
+ * 设置区块（#1417 实色分层 → #1424 v3「谁悬停谁显形」，用户 2026-12-28 定）。
+ * 区块 = 卡片色、无描边；鼠标或键盘焦点进来时整块抬到悬停色，里面的滑轨、次按钮
+ * 因为底色 = 卡片静态色，这时才显出来。输入框比区块往前一档，区块悬停时再往前一档。
+ * 和总览卡片（SettingsBentoOverview .card）、其余区块（settingsSurface.module.css .block）同一条规则。
  */
 .sectionBody [data-settings-panel]:not([data-darkroom-layout]) > section {
   box-sizing: border-box;
@@ -420,7 +426,15 @@
   border: 1px solid transparent;
   border-radius: 12px;
   background: var(--bg-subtle);
-  --choice-trigger-bg: var(--bg-canvas);
+  --set-ctl: var(--bg-subtle);
+  --set-ctl-hover: var(--bg-selected);
+  --set-field: var(--bg-hover);
+  transition: background-color var(--dur-hover) var(--ease-out);
+}
+
+.sectionBody [data-settings-panel]:not([data-darkroom-layout]) > section:is(:hover, :focus-within) {
+  background: var(--bg-hover);
+  --set-field: var(--bg-selected);
 }
 
 .sectionBody [data-settings-panel]:not([data-darkroom-layout]) > section > :is(h3, h4) {
@@ -497,4 +511,27 @@
   .panel,
   .panelClosing,
   .sectionPane { animation: none; }
+}
+
+/*
+ * 输入框聚焦统一（#1425 ④，用户 2026-12-28：「输入框选中输入的时候的状态需要统一，例如描边等」）。
+ * 之前 11 种写法（2px 焦点色描边 / 焦点色外光 / 1px 白黑边框 / 换底色 / 什么都不显示），另有约 20 个没写。
+ * 现在整个设置弹窗只有这一条：文字输入框点进去显示 1px 内描边（深色白 / 浅色黑），不挤动排版、不换底色；
+ * 打开中的下拉框同样。按钮、滑轨、开关仍只在键盘 Tab 时显示 2px 焦点环。
+ */
+.panel :is(input:not([type='checkbox'], [type='radio'], [type='range'], [type='color'], [type='file']), textarea, select, [contenteditable='true']):focus,
+.panel [data-choice-picker] > button[aria-expanded='true'] {
+  outline: none;
+  border-color: transparent;
+  box-shadow: inset 0 0 0 1px var(--stroke-focus);
+}
+
+/* 图标 + 输入框包在一起的（渠道搜索、优先级输入）：描边画在外层，里面的输入框不再画第二圈 */
+.panel [data-focus-host]:focus-within {
+  border-color: transparent;
+  box-shadow: inset 0 0 0 1px var(--stroke-focus);
+}
+
+.panel [data-focus-host] :is(input, textarea):focus {
+  box-shadow: none;
 }

@@ -194,7 +194,7 @@ export function ModelMapCombo({
   closeRef.current = () => setOpen(false)
 
   return (
-    <div className={open ? `${styles.combo} ${styles.comboOpen}` : styles.combo} ref={wrapRef}>
+    <div className={open ? `${styles.combo} ${styles.comboOpen}` : styles.combo} ref={wrapRef} data-focus-host>
       <input
         className={styles.comboInput}
         data-route-map-input={rowId}

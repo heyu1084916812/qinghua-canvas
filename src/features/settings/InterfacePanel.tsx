@@ -3,6 +3,7 @@ import { useTheme } from '../../app/ThemeProvider'
 import { ACCENT_PALETTES, accentTokens } from '../../domain/ui/appearance'
 import styles from './InterfacePanel.module.css'
 import { SettingsRow } from './SettingsRow'
+import { SegTrack } from '../../ui/SegTrack'
 
 /**
  * 「外观与体验 → 主题与动效」面板（对账 #379 剩余项）。
@@ -34,7 +35,7 @@ export function InterfacePanel() {
         <SettingsRow
           label="配色"
           control={
-            <div className={styles.segments} role="radiogroup" aria-label="配色">
+            <SegTrack className={styles.segments} role="radiogroup" aria-label="配色">
               {(['light', 'dark'] as const).map((mode) => (
                 <button
                   key={mode}
@@ -48,7 +49,7 @@ export function InterfacePanel() {
                   {mode === 'light' ? '浅色' : '深色'}
                 </button>
               ))}
-            </div>
+            </SegTrack>
           }
         />
 

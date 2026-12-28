@@ -4,9 +4,9 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 0 var(--space-1);
+  padding: 0;
   border-radius: var(--radius-pill);
-  background: var(--bg-subtle);
+  background: transparent;
   color: var(--text-3);
   font-size: var(--fs-chip);
   font-weight: 400;

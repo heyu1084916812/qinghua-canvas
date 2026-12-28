@@ -49,8 +49,10 @@ describe('全局设置暗房 Bento 排版（#1419 / #1420 / #1421）', () => {
     // 紧凑芯片与可点的 .channelChip 共用一条基础规则，后面单独一条把底色去掉
     expect(overview).toMatch(/\n\.channelChipCompact \{\s*padding: 0;[^}]*background: transparent;/)
     expect(ruleBody(hero, '.status')).not.toMatch(/background\s*:/)
-    expect(ruleBody(hero, '.btn')).toMatch(/background:\s*var\(--bg-canvas\)/)
-    expect(hero).toMatch(/\.btn:hover\s*\{\s*background:\s*var\(--bg-subtle\);/)
+    // #1424 v3：次按钮底 = 所在卡片的静态色（平时看不见，卡片悬停才显形），指着它再往前一档
+    expect(ruleBody(hero, '.btn')).toMatch(/background:\s*var\(--set-ctl, var\(--bg-subtle\)\)/)
+    expect(hero).toMatch(/\.btn:hover\s*\{\s*background:\s*var\(--set-ctl-hover, var\(--bg-selected\)\);/)
+    expect(ruleBody(overview, '.card')).toMatch(/--set-ctl:\s*var\(--bg-subtle\)/)
   })
 
   it('数值与正文同一字体，用等宽数字对齐，不再混用等宽字体', () => {

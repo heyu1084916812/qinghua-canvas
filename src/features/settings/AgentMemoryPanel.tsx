@@ -12,6 +12,7 @@ import { createContextRepository } from '../../state/shared/contextRepository'
 import { ChoicePicker } from '../shared/choicePicker/ChoicePicker'
 import { MemoryGraph } from './MemoryGraph'
 import styles from './AgentMemoryPanel.module.css'
+import { SegTrack } from '../../ui/SegTrack'
 
 const MEMORY_KINDS: { value: ContextMemoryKind; label: string }[] = [
   { value: 'preference', label: '偏好' },
@@ -256,7 +257,7 @@ export function AgentMemoryPanel() {
         />
         <div className={styles.choiceRow}>
           <span className={styles.choiceLabel}>类型</span>
-          <div className={styles.segmented}>
+          <SegTrack className={styles.segmented}>
             {MEMORY_KINDS.map((item) => (
               <button
                 key={item.value}
@@ -269,11 +270,11 @@ export function AgentMemoryPanel() {
                 {item.label}
               </button>
             ))}
-          </div>
+          </SegTrack>
         </div>
         <div className={styles.choiceRow}>
           <span className={styles.choiceLabel}>作用范围</span>
-          <div className={styles.segmented}>
+          <SegTrack className={styles.segmented}>
             {SCOPE_MODES.map((item) => (
               <button
                 key={item.value}
@@ -286,12 +287,12 @@ export function AgentMemoryPanel() {
                 {item.label}
               </button>
             ))}
-          </div>
+          </SegTrack>
         </div>
         {scopeMode === 'workbench' ? (
           <div className={styles.choiceRow}>
             <span className={styles.choiceLabel}>工作台</span>
-            <div className={styles.segmented}>
+            <SegTrack className={styles.segmented}>
               {(Object.keys(WORKBENCHES) as WorkbenchId[]).map((id) => (
                 <button
                   key={id}
@@ -303,7 +304,7 @@ export function AgentMemoryPanel() {
                   {WORKBENCHES[id].label}
                 </button>
               ))}
-            </div>
+            </SegTrack>
           </div>
         ) : null}
         {scopeMode === 'project' || scopeMode === 'session' ? (

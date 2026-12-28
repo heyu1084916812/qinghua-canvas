@@ -59,7 +59,7 @@
 
 .modelsManageButtonOn {
   background: var(--bg-selected);
-  border-color: var(--stroke-focus);
+  border-color: transparent;
 }
 
 .modelMappingHead {
@@ -170,11 +170,11 @@
 
 /* 思考程度与真实模型下拉的触发框与映射面板同底；悬停 / 展开再抬一档。 */
 .mappingThinkingLevel > [data-choice-picker] > button,
-.mappingRealModel > [data-choice-picker] > button { background: var(--bg-subtle); }
+.mappingRealModel > [data-choice-picker] > button { background: var(--set-field, var(--bg-hover)); }
 .mappingThinkingLevel > [data-choice-picker] > button:hover,
 .mappingThinkingLevel > [data-choice-picker] > button[aria-expanded='true'],
 .mappingRealModel > [data-choice-picker] > button:hover,
-.mappingRealModel > [data-choice-picker] > button[aria-expanded='true'] { background: var(--bg-hover); }
+.mappingRealModel > [data-choice-picker] > button[aria-expanded='true'] { background: var(--set-field, var(--bg-hover)); }
 
 .mappingInlineError {
   grid-column: 1 / -1;

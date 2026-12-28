@@ -87,7 +87,6 @@
   flex-direction: column;
   gap: var(--space-3);
   padding: var(--space-1) 0 var(--space-5);
-  border-bottom: var(--border);
 }
 
 .editorSection:last-child {
@@ -167,7 +166,7 @@
   border: 1px solid transparent;
   border-radius: var(--radius-control);
   /* 输入控件落在 `--bg-subtle` 卡面上，用 `--bg-surface` 抬高一层，形成「可填」暗示 */
-  background: var(--bg-canvas);
+  background: var(--set-field, var(--bg-hover));
   color: var(--text-1);
   padding: var(--space-2) var(--space-3);
   font-size: var(--fs-label);
@@ -175,9 +174,6 @@
 }
 
 .input:focus {
-  outline: none;
-  border-color: var(--focus-ring);
-  box-shadow: 0 0 0 2px var(--focus-ring);
 }
 
 .tokenRow {
@@ -294,7 +290,7 @@
   gap: var(--space-2);
 }
 
-.protocolPicker > button { height: var(--settings-control-height, 34px); min-height: var(--settings-control-height, 34px); box-sizing: border-box; background: var(--bg-surface); }
+.protocolPicker > button { height: var(--settings-control-height, 34px); min-height: var(--settings-control-height, 34px); box-sizing: border-box; background: var(--set-field, var(--bg-hover)); }
 
 .protoTools {
   display: flex;
@@ -318,7 +314,7 @@
   gap: var(--space-3);
   /* 无描边容器（同上）：靠 `--bg-surface` 与卡片底色的差分层 */
   border-radius: var(--radius-control);
-  background: var(--bg-surface);
+  background: transparent;
   padding: var(--space-3);
 }
 
@@ -355,7 +351,7 @@
   resize: vertical;
   border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-canvas);
+  background: var(--set-field, var(--bg-hover));
   color: var(--text-1);
   padding: var(--space-3);
   font: inherit;
@@ -364,8 +360,6 @@
 }
 
 .protoImportText:focus {
-  outline: none;
-  border-color: var(--accent);
   box-shadow: 0 0 0 2px var(--focus-ring);
 }
 
@@ -377,7 +371,7 @@
   flex-wrap: wrap;
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-control);
-  background: var(--bg-surface);
+  background: var(--set-field, var(--bg-hover));
   color: var(--text-2);
   font-size: var(--fs-label);
   overflow-wrap: anywhere;
@@ -417,7 +411,7 @@
   min-width: 0;
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-control);
-  background: var(--bg-surface);
+  background: transparent;
 }
 
 .protoMineName {
@@ -459,9 +453,11 @@
   .protoForm {
     gap: var(--space-1);
     padding: 8px;
+  background: transparent;
   }
   .protoImportText {
     min-height: 96px;
+  background: var(--set-field, var(--bg-hover));
   }
 }
 
@@ -476,7 +472,7 @@
   box-sizing: border-box;
   border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-canvas);
+  background: var(--set-ctl, var(--bg-subtle));
   color: var(--danger);
   padding: var(--space-2) var(--space-3);
   font-size: var(--fs-label);
@@ -484,7 +480,7 @@
 }
 
 .dangerBtn:hover {
-  background: var(--bg-hover);
+  background: var(--set-ctl-hover, var(--bg-selected));
 }
 
 .dangerBtn:disabled {
@@ -552,7 +548,7 @@
   height: var(--settings-control-height, 34px); min-height: var(--settings-control-height, 34px); display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box;
   border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-canvas);
+  background: var(--set-ctl, var(--bg-subtle));
   color: var(--text-1);
   padding: 0 var(--space-3);
   font-size: var(--fs-label);
@@ -561,7 +557,7 @@
 }
 
 .ghostBtn:hover {
-  background: var(--bg-hover);
+  background: var(--set-ctl-hover, var(--bg-selected));
 }
 
 .ghostBtn:disabled {
@@ -582,15 +578,14 @@
 
 .offlineNote {
   margin: 0;
-  padding-left: var(--space-3);
-  border-left: 2px solid var(--stroke-focus);
+  padding-left: 0;
   font-size: var(--fs-label);
   line-height: 1.7;
   color: var(--text-3);
 }
 
 /* 折叠分区（原生 details）：收起只占一行、展开才铺开（用户 2026-11-15）；summary 关掉文字选中，免得连点两下变双击选中（2026-11-18 图三） */
-.disclosure { border: 1px solid transparent; border-radius: var(--radius-control); background: var(--bg-surface); }
+.disclosure { border: 1px solid transparent; border-radius: var(--radius-control); background: transparent; }
 .disclosure > summary { padding: var(--space-2) var(--space-3); color: var(--text-2); font-size: var(--fs-label); font-weight: 600; cursor: pointer; list-style: none; user-select: none; }
 .disclosure > summary::-webkit-details-marker { display: none; }
-.disclosure[open] > summary { border-bottom: var(--border); }
+.disclosure[open] > summary { }

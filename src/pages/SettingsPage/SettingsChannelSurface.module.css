@@ -1,0 +1,32 @@
+/*
+ * 「模型服务」页各块的「谁悬停谁显形」变量（#1424 v3 / #1425）。
+ * 规则和其他设置页一样（见 GlobalSettingsOverlay.module.css 的通用区块）：块 = 静态卡片色，
+ * 鼠标或键盘焦点进来时抬一档；块里的滑轨 / 次按钮底色 = 块静态色（--set-ctl），平时看不见；
+ * 输入框比块往前一档（--set-field）。这几块的样式分在多份已冻结行数的 legacy 文件里，
+ * 所以统一挂在页面根上按 data- 属性命中，不再往那些文件里追加。
+ */
+.surface :is([data-settings-section], [data-settings-group-workspace] > [data-settings-models], [data-route-map-table], [data-model-panel], [data-settings-global-route]) {
+  --set-ctl: var(--bg-subtle);
+  --set-ctl-hover: var(--bg-selected);
+  --set-field: var(--bg-hover);
+  transition: background-color var(--dur-hover) var(--ease-out);
+}
+
+.surface :is([data-settings-section], [data-settings-group-workspace] > [data-settings-models], [data-route-map-table], [data-model-panel], [data-settings-global-route]):is(:hover, :focus-within) {
+  background: var(--bg-hover);
+  --set-field: var(--bg-selected);
+}
+
+/* 左栏渠道列表是一张静态卡（整列不悬停）：搜索框比它往前一档 */
+.surface [data-settings-sidebar] {
+  --set-ctl: var(--bg-subtle);
+  --set-ctl-hover: var(--bg-selected);
+  --set-field: var(--bg-hover);
+}
+
+/* 抽屉是静态一层（挂在 body 上，不在页面根里）：控件与输入框比底色往前一档 */
+:global([data-settings-profile-drawer]) {
+  --set-ctl: var(--bg-hover);
+  --set-ctl-hover: var(--bg-selected);
+  --set-field: var(--bg-hover);
+}

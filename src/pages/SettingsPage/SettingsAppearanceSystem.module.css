@@ -154,7 +154,7 @@
   padding: 0 var(--space-3);
   border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-canvas);
+  background: var(--bg-hover);
   color: var(--text-1);
   font: inherit;
   font-size: var(--fs-label);
@@ -162,7 +162,7 @@
 }
 
 .profileAvatarButton:hover {
-  background: var(--bg-hover);
+  background: var(--bg-selected);
 }
 
 .profileField {
@@ -187,16 +187,13 @@
   padding: 0 var(--space-3);
   border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-canvas);
+  background: var(--bg-hover);
   color: var(--text-1);
   font: inherit;
   font-size: var(--fs-label);
 }
 
 .profileInput:focus {
-  outline: none;
-  border-color: var(--focus-ring);
-  box-shadow: 0 0 0 2px var(--focus-ring);
 }
 
 .profileDrawerFoot {
@@ -205,7 +202,6 @@
   justify-content: flex-end;
   gap: var(--space-2);
   padding: var(--space-4) var(--space-5);
-  border-top: var(--border);
 }
 
 .profileCancel,
@@ -217,11 +213,11 @@
   font: inherit;
   font-size: var(--fs-label);
   cursor: pointer;
-  background: var(--bg-canvas);
+  background: var(--bg-hover);
 }
 
 .profileCancel {
-  background: var(--bg-surface);
+  background: var(--bg-hover);
   color: var(--text-1);
 }
 
@@ -280,12 +276,12 @@
 }
 
 .presetChanged {
-  padding: 0 var(--space-1);
+  padding: 0;
   border: 1px solid transparent;
   border-radius: var(--radius-pill);
   font-size: var(--fs-label);
   color: var(--text-2);
-  background: var(--bg-canvas);
+  background: transparent;
 }
 
 .presetHint {
@@ -302,7 +298,7 @@
   padding: var(--space-2);
   border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-canvas);
+  background: var(--set-field, var(--bg-hover));
   color: var(--text-1);
   font-family: var(--font-sans);
   font-size: var(--fs-label);
@@ -311,8 +307,6 @@
 }
 
 .presetTextarea:focus {
-  outline: none;
-  border-color: var(--stroke-focus);
 }
 
 .presetFoot {

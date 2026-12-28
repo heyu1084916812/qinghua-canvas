@@ -15,8 +15,7 @@
   flex-wrap: wrap;
   gap: var(--space-1);
   padding: 0 0 var(--space-3);
-  border-bottom: var(--border);
-  background: var(--bg-canvas);
+  background: transparent;
 }
 
 .tab,
@@ -87,7 +86,6 @@
 
 .sectionHead p,
 .toolGroup > p,
-.hint,
 .status {
   margin: 0;
   color: var(--text-2);
@@ -95,25 +93,12 @@
   line-height: 1.55;
 }
 
-.preferenceRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
-}
-
-.preferenceRow > span {
-  color: var(--text-1);
-  font-size: var(--fs-nav);
-  font-weight: 600;
-}
-
 .segmented {
   display: inline-flex;
   padding: 2px;
   border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-subtle);
+  background: var(--set-ctl, var(--bg-subtle));
 }
 
 .choice,
@@ -132,28 +117,14 @@
 }
 
 .choiceOn {
-  background: var(--text-1);
-  color: var(--bg-surface);
-}
-
-.hint {
-  color: var(--text-2);
-}
-
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
-.fieldLabel {
+  background: var(--bg-selected);
   color: var(--text-1);
-  font-size: var(--fs-nav);
-  font-weight: 600;
 }
 
+/* 放在设置行右侧：固定宽度，名称与说明在左（#1425） */
 .select {
-  width: 100%;
+  width: 280px;
+  max-width: 100%;
 }
 
 .textInput {
@@ -165,14 +136,13 @@
   border: 1px solid transparent;
   border-radius: var(--radius-control);
   outline: 0;
-  background: var(--bg-canvas);
+  background: var(--set-field, var(--bg-hover));
   color: var(--text-1);
   font: inherit;
   font-size: var(--fs-nav);
 }
 
 .textInput:focus-visible {
-  border-color: var(--stroke-focus);
 }
 
 .status {
@@ -191,7 +161,6 @@
   grid-template-columns: 132px minmax(0, 1fr);
   gap: var(--space-4);
   padding: var(--space-3) 0;
-  border-bottom: var(--border);
 }
 
 .facts dt {
@@ -218,7 +187,7 @@
   padding: 0 var(--space-3);
   border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-canvas);
+  background: var(--set-ctl, var(--bg-subtle));
   color: var(--text-1);
   font: inherit;
   font-size: var(--fs-nav);
@@ -227,7 +196,7 @@
 }
 
 .inlineButton:hover {
-  background: var(--bg-hover);
+  background: var(--set-ctl-hover, var(--bg-selected));
 }
 
 .buttonRow {
@@ -239,7 +208,7 @@
 .toolDisclosure {
   border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-canvas);
+  background: var(--set-field, var(--bg-hover));
   padding: var(--space-3);
 }
 
@@ -338,7 +307,6 @@
   flex-direction: column;
   gap: var(--space-2);
   padding: var(--space-4) 0;
-  border-bottom: var(--border);
 }
 
 .toolHead {
@@ -359,13 +327,13 @@
 }
 
 .previewBadge {
-  padding: 2px 8px;
+  padding: 0;
   border: 1px solid transparent;
   border-radius: calc(var(--radius-control) - 4px);
   color: var(--text-2);
   font-size: var(--fs-chip);
   font-weight: 500;
-  background: var(--bg-subtle);
+  background: transparent;
 }
 
 .toolNames {
@@ -379,7 +347,7 @@
   border: 1px solid transparent;
   border-radius: calc(var(--radius-control) - 4px);
   color: var(--text-2);
-  background: var(--bg-canvas);
+  background: var(--set-field, var(--bg-hover));
 }
 
 .basicStack {
@@ -399,7 +367,7 @@
   padding: var(--space-3);
   border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-subtle);
+  background: var(--set-ctl, var(--bg-subtle));
   color: var(--text-1);
   text-align: left;
   font: inherit;
@@ -413,8 +381,7 @@
 }
 
 .tierCard:hover:not(.tierCardOn) {
-  background: var(--bg-hover);
-  border-color: var(--stroke-strong);
+  background: var(--set-ctl-hover, var(--bg-selected));
 }
 
 .tierCard:focus-visible {
@@ -423,8 +390,7 @@
 }
 
 .tierCard.tierCardOn {
-  border-color: var(--success);
-  background: var(--success-soft);
+  background: var(--bg-selected);
 }
 
 .tierTitle {
@@ -464,4 +430,26 @@
 :global([data-motion='reduced']) .knob,
 :global([data-motion='reduced']) .tierCard {
   transition: none;
+}
+
+/* 运行中的消息 / 上下文记忆 / 视觉验收：每节就是一张卡，和其他设置页同一条规则（#1425） */
+.section {
+  padding: var(--space-4);
+  border-radius: 12px;
+  background: var(--bg-subtle);
+}
+
+/* 区块 = 一张卡：静态卡片色，悬停抬一档，里面的滑轨 / 次按钮跟着显形（#1424 v3） */
+.section,
+.capability {
+  --set-ctl: var(--bg-subtle);
+  --set-ctl-hover: var(--bg-selected);
+  --set-field: var(--bg-hover);
+  transition: background-color var(--dur-hover) var(--ease-out);
+}
+
+.section:is(:hover, :focus-within),
+.capability:is(:hover, :focus-within) {
+  background: var(--bg-hover);
+  --set-field: var(--bg-selected);
 }

@@ -225,7 +225,7 @@ export function SettingsKeyGroupView({
 
                     {selected ? (
                       priorityId === group.id ? (
-                      <label className={styles.keyGroupPriorityInput}>
+                      <label className={styles.keyGroupPriorityInput} data-focus-host>
                         <span>P</span>
                         <input
                           type="number"

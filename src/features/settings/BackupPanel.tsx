@@ -8,6 +8,7 @@ import {
 } from '../../state/project/backupIo'
 import styles from './BackupPanel.module.css'
 import { SettingsRow } from './SettingsRow'
+import { SegTrack } from '../../ui/SegTrack'
 
 /**
  * 「备份与恢复」面板（用户 2026-10-09，对账 #378 A2/A5）。
@@ -134,7 +135,7 @@ export function BackupPanel() {
           label="遇到同一条数据时"
           description="同一 id 的数据可按备份覆盖，或保留本机版本。"
           control={
-            <div className={styles.seg} role="radiogroup" aria-label="导入策略">
+            <SegTrack className={styles.seg} role="radiogroup" aria-label="导入策略">
               <button
                 type="button"
                 role="radio"
@@ -155,7 +156,7 @@ export function BackupPanel() {
               >
                 保留本机的
               </button>
-            </div>
+            </SegTrack>
           }
         />
 

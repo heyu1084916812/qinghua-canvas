@@ -40,6 +40,7 @@ import {
 } from './storageOverviewRefresh'
 import { useBentoSpringStage } from './useBentoSpringStage'
 import styles from './SettingsBentoOverview.module.css'
+import { SegTrack } from '../../ui/SegTrack'
 
 /**
  * 全局设置「自适应弹性主位 Bento 总览」（#1378）。
@@ -188,7 +189,7 @@ export function SettingsBentoOverview({
           直接推挤卡片换位 · 首位主卡自适应展开（当前主卡：{BENTO_CARD_META[heroId].title}）
         </span>
         <div className={styles.toolbarRight}>
-          <div className={styles.seg} role="radiogroup" aria-label="主位卡片排布形态">
+          <SegTrack className={styles.seg} role="radiogroup" aria-label="主位卡片排布形态">
             <button
               type="button"
               role="radio"
@@ -215,7 +216,7 @@ export function SettingsBentoOverview({
             >
               左侧主台
             </button>
-          </div>
+          </SegTrack>
           {isCustomOrder && (
             <button
               type="button"

@@ -1,0 +1,45 @@
+/*
+ * 分段控件滑块（#1425）。容器建立层叠上下文，滑块用 ::before 画在按钮下面、轨道底色上面。
+ * 选中项就位后自己的底色让给滑块（否则切换瞬间会同时亮两块）。
+ * 时长走 --dur-panel：系统或应用开了「减少动态效果」时它是 0，直接跳过去。
+ */
+.track {
+  position: relative;
+  isolation: isolate;
+}
+
+.track::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  left: 0;
+  top: 0;
+  width: var(--seg-w, 0);
+  height: var(--seg-h, 0);
+  transform: translate(var(--seg-x, 0), var(--seg-y, 0));
+  border-radius: var(--seg-r, 6px);
+  background: var(--seg-thumb, var(--bg-selected));
+  opacity: 0;
+  pointer-events: none;
+}
+
+.track[data-seg-ready]::before {
+  opacity: 1;
+}
+
+.track[data-seg-animate]::before {
+  transition:
+    transform var(--dur-panel) var(--ease-panel),
+    width var(--dur-panel) var(--ease-panel),
+    height var(--dur-panel) var(--ease-panel);
+}
+
+.track[data-seg-ready] > [data-seg-active] {
+  background: transparent;
+}
+
+/* 指着没选中的选项：只把文字提亮，不铺底色（免得和选中色混在一起） */
+.track[data-seg-ready] > :not([data-seg-active]):hover {
+  background: transparent;
+  color: var(--text-1);
+}

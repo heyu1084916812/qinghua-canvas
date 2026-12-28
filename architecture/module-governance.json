@@ -20022,6 +20022,86 @@
         "src/workbenches/canvas/panels/PromptLibraryModal.test.ts"
       ],
       "budget": 200
+    },
+    {
+      "module": "src/ui/segThumb.ts",
+      "owner": "ui-motion",
+      "responsibility": "分段控件 / 子标签的滑块几何：读选中子元素（aria-pressed / checked / selected）写容器 CSS 变量，跟随选中项与尺寸变化。",
+      "owns": [
+        "attachSegThumb",
+        "measureSegActive"
+      ],
+      "doesNotOwn": [
+        "滑块的颜色与画法",
+        "选中状态本身"
+      ],
+      "publicApi": [
+        "attachSegThumb",
+        "measureSegActive",
+        "SEG_ACTIVE_SELECTOR",
+        "SegBox"
+      ],
+      "test": [
+        "src/ui/segThumb.test.ts"
+      ],
+      "budget": 120
+    },
+    {
+      "module": "src/ui/SegTrack.tsx",
+      "owner": "ui-motion",
+      "responsibility": "带滑块的分段控件容器组件：包住现有分段按钮即可让选中底色滑过去。",
+      "owns": [
+        "SegTrack"
+      ],
+      "doesNotOwn": [
+        "分段按钮的样式与文案"
+      ],
+      "publicApi": [
+        "SegTrack",
+        "SegTrackProps"
+      ],
+      "test": [
+        "src/ui/segThumb.test.ts"
+      ],
+      "budget": 60
+    },
+    {
+      "module": "src/ui/SegTrack.module.css",
+      "owner": "ui-motion",
+      "responsibility": "分段控件滑块的画法：::before 滑块、首帧不动画、选中项底色让给滑块、悬停只提亮文字。",
+      "owns": [
+        "SegTrack 滑块局部样式"
+      ],
+      "doesNotOwn": [
+        "全局色彩令牌"
+      ],
+      "publicApi": [
+        "CSS_MODULE:SegTrack",
+        "CSS_CLASS:track"
+      ],
+      "test": [
+        "src/ui/segThumb.test.ts"
+      ],
+      "budget": 80
+    },
+    {
+      "module": "src/pages/SettingsPage/SettingsChannelSurface.module.css",
+      "owner": "settings-ui",
+      "responsibility": "「模型服务」页各块的「谁悬停谁显形」变量与悬停抬色，按 data- 属性命中，避免改动冻结行数的 legacy 样式文件。",
+      "owns": [
+        "模型服务页区块悬停与控件底色变量"
+      ],
+      "doesNotOwn": [
+        "各块自身布局与配色令牌"
+      ],
+      "publicApi": [
+        "CSS_MODULE:SettingsChannelSurface",
+        "CSS_CLASS:surface"
+      ],
+      "test": [
+        "scripts/borderless.test.mjs"
+      ],
+      "budget": 60
     }
   ]
 }

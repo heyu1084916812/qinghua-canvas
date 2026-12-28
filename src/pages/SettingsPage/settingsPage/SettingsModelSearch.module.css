@@ -29,7 +29,7 @@
   box-sizing: border-box;
   border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-canvas);
+  background: var(--set-field, var(--bg-hover));
   color: var(--text-1);
   font-family: var(--font-sans);
   font-size: var(--fs-label);
@@ -41,8 +41,6 @@
 }
 
 .input:focus-visible {
-  outline: none;
-  border-color: var(--stroke-focus);
 }
 
 .clear {

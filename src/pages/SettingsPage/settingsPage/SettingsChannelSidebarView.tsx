@@ -72,7 +72,7 @@ export function SettingsChannelSidebarView({
   return (
     <aside className={styles.sidebar} data-settings-sidebar>
       <div className={styles.sidebarTools} data-channel-tools>
-        <div className={styles.channelSearch}>
+        <div className={styles.channelSearch} data-focus-host>
           <IconSearch size="md" />
           <input
             value={channelSearch}

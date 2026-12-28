@@ -79,7 +79,7 @@
   padding: 0 var(--space-4);
   border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-canvas);
+  background: var(--set-ctl, var(--bg-subtle));
   color: var(--text-1);
   font: inherit;
   font-size: var(--fs-label);
@@ -88,7 +88,7 @@
 }
 
 .btn:hover:not(:disabled) {
-  background: var(--bg-hover);
+  background: var(--set-ctl-hover, var(--bg-selected));
 }
 
 .btn:disabled {
@@ -102,7 +102,7 @@
   border-radius: var(--radius-control);
   overflow: hidden;
   flex: 0 0 auto;
-  background: var(--bg-canvas);
+  background: var(--set-ctl, var(--bg-subtle));
 }
 
 .segItem {
@@ -129,7 +129,7 @@
 .bar {
   height: 6px;
   border-radius: var(--radius-pill);
-  background: var(--bg-subtle);
+  background: var(--set-field, var(--bg-hover));
   overflow: hidden;
 }
 
@@ -165,7 +165,6 @@
   align-items: center;
   gap: var(--space-2);
   padding: var(--space-2) 0;
-  border-top: var(--border);
 }
 
 .snapText {
@@ -183,4 +182,17 @@
   .barFill {
     transition: none;
 }
+}
+
+/* 区块 = 一张卡：静态卡片色，悬停抬一档，里面的滑轨 / 次按钮跟着显形（#1424 v3） */
+.block {
+  --set-ctl: var(--bg-subtle);
+  --set-ctl-hover: var(--bg-selected);
+  --set-field: var(--bg-hover);
+  transition: background-color var(--dur-hover) var(--ease-out);
+}
+
+.block:is(:hover, :focus-within) {
+  background: var(--bg-hover);
+  --set-field: var(--bg-selected);
 }

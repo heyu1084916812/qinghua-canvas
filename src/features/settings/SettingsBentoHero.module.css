@@ -228,7 +228,7 @@
   padding: 0 var(--space-4);
   border: 0;
   border-radius: var(--radius-control);
-  background: var(--bg-canvas);
+  background: var(--set-ctl, var(--bg-subtle));
   color: var(--text-1);
   font: inherit;
   font-size: 13px;
@@ -239,7 +239,7 @@
 }
 
 .btn:hover {
-  background: var(--bg-subtle);
+  background: var(--set-ctl-hover, var(--bg-selected));
 }
 
 .btnPrimary,

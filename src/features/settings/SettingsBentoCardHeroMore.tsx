@@ -9,6 +9,7 @@ import { EXPORT_FORMAT_LABEL, type BentoSharedData } from './SettingsBentoShared
 import { HeroLayout, type HeroSpec } from './SettingsBentoHeroParts'
 import styles from './SettingsBentoOverview.module.css'
 import h from './SettingsBentoHero.module.css'
+import { SegTrack } from '../../ui/SegTrack'
 
 /** 与「快捷键」设置页同一份口径（ShortcutsPanel / 画布 Ctrl+K 命令面板）。 */
 const QUICK_SHORTCUTS: ReadonlyArray<readonly [string, string]> = [
@@ -39,7 +40,7 @@ function workflowSpec(data: BentoSharedData, isTall: boolean): HeroSpec {
       { label: '导出命名', value: data.prefs.exportNaming },
     ],
     controls: (
-      <div className={styles.seg} role="radiogroup" aria-label="快捷调整分屏比例">
+      <SegTrack className={styles.seg} role="radiogroup" aria-label="快捷调整分屏比例">
         {SPLIT_RATIO_PRESETS.map((r: ExternalSplitRatio) => (
           <button
             key={r}
@@ -52,7 +53,7 @@ function workflowSpec(data: BentoSharedData, isTall: boolean): HeroSpec {
             {r}/{100 - r}
           </button>
         ))}
-      </div>
+      </SegTrack>
     ),
     visual: (
       <div className={styles.splitTrackHero} aria-hidden="true">

@@ -14,6 +14,7 @@ import {
 } from '../../state/ui/workspacePrefs'
 import { SettingsRow } from './SettingsRow'
 import styles from './WorkspacePrefsPanel.module.css'
+import { SegTrack } from '../../ui/SegTrack'
 
 const SPLIT_OPTIONS: readonly { value: ExternalSplitRatio; label: string }[] = [
   { value: 50, label: '50 / 50' },
@@ -69,7 +70,7 @@ export function WorkspacePrefsPanel() {
           label="启动后进入"
           description="继续上次未完成的画布，或每次从创作首页开始。"
           control={
-            <div className={styles.seg} role="radiogroup" aria-label="启动后进入">
+            <SegTrack className={styles.seg} role="radiogroup" aria-label="启动后进入">
               {(
                 [
                   ['last-project', '上次项目'],
@@ -90,7 +91,7 @@ export function WorkspacePrefsPanel() {
                   {label}
                 </button>
               ))}
-            </div>
+            </SegTrack>
           }
         />
 
@@ -98,7 +99,7 @@ export function WorkspacePrefsPanel() {
           label="关闭主窗口时"
           description="最小化到托盘可在后台保留渲染任务与 MCP 网关。"
           control={
-            <div className={styles.seg} role="radiogroup" aria-label="关闭窗口行为">
+            <SegTrack className={styles.seg} role="radiogroup" aria-label="关闭窗口行为">
               {(
                 [
                   ['exit', '直接退出'],
@@ -119,7 +120,7 @@ export function WorkspacePrefsPanel() {
                   {label}
                 </button>
               ))}
-            </div>
+            </SegTrack>
           }
         />
       </section>
@@ -154,7 +155,7 @@ export function WorkspacePrefsPanel() {
           label="轻画画布与外部窗口占比"
           description="左边为轻画画布，右边留给外部 Agent 窗口。"
           control={
-            <div className={styles.seg} role="radiogroup" aria-label="默认分屏比例">
+            <SegTrack className={styles.seg} role="radiogroup" aria-label="默认分屏比例">
               {SPLIT_OPTIONS.map((opt) => (
                 <button
                   key={opt.value}
@@ -171,7 +172,7 @@ export function WorkspacePrefsPanel() {
                   {opt.label}
                 </button>
               ))}
-            </div>
+            </SegTrack>
           }
         />
 
@@ -195,7 +196,7 @@ export function WorkspacePrefsPanel() {
           label="批量导出命名规则"
           description={`示例输出：${sampleName}`}
           control={
-            <div className={styles.seg} role="radiogroup" aria-label="批量导出命名规则">
+            <SegTrack className={styles.seg} role="radiogroup" aria-label="批量导出命名规则">
               {NAMING_OPTIONS.map((opt) => (
                 <button
                   key={opt.value}
@@ -213,7 +214,7 @@ export function WorkspacePrefsPanel() {
                   {opt.label}
                 </button>
               ))}
-            </div>
+            </SegTrack>
           }
         />
 
@@ -221,7 +222,7 @@ export function WorkspacePrefsPanel() {
           label="批量导出目标格式"
           description="保持原格式速度最快且零二次压缩。"
           control={
-            <div className={styles.seg} role="radiogroup" aria-label="批量导出目标格式">
+            <SegTrack className={styles.seg} role="radiogroup" aria-label="批量导出目标格式">
               {FORMAT_OPTIONS.map((opt) => (
                 <button
                   key={opt.value}
@@ -239,7 +240,7 @@ export function WorkspacePrefsPanel() {
                   {opt.label}
                 </button>
               ))}
-            </div>
+            </SegTrack>
           }
         />
 

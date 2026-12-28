@@ -17,7 +17,7 @@
   padding: 0 8px;
   border: 1px solid transparent;
   border-radius: 7px;
-  background: var(--bg-canvas);
+  background: var(--set-ctl, var(--bg-subtle));
   color: var(--text-2);
   font: inherit;
   font-size: 12px;

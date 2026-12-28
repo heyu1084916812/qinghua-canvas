@@ -67,18 +67,18 @@
 .nameInput {
   height: 24px;
   padding: 0 8px;
-  border: 1px solid var(--accent);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-surface);
+  background: var(--set-field, var(--bg-hover));
   color: var(--text-1);
   font-family: var(--font-sans);
   font-size: var(--fs-label);
 }
 
 .badge {
-  padding: 0 8px;
+  padding: 0;
   border-radius: var(--radius-pill);
-  background: var(--bg-subtle);
+  background: transparent;
   color: var(--text-2);
   font-size: var(--fs-chip);
   line-height: 18px;
@@ -121,7 +121,7 @@
 .btn {
   padding: 0 12px;
   border: 1px solid transparent;
-  background: var(--bg-canvas);
+  background: var(--set-ctl, var(--bg-subtle));
   color: var(--text-1);
 }
 
@@ -139,7 +139,7 @@
 .btn:hover:not(:disabled),
 .more:hover:not(:disabled),
 .add:hover:not(:disabled) {
-  background: var(--bg-hover);
+  background: var(--set-ctl-hover, var(--bg-selected));
 }
 
 .btn:disabled,

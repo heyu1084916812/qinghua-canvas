@@ -57,16 +57,16 @@
   display: inline-flex;
   align-items: center;
   min-height: 22px;
-  padding: 0 var(--space-2);
+  padding: 0;
   border-radius: var(--radius-pill);
-  background: var(--bg-hover);
+  background: transparent;
   color: var(--text-3);
   font-size: var(--fs-label);
   font-weight: 600;
 }
 
 .badgeOn {
-  background: var(--success-soft);
+  background: transparent;
   color: var(--success);
 }
 
@@ -74,7 +74,7 @@
   height: 6px;
   overflow: hidden;
   border-radius: var(--radius-pill);
-  background: var(--bg-hover);
+  background: var(--set-field, var(--bg-hover));
 }
 
 /* 暗房四色条状存储构成视图（#1377） */
@@ -90,7 +90,7 @@
   gap: 2px;
   padding: 2px;
   border-radius: var(--radius-pill);
-  background: var(--bg-canvas);
+  background: var(--set-field, var(--bg-hover));
   border: 1px solid transparent;
   overflow: hidden;
 }
@@ -182,7 +182,6 @@
 
 .mediaFacts {
   padding-top: var(--space-3);
-  border-top: var(--border);
 }
 
 .migrationSummary {
@@ -192,7 +191,7 @@
   padding: var(--space-3);
   border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-canvas);
+  background: var(--set-field, var(--bg-hover));
 }
 
 .reportFacts {
@@ -220,7 +219,7 @@
   padding: var(--space-2) var(--space-3);
   border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-canvas);
+  background: var(--set-field, var(--bg-hover));
   font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
   font-size: var(--fs-label);
   line-height: 1.5;
@@ -242,7 +241,7 @@
   padding: var(--space-3);
   border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-canvas);
+  background: var(--set-field, var(--bg-hover));
 }
 
 .changePanel strong {
@@ -279,7 +278,7 @@
   padding: 0 var(--space-4);
   border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-canvas);
+  background: var(--set-ctl, var(--bg-subtle));
   color: var(--text-1);
   font: inherit;
   font-size: var(--fs-label);
@@ -291,8 +290,7 @@
 }
 
 .btn:hover:not(:disabled) {
-  background: var(--bg-hover);
-  border-color: var(--stroke-focus);
+  background: var(--set-ctl-hover, var(--bg-selected));
 }
 
 .btn:focus-visible {
@@ -339,7 +337,7 @@
   margin: 0;
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-control);
-  background: var(--bg-surface);
+  background: var(--set-field, var(--bg-hover));
   color: var(--text-2);
   font-size: var(--fs-label);
 }
@@ -364,4 +362,17 @@
   .facts {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+
+/* 区块 = 一张卡：静态卡片色，悬停抬一档，里面的滑轨 / 次按钮跟着显形（#1424 v3） */
+.block {
+  --set-ctl: var(--bg-subtle);
+  --set-ctl-hover: var(--bg-selected);
+  --set-field: var(--bg-hover);
+  transition: background-color var(--dur-hover) var(--ease-out);
+}
+
+.block:is(:hover, :focus-within) {
+  background: var(--bg-hover);
+  --set-field: var(--bg-selected);
 }

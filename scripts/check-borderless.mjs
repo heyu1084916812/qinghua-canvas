@@ -8,7 +8,7 @@
  * 用法：node scripts/check-borderless.mjs（已接进 `npm run check`）
  */
 import { fileURLToPath } from 'node:url'
-import { BORDER_ALLOW, BORDERLESS_SCOPES, scanBorders } from './borderless.mjs'
+import { BORDER_ALLOW, BORDERLESS_SCOPES, SIDE_LINE_SCOPES, scanBorders, scanSideLines } from './borderless.mjs'
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
 const { problems, staleAllow } = scanBorders(ROOT)
@@ -24,5 +24,16 @@ if (staleAllow.length) {
   console.error(`✗ 去框守卫：白名单里有 ${staleAllow.length} 条已不存在的规则，请删掉：`)
   for (const k of staleAllow) console.error(`  ${k}`)
 }
+const side = scanSideLines(ROOT)
+if (side.problems.length) {
+  failed = true
+  console.error(`✗ 去框守卫：${side.problems.length} 处单边分隔线（行与行、区块标题下改用间距分组）`)
+  for (const p of side.problems) console.error(`  ${p.file}:${p.line}  ${p.selector}  border-${p.side}: ${p.value}`)
+}
+if (side.staleAllow.length) {
+  failed = true
+  console.error(`✗ 去框守卫：单边线白名单里有 ${side.staleAllow.length} 条已不存在的规则，请删掉：`)
+  for (const k of side.staleAllow) console.error(`  ${k}`)
+}
 if (failed) process.exit(1)
-console.log(`✓ 去框守卫：${BORDERLESS_SCOPES.length} 个已登记区域无多余描边（白名单 ${Object.keys(BORDER_ALLOW).length} 条语义描边）`)
+console.log(`✓ 去框守卫：${BORDERLESS_SCOPES.length} 个已登记区域无多余描边（白名单 ${Object.keys(BORDER_ALLOW).length} 条语义描边），${SIDE_LINE_SCOPES.length} 个区域无单边分隔线`)

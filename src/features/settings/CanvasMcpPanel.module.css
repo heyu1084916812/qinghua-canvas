@@ -38,7 +38,6 @@
 }
 .sideNav {
   background: var(--bg-subtle);
-  border-right: var(--border);
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -83,7 +82,7 @@
   transition: background var(--dur-hover) var(--ease-out), border-color var(--dur-hover) var(--ease-out), color var(--dur-hover) var(--ease-out);
 }
 .clientRow:hover { background: var(--bg-hover); color: var(--text-1); }
-.clientRowOn { background: var(--bg-surface); border-color: var(--stroke-strong); color: var(--text-1); font-weight: 600; }
+.clientRowOn { background: var(--bg-selected); border-color: transparent; color: var(--text-1); font-weight: 600; }
 .iconBox {
   width: 24px;
   height: 24px;
@@ -113,7 +112,7 @@
   transition: background var(--dur-hover) var(--ease-out), color var(--dur-hover) var(--ease-out);
 }
 .aboutBtn:hover { background: var(--bg-hover); color: var(--text-1); }
-.aboutBtnOn { background: var(--bg-surface); border-color: var(--stroke-strong); color: var(--text-1); font-weight: 600; }
+.aboutBtnOn { background: var(--bg-selected); border-color: transparent; color: var(--text-1); font-weight: 600; }
 .aboutArrow { display: inline-flex; align-items: center; color: var(--text-3); }
 .mainCol {
   display: flex;
@@ -186,7 +185,6 @@
   gap: var(--space-3);
   flex-wrap: wrap;
   padding: var(--space-2) 0 var(--space-3);
-  border-bottom: var(--border);
 }
 .statusLeft { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
 .statusTag {
@@ -235,7 +233,7 @@
 .aboutStrip {
   padding: var(--space-3) var(--space-4);
   border-radius: 10px;
-  background: var(--bg-canvas);
+  background: var(--bg-hover);
   border: 1px solid transparent;
   display: flex;
   flex-direction: column;
@@ -254,27 +252,26 @@
 .toolPill {
   font-family: var(--font-mono);
   font-size: var(--fs-chip);
-  padding: 2px 8px;
+  padding: 0;
   border-radius: 5px;
   border: 1px solid transparent;
-  background: var(--bg-subtle);
+  background: transparent;
   color: var(--text-2);
 }
 .toolPillWrite {
   color: var(--success);
-  background: var(--success-soft);
-  border-color: color-mix(in srgb, var(--success) 35%, transparent);
+  background: transparent;
+  border-color: transparent;
 }
 .toolPillOff { opacity: 0.45; text-decoration: line-through; }
 .configWrap { min-width: 0; }
-.codeBlock { overflow: hidden; border: 1px solid transparent; border-radius: 8px; background: var(--bg-canvas); }
+.codeBlock { overflow: hidden; border: 1px solid transparent; border-radius: 8px; background: var(--bg-hover); }
 .codeHead {
   display: flex;
   align-items: center;
   justify-content: space-between;
   min-height: 36px;
   padding: 0 var(--space-2) 0 var(--space-3);
-  border-bottom: var(--border);
   color: var(--text-2);
   font-size: var(--fs-label);
 }
@@ -355,7 +352,7 @@
 }
 @media (max-width: 680px) {
   .workspace { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
-  .sideNav { border-right: none; border-bottom: var(--border); max-height: 220px; }
+  .sideNav { max-height: 220px; }
 }
 @keyframes menuInkIn {
   from {
@@ -389,4 +386,11 @@
 :global([data-motion='reduced']) .modalShell,
 :global([data-motion='reduced']) .modalShellClosing {
   animation: none;
+}
+
+/* 弹窗 / 抽屉里的静态一层：控件与输入框比底色往前一档（#1425） */
+.modalShell {
+  --set-ctl: var(--bg-hover);
+  --set-ctl-hover: var(--bg-selected);
+  --set-field: var(--bg-hover);
 }

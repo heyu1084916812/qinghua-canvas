@@ -49,7 +49,7 @@
   border: 1px solid transparent;
   border-radius: var(--radius-control);
   overflow: hidden;
-  background: var(--bg-canvas);
+  background: var(--set-ctl, var(--bg-subtle));
 }
 
 .seg {
@@ -154,4 +154,17 @@
   .track::after {
     transition: none;
 }
+}
+
+/* 区块 = 一张卡：静态卡片色，悬停抬一档，里面的滑轨 / 次按钮跟着显形（#1424 v3） */
+.block {
+  --set-ctl: var(--bg-subtle);
+  --set-ctl-hover: var(--bg-selected);
+  --set-field: var(--bg-hover);
+  transition: background-color var(--dur-hover) var(--ease-out);
+}
+
+.block:is(:hover, :focus-within) {
+  background: var(--bg-hover);
+  --set-field: var(--bg-selected);
 }

@@ -30,7 +30,7 @@
   padding: 0 12px;
   border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-canvas);
+  background: var(--set-field, var(--bg-hover));
   font-family: var(--font-sans);
   font-size: var(--fs-label);
   font-weight: 500;
@@ -43,7 +43,7 @@
 .chip:hover,
 .chip:focus-visible,
 .chipOpen {
-  background: var(--bg-hover);
+  background: var(--set-field, var(--bg-hover));
 }
 
 .chipLabel {
@@ -169,11 +169,12 @@
   min-width: 0;
   border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-canvas);
+  background: var(--set-field, var(--bg-hover));
 }
 
 .comboOpen {
-  border-color: var(--focus-ring);
+  border-color: transparent;
+  box-shadow: inset 0 0 0 1px var(--stroke-focus);
 }
 
 .comboInput {

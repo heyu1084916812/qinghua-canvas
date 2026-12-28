@@ -38,6 +38,12 @@ export interface ChoicePickerProps {
 
 const useIsoLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect
 
+/** 菜单最高 360px；离触发器 6px；离窗口边至少 8px；空间再紧也给 120px 能滚动 */
+const MENU_MAX_HEIGHT = 360
+const MENU_GAP = 6
+const MENU_EDGE = 8
+const MENU_MIN_ROOM = 120
+
 export function ChoicePicker({
   name,
   value,
@@ -58,18 +64,58 @@ export function ChoicePicker({
   const popRef = useRef<HTMLDivElement>(null)
   const current = options.find((option) => option.value === value)
 
+  /**
+   * 菜单用 `position: fixed` 按触发器在窗口里的位置摆（#1425，用户 2026-12-28：「验收模型下拉的时候，
+   * 明明下面还有空位，但是被裁切了」）。以前挂在触发器下面绝对定位，外层只要有一层「超出隐藏」
+   * （Agent 设置的内容区就是）就会被切掉；向上弹的判断又量的是整个窗口，所以以为放得下。
+   * 现在：上下谁的空间够就往哪边弹、最高不超过那边的空间；滚动或缩放时跟着触发器走；
+   * 外层若有 transform 让 fixed 换了参照，用一次实测偏差把位置拉回来。
+   */
   useIsoLayoutEffect(() => {
     if (!open) return
-    const wrap = wrapRef.current
-    const pop = popRef.current
-    if (!wrap || !pop) return
-    const anchor = wrap.getBoundingClientRect()
-    const menuHeight = pop.getBoundingClientRect().height
-    setAbove(
-      window.innerHeight - anchor.bottom < menuHeight + 12 &&
-        anchor.top > window.innerHeight - anchor.bottom,
-    )
-  }, [open])
+    const place = () => {
+      const wrap = wrapRef.current
+      const pop = popRef.current
+      if (!wrap || !pop) return
+      const anchor = wrap.getBoundingClientRect()
+      const vw = window.innerWidth
+      const vh = window.innerHeight
+      pop.style.maxHeight = ''
+      const natural = Math.min(pop.scrollHeight, MENU_MAX_HEIGHT)
+      const below = vh - anchor.bottom - MENU_GAP - MENU_EDGE
+      const aboveRoom = anchor.top - MENU_GAP - MENU_EDGE
+      const placeAbove = below < natural && aboveRoom > below
+      const room = Math.max(MENU_MIN_ROOM, placeAbove ? aboveRoom : below)
+      const height = Math.min(natural, room)
+      pop.style.maxHeight = `${Math.min(MENU_MAX_HEIGHT, room)}px`
+      pop.style.minWidth = `${anchor.width}px`
+      const width = pop.offsetWidth
+      const top = placeAbove ? anchor.top - MENU_GAP - height : anchor.bottom + MENU_GAP
+      const rawLeft = alignEnd ? anchor.right - width : anchor.left
+      const left = Math.max(MENU_EDGE, Math.min(rawLeft, vw - width - MENU_EDGE))
+      pop.style.top = `${top}px`
+      pop.style.left = `${left}px`
+      // 量偏差时先关掉菜单自己的入场位移（menuInkIn 带 translateY + scale），否则会把动画当成偏差扣掉；
+      // !important 的内联值压得过动画，移除后动画照常继续，不会重播。
+      pop.style.setProperty('transform', 'none', 'important')
+      const actual = pop.getBoundingClientRect()
+      pop.style.removeProperty('transform')
+      const dx = actual.left - left
+      const dy = actual.top - top
+      if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) {
+        pop.style.left = `${left - dx}px`
+        pop.style.top = `${top - dy}px`
+      }
+      setAbove(placeAbove)
+    }
+    place()
+    window.addEventListener('resize', place)
+    window.addEventListener('scroll', place, true)
+    return () => {
+      window.removeEventListener('resize', place)
+      window.removeEventListener('scroll', place, true)
+    }
+  }, [open, alignEnd])
 
   useEffect(() => {
     if (!open) return
@@ -130,7 +176,6 @@ export function ChoicePicker({
           className={[
             styles.popup,
             above ? styles.above : styles.below,
-            alignEnd ? styles.alignEnd : '',
           ]
             .filter(Boolean)
             .join(' ')}

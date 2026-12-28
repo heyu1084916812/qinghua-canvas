@@ -11,14 +11,14 @@
   padding: 0 8px;
   border: 1px solid transparent;
   border-radius: 7px;
-  background: var(--bg-subtle);
+  background: var(--set-ctl, var(--bg-subtle));
   color: var(--text-2);
   font: inherit;
   font-size: 12px;
   cursor: pointer;
 }
 
-.resetBtn:hover { background: var(--bg-hover); color: var(--text-1); }
+.resetBtn:hover { background: var(--set-ctl-hover, var(--bg-selected)); color: var(--text-1); }
 .stage { position: relative; width: 100%; min-height: 540px; user-select: none; touch-action: none; }
 
 /* 持久化物理卡片：贴面无投影、无虚线占位，60fps 连续弹簧演进坐标/尺寸/挤压 */
@@ -39,10 +39,14 @@
   cursor: grab;
   transition: border-color var(--dur-hover) var(--ease-out),
     background-color var(--dur-hover) var(--ease-out);
+  --set-ctl: var(--bg-subtle);
+  --set-ctl-hover: var(--bg-selected);
+  --set-field: var(--bg-hover);
 }
 
 .card:hover:not(.cardDragging) {
   background: var(--bg-hover);
+  --set-field: var(--bg-selected);
 }
 
 .cardDragging {
@@ -129,13 +133,13 @@
 .promoteBtn:focus-visible {
   color: var(--text-2);
   border-color: transparent;
-  background: var(--bg-canvas);
+  background: var(--set-ctl, var(--bg-subtle));
 }
 
 .promoteBtn:hover {
   color: var(--text-1);
   border-color: transparent;
-  background: var(--bg-subtle);
+  background: var(--set-ctl-hover, var(--bg-selected));
 }
 
 .openBtn {
@@ -155,7 +159,7 @@
 }
 
 .openBtn:hover {
-  background: var(--bg-subtle);
+  background: var(--set-ctl-hover, var(--bg-selected));
   color: var(--text-1);
 }
 
@@ -219,7 +223,7 @@
   padding: 2px;
   border: 1px solid transparent;
   border-radius: 8px;
-  background: var(--bg-subtle);
+  background: var(--set-ctl, var(--bg-subtle));
 }
 
 .segBtn {
@@ -286,7 +290,7 @@
   padding: 4px 8px;
   border: 1px solid transparent;
   border-radius: 8px;
-  background: var(--bg-canvas);
+  background: var(--set-ctl, var(--bg-subtle));
   color: var(--text-1);
   font: inherit;
   font-size: 12px;
@@ -338,14 +342,14 @@
   padding: 0 12px;
   border: 1px solid transparent;
   border-radius: 8px;
-  background: var(--bg-canvas);
+  background: var(--set-ctl, var(--bg-subtle));
   color: var(--text-1);
   font: inherit;
   font-size: 12px;
   cursor: pointer;
 }
 
-.outlineMiniBtn:hover { background: var(--bg-subtle); }
+.outlineMiniBtn:hover { background: var(--set-ctl-hover, var(--bg-selected)); }
 
 .primaryMiniBtn {
   flex: none;
@@ -368,7 +372,7 @@
   padding: 2px;
   border: 1px solid transparent;
   border-radius: 7px;
-  background: var(--bg-canvas);
+  background: var(--set-ctl, var(--bg-subtle));
 }
 
 .splitTrack { height: 22px; font-size: 11px; }
@@ -409,7 +413,7 @@
   height: 9px;
   border-radius: var(--radius-pill);
   overflow: hidden;
-  background: var(--bg-canvas);
+  background: var(--set-ctl, var(--bg-subtle));
 }
 
 .barSeg { display: block; height: 100%; }
@@ -463,4 +467,15 @@
   .layerStrip {
     transition: none;
   }
+}
+
+/* 工具条上的滑轨直接放在弹窗底上，它自己就是一层：指着它时浮出卡片色 */
+.toolbar .seg:is(:hover, :focus-within) {
+  background: var(--bg-subtle);
+}
+
+/* 分屏条：换比例时左右一起变长变短（#1425 ①） */
+.splitLeft,
+.splitRight {
+  transition: width var(--dur-panel) var(--ease-panel);
 }

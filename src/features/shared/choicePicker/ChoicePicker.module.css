@@ -13,7 +13,8 @@
   padding: 0 var(--space-3);
   border: var(--choice-trigger-border, var(--border));
   border-radius: var(--radius-control);
-  background: var(--choice-trigger-bg, var(--bg-app));
+  /* 在设置页里跟输入框同一档（--set-field，由所在区块决定，见 GlobalSettingsOverlay.module.css） */
+  background: var(--set-field, var(--bg-app));
   color: var(--text-1);
   font: inherit;
   font-size: var(--fs-label);
@@ -23,7 +24,7 @@
 
 .trigger:hover,
 .triggerOpen {
-  background: var(--bg-hover);
+  background: var(--set-field, var(--bg-hover));
 }
 
 .trigger:focus-visible {
@@ -72,12 +73,13 @@
   transform: rotate(180deg);
 }
 
+/* 位置、最小宽度、最大高度由 ChoicePicker.tsx 按触发器在窗口里的位置实时写（#1425：不再被外层裁切） */
 .popup {
-  position: absolute;
+  position: fixed;
   z-index: 80;
+  top: 0;
   left: 0;
-  min-width: 100%;
-  max-height: min(360px, 60vh);
+  max-height: 360px;
   overflow-y: auto;
   padding: var(--space-1);
   border: var(--border);
@@ -86,17 +88,12 @@
   animation: menuInkIn var(--dur-menu) var(--ease-panel);
 }
 
-.alignEnd {
-  right: 0;
-  left: auto;
-}
-
 .below {
-  top: calc(100% + 6px);
+  transform-origin: top center;
 }
 
 .above {
-  bottom: calc(100% + 6px);
+  transform-origin: bottom center;
 }
 
 .groupLabel {

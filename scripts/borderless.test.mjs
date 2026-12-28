@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { fileURLToPath } from 'node:url'
-import { findBorderedRules, scanBorders } from './borderless.mjs'
+import { findBorderedRules, findSideLines, scanBorders, scanSideLines } from './borderless.mjs'
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
 
@@ -35,5 +35,23 @@ describe('borderless（#1417 / #1422 去框守卫）', () => {
     expect(problems).toEqual([])
     const injected = findBorderedRules('.block { border-radius: 8px; border: 1px solid var(--stroke); }')
     expect(injected).toHaveLength(1)
+  })
+})
+
+describe('borderless 单边分隔线（#1425）', () => {
+  it('抓得到区块里的行分隔线、标题下沿线、左侧竖条', () => {
+    const hits = findSideLines(`
+      .cardRow { padding: 12px 0; border-bottom: 1px solid var(--stroke); }
+      .head { border-bottom: var(--border); }
+      .note { border-left: 2px solid var(--stroke-focus); }
+      .ok { border-top: 1px solid transparent; border-bottom: 0; }
+    `)
+    expect(hits.map((h) => `${h.selector}:${h.side}`)).toEqual(['.cardRow:bottom', '.head:bottom', '.note:left'])
+  })
+
+  it('全局设置里没有单边分隔线，白名单只剩吸附参考线与折叠箭头', () => {
+    const { problems, staleAllow } = scanSideLines(ROOT)
+    expect(problems).toEqual([])
+    expect(staleAllow).toEqual([])
   })
 })

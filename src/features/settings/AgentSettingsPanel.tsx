@@ -47,6 +47,7 @@ import { AgentWebSearchSettings } from './AgentWebSearchSettings'
 import { ChoicePicker } from '../shared/choicePicker/ChoicePicker'
 import { SettingsRow } from './SettingsRow'
 import styles from './AgentSettingsPanel.module.css'
+import { SegTrack } from '../../ui/SegTrack'
 
 /** 精简移除 3 个零配置空壳页签（model / skills / advanced），视觉验收模型并入基础页（#1377） */
 const TABS: readonly { id: AgentSettingsTab; label: string }[] = [
@@ -184,9 +185,11 @@ function DeliverySettings() {
         <h3>运行中的消息</h3>
         <p>Agent 正在工作时，新消息默认立即引导当前任务。</p>
       </div>
-      <div className={styles.preferenceRow}>
-        <span>发送方式</span>
-        <div className={styles.segmented} data-agent-delivery-mode={mode}>
+      <SettingsRow
+        label="发送方式"
+        description="引导会立即调整当前任务；排队会等当前回合结束后再发送。按 Ctrl/Cmd+Enter 可临时切换一次。"
+        control={
+        <SegTrack className={styles.segmented} data-agent-delivery-mode={mode}>
           {([
             { value: 'steer', label: '引导' },
             { value: 'queue', label: '排队' },
@@ -202,12 +205,9 @@ function DeliverySettings() {
               {item.label}
             </button>
           ))}
-        </div>
-      </div>
-      <p className={styles.hint}>
-        引导会立即调整当前任务；排队会等当前回合结束后再发送。按 Ctrl/Cmd+Enter
-        可临时切换一次。
-      </p>
+        </SegTrack>
+        }
+      />
       {status ? (
         <p className={styles.status} role="status">
           {status}
@@ -338,27 +338,28 @@ function ReviewModelSettings() {
         <h3>视觉验收模型</h3>
         <p>验收单独选一个能看图的对话模型，不再占用主 Agent 模型的回合。</p>
       </div>
-      <label className={styles.field}>
-        <span className={styles.fieldLabel}>验收模型</span>
-        <ChoicePicker
-          name="agent-review-model"
-          className={styles.select}
-          value={reviewModel}
-          ariaLabel="视觉验收模型"
-          placeholder="沿用 Agent 主模型（需支持看图）"
-          options={[
-            { value: '', label: '沿用 Agent 主模型' },
-            ...options.map((model) => ({
-              value: model.id,
-              label: presetDisplayName(model),
-            })),
-          ]}
-          onChange={(next) => void choose(next)}
-        />
-      </label>
-      <p className={styles.hint}>
-        只列出已启用且支持图片输入的对话模型。未配置时，主模型支持看图才会执行验收。
-      </p>
+      <SettingsRow
+        label="验收模型"
+        description="只列出已启用且支持图片输入的对话模型。未配置时，主模型支持看图才会执行验收。"
+        control={
+          <ChoicePicker
+            name="agent-review-model"
+            className={styles.select}
+            value={reviewModel}
+            ariaLabel="视觉验收模型"
+            placeholder="沿用 Agent 主模型（需支持看图）"
+            alignEnd
+            options={[
+              { value: '', label: '沿用 Agent 主模型' },
+              ...options.map((model) => ({
+                value: model.id,
+                label: presetDisplayName(model),
+              })),
+            ]}
+            onChange={(next) => void choose(next)}
+          />
+        }
+      />
       {status ? (
         <p className={styles.status} role="status">
           {status}
@@ -414,7 +415,7 @@ export function AgentSettingsPanel({
 
   return (
     <div className={styles.panel} data-agent-settings>
-      <div className={styles.tabs} role="tablist" aria-label="Agent 设置分类">
+      <SegTrack className={styles.tabs} role="tablist" aria-label="Agent 设置分类">
         {TABS.map((item, index) => (
           <button
             key={item.id}
@@ -432,7 +433,7 @@ export function AgentSettingsPanel({
             {item.label}
           </button>
         ))}
-      </div>
+      </SegTrack>
 
       <div
         id="agent-settings-panel"

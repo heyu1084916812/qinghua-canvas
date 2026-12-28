@@ -26,6 +26,7 @@ import {
   subscribeLastDiagnosticResults,
   summarizeDiagnostics,
 } from '../features/settings/networkDiagnostics'
+import { SegTrack } from '../ui/SegTrack'
 import styles from './GlobalSettingsOverlay.module.css'
 
 const HostingPage = lazy(() =>
@@ -450,7 +451,7 @@ export function GlobalSettingsOverlay() {
         </header>
 
         {!overviewMode && currentHub.sections.length > 1 && (
-          <nav className={styles.subTabs} aria-label={`${currentHub.title}子页面`}>
+          <SegTrack as="nav" className={styles.subTabs} aria-label={`${currentHub.title}子页面`}>
             {currentHub.sections.map((tab) => {
               const active = effectiveTab === tab.id
               return (
@@ -466,7 +467,7 @@ export function GlobalSettingsOverlay() {
                 </button>
               )
             })}
-          </nav>
+          </SegTrack>
         )}
 
         <div className={styles.body} data-global-settings-body>

@@ -9,6 +9,7 @@ import settingsGlobalModelManagerStyles from '../SettingsGlobalModelManager.modu
 import settingsModelMappingStyles from '../SettingsModelMapping.module.css'
 import settingsModelCategoryStyles from '../SettingsModelCategory.module.css'
 import settingsAppearanceSystemStyles from '../SettingsAppearanceSystem.module.css'
+import settingsChannelSurfaceStyles from '../SettingsChannelSurface.module.css'
 
 export const settingsPageStyles = {
   ...baseStyles,
@@ -20,7 +21,7 @@ export const settingsPageStyles = {
   ...settingsModelBindingStyles,
   ...settingsGlobalModelManagerStyles,
   ...settingsModelMappingStyles, ...settingsModelCategoryStyles,
-  ...settingsAppearanceSystemStyles,
+  ...settingsAppearanceSystemStyles, ...settingsChannelSurfaceStyles,
   // The facade composes both `.item` rules in CSS order; object spread would otherwise replace the details-row override.
   item: baseStyles.item,
 } as Record<string, string>

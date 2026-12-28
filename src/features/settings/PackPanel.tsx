@@ -10,6 +10,7 @@ import {
 import { packSummary, parsePack, type ExtensionPack } from '../../domain/pack/pack'
 import styles from './PackPanel.module.css'
 import { SettingsRow } from './SettingsRow'
+import { SegTrack } from '../../ui/SegTrack'
 
 /**
  * 「生成 → 扩展包」面板（对账 #386 阶段一）。
@@ -154,7 +155,7 @@ export function PackPanel() {
               label="冲突时"
               description={STRATEGIES.find((item) => item.id === strategy)?.hint}
               control={
-                <div className={styles.segments} role="radiogroup" aria-label="冲突策略">
+                <SegTrack className={styles.segments} role="radiogroup" aria-label="冲突策略">
                   {STRATEGIES.map((s) => (
                     <button
                       key={s.id}
@@ -169,7 +170,7 @@ export function PackPanel() {
                       {s.label}
                     </button>
                   ))}
-                </div>
+                </SegTrack>
               }
             />
             {preview ? (

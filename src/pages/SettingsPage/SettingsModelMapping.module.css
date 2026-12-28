@@ -127,8 +127,8 @@
 }
 
 .tabOn {
-  background: var(--bg-surface);
-  border-color: var(--stroke-focus);
+  background: var(--bg-selected);
+  border-color: transparent;
   color: var(--text-1);
   font-weight: var(--fw-chip);
 }
@@ -236,7 +236,7 @@
   padding: 0 var(--space-2);
   border: 1px solid transparent;
   border-radius: var(--radius-pill);
-  background: var(--bg-canvas);
+  background: var(--set-ctl, var(--bg-subtle));
   color: var(--text-2);
   font: inherit;
   font-size: var(--fs-label);
@@ -244,13 +244,13 @@
 }
 
 .vendorOption:hover {
-  background: var(--bg-hover);
+  background: var(--set-ctl-hover, var(--bg-selected));
 }
 
 .vendorOptionOn {
-  border-color: var(--stroke-focus);
   color: var(--text-1);
   font-weight: 600;
+  background: var(--bg-selected);
 }
 
 .modelAddActions {
@@ -306,7 +306,7 @@
   padding: 2px var(--space-3);
   border: 1px solid transparent;
   border-radius: var(--radius-pill);
-  background: var(--bg-canvas);
+  background: var(--set-ctl, var(--bg-subtle));
   color: var(--text-2);
   font: inherit;
   font-size: var(--fs-label);
@@ -315,12 +315,12 @@
 }
 
 .mapFilter:hover {
-  background: var(--bg-hover);
+  background: var(--set-ctl-hover, var(--bg-selected));
 }
 
 .mapFilterOn {
-  border-color: var(--stroke-focus);
-  background: var(--bg-surface);
+  border-color: transparent;
+  background: var(--bg-selected);
   color: var(--text-1);
   font-weight: 600;
 }
@@ -374,7 +374,7 @@
   padding: 0 var(--space-2);
   border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-canvas);
+  background: var(--set-ctl, var(--bg-subtle));
   color: var(--text-1);
   font: inherit;
   font-size: var(--fs-label);
@@ -382,7 +382,7 @@
 }
 
 .mapTestButton:hover:not(:disabled) {
-  background: var(--bg-hover);
+  background: var(--set-ctl-hover, var(--bg-selected));
 }
 
 .mapTestButton:disabled {

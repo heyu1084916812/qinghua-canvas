@@ -2,7 +2,9 @@
  * 「实色分层、不加框」的判据（设置页 #1417 → 全仓分批 #1422；口径源自 #394，用户 2026-12-27 / 12-28 强调）。
  *
  * 规则：已登记区域里，`border` 简写（四边框）不得画出可见的 `--stroke` / `--border` 线。
- * 容器与控件靠底色分层，需要保留几何时写 `1px solid transparent`；单边分隔线（`border-top` 等）不在此列。
+ * 容器与控件靠底色分层，需要保留几何时写 `1px solid transparent`。
+ * 单边分隔线（`border-top` 等）另由 `SIDE_LINE_SCOPES` 守（#1425，用户 2026-12-28：「还有一些线条我觉得是多余的」）：
+ * 行与行、区块标题下、栏目之间都靠间距分组，不划线。
  * - 设置页：区块 `--bg-subtle`、区块内小块与控件 `--bg-canvas`、选中 `--bg-selected`。
  * - 画布工作区浮层（创作面板等，底色 `--bg-surface`）：小块与控件 `--bg-app`、悬停 `--bg-hover`、选中 `--bg-selected`。
  *
@@ -78,7 +80,22 @@ export const BORDER_ALLOW = Object.freeze({
   'AssetHistoryMenu::.thumb': '历史素材缩略图框',
 })
 
+/** 不许划单边分隔线的区域（#1425 起：全局设置） */
+export const SIDE_LINE_SCOPES = Object.freeze([
+  'src/features/settings',
+  'src/pages/SettingsPage',
+  'src/pages/HostingPage/HostingPage.module.css',
+  'src/app/GlobalSettingsOverlay.module.css',
+])
+
+/** 单边线白名单：线本身就是内容 */
+export const SIDE_LINE_ALLOW = Object.freeze({
+  'SettingsLiveCanvasPreview::.snapGuide': '画布预览里拖动时的吸附参考线（画布语义，不是分隔线）',
+  'CliPanel::.summary::after': '用两条边画出来的折叠箭头图标',
+})
+
 const VISIBLE = /(var\(--border\)|var\(--stroke)/
+const SIDE_VISIBLE = /(var\(--border\)|var\(--stroke|var\(--accent|currentColor|\d+(\.\d+)?px (solid|dashed))/
 
 function cssFiles(root, scope) {
   const abs = join(root, scope)
@@ -104,6 +121,43 @@ export function findBorderedRules(css) {
     }
   }
   return out
+}
+
+/** 找单边分隔线：border-top / right / bottom / left 画出可见的线 */
+export function findSideLines(css) {
+  const text = css.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '))
+  const out = []
+  for (const m of text.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    if (/^\s*@/.test(m[1])) continue
+    for (const d of m[2].matchAll(/(?:^|[;\s{])border-(top|right|bottom|left)\s*:\s*([^;]+);/g)) {
+      const value = d[2].trim()
+      if (/transparent|^0$|^none$/.test(value) || !SIDE_VISIBLE.test(value)) continue
+      const line = text.slice(0, m.index).split('\n').length + (m[1].match(/^\s*/)?.[0].split('\n').length ?? 1) - 1
+      for (const sel of m[1].split(',').map((s) => s.trim().replace(/\s+/g, ' ')).filter(Boolean)) {
+        out.push({ selector: sel, side: d[1], value, line })
+      }
+    }
+  }
+  return out
+}
+
+export function scanSideLines(root, scopes = SIDE_LINE_SCOPES, allow = SIDE_LINE_ALLOW) {
+  const problems = []
+  const usedAllow = new Set()
+  for (const scope of scopes) {
+    for (const file of cssFiles(root, scope)) {
+      const base = file.split(sep).pop().replace(/\.module\.css$|\.css$/, '')
+      for (const hit of findSideLines(readFileSync(file, 'utf8'))) {
+        const key = `${base}::${hit.selector}`
+        if (allow[key]) {
+          usedAllow.add(key)
+          continue
+        }
+        problems.push({ file: relative(root, file).split(sep).join('/'), ...hit })
+      }
+    }
+  }
+  return { problems, staleAllow: Object.keys(allow).filter((k) => !usedAllow.has(k)) }
 }
 
 export function scanBorders(root, scopes = BORDERLESS_SCOPES, allow = BORDER_ALLOW) {

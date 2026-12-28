@@ -41,7 +41,7 @@
   padding: 0 12px;
   border: 1px solid transparent;
   border-radius: 7px;
-  background: var(--bg-canvas);
+  background: var(--set-ctl, var(--bg-subtle));
   color: var(--text-1);
   font-size: 12.5px;
   font-weight: 500;
@@ -50,7 +50,7 @@
 
 .resetBtn:hover,
 .actionBtn:hover {
-  background: var(--bg-hover);
+  background: var(--set-ctl-hover, var(--bg-selected));
 }
 
 .seg {
@@ -58,7 +58,7 @@
   padding: 2px;
   border: 1px solid transparent;
   border-radius: 8px;
-  background: var(--bg-canvas);
+  background: var(--set-ctl, var(--bg-subtle));
   gap: 2px;
 }
 
@@ -128,7 +128,7 @@
   padding: 4px;
   border: 1px solid transparent;
   border-radius: 9px;
-  background: var(--bg-canvas);
+  background: var(--set-ctl, var(--bg-subtle));
 }
 
 .splitLeft,
@@ -149,7 +149,26 @@
 }
 
 .splitRight {
-  background: var(--bg-subtle);
+  background: transparent;
   border: 1px dashed var(--stroke-strong);
   color: var(--text-2);
+}
+
+/* 区块 = 一张卡：静态卡片色，悬停抬一档，里面的滑轨 / 次按钮跟着显形（#1424 v3） */
+.block {
+  --set-ctl: var(--bg-subtle);
+  --set-ctl-hover: var(--bg-selected);
+  --set-field: var(--bg-hover);
+  transition: background-color var(--dur-hover) var(--ease-out);
+}
+
+.block:is(:hover, :focus-within) {
+  background: var(--bg-hover);
+  --set-field: var(--bg-selected);
+}
+
+/* 分屏预览：换比例时左右一起变长变短（#1425 ①） */
+.splitLeft,
+.splitRight {
+  transition: width var(--dur-panel) var(--ease-panel);
 }

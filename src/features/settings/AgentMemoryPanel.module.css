@@ -41,7 +41,7 @@
   padding: 12px 12px;
   border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-canvas);
+  background: var(--set-field, var(--bg-hover));
   color: var(--text-1);
   font: inherit;
   line-height: 1.6;
@@ -80,7 +80,7 @@
   padding: 0 12px;
   border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-canvas);
+  background: var(--set-field, var(--bg-hover));
   color: var(--text-1);
   font: inherit;
   font-size: var(--fs-body);
@@ -106,7 +106,7 @@
   padding: 0 12px;
   border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-canvas);
+  background: var(--set-ctl, var(--bg-subtle));
   color: var(--text-2);
   font: inherit;
   font-size: var(--fs-chip);
@@ -138,7 +138,7 @@
   font: inherit;
   font-size: var(--fs-chip);
   cursor: pointer;
-  background: var(--bg-canvas);
+  background: var(--set-ctl, var(--bg-subtle));
 }
 
 .primary {
@@ -148,12 +148,12 @@
 }
 
 .secondary {
-  background: var(--bg-canvas);
+  background: var(--set-ctl, var(--bg-subtle));
   color: var(--text-2);
 }
 
 .danger {
-  background: var(--bg-canvas);
+  background: var(--set-ctl, var(--bg-subtle));
   color: var(--danger);
 }
 
@@ -182,7 +182,7 @@
   padding: 12px;
   border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-canvas);
+  background: var(--set-field, var(--bg-hover));
 }
 
 .item[data-agent-memory-enabled='false'] {
@@ -213,11 +213,11 @@
 }
 
 .badge {
-  padding: 2px 8px;
+  padding: 0;
   border: 1px solid transparent;
   border-radius: var(--radius-control);
   color: var(--text-1);
-  background: var(--bg-subtle);
+  background: transparent;
 }
 
 .toggle {
@@ -244,7 +244,7 @@
   color: var(--text-2);
   font-size: var(--fs-body);
   text-align: center;
-  background: var(--bg-canvas);
+  background: var(--set-field, var(--bg-hover));
 }
 
 @media (max-width: 760px) {
@@ -259,4 +259,17 @@
   .fieldInput {
     width: 100%;
   }
+}
+
+/* 区块 = 一张卡：静态卡片色，悬停抬一档，里面的滑轨 / 次按钮跟着显形（#1424 v3） */
+.section {
+  --set-ctl: var(--bg-subtle);
+  --set-ctl-hover: var(--bg-selected);
+  --set-field: var(--bg-hover);
+  transition: background-color var(--dur-hover) var(--ease-out);
+}
+
+.section:is(:hover, :focus-within) {
+  background: var(--bg-hover);
+  --set-field: var(--bg-selected);
 }

@@ -19,6 +19,7 @@ import {
 import { ChoicePicker } from '../../features/shared/choicePicker/ChoicePicker'
 import { hostingErrorText } from './hostingErrorText'
 import styles from './HostingPage.module.css'
+import { SegTrack } from '../../ui/SegTrack'
 
 /** 测试上传用的一张 32×32 真 PNG（免去让用户先去挑文件） */
 const PROBE_PNG_B64 =
@@ -152,7 +153,7 @@ export function HostingPage() {
       <section className={styles.card} data-hosting-card>
         <div className={styles.row}>
           <span className={styles.rowLabel}>服务</span>
-          <div className={styles.segmented} role="group" aria-label="图床服务">
+          <SegTrack className={styles.segmented} role="group" aria-label="图床服务">
             {HOSTING_PROVIDERS.map((p) => (
               <button
                 key={p.id}
@@ -178,7 +179,7 @@ export function HostingPage() {
                 {p.label}
               </button>
             ))}
-          </div>
+          </SegTrack>
         </div>
         {active && <p className={styles.hint}>{active.hint}</p>}
 
@@ -186,7 +187,7 @@ export function HostingPage() {
         {config.provider === 'tmpfiles' && (
           <div className={styles.row}>
             <span className={styles.rowLabel}>保留时长</span>
-            <div className={styles.segmented} role="group" aria-label="保留时长">
+            <SegTrack className={styles.segmented} role="group" aria-label="保留时长">
               {HOSTING_EXPIRES.map((e) => (
                 <button
                   key={e.seconds}
@@ -199,7 +200,7 @@ export function HostingPage() {
                   {e.label}
                 </button>
               ))}
-            </div>
+            </SegTrack>
           </div>
         )}
 

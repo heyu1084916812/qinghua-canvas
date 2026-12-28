@@ -14,6 +14,7 @@ import { openChannelSettings } from '../../state/ui/globalSettings'
 import styles from './SettingsBentoOverview.module.css'
 import vStyles from './SettingsBentoVariants.module.css'
 import h from './SettingsBentoHero.module.css'
+import { SegTrack } from '../../ui/SegTrack'
 
 const BENTO_ACCENTS = ACCENT_PALETTES.filter((p) =>
   (['ink', 'blue', 'green', 'amber', 'rose'] as const).includes(
@@ -32,7 +33,7 @@ function lookSpec(data: BentoSharedData, isTall: boolean): HeroSpec {
   const accentLabel = ACCENT_PALETTES.find((p) => p.id === data.accent)?.label
   const controls = (
     <div className={h.controlRow}>
-      <div className={styles.seg} role="radiogroup" aria-label="快捷调整连线形态">
+      <SegTrack className={styles.seg} role="radiogroup" aria-label="快捷调整连线形态">
         {(['bezier', 'step', 'straight'] as const).map((styleId) => (
           <button
             key={styleId}
@@ -45,8 +46,8 @@ function lookSpec(data: BentoSharedData, isTall: boolean): HeroSpec {
             {EDGE_STYLE_LABEL[styleId]}
           </button>
         ))}
-      </div>
-      <div className={styles.seg} role="radiogroup" aria-label="快捷调整连线粗细">
+      </SegTrack>
+      <SegTrack className={styles.seg} role="radiogroup" aria-label="快捷调整连线粗细">
         {EDGE_WIDTHS.map(([w, label]) => (
           <button
             key={w}
@@ -59,7 +60,7 @@ function lookSpec(data: BentoSharedData, isTall: boolean): HeroSpec {
             {label}
           </button>
         ))}
-      </div>
+      </SegTrack>
       <div className={styles.accentDots} role="radiogroup" aria-label="快捷切换强调色">
         {BENTO_ACCENTS.map((palette) => {
           const tok = accentTokens(palette.id, data.theme)
