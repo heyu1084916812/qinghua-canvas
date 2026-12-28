@@ -28,8 +28,7 @@ import { usePlatform } from '../../../app/providers/PlatformProvider'
 import { hasRunnableDownstream } from '../../../features/canvas/execution/loopRun'
 import { useOverlayExit } from '../overlay/useOverlayExit'
 import { useHudMotion } from '../overlay/useHudMotion'
-/** 面板与节点底边的间距 */
-const PANEL_GAP = 12
+import { placeCreationPanel } from './panelPlacement'
 /**
  * 创作面板的缩放（`.panel` 的 `zoom`）。
  *
@@ -55,6 +54,8 @@ const PANEL_GAP = 12
  * 于是屏幕上：面板尺寸不变、字变大。
  */
 const PANEL_ZOOM = 0.75
+/** 首帧还量不到面板时用的屏幕宽度：设计宽 960（PanelShell.module.css）× 0.75 */
+const PANEL_FALLBACK_WIDTH = 960 * PANEL_ZOOM
 /** 出现创作参数面板的节点类型（§6.1「单选提示词 / 生成 / 分组 / 批量节点时出现」） */
 const PANEL_TYPES = new Set<NodeSnapshot['type']>(['prompt', 'generation', 'batch', 'audio'])
 /**
@@ -143,15 +144,39 @@ export function PanelLayer({
   // 批量子节点按容器网格视觉矩形锚定，普通/分组节点与 toWorldRectInGraph 一致（对账 #1229）
   const rect = visualWorldRectInGraph(visibleNode, graph)
   // world → screen：屏幕 = (世界 - 视口平移) × zoom（与画布视口的 transform 互逆）
-  const screenX = (rect.x + rect.w / 2 - viewport.x) * viewport.zoom
-  const screenY = (rect.y + rect.h - viewport.y) * viewport.zoom + PANEL_GAP
-  // 面板可用竖向空间 = 画布表面高度 − 锚点位置 − 底部留白（同坐标系，避免 --shell-gap 溢出；下限 220px）
-  const surfaceHeight =
-    (typeof document === 'undefined'
+  const anchorX = (rect.x + rect.w / 2 - viewport.x) * viewport.zoom
+  const nodeBottom = (rect.y + rect.h - viewport.y) * viewport.zoom
+  /*
+   * 面板收进画布可视区并避开底部工具条（#1423）：坐标都换成「相对画布表面」。
+   * 面板宽度量锚点本身（锚点只平移不缩放，入场动画的 scale 在里层，不影响这里量到的宽）。
+   */
+  const surfaceRect =
+    typeof document === 'undefined'
       ? null
-      : document.querySelector<HTMLElement>('[data-canvas-surface]')?.getBoundingClientRect().height) ??
-    (typeof window === 'undefined' ? 800 : window.innerHeight)
-  const availableHeight = Math.max(220, surfaceHeight - screenY - PANEL_GAP)
+      : document.querySelector<HTMLElement>('[data-canvas-surface]')?.getBoundingClientRect() ?? null
+  const toolbarRect =
+    typeof document === 'undefined'
+      ? null
+      : document.querySelector<HTMLElement>('[data-canvas-toolbar]')?.getBoundingClientRect() ?? null
+  const measuredWidth = panelRef.current?.getBoundingClientRect().width ?? 0
+  const placement = placeCreationPanel({
+    anchorX,
+    nodeBottom,
+    surfaceWidth: surfaceRect?.width ?? (typeof window === 'undefined' ? 1280 : window.innerWidth),
+    surfaceHeight: surfaceRect?.height ?? (typeof window === 'undefined' ? 800 : window.innerHeight),
+    panelWidth: measuredWidth > 0 ? measuredWidth : PANEL_FALLBACK_WIDTH,
+    toolbar:
+      surfaceRect && toolbarRect && toolbarRect.width > 0
+        ? {
+            left: toolbarRect.left - surfaceRect.left,
+            right: toolbarRect.right - surfaceRect.left,
+            top: toolbarRect.top - surfaceRect.top,
+          }
+        : null,
+  })
+  const screenX = placement.centerX
+  const screenY = placement.top
+  const availableHeight = placement.availableHeight
   return (
     <div
       className="panel-anchor"

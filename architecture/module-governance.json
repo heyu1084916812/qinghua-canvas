@@ -20366,6 +20366,28 @@
         "scripts/check-theme.mjs"
       ],
       "budget": 40
+    },
+    {
+      "module": "src/workbenches/canvas/panels/panelPlacement.ts",
+      "owner": "canvas-panels",
+      "responsibility": "创作面板在画布表面里的摆放：中心跟随节点、左右收进画布、避开底部工具条、下方不够时整体上推（#1423）。纯函数。",
+      "owns": [
+        "placeCreationPanel",
+        "PANEL_GAP",
+        "PANEL_EDGE",
+        "PANEL_MIN_H"
+      ],
+      "doesNotOwn": [
+        "面板内容与缩放",
+        "世界坐标到屏幕坐标的换算（PanelLayer）"
+      ],
+      "publicApi": [
+        "placeCreationPanel"
+      ],
+      "test": [
+        "src/workbenches/canvas/panels/panelPlacement.test.ts"
+      ],
+      "budget": 80
     }
   ]
 }
