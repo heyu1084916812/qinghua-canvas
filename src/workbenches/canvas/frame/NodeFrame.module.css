@@ -226,13 +226,16 @@
 
 .resizeHandle {
   /*
-   * 四角通用部分：尺寸 + 透明的拖拽提示（悬停才浮现）。
-   * 位置 / 光标方向 / 同心圆角由 `.cornerSe` 等四条各写一条 ——
-   * 一只角一套（右下 `nwse`、右上 `nesw`…），别在一处里用 `:nth-child` 猜。
+   * 四角小把柄（用户 2026-12-28 第二轮）：
+   * - 命中区**就是把柄那一块**（16px 方块），中心落在圆角弧线的对角点上
+   *   （圆角 14px ⇒ 距两条边各 4px），一半压在节点里、一半在外，像盖在节点上层；
+   * - 平时不显示，鼠标移到角上才浮现；按住拖动期间保持显示（`:active`）。
+   * 位置 / 光标方向由 `.cornerSe` 等四条各写一条。
    */
   position: absolute;
-  width: 14px;
-  height: 14px;
+  z-index: 6;
+  width: 16px;
+  height: 16px;
   border: 0;
   background: transparent;
   outline: none;
@@ -240,69 +243,50 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-.resizeHandle:hover {
-  background: var(--bg-hover);
-}
-
-/*
- * 四角小把柄（用户 2026-12-28 图五）：选中时在四个角上各显一个 8px 实心小方块，
- * 中心落在节点框的角点上；它只是提示，不接指针（命中仍是外面那块 14px 区域）。
- */
 .resizeHandle::before {
   position: absolute;
-  z-index: 5;
-  width: 8px;
-  height: 8px;
-  border-radius: 2px;
+  top: 3px;
+  left: 3px;
+  width: 10px;
+  height: 10px;
+  box-sizing: border-box;
+  border-radius: 3px;
   background: var(--stroke-focus);
   content: "";
   opacity: 0;
   pointer-events: none;
-  transition: opacity 160ms var(--ease-panel);
+  transition: opacity 120ms var(--ease-panel);
 }
 
-.frame.selected .resizeHandle::before,
-.resizeHandle:hover::before {
+.resizeHandle:hover::before,
+.resizeHandle:active::before {
   opacity: 1;
 }
 
-.cornerSe::before { right: -4px; bottom: -4px; }
-.cornerSw::before { left: -4px; bottom: -4px; }
-.cornerNe::before { right: -4px; top: -4px; }
-.cornerNw::before { left: -4px; top: -4px; }
-
-/* 右下（历史唯一的那只）：对角是左上 */
+/* 中心 = 距两条边各 4px（14px 圆角弧线的对角点）⇒ 16px 方块左上角偏 -4px */
 .cornerSe {
-  right: 0;
-  bottom: 0;
+  right: -4px;
+  bottom: -4px;
   cursor: nwse-resize;
-  border-bottom-right-radius: var(--radius-node);
 }
 
-/* 左下：对角是右上 */
 .cornerSw {
-  left: 0;
-  bottom: 0;
+  left: -4px;
+  bottom: -4px;
   cursor: nesw-resize;
-  border-bottom-left-radius: var(--radius-node);
 }
 
-/* 右上：对角是左下 */
 .cornerNe {
-  right: 0;
-  top: 0;
+  right: -4px;
+  top: -4px;
   cursor: nesw-resize;
-  border-top-right-radius: var(--radius-node);
 }
 
-/* 左上：对角是右下 */
 .cornerNw {
-  left: 0;
-  top: 0;
+  left: -4px;
+  top: -4px;
   cursor: nwse-resize;
-  border-top-left-radius: var(--radius-node);
 }
-
 
 @media (prefers-reduced-motion: reduce) {
   .frame::after {
