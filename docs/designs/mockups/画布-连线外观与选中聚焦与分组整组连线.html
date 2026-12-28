@@ -1,0 +1,894 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>轻画 · 连线外观 / 选中聚焦与流向 / 分组整组连线（方案稿 #1429–#1431）</title>
+<style>
+  /* 令牌与 src/ui/tokens.css 同源（浅 / 深两套）；样稿只用于确认交互与口径，落地时以 tokens 为准 */
+  :root {
+    --bg-canvas: #ffffff; --bg-app: #f5f5f5; --bg-surface: #ffffff; --bg-subtle: #f5f5f5;
+    --bg-hover: #ececec; --bg-selected: #e2e2e2;
+    --node-fill: #ffffff; --stroke: #e2e2e2; --stroke-strong: #cccccc;
+    --group-bg: #e4e3e0; --canvas-tone: #f0efed; --canvas-dot: #dad8d4;
+    --edge: #c9c9d1; --edge-highlight: #171716; --port: #171716;
+    --text-1: #171717; --text-2: #6f6f6f; --text-3: #9a9a9a;
+    --accent: #171716; --accent-text: #ffffff; --focus-ring: #5b67d6; --warn: #a15c07;
+    --tone-1: #dce6f7; --tone-2: #dcede2; --tone-3: #f3e6ce; --tone-4: #f4dfe1; --tone-5: #e7dff6;
+  }
+  [data-theme='dark'] {
+    --bg-canvas: #161616; --bg-app: #1a1a1a; --bg-surface: #222222; --bg-subtle: #1f1f1f;
+    --bg-hover: #2a2a2a; --bg-selected: #333333;
+    --node-fill: #222222; --stroke: #3a3a3a; --stroke-strong: #4a4a4a;
+    --group-bg: #111214; --canvas-tone: #161616; --canvas-dot: #303030;
+    --edge: #5b5b5b; --edge-highlight: #efefef; --port: #efefef;
+    --text-1: #efefef; --text-2: #a2a2a2; --text-3: #767676;
+    --accent: #efefef; --accent-text: #171716; --focus-ring: #8f98ef; --warn: #f0a640;
+    --tone-1: #1d2a40; --tone-2: #1c3326; --tone-3: #3a2f1a; --tone-4: #3a2228; --tone-5: #2c2442;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    font-family: "Segoe UI Variable", "Microsoft YaHei UI", "PingFang SC", sans-serif;
+    background: var(--bg-app); color: var(--text-1);
+    font-size: 14px; line-height: 1.7;
+  }
+  button { font: inherit; color: inherit; }
+  .top {
+    max-width: 1520px; margin: 0 auto; padding: 24px 32px 16px;
+    display: flex; align-items: flex-end; justify-content: space-between; gap: 16px;
+  }
+  .top h1 { margin: 0; font-size: 20px; font-weight: 600; line-height: 1.4; }
+  .top .sub { margin-top: 4px; font-size: 13px; color: var(--text-2); }
+  .btn {
+    height: 32px; padding: 0 12px; border: 0; border-radius: 8px;
+    background: var(--bg-surface); cursor: pointer; font-size: 13px; white-space: nowrap;
+  }
+  .btn:hover { background: var(--bg-hover); }
+  .layout {
+    max-width: 1520px; margin: 0 auto; padding: 0 32px 48px;
+    display: grid; grid-template-columns: minmax(0, 1fr) 760px; gap: 24px; align-items: start;
+  }
+  @media (max-width: 1240px) { .layout { grid-template-columns: minmax(0, 1fr); } .pg { position: static !important; } }
+
+  /* —— 左：分析 —— */
+  .doc section { background: var(--bg-surface); border-radius: 12px; padding: 24px; margin-bottom: 16px; }
+  .doc h2 { margin: 0 0 8px; font-size: 16px; font-weight: 600; line-height: 1.5; }
+  .doc h3 { margin: 16px 0 4px; font-size: 14px; font-weight: 600; }
+  .doc p { margin: 0 0 8px; }
+  .doc ul, .doc ol { margin: 0 0 8px; padding-left: 20px; }
+  .doc li { margin: 4px 0; }
+  .muted { color: var(--text-2); }
+  .small { font-size: 13px; }
+  code {
+    font-family: "Cascadia Mono", Consolas, monospace; font-size: 12.5px;
+    background: var(--bg-subtle); padding: 1px 4px; border-radius: 4px;
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; margin: 8px 0 12px; line-height: 1.6; }
+  th, td { text-align: left; vertical-align: top; padding: 8px; }
+  th { font-weight: 600; color: var(--text-2); background: var(--bg-subtle); }
+  tbody tr:nth-child(even) td { background: var(--bg-subtle); }
+  tr.rec td { background: color-mix(in srgb, var(--focus-ring) 10%, transparent) !important; }
+  .tag {
+    display: inline-block; padding: 0 8px; border-radius: 999px; font-size: 12px; line-height: 20px;
+    background: var(--bg-selected); color: var(--text-1); white-space: nowrap;
+  }
+  .tag.rec { background: var(--accent); color: var(--accent-text); }
+  .demos { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 4px; }
+  .demo {
+    height: 28px; padding: 0 12px; border: 0; border-radius: 999px; cursor: pointer; font-size: 12.5px;
+    background: var(--bg-subtle);
+  }
+  .demo::before { content: "▸ "; color: var(--text-3); }
+  .demo:hover { background: var(--bg-hover); }
+  .note {
+    background: var(--bg-subtle); border-radius: 8px; padding: 12px 16px; margin: 8px 0; font-size: 13px;
+  }
+  .note b { font-weight: 600; }
+
+  /* 设置页样稿 */
+  .set { background: var(--bg-subtle); border-radius: 12px; padding: 16px; margin: 12px 0 8px; display: grid; gap: 16px; }
+  .set-head { font-size: 14px; font-weight: 600; }
+  .set-head span { font-weight: 400; font-size: 13px; color: var(--text-2); margin-left: 8px; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  .row .lbl { font-size: 13.5px; }
+  .row .hint { font-size: 12.5px; color: var(--text-2); line-height: 1.5; }
+  .row.new .lbl::after { content: "新增"; margin-left: 8px; font-size: 11px; padding: 0 6px; border-radius: 999px; background: var(--accent); color: var(--accent-text); vertical-align: 1px; }
+  .seg { display: inline-flex; padding: 2px; gap: 2px; border-radius: 10px; background: var(--bg-canvas); }
+  .set .seg { background: var(--bg-canvas); }
+  .seg button {
+    height: 28px; padding: 0 12px; border: 0; border-radius: 8px; background: transparent;
+    cursor: pointer; font-size: 12.5px; color: var(--text-2); white-space: nowrap;
+  }
+  .seg button:hover { color: var(--text-1); }
+  .seg button.on { background: var(--bg-selected); color: var(--text-1); font-weight: 600; }
+  .seg.static button { cursor: default; }
+  .swatches { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+  .sw {
+    width: 24px; height: 24px; border-radius: 999px; border: 0; padding: 0; cursor: pointer; position: relative;
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text-1) 14%, transparent);
+  }
+  .sw.on { box-shadow: 0 0 0 2px var(--bg-subtle), 0 0 0 4px var(--text-1); }
+  .sw.theme { background: linear-gradient(135deg, #c9c9d1 50%, #5b5b5b 50%); }
+  .sw.custom { background: conic-gradient(#e46a6a, #e4c66a, #6ae49a, #6ab8e4, #a56ae4, #e46a6a); overflow: hidden; }
+  .sw.custom input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+  .slider { display: flex; align-items: center; gap: 12px; }
+  .slider input { width: 180px; accent-color: var(--text-1); }
+  .slider output { font-variant-numeric: tabular-nums; font-size: 13px; width: 40px; text-align: right; }
+  .switch {
+    width: 36px; height: 20px; border-radius: 999px; border: 0; background: var(--stroke-strong); position: relative; cursor: pointer; flex: 0 0 auto;
+  }
+  .switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 999px; background: var(--bg-surface); transition: transform .18s ease; }
+  .switch.on { background: var(--text-1); }
+  .switch.on::after { transform: translateX(16px); }
+  .contrast { font-size: 12px; color: var(--text-2); text-align: right; }
+  .contrast.warn { color: var(--warn); }
+
+  /* 功能栏样稿 */
+  .bar { display: inline-flex; align-items: center; gap: 4px; padding: 4px; border-radius: 12px; background: var(--bg-subtle); margin: 8px 0; font-size: 12.5px; }
+  .bar .it { padding: 4px 8px; border-radius: 8px; color: var(--text-2); }
+  .bar .seg { background: var(--bg-canvas); }
+
+  /* —— 右：交互样稿 —— */
+  .pg { position: sticky; top: 16px; background: var(--bg-surface); border-radius: 12px; padding: 16px; }
+  .pg-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+  .pg-head b { font-size: 14px; font-weight: 600; }
+  .pg-head span { font-size: 12.5px; color: var(--text-2); }
+  .ctrls { display: grid; grid-template-columns: auto 1fr auto 1fr; gap: 8px 12px; align-items: center; font-size: 12.5px; color: var(--text-2); margin-bottom: 12px; }
+  .ctrls .seg { background: var(--bg-subtle); justify-self: start; }
+  .ctrls input[type=range] { width: 140px; accent-color: var(--text-1); }
+  .stage { position: relative; background: var(--canvas-tone); border-radius: 10px; overflow: hidden; }
+  .stage svg { display: block; width: 100%; height: auto; user-select: none; }
+  .status { font-size: 12.5px; color: var(--text-2); margin: 8px 0 0; min-height: 20px; }
+  .toast { font-size: 12.5px; color: var(--text-1); background: var(--bg-subtle); border-radius: 8px; padding: 4px 12px; margin-top: 8px; display: none; }
+  .toast.show { display: block; }
+
+  /* SVG 画布元素 */
+  .g-bg { fill: var(--group-bg); cursor: pointer; }
+  .g-title { font-size: 12px; font-weight: 600; fill: var(--text-1); pointer-events: none; }
+  .g-pill rect { fill: var(--bg-surface); }
+  .g-pill text { font-size: 10.5px; fill: var(--text-2); }
+  .n { cursor: pointer; }
+  .n-box { fill: var(--node-fill); stroke: var(--stroke); stroke-width: 1; }
+  .n-name { font-size: 12px; fill: var(--text-1); pointer-events: none; }
+  .n-kind { font-size: 10.5px; fill: var(--text-3); pointer-events: none; }
+  .n-ring { fill: none; stroke: var(--text-1); stroke-width: 2; pointer-events: none; }
+  .n.grey { opacity: .42; }
+  .n.local { opacity: .5; }
+  .n.local .n-box { stroke-dasharray: 4 3; stroke: var(--text-2); }
+  .badge rect { fill: var(--bg-selected); }
+  .badge text { font-size: 10.5px; fill: var(--text-1); }
+  .badge.partial rect { fill: color-mix(in srgb, var(--focus-ring) 22%, var(--bg-surface)); }
+  .port { fill: var(--port); stroke: var(--canvas-tone); stroke-width: 1.5; pointer-events: none; }
+  .port.big { r: 5; }
+  .e-base {
+    fill: none; stroke: var(--pg-edge); stroke-width: 1.5px; opacity: var(--pg-edge-o);
+    transition: opacity .2s ease, stroke-width .2s ease;
+  }
+  .e-base.rel { stroke: var(--pg-edge-hl); stroke-width: 2px; opacity: 1; }
+  .e-base.rel.track { opacity: .38; }
+  .e-base.hiddenrel { stroke: var(--pg-edge-hl); stroke-dasharray: 4 4; opacity: .45; }
+  .e-base.dim { opacity: 0; }
+  .e-pulse { fill: none; stroke: var(--pg-edge-hl); stroke-width: var(--pulse-w, 2.8px); stroke-linecap: round; opacity: 0; pointer-events: none; }
+
+  /* 下游缩略图条 */
+  .strips { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+  .strip { background: var(--bg-subtle); border-radius: 10px; padding: 12px; }
+  .strip h4 { margin: 0 0 8px; font-size: 12.5px; font-weight: 600; }
+  .strip h4 span { font-weight: 400; color: var(--text-2); }
+  .thumbs { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .src-chip { font-size: 11px; padding: 0 8px; line-height: 20px; border-radius: 999px; background: var(--bg-selected); color: var(--text-2); }
+  .thumb { position: relative; width: 56px; cursor: context-menu; }
+  .thumb .art {
+    width: 56px; height: 56px; border-radius: 8px; display: grid; place-items: center;
+    font-size: 12px; color: var(--text-2); transition: opacity .15s ease;
+  }
+  .thumb .cap { font-size: 11px; color: var(--text-2); text-align: center; line-height: 16px; margin-top: 2px; white-space: nowrap; }
+  .thumb.off .art { opacity: .32; }
+  .thumb.off .cap { text-decoration: line-through; }
+  .eye {
+    position: absolute; right: 2px; top: 34px; width: 20px; height: 20px; border: 0; border-radius: 6px; padding: 2px;
+    background: var(--bg-surface); cursor: pointer; display: grid; place-items: center;
+  }
+  .eye svg { width: 14px; height: 14px; fill: none; stroke: var(--text-1); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .menu {
+    position: fixed; z-index: 10; display: none; background: var(--bg-surface); border-radius: 10px; padding: 4px;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, .18); font-size: 12.5px; min-width: 196px;
+  }
+  .menu button { display: block; width: 100%; text-align: left; border: 0; background: transparent; padding: 8px 12px; border-radius: 8px; cursor: pointer; }
+  .menu button:hover { background: var(--bg-hover); }
+  .menu .mh { padding: 4px 12px; font-size: 11.5px; color: var(--text-3); }
+</style>
+</head>
+<body>
+<div class="top">
+  <div>
+    <h1>画布连线：颜色透明度 · 选中聚焦与流向 · 分组整组连线</h1>
+    <div class="sub">方案稿 #1429–#1431 · 2026-12-28 · 右侧画布可直接点（Shift 多选，点空白取消；缩略图可点眼睛、可右键）</div>
+  </div>
+  <button class="btn" id="themeBtn" type="button">切到深色</button>
+</div>
+
+<div class="layout">
+<div class="doc">
+
+  <section id="s0">
+    <h2>一、现状（代码里查到的）</h2>
+    <table>
+      <thead><tr><th style="width:88px">项</th><th>现在的行为</th></tr></thead>
+      <tbody>
+        <tr><td>连线颜色</td><td>只有两套主题令牌：常态 <code>--edge</code>（浅 #c9c9d1 / 深 #5b5b5b）、高亮 <code>--edge-highlight</code>。全局设置「外观与画布 → ① 节点连线外观」已有形状、粗细、运行流动虚线三项，存本机 <code>flow:workspacePrefs</code>，改完直接写到根元素 CSS 变量。</td></tr>
+        <tr><td>选中时</td><td>与选中节点<b>直接相连</b>的线加粗变深、出中点 ×，其它线照常显示。选中分组时组本身没有边（边都挂在成员上），所以<b>选中分组一条线都不会高亮</b>。</td></tr>
+        <tr><td>流动动画</td><td>只有「运行中」节点的入边有流动虚线，速度固定（0.9 秒走 24px），线越长到得越晚。</td></tr>
+        <tr><td>分组连线</td><td>拉分组两侧端点时，<code>expandContainers</code> 把组展开成成员，每个成员各建一条边。数据里没有「组 → 下游」这种边。</td></tr>
+        <tr><td>隐藏素材</td><td>隐藏记在<b>下游节点</b>的 <code>upstreamHidden</code> 里，运行时只影响这个下游。但画布上的「未参与」置灰（<code>excludedNodeIds</code>）是<b>任一下游隐藏就置灰</b>，不管其它下游还在不在用。一个节点接两个下游时，今天就会误判。</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="s1">
+    <h2>二、需求一：连线颜色与透明度（#1429）</h2>
+    <p>放在全局设置「外观与画布 → ① 节点连线外观」，接在「连线粗细」后面加两行。下面的设置样稿是活的，改了右侧画布立即变。</p>
+    <div class="set" id="setMock">
+      <div class="set-head">节点连线外观<span>右侧画布实时联动</span></div>
+      <div class="row"><div><div class="lbl">连线形状</div><div class="hint">切换曲线、直角折线或极简直线</div></div>
+        <div class="seg static"><button class="on" type="button">贝塞尔曲线</button><button type="button">直角折线</button><button type="button">极简直线</button></div></div>
+      <div class="row"><div><div class="lbl">连线粗细</div><div class="hint">高分屏觉得线太细时可直接调粗</div></div>
+        <div class="seg static"><button type="button">细 1.0</button><button class="on" type="button">标准 1.5</button><button type="button">粗 2.2</button><button type="button">醒目 3.0</button></div></div>
+      <div class="row new"><div><div class="lbl">连线颜色</div><div class="hint">默认跟随主题；预设色各有浅 / 深两套</div></div>
+        <div><div class="swatches" id="swatches"></div><div class="contrast" id="contrast"></div></div></div>
+      <div class="row new"><div><div class="lbl">常态透明度</div><div class="hint">只作用于普通连线；选中、相关、运行中的线始终不透明</div></div>
+        <div class="slider"><input id="opacity" type="range" min="20" max="100" step="5" value="100" aria-label="常态透明度" /><output id="opacityOut">100%</output></div></div>
+      <div class="row new"><div><div class="lbl">选中时只显示相关连线</div><div class="hint">其它连线渐隐；关掉就回到现在的样子（需求二）</div></div>
+        <button class="switch on" id="focusSwitch" type="button" role="switch" aria-checked="true" aria-label="选中时只显示相关连线"></button></div>
+      <div class="row"><div><div class="lbl">运行态流动虚线动效</div><div class="hint">上游向生成中节点传递数据时显示流动指示</div></div>
+        <button class="switch on" type="button" aria-label="运行态流动虚线动效（现有项，样稿不联动）" disabled></button></div>
+    </div>
+    <h3>口径</h3>
+    <ul>
+      <li><b>颜色</b>：默认「跟随主题」，就是现在的样子。六个预设色每个都配浅 / 深两套值，落地时写进 <code>tokens.css</code>，受对比度门禁守。再给一个「自定义」取色。</li>
+      <li><b>透明度</b>：20%–100%，步长 5%，只管常态线。选中、相关、运行中的线保持不透明，否则调低之后选中关系反而看不清。</li>
+      <li><b>自定义色</b>的难点是一个色值要在浅、深两种画布上都看得见。推荐两种主题共用一个值，取色时显示它在当前画布底上的对比度，太接近底色就提示，不强拦。</li>
+      <li><b>高亮色</b>：「跟随主题」时沿用 <code>--edge-highlight</code>；选了预设或自定义色时，高亮用同一个颜色的不透明版加粗，不再另配一个色。</li>
+      <li><b>存储</b>：和形状、粗细一样存本机，不跟项目走。</li>
+      <li><b>要一起改的绘制点</b>：普通连线 <code>FlowEdge</code>、组内子边 <code>FlowChildEdgeLayer</code>、拖线草稿 <code>FlowDraftLayer</code>、拖动跟随 <code>flowDragDomFollower</code>、设置页 LIVE 预览（它用 canvas 读 <code>--edge</code>）。美工刀的 WebGL 临时层要核对它取色的地方。</li>
+    </ul>
+  </section>
+
+  <section id="s2">
+    <h2>三、需求二：选中聚焦与流向动画（#1430）</h2>
+    <div class="demos">
+      <button class="demo" type="button" data-demo='{"sel":["d1"]}'>选中「海报」</button>
+      <button class="demo" type="button" data-demo='{"sel":["d1","d2"]}'>多选两个下游（长短线同时到）</button>
+      <button class="demo" type="button" data-demo='{"sel":["G"]}'>选中分组</button>
+      <button class="demo" type="button" data-demo='{"sel":["d1"],"range":"chain"}'>整条链路</button>
+    </div>
+    <h3>显示哪些线</h3>
+    <ul>
+      <li>选中单个节点、Shift 多选、框选、选中分组或批量节点时触发。单击选中一条连线不触发，保持全部可见。</li>
+      <li>显示与选中集合<b>直接相连</b>的线。选中分组 / 批量时，选中集合自动包含组内全部成员，这样也顺带修掉「选中分组一条线都不亮」。选中组内成员时，它所在分组的整组连线也算它的线（见需求四）。</li>
+      <li>其它线在 200ms 内渐隐到 0，同时关掉它们的命中区和 ×，避免看不见的线还能被点中、被美工刀切到。取消选中后 200ms 渐显回来。</li>
+      <li>选中一个没有连线的节点时，所有线都会隐去。所以推荐在设置里加「选中时只显示相关连线」开关，默认开。</li>
+    </ul>
+    <h3>流向动画：长短线同时到达</h3>
+    <ul>
+      <li>每条相关线上叠一层「光点」，从上游端走到下游端。做法是给路径设 <code>pathLength="1"</code>：浏览器把每条线的长度都当成 1，同一个动画时长下，长线和短线同时出发、同时到达。</li>
+      <li>有先后关系的线分波次播：先播进入选中节点的线，再播出去的线。选「整条链路」时逐层往下游播，像信号一层层传过去。同一波里的线一定同时到。</li>
+      <li>运行中的线保持现在的流动虚线，优先级高于选中动画。系统「减少动效」打开时只保留高亮，不播动画。</li>
+    </ul>
+    <h3>性能与风险</h3>
+    <ul>
+      <li>选中变化时连线本来就在重新投影（现有的 <code>related</code> 标记），新增的只是「隐去」和「波次」两个标记加 CSS 过渡，不会额外重渲染节点。动画只挂在相关线上。落地后要在 500 条边的压测画布上量切换选中的帧耗时。</li>
+      <li><b>已实测的坑</b>：画布连线用了 <code>vector-effect: non-scaling-stroke</code>。它和 <code>pathLength</code> 叠在一起时，Chromium 会把虚线位置按缩放系数算偏：同一个「停在 40%–60%」的光点，160% 缩放时跑到 29%–42%，50% 时跑到 90%–99%（会被截掉）。不加它的版本在 50%、100%、160% 下都准确落在 40%–60%。所以光点这一层不加 <code>non-scaling-stroke</code>，线宽按 1/缩放 反算（和现有中点 × 按钮的做法一样）；底下那条常态线不动。右侧样稿已按这个做法实现，拖缩放滑块可以验。</li>
+    </ul>
+  </section>
+
+  <section id="s3">
+    <h2>四、需求三：分组的两种连线形态（#1431）</h2>
+    <div class="demos">
+      <button class="demo" type="button" data-demo='{"mode":"A","sel":["G"]}'>形态 A · 成员各自连线</button>
+      <button class="demo" type="button" data-demo='{"mode":"B","sel":["G"]}'>形态 B · 整组连线</button>
+      <button class="demo" type="button" data-demo='{"mode":"B","sel":["c2"]}'>整组下选中成员</button>
+    </div>
+    <p>切换入口放在分组功能栏，组标题旁标出当前形态：</p>
+    <div class="bar"><span class="it">背景色</span><span class="it">整理节点</span><span class="it">整组执行</span>
+      <div class="seg" id="barSeg"><button type="button" data-mode="A">成员各自</button><button type="button" data-mode="B">整组</button></div>
+      <span class="it">解组</span><span class="it">下载</span></div>
+    <table>
+      <thead><tr><th style="width:96px"></th><th>形态 A · 成员各自连线（现状，老数据默认）</th><th>形态 B · 整组连线（新增）</th></tr></thead>
+      <tbody>
+        <tr><td>线怎么连</td><td>拉组的端点 = 给每个成员各建一条线；成员也能单独接上下游</td><td>组和外部只用一条线。数据里直接存「组 → 下游」「上游 → 组」的边</td></tr>
+        <tr><td>组作为上游</td><td>下游里每个成员一张缩略图</td><td>下游里成员的产物<b>逐张</b>显示，不折叠成批量那样的集合卡；每张有自己的眼睛。缩略图前加「角色组」小标签标明来源</td></tr>
+        <tr><td>组作为下游</td><td>上游分别连到成员</td><td>上游接到组上 = 组内每个能吃输入的成员都拿到这份输入；成员自己的面板里能看到这张「来自分组」的缩略图，也能单独隐藏</td></tr>
+        <tr><td>成员变动</td><td>新成员要手动连线</td><td>新加入的成员自动进入所有下游，移出或删除的成员自动退出</td></tr>
+        <tr><td>运行</td><td>按成员各自的边排序</td><td>下游等组内全部未隐藏的成员跑完再跑；「整组执行」「向下运行」照旧</td></tr>
+        <tr><td>组内互连</td><td colspan="2">两种形态下成员之间都可以互相连线，不受影响</td></tr>
+      </tbody>
+    </table>
+    <h3>切换时已有连线怎么办</h3>
+    <p>目标是切换前后跑出来的结果完全一样，两个方向都能一步撤销。</p>
+    <ul>
+      <li><b>A → B</b>：连到同一个外部节点的多条成员线合并成一条整组线。原来没连的成员，在那个下游里自动设为隐藏。切换前提示一句，例如「12 条成员连线将合并为 6 条整组连线，其中 2 处会自动隐藏没连的成员」。</li>
+      <li><b>B → A</b>：每条整组线展开成成员线，下游里的隐藏状态原样保留（隐藏记录本来就按成员 id 存，展开后它们变成直接上游，记录依然有效）。</li>
+    </ul>
+  </section>
+
+  <section id="s4">
+    <h2>五、隐藏的冲突</h2>
+    <div class="demos">
+      <button class="demo" type="button" data-demo='{"mode":"B","sel":[],"rule":"cur","hide":{"d1":["c2"],"d2":[]}}'>现行规则下的问题</button>
+      <button class="demo" type="button" data-demo='{"mode":"B","sel":[],"rule":"new","hide":{"d1":["c2"],"d2":[]}}'>推荐规则</button>
+      <button class="demo" type="button" data-demo='{"mode":"B","sel":["d1"],"rule":"new","hide":{"d1":["c2"],"d2":[]}}'>推荐规则 + 选中「海报」</button>
+      <button class="demo" type="button" data-demo='{"mode":"B","sel":["d2"],"rule":"new","hide":{"d1":["c2"],"d2":[]}}'>推荐规则 + 选中「详情页」</button>
+    </div>
+    <p>场景：角色组（整组连线）同时接「海报」和「详情页」。在「海报」里隐藏角色 2，「详情页」没动。</p>
+    <p><b>运行层面没有冲突</b>：隐藏记在「海报」自己身上，「详情页」照样用角色 2。真正的冲突在三处：</p>
+    <ol>
+      <li><b>画布显示</b>：现行规则是任一下游隐藏就置灰「未参与」，角色 2 会整块变灰，可「详情页」还在用它，提示是错的。普通节点接两个下游时今天就有这个问题。</li>
+      <li><b>用户预期</b>：在「海报」里点隐藏，有人的意思是「只是这张海报不要」，有人的意思是「这张素材我不要了」。</li>
+      <li><b>改组之后的残留</b>：成员移出分组、切换形态后，隐藏记录要跟着清理或转换，不能留下对不上号的 id（#1160 那次「未参与」误判就是悬空 id 造成的）。</li>
+    </ol>
+    <table>
+      <thead><tr><th style="width:96px">方案</th><th>隐藏作用于</th><th>画布显示</th><th>代价</th></tr></thead>
+      <tbody>
+        <tr><td>A · 各下游独立</td><td>只作用于当前下游</td><td>所有下游都隐藏才置灰「未参与」；部分隐藏显示「1/2 下游在用」角标</td><td>想「整个不要」得每个下游点一遍</td></tr>
+        <tr><td>B · 分组统一</td><td>一处隐藏，所有下游一起隐藏</td><td>直接置灰</td><td>两个下游想要不同子集时做不到，只能退回形态 A</td></tr>
+        <tr class="rec"><td>C · A + 一键同步 <span class="tag rec">推荐</span></td><td>默认只作用于当前下游；缩略图右键可选「在所有下游隐藏 / 显示」</td><td>同 A；另外选中某个下游时，按它的视角把它没用到的成员淡出并标「此处未用」</td><td>右键菜单多两项</td></tr>
+      </tbody>
+    </table>
+    <h3>方案 C 的细则</h3>
+    <ul>
+      <li>眼睛的悬停提示写清范围，例如「只对『海报』生效，『详情页』仍在使用」。</li>
+      <li>置灰判定改成：一个节点只有在<b>所有</b>接收它的下游都隐藏它时才算「未参与」。这条同时修掉普通节点接两个下游的老问题。</li>
+      <li>隐藏记录的有效性：整组连线下，隐藏的 id 是「这个下游的上游分组的成员」也算有效；成员出组、被删即失效并清理。</li>
+      <li>形态 A 下，被某个下游隐藏的成员线在选中聚焦时画成淡虚线、不播光点，一眼看出「连着但没用」。</li>
+    </ul>
+  </section>
+
+  <section id="s5">
+    <h2>六、请你确认</h2>
+    <table>
+      <thead><tr><th style="width:24px">#</th><th>要定的事</th><th>推荐</th><th>另一个选项</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>聚焦范围</td><td>只显示直接相连的线</td><td>沿上下游整条链路（右侧「聚焦范围」可切换对比）</td></tr>
+        <tr><td>2</td><td>流向动画节奏</td><td>选中期间循环播放</td><td>选中时播一遍，之后停在高亮</td></tr>
+        <tr><td>3</td><td>整组连线时，上游接到组上</td><td>组内每个能吃输入的成员都拿到</td><td>形态 B 只管组作为上游，组的左侧仍按成员各自连</td></tr>
+        <tr><td>4</td><td>两个下游隐藏不一致</td><td>方案 C（各下游独立 + 右键一键同步）</td><td>方案 A 或 B</td></tr>
+        <tr><td>5</td><td>自定义连线颜色</td><td>浅深两套主题共用一个色值，附对比度提示</td><td>浅、深主题分别选</td></tr>
+        <tr><td>6</td><td>「选中时只显示相关连线」开关</td><td>加，默认开</td><td>不加，始终聚焦</td></tr>
+      </tbody>
+    </table>
+    <h3>确认后的落地顺序（每步单独提交、单独验收）</h3>
+    <ol>
+      <li><b>#1429 连线颜色与透明度</b>（小）：偏好字段、根 CSS 变量、设置两行、LIVE 预览。</li>
+      <li><b>#1430 选中聚焦与流向动画</b>（中）：连线投影加「隐去 / 波次」标记，子边层与拖动跟随同步光点路径，分组选中展开成员，500 边压测。</li>
+      <li><b>#1431 分组整组连线与隐藏规则</b>（大，动执行层）：分组数据加连线形态字段（老数据默认 A）、连线校验与拉线、执行计划展开、下游缩略图、置灰规则、复制粘贴 / 工作流模板 / Agent 工具的 id 重映射、切换转换与撤销。</li>
+    </ol>
+    <p class="muted small">样稿只用于确认交互与口径；色值、间距、动画时长以落地时的令牌与实测为准。</p>
+  </section>
+</div>
+
+<!-- —— 右：交互样稿 —— -->
+<aside class="pg" id="pg" aria-label="交互样稿">
+  <div class="pg-head"><b>交互样稿</b><span>单击选中 · Shift 多选 · 点空白取消</span></div>
+  <div class="ctrls">
+    <span>分组形态</span>
+    <div class="seg" id="modeSeg"><button type="button" data-v="A">成员各自连线</button><button type="button" data-v="B">整组连线</button></div>
+    <span>聚焦范围</span>
+    <div class="seg" id="rangeSeg"><button type="button" data-v="hop">直接相连</button><button type="button" data-v="chain">整条链路</button></div>
+    <span>流向动画</span>
+    <div class="seg" id="animSeg"><button type="button" data-v="loop">循环</button><button type="button" data-v="once">播一遍</button><button type="button" data-v="off">关</button></div>
+    <span>隐藏规则</span>
+    <div class="seg" id="ruleSeg"><button type="button" data-v="cur">现行</button><button type="button" data-v="new">推荐（C）</button></div>
+    <span>画布缩放</span>
+    <div class="slider"><input id="zoom" type="range" min="50" max="160" step="10" value="100" aria-label="画布缩放" /><output id="zoomOut">100%</output></div>
+  </div>
+  <div class="stage">
+    <svg id="svg" viewBox="0 0 820 430" role="img" aria-label="画布样稿">
+      <defs>
+        <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="11" cy="11" r="1" fill="var(--canvas-dot)" /></pattern>
+      </defs>
+      <rect id="bg" x="0" y="0" width="820" height="430" fill="url(#dots)" />
+      <g id="world">
+        <g id="groups"></g>
+        <g id="edges"></g>
+        <g id="pulses"></g>
+        <g id="nodes"></g>
+      </g>
+    </svg>
+  </div>
+  <div class="status" id="status"></div>
+  <div class="toast" id="toast"></div>
+  <div class="strips" id="strips"></div>
+</aside>
+</div>
+
+<div class="menu" id="menu" role="menu"></div>
+
+<script>
+(() => {
+  const NS = 'http://www.w3.org/2000/svg'
+  const $ = (s) => document.querySelector(s)
+  const el = (tag, attrs, parent) => {
+    const e = document.createElementNS(NS, tag)
+    for (const k in attrs) e.setAttribute(k, attrs[k])
+    if (parent) parent.appendChild(e)
+    return e
+  }
+
+  const N = {
+    p1: { name: '风格描述', kind: '提示词', x: 20, y: 40, w: 124, h: 64 },
+    a1: { name: '参考图 A', kind: '图片', x: 20, y: 330, w: 124, h: 84, tone: 5 },
+    G: { name: '角色组', group: true, x: 196, y: 28, w: 196, h: 300 },
+    c1: { name: '角色 1', kind: '生成', x: 218, y: 64, w: 152, h: 70, parent: 'G', tone: 1 },
+    c2: { name: '角色 2', kind: '生成', x: 218, y: 150, w: 152, h: 70, parent: 'G', tone: 2 },
+    c3: { name: '角色 3', kind: '生成', x: 218, y: 236, w: 152, h: 70, parent: 'G', tone: 3 },
+    d1: { name: '海报', kind: '生成', x: 474, y: 52, w: 132, h: 84, tone: 4 },
+    d2: { name: '详情页', kind: '生成', x: 474, y: 252, w: 132, h: 84, tone: 4 },
+    e1: { name: '海报放大', kind: '生成', x: 672, y: 52, w: 132, h: 84, tone: 4 },
+    f1: { name: '详情放大', kind: '生成', x: 672, y: 252, w: 132, h: 84, tone: 4 },
+  }
+  const MEMBERS = ['c1', 'c2', 'c3']
+  const DOWN = ['d1', 'd2']
+  const EDGES = {
+    A: [['p1', 'c1'], ['p1', 'c2'], ['p1', 'c3'], ['c1', 'd1'], ['c2', 'd1'], ['c3', 'd1'],
+        ['c1', 'd2'], ['c2', 'd2'], ['c3', 'd2'], ['a1', 'd2'], ['d1', 'e1'], ['d2', 'f1']],
+    B: [['p1', 'G'], ['G', 'd1'], ['G', 'd2'], ['a1', 'd2'], ['d1', 'e1'], ['d2', 'f1']],
+  }
+  const PRESETS = [
+    { id: 'theme', label: '跟随主题' },
+    { id: 'graphite', label: '石墨', light: '#7c7c86', dark: '#9a9aa3' },
+    { id: 'blue', label: '蓝', light: '#5b7fd6', dark: '#7f9fe6' },
+    { id: 'green', label: '绿', light: '#4f9a6c', dark: '#6cc08d' },
+    { id: 'amber', label: '琥珀', light: '#c08a2e', dark: '#d9a84f' },
+    { id: 'rose', label: '玫红', light: '#cc6680', dark: '#e48aa2' },
+    { id: 'violet', label: '紫', light: '#8a74d2', dark: '#a693ea' },
+  ]
+  const T = 1100, REST = 600, DASH = 0.2
+
+  const S = {
+    theme: 'light', color: 'theme', custom: '#3b82f6', opacity: 1, focusOn: true,
+    mode: 'A', range: 'hop', anim: 'loop', rule: 'new', zoom: 1,
+    sel: new Set(), hidden: { d1: new Set(), d2: new Set() },
+  }
+  let animStart = performance.now()
+  let waves = 1
+  const edgeEls = new Map()
+  const key = (s, t) => `${s}>${t}`
+
+  /* —— 几何 —— */
+  function port(id, side) {
+    const n = N[id]
+    return { x: side === 'out' ? n.x + n.w : n.x, y: n.y + n.h / 2 }
+  }
+  function pathD(s, t) {
+    const a = port(s, 'out'), b = port(t, 'in')
+    const dx = Math.max(36, Math.abs(b.x - a.x) * 0.5)
+    return `M${a.x},${a.y} C${a.x + dx},${a.y} ${b.x - dx},${b.y} ${b.x},${b.y}`
+  }
+
+  /* —— 关系 —— */
+  function receives(d) {
+    return EDGES[S.mode].some(([s, t]) => t === d && s === 'G')
+      ? [...MEMBERS]
+      : MEMBERS.filter((m) => EDGES[S.mode].some(([s, t]) => s === m && t === d))
+  }
+  function upstreamItems(d) {
+    const items = receives(d)
+    for (const [s, t] of EDGES[S.mode]) if (t === d && !MEMBERS.includes(s) && s !== 'G') items.push(s)
+    return items
+  }
+  function expandedSelection() {
+    const set = new Set()
+    for (const id of S.sel) {
+      set.add(id)
+      if (N[id].group) MEMBERS.forEach((m) => set.add(m))
+      if (N[id].parent && S.mode === 'B') set.add(N[id].parent)
+    }
+    return set
+  }
+  function relatedEdges() {
+    const edges = EDGES[S.mode]
+    const set = expandedSelection()
+    const R = new Set()
+    if (set.size === 0) return R
+    if (S.range === 'hop') {
+      for (const [s, t] of edges) if (set.has(s) || set.has(t)) R.add(key(s, t))
+      return R
+    }
+    // 整条链路：向上游、向下游各走一遍，方向不混（否则会把兄弟分支也拉进来）
+    for (const dir of ['down', 'up']) {
+      let frontier = new Set(set)
+      const seen = new Set(set)
+      while (frontier.size) {
+        const next = new Set()
+        for (const [s, t] of edges) {
+          const from = dir === 'down' ? s : t
+          const to = dir === 'down' ? t : s
+          if (!frontier.has(from)) continue
+          R.add(key(s, t))
+          if (!seen.has(to)) { seen.add(to); next.add(to) }
+        }
+        frontier = next
+      }
+    }
+    // 组内成员之间的边（样稿里没有）同样会被上面的判定覆盖
+    for (const [s, t] of edges) if (set.has(s) && set.has(t)) R.add(key(s, t))
+    return R
+  }
+  /** 波次：相关边子图里节点的最长路径层级；边的波次 = 源节点层级。同一波的线同时出发、同时到达。 */
+  function edgeOrders(R) {
+    const edges = EDGES[S.mode].filter(([s, t]) => R.has(key(s, t)) && !isHiddenRel(s, t))
+    const level = new Map()
+    for (let i = 0; i < edges.length; i++) {
+      for (const [s, t] of edges) {
+        const ls = level.get(s) ?? 0
+        if ((level.get(t) ?? 0) < ls + 1) level.set(t, ls + 1)
+      }
+    }
+    const out = new Map()
+    for (const [s, t] of edges) out.set(key(s, t), level.get(s) ?? 0)
+    return out
+  }
+  function isHiddenRel(s, t) {
+    return S.rule === 'new' && S.mode === 'A' && DOWN.includes(t) && S.hidden[t].has(s)
+  }
+
+  /* —— 颜色 —— */
+  function hexOf(c) {
+    if (c.startsWith('#')) return c
+    return '#000000'
+  }
+  function lum(hex) {
+    const v = hexOf(hex).slice(1)
+    const rgb = [0, 2, 4].map((i) => parseInt(v.slice(i, i + 2), 16) / 255)
+      .map((c) => (c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4)))
+    return 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]
+  }
+  function mix(fg, bg, a) {
+    const f = hexOf(fg).slice(1), b = hexOf(bg).slice(1)
+    const ch = (i) => Math.round(parseInt(f.slice(i, i + 2), 16) * a + parseInt(b.slice(i, i + 2), 16) * (1 - a))
+    return '#' + [0, 2, 4].map((i) => ch(i).toString(16).padStart(2, '0')).join('')
+  }
+  function currentEdgeHex() {
+    const cs = getComputedStyle(document.documentElement)
+    if (S.color === 'theme') return cs.getPropertyValue('--edge').trim()
+    if (S.color === 'custom') return S.custom
+    return PRESETS.find((p) => p.id === S.color)[S.theme]
+  }
+  function applyColors() {
+    const pg = $('#pg')
+    if (S.color === 'theme') {
+      pg.style.setProperty('--pg-edge', 'var(--edge)')
+      pg.style.setProperty('--pg-edge-hl', 'var(--edge-highlight)')
+    } else {
+      const c = currentEdgeHex()
+      pg.style.setProperty('--pg-edge', c)
+      pg.style.setProperty('--pg-edge-hl', c)
+    }
+    pg.style.setProperty('--pg-edge-o', String(S.opacity))
+    const bg = getComputedStyle(document.documentElement).getPropertyValue('--canvas-tone').trim()
+    const seen = mix(currentEdgeHex(), bg, S.opacity)
+    const L1 = lum(seen), L2 = lum(bg)
+    const ratio = (Math.max(L1, L2) + 0.05) / (Math.min(L1, L2) + 0.05)
+    const box = $('#contrast')
+    const weak = ratio < 1.25
+    box.className = weak ? 'contrast warn' : 'contrast'
+    box.textContent = `常态线与画布底对比度 ${ratio.toFixed(2)}:1${weak ? ' · 太接近底色，可能看不清' : ''}`
+  }
+  function renderSwatches() {
+    const box = $('#swatches')
+    box.textContent = ''
+    for (const p of PRESETS) {
+      const b = document.createElement('button')
+      b.type = 'button'
+      b.className = 'sw' + (p.id === 'theme' ? ' theme' : '') + (S.color === p.id ? ' on' : '')
+      if (p.id !== 'theme') b.style.background = p[S.theme]
+      b.title = p.label
+      b.setAttribute('aria-label', p.label)
+      b.onclick = () => { S.color = p.id; renderSwatches(); applyColors() }
+      box.appendChild(b)
+    }
+    const c = document.createElement('label')
+    c.className = 'sw custom' + (S.color === 'custom' ? ' on' : '')
+    c.title = '自定义'
+    if (S.color === 'custom') c.style.background = S.custom
+    const input = document.createElement('input')
+    input.type = 'color'
+    input.value = S.custom
+    input.setAttribute('aria-label', '自定义连线颜色')
+    input.oninput = () => { S.custom = input.value; S.color = 'custom'; c.style.background = S.custom; c.classList.add('on'); box.querySelectorAll('.sw').forEach((x) => x !== c && x.classList.remove('on')); applyColors() }
+    c.appendChild(input)
+    box.appendChild(c)
+  }
+
+  /* —— 节点 —— */
+  function memberState(id) {
+    if (!MEMBERS.includes(id) && id !== 'a1') return {}
+    const consumers = DOWN.filter((d) => upstreamItems(d).includes(id))
+    const hid = consumers.filter((d) => S.hidden[d].has(id))
+    if (consumers.length === 0) return {}
+    if (S.rule === 'cur') return hid.length ? { grey: true, badge: '未参与' } : {}
+    let st = {}
+    if (hid.length === consumers.length) st = { grey: true, badge: '未参与' }
+    else if (hid.length) st = { partial: true, badge: `${consumers.length - hid.length}/${consumers.length} 下游在用` }
+    const focusD = [...S.sel].filter((x) => DOWN.includes(x))
+    if (focusD.length === 1 && S.hidden[focusD[0]].has(id) && !st.grey) st = { local: true, badge: '此处未用' }
+    return st
+  }
+  function textWidth(s, size) {
+    let w = 0
+    for (const ch of s) w += ch.charCodeAt(0) > 255 ? size : size * 0.6
+    return w
+  }
+  function badge(parent, x, y, text, cls) {
+    const w = textWidth(text, 10.5) + 12
+    const g = el('g', { class: 'badge' + (cls ? ' ' + cls : ''), transform: `translate(${x - w},${y})` }, parent)
+    el('rect', { width: w, height: 18, rx: 9 }, g)
+    el('text', { x: 6, y: 13 }, g).textContent = text
+  }
+  function renderNodes() {
+    const GL = $('#groups'), L = $('#nodes')
+    GL.textContent = ''
+    L.textContent = ''
+    const g = N.G
+    const gg = el('g', { 'data-id': 'G' }, GL)
+    el('rect', { class: 'g-bg', x: g.x, y: g.y, width: g.w, height: g.h, rx: 14 }, gg)
+    el('text', { class: 'g-title', x: g.x + 14, y: g.y + 22 }, gg).textContent = g.name
+    const pillText = S.mode === 'B' ? '整组连线' : '成员各自'
+    const pw = textWidth(pillText, 10.5) + 12
+    const pill = el('g', { class: 'g-pill', transform: `translate(${g.x + 62},${g.y + 9})` }, gg)
+    el('rect', { width: pw, height: 18, rx: 9 }, pill)
+    el('text', { x: 6, y: 13 }, pill).textContent = pillText
+    if (S.sel.has('G')) el('rect', { class: 'n-ring', x: g.x + 1, y: g.y + 1, width: g.w - 2, height: g.h - 2, rx: 13 }, gg)
+
+    for (const id of Object.keys(N)) {
+      const n = N[id]
+      if (n.group) continue
+      const st = memberState(id)
+      const ng = el('g', { class: 'n' + (st.grey ? ' grey' : '') + (st.local ? ' local' : ''), 'data-id': id }, L)
+      el('rect', { class: 'n-box', x: n.x, y: n.y, width: n.w, height: n.h, rx: 10 }, ng)
+      if (n.tone) {
+        const s = Math.min(44, n.h - 20)
+        el('rect', { x: n.x + 10, y: n.y + (n.h - s) / 2, width: s, height: s, rx: 6, fill: `var(--tone-${n.tone})` }, ng)
+        el('text', { class: 'n-kind', x: n.x + s + 20, y: n.y + n.h / 2 - 4 }, ng).textContent = n.kind
+        el('text', { class: 'n-name', x: n.x + s + 20, y: n.y + n.h / 2 + 13 }, ng).textContent = n.name
+      } else {
+        el('text', { class: 'n-kind', x: n.x + 12, y: n.y + 22 }, ng).textContent = n.kind
+        el('text', { class: 'n-name', x: n.x + 12, y: n.y + 42 }, ng).textContent = n.name
+      }
+      if (S.sel.has(id)) el('rect', { class: 'n-ring', x: n.x + 1, y: n.y + 1, width: n.w - 2, height: n.h - 2, rx: 9 }, ng)
+      if (st.badge) badge(L, n.x + n.w - 6, n.y + 6, st.badge, st.partial ? 'partial' : '')
+      el('circle', { class: 'port', cx: n.x, cy: n.y + n.h / 2, r: 3.5 }, L)
+      el('circle', { class: 'port', cx: n.x + n.w, cy: n.y + n.h / 2, r: 3.5 }, L)
+    }
+    const big = S.mode === 'B' ? 5 : 3.5
+    el('circle', { class: 'port', cx: g.x, cy: g.y + g.h / 2, r: big }, L)
+    el('circle', { class: 'port', cx: g.x + g.w, cy: g.y + g.h / 2, r: big }, L)
+  }
+
+  /* —— 连线 —— */
+  function syncEdgeEls() {
+    const want = new Set(EDGES[S.mode].map(([s, t]) => key(s, t)))
+    for (const [k, rec] of edgeEls) if (!want.has(k)) { rec.base.remove(); rec.pulse.remove(); edgeEls.delete(k) }
+    for (const [s, t] of EDGES[S.mode]) {
+      const k = key(s, t)
+      if (edgeEls.has(k)) continue
+      const d = pathD(s, t)
+      const base = el('path', { d, class: 'e-base', 'vector-effect': 'non-scaling-stroke', 'data-edge': k }, $('#edges'))
+      /* 光点层不能用 non-scaling-stroke：Chromium 下它和 pathLength 叠加会把虚线位置按缩放系数算偏（已实测），
+         改为按 1/缩放 反算线宽（见 applyZoom 的 --pulse-w） */
+      const pulse = el('path', {
+        d, class: 'e-pulse', pathLength: '1',
+        'stroke-dasharray': `${DASH} 3`, 'stroke-dashoffset': String(DASH), 'data-pulse': k,
+      }, $('#pulses'))
+      edgeEls.set(k, { base, pulse, order: -1 })
+    }
+  }
+  function updateEdges(restart) {
+    syncEdgeEls()
+    const R = relatedEdges()
+    const orders = edgeOrders(R)
+    const focusing = S.sel.size > 0 && S.focusOn
+    let shown = 0, hiddenCount = 0
+    waves = 1
+    for (const [s, t] of EDGES[S.mode]) {
+      const k = key(s, t)
+      const rec = edgeEls.get(k)
+      const rel = R.has(k)
+      const hr = rel && isHiddenRel(s, t)
+      rec.base.classList.toggle('rel', rel && !hr)
+      rec.base.classList.toggle('hiddenrel', hr)
+      rec.base.classList.toggle('dim', focusing && !rel)
+      rec.order = rel && !hr ? orders.get(k) : -1
+      if (rec.order >= 0) waves = Math.max(waves, rec.order + 1)
+      if (rel) shown++
+      else if (focusing) hiddenCount++
+    }
+    if (restart) animStart = performance.now()
+    const names = [...S.sel].map((id) => N[id].name).join('、')
+    $('#status').textContent = S.sel.size
+      ? `选中：${names} · 显示 ${shown} 条相关连线${focusing ? `，隐去 ${hiddenCount} 条` : ''} · 分 ${waves} 波播放`
+      : `未选中：全部 ${EDGES[S.mode].length} 条连线照常显示`
+  }
+  const ease = (x) => 0.5 - Math.cos(Math.PI * x) / 2
+  function tick(now) {
+    const cycle = waves * T + REST
+    const elapsed = now - animStart
+    const playing = S.anim === 'loop' || (S.anim === 'once' && elapsed < waves * T)
+    for (const rec of edgeEls.values()) {
+      if (rec.order < 0 || S.anim === 'off' || !playing) {
+        rec.pulse.style.opacity = '0'
+        rec.base.classList.remove('track')
+        continue
+      }
+      rec.base.classList.add('track')
+      const t = S.anim === 'loop' ? elapsed % cycle : elapsed
+      const local = (t - rec.order * T) / T
+      if (local < 0 || local > 1) { rec.pulse.style.opacity = '0'; continue }
+      rec.pulse.style.strokeDashoffset = (DASH - ease(local) * (1 + DASH)).toFixed(4)
+      rec.pulse.style.opacity = '1'
+    }
+    requestAnimationFrame(tick)
+  }
+
+  /* —— 缩略图条 —— */
+  const EYE = '<svg viewBox="0 0 24 24"><path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3"/></svg>'
+  const EYE_OFF = '<svg viewBox="0 0 24 24"><path d="M10.73 5.08a10.74 10.74 0 0 1 11.2 6.57 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-1.44 2.49"/><path d="M14.08 14.16a3 3 0 0 1-4.24-4.24"/><path d="M17.48 17.5a10.75 10.75 0 0 1-15.42-5.15 1 1 0 0 1 0-.7 10.75 10.75 0 0 1 4.45-5.14"/><path d="m2 2 20 20"/></svg>'
+  function tipFor(d, id) {
+    const others = DOWN.filter((x) => x !== d && upstreamItems(x).includes(id))
+    const dn = N[d].name
+    const hidden = S.hidden[d].has(id)
+    if (S.rule === 'cur') return hidden ? `已在「${dn}」隐藏；现行规则下画布上整块置灰「未参与」` : `隐藏后画布上会整块置灰「未参与」，即使其它下游还在用`
+    if (!others.length) return hidden ? `已在「${dn}」隐藏` : `只连了「${dn}」`
+    const using = others.filter((x) => !S.hidden[x].has(id)).map((x) => `「${N[x].name}」`)
+    return hidden
+      ? `只对「${dn}」生效${using.length ? `；${using.join('、')}仍在使用` : ''}。右键可同步到所有下游`
+      : `点眼睛只在「${dn}」里隐藏，其它下游不受影响。右键可同步到所有下游`
+  }
+  function renderStrips() {
+    const box = $('#strips')
+    box.textContent = ''
+    for (const d of DOWN) {
+      const div = document.createElement('div')
+      div.className = 'strip'
+      div.innerHTML = `<h4>「${N[d].name}」创作面板 <span>· 上游素材</span></h4>`
+      const row = document.createElement('div')
+      row.className = 'thumbs'
+      const items = upstreamItems(d)
+      if (S.mode === 'B' && items.some((i) => MEMBERS.includes(i))) {
+        const chip = document.createElement('span')
+        chip.className = 'src-chip'
+        chip.textContent = '角色组'
+        row.appendChild(chip)
+      }
+      for (const id of items) {
+        const hidden = S.hidden[d].has(id)
+        const t = document.createElement('div')
+        t.className = 'thumb' + (hidden ? ' off' : '')
+        t.title = tipFor(d, id)
+        t.innerHTML = `<div class="art" style="background:var(--tone-${N[id].tone})">${N[id].name.replace(' ', '')}</div><div class="cap">${N[id].name}</div>`
+        const eye = document.createElement('button')
+        eye.type = 'button'
+        eye.className = 'eye'
+        eye.setAttribute('aria-label', hidden ? `在「${N[d].name}」显示${N[id].name}` : `在「${N[d].name}」隐藏${N[id].name}`)
+        eye.innerHTML = hidden ? EYE_OFF : EYE
+        eye.onclick = (e) => { e.stopPropagation(); hidden ? S.hidden[d].delete(id) : S.hidden[d].add(id); renderAll(false) }
+        t.appendChild(eye)
+        t.oncontextmenu = (e) => { e.preventDefault(); openMenu(e.clientX, e.clientY, id) }
+        row.appendChild(t)
+      }
+      div.appendChild(row)
+      box.appendChild(div)
+    }
+  }
+  function openMenu(x, y, id) {
+    const m = $('#menu')
+    const targets = DOWN.filter((d) => upstreamItems(d).includes(id))
+    m.innerHTML = `<div class="mh">${N[id].name} · 方案 C 新增</div>`
+    const add = (label, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.onclick = () => { fn(); closeMenu(); renderAll(false) }; m.appendChild(b) }
+    add(`在所有下游隐藏（${targets.length} 个）`, () => targets.forEach((d) => S.hidden[d].add(id)))
+    add(`在所有下游显示（${targets.length} 个）`, () => targets.forEach((d) => S.hidden[d].delete(id)))
+    m.style.display = 'block'
+    m.style.left = Math.min(x, innerWidth - 220) + 'px'
+    m.style.top = Math.min(y, innerHeight - 120) + 'px'
+  }
+  function closeMenu() { $('#menu').style.display = 'none' }
+  document.addEventListener('click', (e) => { if (!e.target.closest('#menu')) closeMenu() })
+
+  /* —— 控件 —— */
+  function bindSeg(sel, prop, after) {
+    const seg = $(sel)
+    seg.querySelectorAll('button').forEach((b) => {
+      b.onclick = () => { const prev = S[prop]; S[prop] = b.dataset.v; after && after(prev); syncSegs(); renderAll(true) }
+    })
+  }
+  function syncSegs() {
+    for (const [sel, prop] of [['#modeSeg', 'mode'], ['#rangeSeg', 'range'], ['#animSeg', 'anim'], ['#ruleSeg', 'rule']]) {
+      $(sel).querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.v === S[prop]))
+    }
+    $('#barSeg').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.mode === S.mode))
+  }
+  function modeToast(prev) {
+    if (prev === S.mode) return
+    const nA = EDGES.A.length, nB = EDGES.B.length
+    showToast(S.mode === 'B'
+      ? `已切到整组连线：${nA} 条成员连线合并为 ${nB} 条整组连线，跑出来的结果不变（可一步撤销）`
+      : `已切回成员各自连线：${nB} 条整组连线展开为 ${nA} 条，各下游的隐藏状态原样保留`)
+  }
+  let toastTimer = 0
+  function showToast(text) {
+    const t = $('#toast')
+    t.textContent = text
+    t.classList.add('show')
+    clearTimeout(toastTimer)
+    toastTimer = setTimeout(() => t.classList.remove('show'), 3600)
+  }
+  bindSeg('#modeSeg', 'mode', modeToast)
+  bindSeg('#rangeSeg', 'range')
+  bindSeg('#animSeg', 'anim')
+  bindSeg('#ruleSeg', 'rule')
+  $('#barSeg').querySelectorAll('button').forEach((b) => {
+    b.onclick = () => { const prev = S.mode; S.mode = b.dataset.mode; modeToast(prev); syncSegs(); renderAll(true) }
+  })
+  $('#opacity').oninput = (e) => { S.opacity = Number(e.target.value) / 100; $('#opacityOut').textContent = e.target.value + '%'; applyColors() }
+  $('#focusSwitch').onclick = (e) => {
+    S.focusOn = !S.focusOn
+    e.currentTarget.classList.toggle('on', S.focusOn)
+    e.currentTarget.setAttribute('aria-checked', String(S.focusOn))
+    renderAll(false)
+  }
+  $('#zoom').oninput = (e) => { S.zoom = Number(e.target.value) / 100; $('#zoomOut').textContent = e.target.value + '%'; applyZoom() }
+  function applyZoom() {
+    const z = S.zoom
+    $('#world').setAttribute('transform', `translate(${(820 - 820 * z) / 2},${(430 - 430 * z) / 2}) scale(${z})`)
+    $('#pg').style.setProperty('--pulse-w', `${(2.8 / z).toFixed(3)}px`)
+  }
+  $('#themeBtn').onclick = () => {
+    S.theme = S.theme === 'light' ? 'dark' : 'light'
+    document.documentElement.dataset.theme = S.theme
+    $('#themeBtn').textContent = S.theme === 'light' ? '切到深色' : '切到浅色'
+    renderSwatches()
+    applyColors()
+  }
+  $('#svg').addEventListener('click', (e) => {
+    const hit = e.target.closest('[data-id]')
+    if (!hit) { S.sel.clear(); renderAll(true); return }
+    const id = hit.dataset.id
+    if (e.shiftKey) S.sel.has(id) ? S.sel.delete(id) : S.sel.add(id)
+    else { S.sel.clear(); S.sel.add(id) }
+    renderAll(true)
+  })
+  document.querySelectorAll('[data-demo]').forEach((b) => {
+    b.onclick = () => {
+      const cfg = JSON.parse(b.dataset.demo)
+      const prev = S.mode
+      if (cfg.mode) S.mode = cfg.mode
+      if (cfg.range) S.range = cfg.range
+      else S.range = 'hop'
+      if (cfg.rule) S.rule = cfg.rule
+      if (cfg.hide) for (const d of DOWN) S.hidden[d] = new Set(cfg.hide[d] ?? [])
+      S.sel = new Set(cfg.sel ?? [])
+      modeToast(prev)
+      syncSegs()
+      renderAll(true)
+      if (innerWidth <= 1240) $('#pg').scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }
+  })
+
+  function renderAll(restart) {
+    renderNodes()
+    updateEdges(restart)
+    renderStrips()
+  }
+
+  renderSwatches()
+  applyColors()
+  applyZoom()
+  syncSegs()
+  renderAll(true)
+  requestAnimationFrame(tick)
+})()
+</script>
+</body>
+</html>
