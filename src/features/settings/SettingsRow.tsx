@@ -14,7 +14,8 @@ export function SettingsRow({
   description,
   control,
   className,
-  align = description ? 'start' : 'center',
+  // 控件与「名称 + 说明」这一组上下居中（#1427）；内容很高的控件（多行输入等）再显式传 start
+  align = 'center',
 }: SettingsRowProps) {
   return (
     <div

@@ -6,6 +6,7 @@ import {
   SNAPSHOT_KEEP_DEFAULT,
   type ProjectSnapshot,
 } from '../../domain/project/snapshot'
+import { SettingsSectionHead } from './SettingsSectionHead'
 import styles from './SnapshotsPanel.module.css'
 import { SettingsRow } from './SettingsRow'
 
@@ -79,8 +80,7 @@ export function SnapshotsPanel() {
   return (
     <div className={styles.panel} data-snapshots-panel data-backup-panel data-settings-panel>
       <section className={styles.block}>
-        <h3 className={styles.title}>自动快照</h3>
-        <p className={styles.caption}>每天保存项目结构快照，默认保留 7 份。</p>
+        <SettingsSectionHead title="自动快照" description="每天保存项目结构快照，默认保留 7 份。" />
         <SettingsRow
           label="已有快照"
           description={`${snapshots.length > 0 ? `${snapshots.length} 份` : '还没有（打开应用后会自动拍）'} · 每个项目保留 ${SNAPSHOT_KEEP_DEFAULT} 份`}

@@ -1,6 +1,6 @@
 .wrap { display: flex; flex-direction: column; gap: 12px; }
 .toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
-.toolbarHint { font-size: 12px; color: var(--text-3); }
+.toolbarHint { font-size: 13px; color: var(--text-2); }
 .toolbarRight { display: inline-flex; align-items: center; gap: 8px; }
 
 .resetBtn {
@@ -117,7 +117,7 @@
   background: transparent;
   color: var(--text-3);
   font: inherit;
-  font-size: 11px;
+  font-size: 12px;
   cursor: pointer;
   white-space: nowrap;
   transition: color var(--dur-hover) var(--ease-out),
@@ -302,7 +302,7 @@
   border-color: transparent;
   background: transparent;
   color: var(--text-2);
-  font-size: 11px;
+  font-size: 12px;
   cursor: default;
 }
 
@@ -315,7 +315,7 @@
 
 .channelChipGroup {
   font-variant-numeric: tabular-nums;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-3);
 }
 
@@ -375,7 +375,7 @@
   background: var(--set-ctl, var(--bg-subtle));
 }
 
-.splitTrack { height: 22px; font-size: 11px; }
+.splitTrack { height: 22px; font-size: 12px; }
 .splitTrackHero { height: 36px; padding: 4px; border-radius: 10px; font-size: 12px; }
 
 .splitLeft {
@@ -426,7 +426,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 3px 12px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-3);
 }
 

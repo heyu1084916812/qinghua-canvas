@@ -1,0 +1,70 @@
+/*
+ * 设置区块头（#1427）：标题 + 说明一组（间距 4），右侧操作与这一组上下居中。
+ * 操作区高度钉成一行标题的行高（20px），里面 32px 的按钮上下各溢出 6px、
+ * 不参与撑高：只有标题、没有说明时，下面的内容也不会被按钮往下推。
+ * 按钮静止时底色 = 区块底色（谁悬停谁显形），看得见的边缘仍是文字。
+ */
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--settings-head-gap, 4px);
+  min-width: 0;
+}
+
+.title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--text-1);
+  font-size: var(--settings-label-size, 14px);
+  font-weight: var(--settings-label-weight, 600);
+  line-height: var(--settings-line, 20px);
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+/* 面板自带的徽标可能有 22px 最小高度：放进标题行时不许把标题行撑高 */
+.title .badge > * {
+  min-height: 0;
+}
+
+.description {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--settings-body-size, 13px);
+  font-weight: 400;
+  line-height: var(--settings-line, 20px);
+  overflow-wrap: anywhere;
+}
+
+.actions {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: var(--settings-line, 20px);
+}
+
+@media (max-width: 760px) {
+  .head {
+    flex-wrap: wrap;
+  }
+
+  .actions {
+    height: auto;
+  }
+}

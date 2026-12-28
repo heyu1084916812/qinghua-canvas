@@ -13,20 +13,6 @@
   padding: var(--space-3);
 }
 
-.title {
-  margin: 0;
-  font-size: var(--fs-title);
-  font-weight: 600;
-  color: var(--text-1);
-}
-
-.caption {
-  margin: var(--settings-label-gap, 12px) 0 0;
-  font-size: var(--fs-label);
-  color: var(--text-2);
-  line-height: var(--settings-body-line, 1.6);
-}
-
 .row,
 .switchRow {
   display: flex;

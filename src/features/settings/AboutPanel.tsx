@@ -1,4 +1,5 @@
 import { APP_VERSION } from '../../app/appVersion'
+import { SettingsSectionHead } from './SettingsSectionHead'
 import styles from './AboutPanel.module.css'
 
 /**
@@ -40,24 +41,28 @@ export function AboutPanel() {
   return (
     <div className={styles.panel} data-about-panel data-settings-panel>
       <section className={styles.block}>
-        <h3 className={styles.title}>关于轻画</h3>
-        <p className={styles.caption} data-about-version>
-          当前版本 {APP_VERSION}。本地优先的 AI 出图 / 出视频工作台：用你自己的渠道，数据留在你自己的机器上。
-        </p>
+        <SettingsSectionHead
+          title="关于轻画"
+          description={
+            <span data-about-version>
+              当前版本 {APP_VERSION}。本地优先的 AI 出图 / 出视频工作台：用你自己的渠道，数据留在你自己的机器上。
+            </span>
+          }
+        />
       </section>
 
       {BLOCKS.map((b, i) => (
         <section key={b.title} className={styles.block} data-about-block data-about-index={i}>
-          <h4 className={styles.blockTitle}>{b.title}</h4>
-          <p className={styles.body}>{b.body}</p>
+          <SettingsSectionHead as="h4" title={b.title} description={b.body} />
         </section>
       ))}
 
       <section className={styles.block} data-about-privacy>
-        <h4 className={styles.blockTitle}>隐私声明</h4>
-        <p className={styles.body}>
-          这份说明本身就是隐私政策：轻画不收集、不上传你的数据，没有账号，也没有遥测。
-        </p>
+        <SettingsSectionHead
+          as="h4"
+          title="隐私声明"
+          description="这份说明本身就是隐私政策：轻画不收集、不上传你的数据，没有账号，也没有遥测。"
+        />
         <p className={styles.body}>
           但请留意<b>边界</b>：你配置的第三方渠道、图床、更新源有它们各自的隐私政策 ——
           经它们处理的内容适用它们的规则。想完全不外发，就不要点生成，或者只连你自己的本地服务。

@@ -162,15 +162,13 @@ export function NetworkDiagnosticsPanel() {
                   />
                 </span>
                 <div className={styles.rowBody}>
-                  <div className={styles.rowHead}>
-                    <strong className={styles.rowTitle}>{item.title}</strong>
-                    {typeof item.latencyMs === 'number' && (
-                      <span className={styles.latency}>{item.latencyMs} ms</span>
-                    )}
-                  </div>
+                  <strong className={styles.rowTitle}>{item.title}</strong>
                   <p className={styles.rowSummary}>{item.summary}</p>
                   {item.suggestion && <p className={styles.rowHint}>建议：{item.suggestion}</p>}
                 </div>
+                {typeof item.latencyMs === 'number' && (
+                  <span className={styles.latency}>{item.latencyMs} ms</span>
+                )}
                 {item.actionSection && item.actionLabel && (
                   <button
                     type="button"
@@ -189,12 +187,10 @@ export function NetworkDiagnosticsPanel() {
                   <Icon icon={Circle} px={12} />
                 </span>
                 <div className={styles.rowBody}>
-                  <div className={styles.rowHead}>
-                    <strong className={styles.rowTitle}>{item.title}</strong>
-                    <span className={styles.latency}>待检测</span>
-                  </div>
+                  <strong className={styles.rowTitle}>{item.title}</strong>
                   <p className={styles.rowSummary}>{item.summary}</p>
                 </div>
+                <span className={styles.state}>待检测</span>
               </div>
             ))}
       </section>

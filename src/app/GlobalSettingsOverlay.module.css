@@ -70,8 +70,9 @@
   flex: none;
 }
 
+/* 窗口标题：整个弹窗最上层，要比主卡标题（16）大一档（#1427） */
 .title {
-  font-size: 14px;
+  font-size: 18px;
   font-weight: 600;
   color: var(--text-1);
   white-space: nowrap;
@@ -83,7 +84,7 @@
 .overviewHint {
   padding: 2px 0;
   color: var(--text-3);
-  font-size: 11px;
+  font-size: 13px;
   white-space: nowrap;
 }
 
@@ -139,7 +140,7 @@
   color: var(--text-1);
   padding: 0 28px 0 32px;
   font: inherit;
-  font-size: 12.5px;
+  font-size: 13px;
 }
 
 .searchInput::placeholder {
@@ -197,7 +198,7 @@
   background: transparent;
   color: var(--text-1);
   font: inherit;
-  font-size: 12.5px;
+  font-size: 13px;
   text-align: left;
   cursor: pointer;
 }
@@ -211,7 +212,7 @@
 }
 
 .searchResultGroup {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-3);
 }
 
@@ -357,7 +358,11 @@
   --settings-body-weight: 400;
   --settings-body-line: 1.55;
   --settings-label-line: 1.45;
-  --settings-label-gap: 8px;
+  /* #1427：标题与说明、行名称与行说明都是一组，间距 4；区块头→第一行、行↔行都是 16 */
+  --settings-label-gap: 4px;
+  --settings-head-gap: 4px;
+  --settings-line: 20px;
+  --settings-block-gap: 16px;
   --settings-card-padding: 16px;
   --settings-panel-gap: 12px;
   --settings-control-height: 32px;
@@ -437,25 +442,20 @@
   --set-field: var(--bg-selected);
 }
 
-.sectionBody [data-settings-panel]:not([data-darkroom-layout]) > section > :is(h3, h4) {
-  margin: 0;
-  font-size: var(--settings-label-size);
-  font-weight: var(--settings-label-weight);
-  line-height: 1.4;
+/*
+ * 区块内节奏（#1427，用户 2026-12-28「主标题和右边的按钮作为一排，第二排文字就以右边容器最下边为准」）：
+ * 区块头一律走 SettingsSectionHead（标题 + 说明一组、间距 4，右侧按钮不撑高）；
+ * 区块头 → 第一行 16、行 ↔ 行 16 只由这里的 gap 给出，直接子项的上下外边距清零，
+ * 不再让 flex gap 与各面板自带的 margin 叠加（改前同一页量到「标题→说明」3–66px、「说明→第一行」2–110px）。
+ */
+.sectionBody [data-settings-panel]:not([data-darkroom-layout]) > section:has(> [data-section-head]) {
+  display: flex;
+  flex-direction: column;
+  gap: var(--settings-block-gap);
 }
 
-.sectionBody [data-settings-panel]:not([data-darkroom-layout]) > section > p {
-  margin: var(--settings-label-gap) 0 0;
-  font-size: var(--settings-body-size);
-  line-height: var(--settings-body-line);
-}
-
-.sectionBody [data-settings-panel]:not([data-darkroom-layout]) > section > p + * {
-  margin-top: var(--space-4);
-}
-
-.sectionBody [data-settings-panel]:not([data-darkroom-layout]) > section > :is(h3, h4) + :not(p) {
-  margin-top: var(--space-3);
+.sectionBody [data-settings-panel]:not([data-darkroom-layout]) > section:has(> [data-section-head]) > * {
+  margin-block: 0;
 }
 
 @media (max-width: 1100px) {

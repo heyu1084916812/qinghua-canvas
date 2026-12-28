@@ -20102,6 +20102,45 @@
         "scripts/borderless.test.mjs"
       ],
       "budget": 60
+    },
+    {
+      "module": "src/features/settings/SettingsSectionHead.tsx",
+      "owner": "settings-ui",
+      "responsibility": "全局设置区块头：标题 + 说明一组、右侧操作与之上下居中且不撑高（#1427），各传统设置面板共用。",
+      "owns": [
+        "SettingsSectionHead"
+      ],
+      "doesNotOwn": [
+        "区块底色与悬停",
+        "区块内行与行的间距（由 GlobalSettingsOverlay 区块 gap 给出）"
+      ],
+      "publicApi": [
+        "SettingsSectionHead"
+      ],
+      "test": [
+        "src/features/settings/SettingsSectionHead.test.ts"
+      ],
+      "budget": 60
+    },
+    {
+      "module": "src/features/settings/SettingsSectionHead.module.css",
+      "owner": "settings-ui",
+      "responsibility": "区块头的字号、行高与 4px 阶梯间距（标题 14 / 说明 13、行高 20、组内间距 4）。",
+      "owns": [
+        "SettingsSectionHead 视觉排版"
+      ],
+      "doesNotOwn": [
+        "全局令牌定义"
+      ],
+      "publicApi": [
+        "CSS_MODULE:SettingsSectionHead",
+        "CSS_CLASS:head"
+      ],
+      "test": [
+        "src/features/settings/SettingsSectionHead.test.ts",
+        "scripts/check-spacing-ladder.mjs"
+      ],
+      "budget": 70
     }
   ]
 }

@@ -13,42 +13,19 @@
   padding: var(--space-3);
 }
 
-.title {
-  margin: 0;
-  font-size: var(--fs-title);
-  font-weight: 600;
-  color: var(--text-1);
-}
-
-.caption {
-  margin: var(--settings-label-gap, 12px) 0 0;
-  font-size: var(--fs-label);
-  color: var(--text-2);
-  line-height: var(--settings-body-line, 1.6);
-}
-
+/* 行 ↔ 行 16、名称 + 说明一组（间距 4）、开关与这一组上下居中（#1427，与 SettingsRow 同一套） */
 .rows {
-  margin-top: var(--space-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
 }
 
 .switchRow {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
-  gap: var(--space-3);
-  min-height: 52px;
-  box-sizing: border-box;
-  padding: var(--space-3) 0;
+  gap: var(--space-4);
   flex-wrap: wrap;
-}
-
-.switchRow:first-child {
-  padding-top: 0;
-  border-top: 0;
-}
-
-.switchRow:last-child {
-  padding-bottom: 0;
 }
 
 .rowText {
@@ -61,21 +38,21 @@
 
 .rowLabel {
   font-size: var(--fs-label);
-  font-weight: 600;
+  font-weight: 500;
+  line-height: var(--settings-line, 20px);
   color: var(--text-1);
 }
 
 .hint {
   font-size: var(--fs-label);
   color: var(--text-2);
-  line-height: var(--settings-body-line, 1.6);
+  line-height: var(--settings-line, 20px);
 }
 
 .switchBox {
   position: relative;
   display: inline-flex;
   flex: 0 0 auto;
-  margin-top: 2px;
 }
 
 .switchInput {
@@ -126,7 +103,6 @@
 .action {
   align-self: flex-start;
   height: 32px;
-  margin-top: var(--space-3);
   padding: 0 var(--space-3);
   border: 1px solid transparent;
   border-radius: var(--radius-control);

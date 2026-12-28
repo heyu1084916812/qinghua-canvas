@@ -4,7 +4,7 @@
 
 .kbdPlain {
   flex: none;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-1);
   white-space: nowrap;
 }
@@ -72,7 +72,7 @@
 
 .stripPillLabel {
   color: var(--text-3);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .stripPillVal {

@@ -1,5 +1,6 @@
 import { APP_VERSION } from '../../app/appVersion'
 import { resetOnboarding } from '../../state/ui/onboarding'
+import { SettingsSectionHead } from './SettingsSectionHead'
 import styles from './HelpPanel.module.css'
 
 /**
@@ -36,7 +37,7 @@ export function HelpPanel() {
   return (
     <div className={styles.panel} data-help-panel data-settings-panel>
       <section className={styles.block}>
-        <h3 className={styles.title}>常见问题</h3>
+        <SettingsSectionHead title="常见问题" />
         <ul className={styles.faq}>
           {FAQ.map((item) => (
             <li key={item.q} className={styles.qa} data-help-faq>
@@ -48,10 +49,14 @@ export function HelpPanel() {
       </section>
 
       <section className={styles.block}>
-        <h3 className={styles.title}>版本与更新</h3>
-        <p className={styles.caption} data-help-version>
-          当前版本 {APP_VERSION}。桌面版：侧栏底部的「检查更新」；网页版随部署更新，页面刷新即可。
-        </p>
+        <SettingsSectionHead
+          title="版本与更新"
+          description={
+            <span data-help-version>
+              当前版本 {APP_VERSION}。桌面版：侧栏底部的「检查更新」；网页版随部署更新，页面刷新即可。
+            </span>
+          }
+        />
         <button
           type="button"
           className={styles.btn}

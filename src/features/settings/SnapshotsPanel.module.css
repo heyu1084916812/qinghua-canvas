@@ -10,20 +10,6 @@
   padding: var(--space-3);
 }
 
-.title {
-  margin: 0;
-  font-size: var(--fs-title);
-  font-weight: var(--fw-panel-title);
-  color: var(--text-1);
-}
-
-.caption {
-  margin: var(--settings-label-gap, 12px) 0 var(--space-4);
-  font-size: var(--fs-label);
-  color: var(--text-2);
-  line-height: var(--settings-body-line, 1.6);
-}
-
 .btn {
   height: 32px;
   padding: 0 var(--space-3);

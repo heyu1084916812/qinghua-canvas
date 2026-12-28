@@ -1,3 +1,4 @@
+import { SettingsSectionHead } from './SettingsSectionHead'
 import styles from './ShortcutsPanel.module.css'
 
 /**
@@ -26,8 +27,7 @@ export function ShortcutsPanel() {
   return (
     <div className={styles.panel} data-shortcuts-panel data-help-panel data-settings-panel>
       <section className={styles.block}>
-        <h3 className={styles.title}>快捷键</h3>
-        <p className={styles.caption}>焦点在输入框里时，快捷键让位给打字。</p>
+        <SettingsSectionHead title="快捷键" description="焦点在输入框里时，快捷键让位给打字。" />
         <div className={styles.list}>
           {SHORTCUTS.map((item) => (
             <div className={styles.row} key={item.keys}>

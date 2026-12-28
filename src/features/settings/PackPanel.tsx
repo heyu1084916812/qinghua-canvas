@@ -8,6 +8,7 @@ import {
   type PackPreview,
 } from '../../state/project/packStore'
 import { packSummary, parsePack, type ExtensionPack } from '../../domain/pack/pack'
+import { SettingsSectionHead } from './SettingsSectionHead'
 import styles from './PackPanel.module.css'
 import { SettingsRow } from './SettingsRow'
 import { SegTrack } from '../../ui/SegTrack'
@@ -112,8 +113,7 @@ export function PackPanel() {
   return (
     <div className={styles.panel} data-pack-panel data-settings-panel>
       <section className={styles.block}>
-        <h3 className={styles.title}>扩展包</h3>
-        <p className={styles.caption}>只安装技能与平台规则，不执行代码。</p>
+        <SettingsSectionHead title="扩展包" description="只安装技能与平台规则，不执行代码。" />
 
         <input
           ref={fileRef}
@@ -199,12 +199,13 @@ export function PackPanel() {
       </section>
 
       <section className={styles.block}>
-        <h3 className={styles.title}>已安装</h3>
-        {installed.length === 0 ? (
-          <p className={styles.caption} data-pack-empty>
-            尚未安装扩展包。
-          </p>
-        ) : (
+        <SettingsSectionHead
+          title="已安装"
+          description={
+            installed.length === 0 ? <span data-pack-empty>尚未安装扩展包。</span> : undefined
+          }
+        />
+        {installed.length === 0 ? null : (
           <ul className={styles.list}>
             {installed.map((p) => (
               <li key={p.id} className={styles.item} data-pack-item data-pack-id={p.id}>

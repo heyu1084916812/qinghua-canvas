@@ -13,6 +13,7 @@ import {
   subscribeWorkspacePrefs,
 } from '../../state/ui/workspacePrefs'
 import { SettingsRow } from './SettingsRow'
+import { SettingsSectionHead } from './SettingsSectionHead'
 import styles from './WorkspacePrefsPanel.module.css'
 import { SegTrack } from '../../ui/SegTrack'
 
@@ -52,19 +53,19 @@ export function WorkspacePrefsPanel() {
   return (
     <div className={styles.panel} data-workspace-prefs-panel data-settings-panel>
       <section className={styles.block}>
-        <div className={styles.head}>
-          <div>
-            <h3 className={styles.title}>启动与窗口行为</h3>
-            <p className={styles.caption}>决定打开轻画时进入的界面，以及关闭主窗口时的处理方式。</p>
-          </div>
-          <button
-            type="button"
-            className={styles.resetBtn}
-            onClick={() => resetWorkspacePrefs()}
-          >
-            恢复默认
-          </button>
-        </div>
+        <SettingsSectionHead
+          title="启动与窗口行为"
+          description="决定打开轻画时进入的界面，以及关闭主窗口时的处理方式。"
+          actions={
+            <button
+              type="button"
+              className={styles.resetBtn}
+              onClick={() => resetWorkspacePrefs()}
+            >
+              恢复默认
+            </button>
+          }
+        />
 
         <SettingsRow
           label="启动后进入"
@@ -126,10 +127,10 @@ export function WorkspacePrefsPanel() {
       </section>
 
       <section className={styles.block}>
-        <h3 className={styles.title}>外部 Agent 并排分屏</h3>
-        <p className={styles.caption}>
-          连接 WorkBuddy、Antigravity、Codex、Claude Code 或豆包工作时的自动排窗偏好。
-        </p>
+        <SettingsSectionHead
+          title="外部 Agent 并排分屏"
+          description="连接 WorkBuddy、Antigravity、Codex、Claude Code 或豆包工作时的自动排窗偏好。"
+        />
 
         <SettingsRow
           label="启动外部 Agent 时自动并排分屏"
@@ -187,10 +188,10 @@ export function WorkspacePrefsPanel() {
       </section>
 
       <section className={styles.block}>
-        <h3 className={styles.title}>多选批量导出与默认生成参数</h3>
-        <p className={styles.caption}>
-          控制画布多选栏「批量导出」打包 ZIP 时的文件命名规则，并可直达新建节点默认模型配方。
-        </p>
+        <SettingsSectionHead
+          title="多选批量导出与默认生成参数"
+          description="控制画布多选栏「批量导出」打包 ZIP 时的文件命名规则，并可直达新建节点默认模型配方。"
+        />
 
         <SettingsRow
           label="批量导出命名规则"

@@ -7,6 +7,7 @@ import { ChoicePicker } from '../shared/choicePicker/ChoicePicker'
 import styles from './DefaultParamsPanel.module.css'
 import { defaultRecipeChannelFor } from './defaultRecipeTarget'
 import { SettingsRow } from './SettingsRow'
+import { SettingsSectionHead } from './SettingsSectionHead'
 import { SegTrack } from '../../ui/SegTrack'
 
 /**
@@ -145,10 +146,10 @@ export function DefaultParamsPanel() {
   return (
     <div className={styles.panel} data-defaults-panel data-settings-panel>
       <section className={styles.block}>
-        <h3 className={styles.title}>默认参数</h3>
-        <p className={styles.caption}>
-          画布新节点使用这里的配方；电商与漫剧生成也读取同一份默认模型设置。
-        </p>
+        <SettingsSectionHead
+          title="默认参数"
+          description="画布新节点使用这里的配方；电商与漫剧生成也读取同一份默认模型设置。"
+        />
 
         <SettingsRow
           label="类别"
@@ -278,10 +279,10 @@ export function DefaultParamsPanel() {
       </section>
 
       <section className={styles.block}>
-        <SettingsRow
-          label={<h4 className={styles.blockTitle}>记住上次参数</h4>}
+        <SettingsSectionHead
+          title="记住上次参数"
           description="开启后，画布上的参数改动会成为新节点默认值。"
-          control={
+          actions={
             <span className={styles.switchBox}>
               <input
                 type="checkbox"

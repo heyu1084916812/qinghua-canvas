@@ -8,6 +8,7 @@ import {
   systemNotifyState,
   type DesktopNotifyState,
 } from '../shared/notify/desktopNotify'
+import { SettingsSectionHead } from './SettingsSectionHead'
 import styles from './NotifyPanel.module.css'
 
 /**
@@ -55,8 +56,7 @@ export function NotifyPanel() {
   return (
     <div className={styles.panel} data-notify-panel data-settings-panel>
       <section className={styles.block}>
-        <h3 className={styles.title}>提示时机</h3>
-        <p className={styles.caption}>只控制提示，不影响生成。</p>
+        <SettingsSectionHead title="提示时机" description="只控制提示，不影响生成。" />
 
         <div className={styles.rows}>
           {ROWS.map((row) => (
@@ -81,10 +81,10 @@ export function NotifyPanel() {
       </section>
 
       <section className={styles.block}>
-        <h3 className={styles.title}>系统通知</h3>
-        <p className={styles.caption} data-desktop-notify-state={desktop}>
-          {DESKTOP_TEXT[desktop]}
-        </p>
+        <SettingsSectionHead
+          title="系统通知"
+          description={<span data-desktop-notify-state={desktop}>{DESKTOP_TEXT[desktop]}</span>}
+        />
         {desktop === 'default' && (
           <button
             type="button"

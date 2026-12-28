@@ -17,6 +17,7 @@ import {
   readStorageOverviewSnapshot,
   rememberStorageOverviewUpdate,
 } from './storageOverviewCache'
+import { SettingsSectionHead } from './SettingsSectionHead'
 import styles from './StoragePanel.module.css'
 
 interface MediaCounts {
@@ -221,12 +222,11 @@ export function StoragePanel() {
   return (
     <div className={styles.panel} data-storage-panel data-settings-panel>
       <section className={`${styles.block} ${styles.overview}`}>
-        <div className={styles.blockHead}>
-          <div>
-            <h3 className={styles.title}>存储概况</h3>
-          </div>
-          <span className={styles.meta}>{usage ? formatBytes(usage.used) : '统计中…'}</span>
-        </div>
+        {/* 标题右侧原来的「12 GB」和下面「占用」重复，去掉（#1427） */}
+        <SettingsSectionHead
+          title="存储概况"
+          description="原图、缩略图、缓存与项目索引都存在本机，下面是当前占用。"
+        />
         <div className={styles.segmentedWrap} data-storage-segmented-bar>
           {(() => {
             const totalMedia = Math.max(1, assets?.all ?? 0)
@@ -297,59 +297,82 @@ export function StoragePanel() {
             />
           </div>
         )}
-        <dl className={styles.facts}>
-          <div>
-            <dt>项目</dt>
-            <dd data-storage-count="projects">{projects ?? '…'}</dd>
+        {/*
+          数字分两层（#1427，用户 2026-12-28「数字放大，居中于对应的文字，再分层级排版」）：
+          「总量」是这张卡的重点，数字最大；「素材构成」次一档，标签前的小圆点与上面色条同色。
+        */}
+        <div className={styles.tiers}>
+          <div className={styles.tier}>
+            <span className={styles.tierLabel}>总量</span>
+            <dl className={`${styles.facts} ${styles.mainFacts}`}>
+              <div>
+                <dt>项目</dt>
+                <dd data-storage-count="projects">{projects ?? '…'}</dd>
+              </div>
+              <div>
+                <dt>素材</dt>
+                <dd data-storage-count="assets">{assets ? assets.all : '…'}</dd>
+              </div>
+              <div>
+                <dt>收藏</dt>
+                <dd data-storage-count="saved">{assets ? assets.saved : '…'}</dd>
+              </div>
+              <div>
+                <dt>占用</dt>
+                <dd data-storage-count="used">
+                  {usage ? <SizeValue text={formatBytes(usage.used)} /> : '…'}
+                </dd>
+              </div>
+            </dl>
           </div>
-          <div>
-            <dt>素材</dt>
-            <dd data-storage-count="assets">{assets ? assets.all : '…'}</dd>
+          <div className={styles.tier}>
+            <span className={styles.tierLabel}>素材构成</span>
+            <dl className={`${styles.facts} ${styles.mediaFacts}`}>
+              <div>
+                <dt>
+                  <i className={`${styles.legendDot} ${styles.segAssets}`} />
+                  图片
+                </dt>
+                <dd data-storage-media="images">{assets ? mediaCounts.images : '…'}</dd>
+              </div>
+              <div>
+                <dt>
+                  <i className={`${styles.legendDot} ${styles.segThumbs}`} />
+                  视频
+                </dt>
+                <dd data-storage-media="videos">{assets ? mediaCounts.videos : '…'}</dd>
+              </div>
+              <div>
+                <dt>
+                  <i className={`${styles.legendDot} ${styles.segThumbs}`} />
+                  音频
+                </dt>
+                <dd data-storage-media="audio">{assets ? mediaCounts.audio : '…'}</dd>
+              </div>
+              <div>
+                <dt>
+                  <i className={`${styles.legendDot} ${styles.legendDotMuted}`} />
+                  其他
+                </dt>
+                <dd data-storage-media="other">{assets ? mediaCounts.other : '…'}</dd>
+              </div>
+            </dl>
           </div>
-          <div>
-            <dt>收藏</dt>
-            <dd data-storage-count="saved">{assets ? assets.saved : '…'}</dd>
-          </div>
-          <div>
-            <dt>占用</dt>
-            <dd data-storage-count="used">{usage ? formatBytes(usage.used) : '…'}</dd>
-          </div>
-        </dl>
-        <dl className={`${styles.facts} ${styles.mediaFacts}`}>
-          <div>
-            <dt>图片</dt>
-            <dd data-storage-media="images">{assets ? mediaCounts.images : '…'}</dd>
-          </div>
-          <div>
-            <dt>视频</dt>
-            <dd data-storage-media="videos">{assets ? mediaCounts.videos : '…'}</dd>
-          </div>
-          <div>
-            <dt>音频</dt>
-            <dd data-storage-media="audio">{assets ? mediaCounts.audio : '…'}</dd>
-          </div>
-          <div>
-            <dt>其他</dt>
-            <dd data-storage-media="other">{assets ? mediaCounts.other : '…'}</dd>
-          </div>
-        </dl>
+        </div>
       </section>
 
       <section className={styles.block} data-storage-resource-root>
-        <div className={styles.blockHead}>
-          <div>
-            <div className={styles.titleRow}>
-              <h3 className={styles.title}>资源目录</h3>
-              <span className={rootInfo?.kind === 'v2' ? styles.badgeOn : styles.badge}>
-                {rootLabel}
-              </span>
-            </div>
-            <p className={styles.caption}>
-              图片、视频和音频保存在 `media` 文件夹。
-            </p>
-          </div>
-          {admin && (
-            <div className={styles.headActions}>
+        <SettingsSectionHead
+          title="资源目录"
+          badge={
+            <span className={rootInfo?.kind === 'v2' ? styles.badgeOn : styles.badge}>
+              {rootLabel}
+            </span>
+          }
+          description="图片、视频和音频保存在 `media` 文件夹。"
+          actions={
+            admin ? (
+            <>
               <button
                 type="button"
                 className={styles.btn}
@@ -385,9 +408,10 @@ export function StoragePanel() {
                   迁移到新目录
                 </button>
               )}
-            </div>
-          )}
-        </div>
+            </>
+            ) : null
+          }
+        />
         {admin ? (
           <code className={`${styles.path} ${styles.pathField}`} data-storage-data-dir>
             {dataDir || '读取中…'}
@@ -450,29 +474,26 @@ export function StoragePanel() {
 
       {migrationTarget && (
         <section className={styles.block} data-storage-migration>
-          <div className={styles.blockHead}>
-            <div>
-              <div className={styles.titleRow}>
-                <h3 className={styles.title}>迁移到 V2</h3>
-                <span
-                  className={
-                    migrationPhase === 'idle' && migrationReady
-                      ? styles.badgeOn
-                      : styles.badge
-                  }
-                >
-                  {migrationPhase === 'validating'
-                    ? '预检中'
-                    : migrationPhase === 'migrating'
-                      ? '迁移中'
-                      : migrationReady
-                        ? '预检通过'
-                        : '待处理'}
-                </span>
-              </div>
-              <p className={styles.caption}>V1 保持原样，校验通过后才切换。</p>
-            </div>
-            <div className={styles.headActions}>
+          <SettingsSectionHead
+            title="迁移到 V2"
+            badge={
+              <span
+                className={
+                  migrationPhase === 'idle' && migrationReady ? styles.badgeOn : styles.badge
+                }
+              >
+                {migrationPhase === 'validating'
+                  ? '预检中'
+                  : migrationPhase === 'migrating'
+                    ? '迁移中'
+                    : migrationReady
+                      ? '预检通过'
+                      : '待处理'}
+              </span>
+            }
+            description="V1 保持原样，校验通过后才切换。"
+            actions={
+            <>
               {migrationReady && (
                 <button
                   type="button"
@@ -494,8 +515,9 @@ export function StoragePanel() {
               >
                 收起
               </button>
-            </div>
-          </div>
+            </>
+            }
+          />
           <code className={`${styles.path} ${styles.pathField}`}>{migrationTarget}</code>
           {migrationPhase !== 'idle' && (
             <p className={styles.caption} role="status">
@@ -509,57 +531,59 @@ export function StoragePanel() {
       )}
 
       <section className={styles.block} data-storage-variants>
-        <div className={styles.blockHead}>
-          <div>
-            <h3 className={styles.title}>预览缓存</h3>
-            <p className={styles.caption}>缺失时自动生成。</p>
-          </div>
-          <div className={styles.headActions}>
-            <button
-              type="button"
-              className={styles.btn}
-              data-storage-rebuild-thumbs
-              disabled={variantBusy !== null || migrationPhase !== 'idle'}
-              onClick={() => void rebuildVariants('thumb')}
-            >
-              {variantBusy === 'thumb' ? `补齐中 ${variantProgress}` : '重建缩略图'}
-            </button>
-            <button
-              type="button"
-              className={styles.btn}
-              data-storage-rebuild-previews
-              disabled={variantBusy !== null || migrationPhase !== 'idle'}
-              onClick={() => void rebuildVariants('preview')}
-            >
-              {variantBusy === 'preview' ? `补齐中 ${variantProgress}` : '重建预览图'}
-            </button>
-          </div>
-        </div>
+        <SettingsSectionHead
+          title="预览缓存"
+          description="缺失时自动生成。"
+          actions={
+            <>
+              <button
+                type="button"
+                className={styles.btn}
+                data-storage-rebuild-thumbs
+                disabled={variantBusy !== null || migrationPhase !== 'idle'}
+                onClick={() => void rebuildVariants('thumb')}
+              >
+                {variantBusy === 'thumb' ? `补齐中 ${variantProgress}` : '重建缩略图'}
+              </button>
+              <button
+                type="button"
+                className={styles.btn}
+                data-storage-rebuild-previews
+                disabled={variantBusy !== null || migrationPhase !== 'idle'}
+                onClick={() => void rebuildVariants('preview')}
+              >
+                {variantBusy === 'preview' ? `补齐中 ${variantProgress}` : '重建预览图'}
+              </button>
+            </>
+          }
+        />
       </section>
 
-      <section className={`${styles.block} ${styles.cacheBlock}`}>
-        <div>
-          <h3 className={styles.title}>网页缓存</h3>
-          <p className={styles.caption}>不会影响项目、素材和令牌。</p>
-        </div>
-        <div className={styles.cacheAction}>
-          <span className={styles.meta} data-storage-cache>
-            {admin
-              ? `当前 ${cacheBytes === null ? '…' : formatBytes(cacheBytes)}`
-              : '仅在桌面应用可用'}
-          </span>
-          {admin && (
-            <button
-              type="button"
-              className={styles.btn}
-              data-storage-clear-cache
-              disabled={busy}
-              onClick={() => void clearCache()}
-            >
-              清理缓存
-            </button>
-          )}
-        </div>
+      <section className={styles.block}>
+        <SettingsSectionHead
+          title="网页缓存"
+          description="不会影响项目、素材和令牌。"
+          actions={
+            <>
+              <span className={styles.meta} data-storage-cache>
+                {admin
+                  ? `当前 ${cacheBytes === null ? '…' : formatBytes(cacheBytes)}`
+                  : '仅在桌面应用可用'}
+              </span>
+              {admin && (
+                <button
+                  type="button"
+                  className={styles.btn}
+                  data-storage-clear-cache
+                  disabled={busy}
+                  onClick={() => void clearCache()}
+                >
+                  清理缓存
+                </button>
+              )}
+            </>
+          }
+        />
       </section>
 
       {status && (
@@ -568,6 +592,18 @@ export function StoragePanel() {
         </p>
       )}
     </div>
+  )
+}
+
+/** 「12 GB」这类体积：数字照大字显示，单位小一号（#1427）；textContent 仍是原样的「12 GB」。 */
+function SizeValue({ text }: { text: string }) {
+  const at = text.lastIndexOf(' ')
+  if (at <= 0) return <>{text}</>
+  return (
+    <>
+      {text.slice(0, at)}
+      <span className={styles.unit}>{text.slice(at)}</span>
+    </>
   )
 }
 

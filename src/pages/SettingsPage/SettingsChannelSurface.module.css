@@ -12,7 +12,7 @@
   transition: background-color var(--dur-hover) var(--ease-out);
 }
 
-.surface :is([data-settings-section], [data-settings-group-workspace] > [data-settings-models], [data-route-map-table], [data-model-panel], [data-settings-global-route]):is(:hover, :focus-within) {
+.surface :is([data-settings-section]:not([data-settings-section='mapping']), [data-settings-group-workspace] > [data-settings-models], [data-model-panel], [data-settings-global-route]):is(:hover, :focus-within) {
   background: var(--bg-hover);
   --set-field: var(--bg-selected);
 }
@@ -29,4 +29,20 @@
   --set-ctl: var(--bg-hover);
   --set-ctl-hover: var(--bg-selected);
   --set-field: var(--bg-hover);
+}
+
+/*
+ * 模型映射（#1427，用户 2026-12-28「这些地方的悬停态看起来有问题」）：
+ * 改前外层壳与里层表格各自悬停抬色、中间那层不抬 → 亮 / 暗 / 亮三层，文件夹标签也接不上。
+ * 表格这种行很多的大工作区只留中间这一层卡片色（与文件夹标签同色），整块不悬停；
+ * 悬停落在每一行上，行里的下拉框再往前一档。
+ */
+.surface [data-route-map-table] {
+  padding: 0;
+  background: transparent;
+}
+
+.surface [data-route-map-row]:is(:hover, :focus-within) {
+  background: var(--bg-hover);
+  --set-field: var(--bg-selected);
 }

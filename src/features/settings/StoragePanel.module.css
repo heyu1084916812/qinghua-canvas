@@ -15,30 +15,6 @@
   background: var(--bg-subtle);
 }
 
-.overview {
-  gap: var(--space-3);
-}
-
-.blockHead {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-3);
-}
-
-.titleRow {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.title {
-  margin: 0;
-  font-size: var(--fs-title);
-  font-weight: 600;
-  color: var(--text-1);
-}
-
 .caption {
   margin: var(--settings-label-gap, 12px) 0 0;
   font-size: var(--fs-label);
@@ -180,8 +156,80 @@
   white-space: nowrap;
 }
 
+/*
+ * 存储概况的两层数字（#1427）：数字在上、标签在下，都在各自格子里居中。
+ * 「总量」28 号是这张卡的重点，「素材构成」18 号次一档；色条→第一层、层与层之间 24。
+ */
+.tiers {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  padding-top: var(--space-2);
+}
+
+.tier {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.tierLabel {
+  color: var(--text-3);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.mainFacts,
 .mediaFacts {
-  padding-top: var(--space-3);
+  gap: var(--space-2);
+}
+
+.mainFacts > div,
+.mediaFacts > div {
+  flex-direction: column-reverse;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-2) 0;
+  text-align: center;
+}
+
+.mainFacts dt,
+.mediaFacts dt {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--text-3);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.mainFacts dd,
+.mediaFacts dd {
+  max-width: 100%;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.mainFacts dd {
+  font-size: 28px;
+}
+
+.mediaFacts dd {
+  font-size: 18px;
+}
+
+.mediaFacts .legendDot {
+  width: 6px;
+  height: 6px;
+}
+
+.legendDotMuted {
+  background: var(--text-3);
+}
+
+.unit {
+  color: var(--text-2);
+  font-size: 14px;
 }
 
 .migrationSummary {
@@ -261,8 +309,7 @@
 }
 
 .actions,
-.headActions,
-.cacheAction {
+.headActions {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -314,16 +361,6 @@
   border-color: var(--text-2);
   background: var(--text-2);
   color: var(--accent-text);
-}
-
-.cacheBlock {
-  flex-direction: row;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.cacheAction {
-  justify-content: flex-end;
 }
 
 .only {

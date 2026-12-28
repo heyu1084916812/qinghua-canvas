@@ -1,6 +1,7 @@
 import { useFonts } from '../../app/providers/FontProvider'
 import { useTheme } from '../../app/ThemeProvider'
 import { ACCENT_PALETTES, accentTokens } from '../../domain/ui/appearance'
+import { SettingsSectionHead } from './SettingsSectionHead'
 import styles from './InterfacePanel.module.css'
 import { SettingsRow } from './SettingsRow'
 import { SegTrack } from '../../ui/SegTrack'
@@ -29,8 +30,7 @@ export function InterfacePanel() {
       data-theme-panel
     >
       <section className={styles.block}>
-        <h3 className={styles.title}>主题</h3>
-        <p className={styles.caption}>本机偏好，与侧栏切换同步。</p>
+        <SettingsSectionHead title="主题" description="本机偏好，与侧栏切换同步。" />
 
         <SettingsRow
           label="配色"
@@ -87,7 +87,7 @@ export function InterfacePanel() {
       </section>
 
       <section className={styles.block}>
-        <h3 className={styles.title}>动效与显示</h3>
+        <SettingsSectionHead title="动效与显示" />
         <SettingsRow
           label="减少动效"
           description="只关闭界面过渡动画，不改变生成任务。"

@@ -10,6 +10,7 @@ import {
 } from '../../domain/ui/fonts'
 import { UI_SCALES, uiScaleLabel } from '../../domain/ui/appearance'
 import { NODE_BODY_SIZES, NODE_TITLE_SIZES } from '../../domain/project/canvasStyle'
+import { SettingsSectionHead } from './SettingsSectionHead'
 import styles from './FontManagerPanel.module.css'
 import { SettingsRow } from './SettingsRow'
 import { SegTrack } from '../../ui/SegTrack'
@@ -99,19 +100,19 @@ export function FontManagerPanel() {
   return (
     <div className={styles.panel} data-font-panel data-typography data-settings-panel>
       <section className={styles.block}>
-        <div className={styles.head}>
-          <h3 className={styles.title}>界面字体</h3>
-          <span className={styles.count} data-font-count>
-            {fonts.fonts.length} / {FONT_COUNT_MAX}
-          </span>
-        </div>
         {/*
-          用户 2026-10-09 问：「他控制的是哪一部分的字体？是不是还有一些字体没有控制到？」
+          说明一句——用户 2026-10-09 问：「他控制的是哪一部分的字体？是不是还有一些字体没有控制到？」
           —— 这一段就是**如实回答**：管什么、不管什么，一次写清（不是"介绍文字"）。
         */}
-        <p className={styles.caption} data-font-scope>
-          控制界面与节点字族；命令日志和生成图片不使用。
-        </p>
+        <SettingsSectionHead
+          title="界面字体"
+          description={<span data-font-scope>控制界面与节点字族；命令日志和生成图片不使用。</span>}
+          actions={
+            <span className={styles.count} data-font-count>
+              {fonts.fonts.length} / {FONT_COUNT_MAX}
+            </span>
+          }
+        />
 
         <div className={styles.list} role="radiogroup" aria-label="界面字体">
           <div
@@ -224,7 +225,6 @@ export function FontManagerPanel() {
             onChange={(e) => void onFile(e.target.files?.[0])}
           />
           <SettingsRow
-            className={styles.importRow}
             label="导入字体"
             description={
               atLimit
@@ -261,8 +261,7 @@ export function FontManagerPanel() {
       </section>
 
       <section className={styles.block}>
-        <h3 className={styles.title}>界面字号</h3>
-        <p className={styles.caption}>只缩放界面文字，不改变画布。</p>
+        <SettingsSectionHead title="界面字号" description="只缩放界面文字，不改变画布。" />
         <SettingsRow
           label="界面字号"
           control={
@@ -323,8 +322,10 @@ export function FontManagerPanel() {
       </section>
 
       <section className={styles.block}>
-        <h3 className={styles.title}>节点文字</h3>
-        <p className={styles.caption}>随当前项目保存，只影响画布节点的标题与提示词正文。</p>
+        <SettingsSectionHead
+          title="节点文字"
+          description="随当前项目保存，只影响画布节点的标题与提示词正文。"
+        />
         <SettingsRow
           label="节点标题字号"
           control={

@@ -6,6 +6,7 @@ import {
   importBackupFromPicker,
   type BackupProgress,
 } from '../../state/project/backupIo'
+import { SettingsSectionHead } from './SettingsSectionHead'
 import styles from './BackupPanel.module.css'
 import { SettingsRow } from './SettingsRow'
 import { SegTrack } from '../../ui/SegTrack'
@@ -89,8 +90,7 @@ export function BackupPanel() {
   return (
     <div className={styles.panel} data-backup-panel data-settings-panel>
       <section className={styles.block}>
-        <h3 className={styles.title}>全量备份</h3>
-        <p className={styles.caption}>包含项目、素材、技能、协议与预设。</p>
+        <SettingsSectionHead title="全量备份" description="包含项目、素材、技能、协议与预设。" />
 
         <SettingsRow
           label="包含自定义字体"
@@ -128,8 +128,7 @@ export function BackupPanel() {
       </section>
 
       <section className={styles.block}>
-        <h3 className={styles.title}>从备份恢复</h3>
-        <p className={styles.caption}>合并导入，不覆盖现有数据。</p>
+        <SettingsSectionHead title="从备份恢复" description="合并导入，不覆盖现有数据。" />
 
         <SettingsRow
           label="遇到同一条数据时"
