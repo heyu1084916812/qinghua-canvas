@@ -62,7 +62,7 @@
   height: 28px;
   border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--agent-ctl, var(--bg-hover));
+  background: var(--ctl-on-card);
   color: var(--text-2);
   font-family: var(--font-sans);
   font-size: var(--fs-chip);
@@ -71,7 +71,7 @@
 }
 
 .more:hover {
-  background: var(--agent-ctl-hover, var(--bg-selected));
+  background: var(--ctl-on-card-hover);
   color: var(--text-1);
 }
 

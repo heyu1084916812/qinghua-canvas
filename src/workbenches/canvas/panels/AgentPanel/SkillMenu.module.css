@@ -85,7 +85,7 @@
   padding: 0 var(--space-2);
   border: 1px solid transparent;
   border-radius: var(--radius-pill);
-  background: var(--agent-ctl, var(--bg-hover));
+  background: var(--ctl-on-card);
   color: var(--text-1);
   font-family: var(--font-sans);
   font-size: var(--fs-chip);
@@ -94,7 +94,7 @@
 }
 .headBtn:hover,
 .headBtn[aria-expanded='true'] {
-  background: var(--agent-ctl-hover, var(--bg-selected));
+  background: var(--ctl-on-card-hover);
 }
 
 .close {
@@ -208,7 +208,7 @@
   padding: 0 var(--space-2);
   border: 1px solid transparent;
   border-radius: var(--radius-pill);
-  background: var(--agent-ctl, var(--bg-hover));
+  background: var(--ctl-on-card);
   color: var(--text-1);
   font-family: var(--font-sans);
   font-size: var(--fs-chip);
@@ -259,7 +259,7 @@
   padding: var(--space-2);
   border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--agent-ctl, var(--bg-hover));
+  background: var(--ctl-on-card);
   text-align: left;
   cursor: pointer;
 }
@@ -283,7 +283,7 @@
   justify-content: center;
   overflow: hidden;
   border-radius: var(--radius-control);
-  background: var(--agent-ctl-hover, var(--bg-selected));
+  background: var(--ctl-on-card-hover);
   color: var(--text-3);
 }
 .cardShotImg {
@@ -447,6 +447,6 @@
 }
 
 .cardUse:hover {
-  background: var(--agent-ctl-hover, var(--bg-selected));
+  background: var(--ctl-on-card-hover);
   color: var(--text-1);
 }

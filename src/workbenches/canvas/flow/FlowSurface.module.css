@@ -190,9 +190,9 @@
   bottom: 12px;
   z-index: 5;
   display: flex;
-  gap: 10px;
+  gap: 12px;
   align-items: center;
-  padding: 6px 10px;
+  padding: 8px 12px;
   border: 1px solid var(--stroke);
   border-radius: 8px;
   background: var(--bg-app);
@@ -202,7 +202,7 @@
 
 .hud button {
   padding: 2px 8px;
-  border: 1px solid var(--stroke);
+  border: 1px solid transparent;
   border-radius: 6px;
   background: var(--bg-surface);
   color: var(--text-1);

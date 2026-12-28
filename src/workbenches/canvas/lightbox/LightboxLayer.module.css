@@ -59,7 +59,6 @@
   height: 48px;
   padding: 0 var(--space-4);
   box-sizing: border-box;
-  border-top: var(--border);
   background: var(--bg-surface);
 }
 
@@ -93,9 +92,9 @@
   display: inline-flex;
   flex: none;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   height: 32px;
-  padding: 0 10px;
+  padding: 0 12px;
   border: 0;
   border-radius: var(--radius-pill);
   background: transparent;
@@ -231,7 +230,7 @@
   z-index: 6;
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   /**
    * 绝对定位的 `left:50%` 会把 shrink-to-fit 的可用宽度误算成右半屏，
    * 标注工具条因此在 1280 宽下把「保存」挤到滚动区里。声明显式 max-content + max-width，
@@ -240,7 +239,7 @@
   width: max-content;
   max-width: calc(100% - 32px);
   will-change: transform, opacity, filter;
-  padding: 6px 8px;
+  padding: 8px 8px;
   overflow-x: auto;
   box-sizing: border-box;
   border: 1px solid var(--stroke);
@@ -261,9 +260,9 @@
   display: inline-flex;
   flex: none;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   height: 32px;
-  padding: 0 10px;
+  padding: 0 12px;
   border: 0;
   border-radius: var(--radius-pill);
   background: transparent;
@@ -328,11 +327,11 @@
 .editorStep {
   width: 52px;
   height: 28px;
-  padding: 0 6px;
+  padding: 0 8px;
   box-sizing: border-box;
-  border: 1px solid var(--stroke);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-surface);
+  background: var(--ctl-on-card);
   color: var(--text-1);
   font-family: var(--font-sans);
   font-size: var(--fs-label);
@@ -342,9 +341,9 @@
   display: inline-flex;
   flex: none;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   height: 32px;
-  padding: 0 14px;
+  padding: 0 16px;
   border: 0;
   border-radius: var(--radius-pill);
   background: var(--accent);
@@ -365,7 +364,7 @@
   align-items: center;
   height: 24px;
   padding: 0 var(--space-2);
-  border: var(--border);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
   background: var(--bg-surface);
   color: var(--text-2);
@@ -439,9 +438,9 @@
   flex: none;
   height: 32px;
   padding: 0 var(--space-4);
-  border: var(--border);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-subtle);
+  background: var(--bg-hover);
   color: var(--text-1);
   font-family: var(--font-sans);
   font-size: var(--fs-label);
@@ -450,7 +449,7 @@
 }
 
 .close:hover {
-  background: var(--bg-hover);
+  background: var(--bg-selected);
 }
 
 /*
@@ -495,7 +494,7 @@
 .cropHandle {
   position: absolute;
   /* 手柄中心压在顶点上（margin 负半个身位），与「圆心在顶点」的视觉口径一致 */
-  margin: -6px 0 0 -6px;
+  margin: 0;
   width: 12px;
   height: 12px;
   box-sizing: border-box;
@@ -504,6 +503,7 @@
   background: var(--bg-surface);
   pointer-events: auto;
   touch-action: none;
+  translate: -50% -50%;
 }
 
 .cropHandle:hover {
@@ -513,7 +513,7 @@
 .cropBar {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   min-width: 0;
   /* 比例档有 9 个，窗口窄时允许这一组自己横向滚动，不去挤旁边的按钮 */
   overflow-x: auto;
@@ -540,9 +540,9 @@
   gap: 2px;
   padding: 2px;
   box-sizing: border-box;
-  border: var(--border);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-subtle);
+  background: var(--ctl-on-card);
 }
 
 .compareOff,
@@ -588,11 +588,12 @@
   top: 50%;
   width: 22px;
   height: 22px;
-  margin: -11px 0 0 -11px;
+  margin: 0;
   box-sizing: border-box;
   border: 1px solid var(--text-1);
   border-radius: 50%;
   background: var(--bg-surface);
+  translate: -50% -50%;
 }
 
 /* 画面顶部两角的「原图 / 结果」标签：不吃指针 */
@@ -660,9 +661,9 @@
   width: 56px;
   height: 26px;
   padding: 0 var(--space-1);
-  border: var(--border);
+  border: 1px solid transparent;
   border-radius: var(--radius-pill);
-  background: var(--bg-surface);
+  background: var(--ctl-on-card);
   color: var(--text-1);
   font-family: var(--font-sans);
   font-size: var(--fs-chip);
@@ -671,7 +672,8 @@
 
 .stepInput:focus-visible {
   outline: none;
-  border-color: var(--stroke-focus);
+  border-color: transparent;
+  box-shadow: inset 0 0 0 1px var(--stroke-focus);
 }
 
 .ratio,
@@ -679,9 +681,9 @@
   flex: none;
   height: 26px;
   padding: 0 var(--space-2);
-  border: var(--border);
+  border: 1px solid transparent;
   border-radius: var(--radius-pill);
-  background: var(--bg-surface);
+  background: transparent;
   color: var(--text-2);
   font-family: var(--font-sans);
   font-size: var(--fs-chip);
@@ -785,7 +787,7 @@
 .annTextEditor {
   display: block;
   min-width: 120px;
-  padding: 4px 6px;
+  padding: 4px 8px;
   box-sizing: border-box;
   border: 1px solid var(--accent);
   border-radius: var(--radius-control);

@@ -1,7 +1,7 @@
 .item {
   min-width: 0;
   overflow: hidden;
-  border: 1px solid var(--stroke);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
   background: var(--bg-surface);
 }
@@ -80,7 +80,7 @@
   width: 26px;
   height: 26px;
   padding: 0;
-  border: 1px solid var(--stroke);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
   background: transparent;
   color: var(--text-2);

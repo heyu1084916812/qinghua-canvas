@@ -162,7 +162,7 @@
 
 .markActive {
   border: 1px solid transparent;
-  background: var(--agent-ctl, var(--bg-hover));
+  background: var(--ctl-on-card);
   color: var(--text-1);
 }
 
@@ -233,7 +233,7 @@
   padding: var(--space-3);
   border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--agent-ctl, var(--bg-hover));
+  background: var(--ctl-on-card);
   box-shadow: none;
 }
 

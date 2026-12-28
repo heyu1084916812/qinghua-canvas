@@ -42,7 +42,7 @@
   padding: 0 8px;
   border: 1px solid transparent;
   border-radius: 999px;
-  background: var(--agent-ctl, var(--bg-hover));
+  background: var(--ctl-on-card);
   color: var(--text-2);
   font-size: var(--fs-chip);
   cursor: pointer;

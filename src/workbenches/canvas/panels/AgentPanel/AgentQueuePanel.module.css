@@ -64,7 +64,7 @@
   font: inherit;
   font-size: var(--fs-chip);
   color: var(--text-1);
-  background: var(--agent-ctl, var(--bg-hover));
+  background: var(--ctl-on-card);
 }
 
 .queueToggle:hover,
@@ -221,7 +221,7 @@
   padding: 8px;
   border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--agent-ctl, var(--bg-hover));
+  background: var(--ctl-on-card);
   color: var(--text-1);
   font: inherit;
   font-size: var(--fs-label);
@@ -294,9 +294,9 @@
 /* 去框后：「继续」「取消」是动作按钮，平时一档底色，悬停再往前一档（#1436） */
 .queueResume:hover,
 .queueEditCancel:hover:not(:disabled) {
-  background: var(--agent-ctl-hover, var(--bg-selected));
+  background: var(--ctl-on-card-hover);
 }
 
 .queueEditCancel {
-  background: var(--agent-ctl, var(--bg-hover));
+  background: var(--ctl-on-card);
 }

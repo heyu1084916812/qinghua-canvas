@@ -5,7 +5,7 @@
   bottom: 24px;
   transform: translateX(-50%);
   max-width: 420px;
-  padding: 8px 14px;
+  padding: 8px 16px;
   border-radius: var(--radius-control);
   border: 1px solid var(--stroke);
   background: var(--bg-surface);

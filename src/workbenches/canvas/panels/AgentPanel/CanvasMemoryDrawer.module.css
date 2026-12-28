@@ -55,14 +55,14 @@
   padding: 0 8px;
   border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--agent-ctl, var(--bg-hover));
+  background: var(--ctl-on-card);
   color: var(--text-2);
   font-size: 11.5px;
   cursor: pointer;
 }
 
 .linkBtn:hover {
-  background: var(--agent-ctl-hover, var(--bg-selected));
+  background: var(--ctl-on-card-hover);
   color: var(--text-1);
 }
 
@@ -149,7 +149,7 @@
   padding: 8px;
   border: 1px solid transparent;
   border-radius: 7px;
-  background: var(--agent-ctl, var(--bg-hover));
+  background: var(--ctl-on-card);
   color: var(--text-1);
   font-family: var(--font-sans);
   font-size: 12.5px;
@@ -271,7 +271,7 @@
   padding: 12px;
   border: 1px solid transparent;
   border-radius: 8px;
-  background: var(--agent-ctl, var(--bg-hover));
+  background: var(--ctl-on-card);
 }
 
 .cardMuted {
@@ -370,7 +370,7 @@
 }
 
 .miniBtn:hover:not(:disabled) {
-  background: var(--agent-ctl-hover, var(--bg-selected));
+  background: var(--ctl-on-card-hover);
   color: var(--text-1);
 }
 

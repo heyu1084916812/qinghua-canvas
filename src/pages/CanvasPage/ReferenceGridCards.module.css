@@ -108,7 +108,7 @@
 .renameInput {
   width: 100%;
   min-width: 0;
-  padding: 4px 6px;
+  padding: 4px 8px;
   border: 1px solid var(--stroke-focus);
   border-radius: 5px;
   outline: 0;

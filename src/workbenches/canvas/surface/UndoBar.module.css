@@ -6,7 +6,7 @@
   transform: translateX(-50%);
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   padding: 8px 12px;
   border-radius: var(--radius-control);
   border: 1px solid var(--stroke);
@@ -25,8 +25,8 @@
 
 .btn {
   appearance: none;
-  border: 1px solid var(--stroke);
-  background: transparent;
+  border: 1px solid transparent;
+  background: var(--ctl-on-card);
   color: var(--accent);
   font: inherit;
   font-weight: 600;
@@ -36,8 +36,7 @@
 }
 
 .btn:hover:not(:disabled) {
-  background: var(--bg-surface);
-  border-color: var(--stroke-focus);
+  background: var(--ctl-on-card-hover);
 }
 
 .btn:disabled {

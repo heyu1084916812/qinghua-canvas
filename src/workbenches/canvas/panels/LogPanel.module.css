@@ -15,7 +15,6 @@
   max-width: 92vw;
   height: 100%;
   background: var(--bg-surface);
-  border-left: var(--border);
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
@@ -38,7 +37,6 @@
   align-items: center;
   gap: var(--space-3);
   padding: var(--space-3) var(--space-4);
-  border-bottom: var(--border);
 }
 
 .title {
@@ -54,8 +52,8 @@
 }
 
 .ghostBtn {
-  border: var(--border);
-  background: transparent;
+  border: 1px solid transparent;
+  background: var(--ctl-on-card);
   color: var(--text-1);
   border-radius: var(--radius-control);
   padding: var(--space-1) var(--space-3);
@@ -64,7 +62,7 @@
   cursor: pointer;
 }
 .ghostBtn:hover {
-  background: var(--bg-hover);
+  background: var(--ctl-on-card-hover);
 }
 .ghostBtn:disabled {
   opacity: 0.45;
@@ -88,12 +86,12 @@
 }
 
 .record {
-  border: var(--border);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
   padding: var(--space-3);
   display: flex;
   gap: var(--space-3);
-  background: var(--bg-surface);
+  background: var(--ctl-on-card);
 }
 
 .recordMain {
@@ -101,17 +99,17 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
 }
 
 .caps {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 8px;
 }
 
 .cap {
-  border: var(--border);
+  border: 1px solid transparent;
   border-radius: 999px;
   padding: 1px 8px;
   font-size: 11px;
@@ -151,7 +149,7 @@
   border-radius: 4px;
 }
 .promptText:hover {
-  background: var(--bg-hover);
+  background: var(--ctl-on-card-hover);
 }
 
 /*
@@ -182,7 +180,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
 }
 
 .thumb {
@@ -207,7 +205,7 @@
 }
 
 .sendBtn {
-  border: var(--border);
+  border: 1px solid transparent;
   background: var(--accent);
   color: var(--accent-text);
   border-radius: var(--radius-control);

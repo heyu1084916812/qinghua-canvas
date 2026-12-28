@@ -45,7 +45,7 @@
 .empty {
   margin: 0;
   padding: var(--space-4);
-  border: 1px dashed var(--stroke);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
   color: var(--text-2);
   font-size: var(--fs-chip);

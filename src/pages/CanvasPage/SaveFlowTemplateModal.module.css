@@ -22,8 +22,7 @@
 }
 
 .head {
-  padding: 14px 18px;
-  border-bottom: 1px solid var(--stroke);
+  padding: 16px 20px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -39,10 +38,10 @@
 
 .closeBtn {
   height: 28px;
-  padding: 0 10px;
+  padding: 0 12px;
   border-radius: 8px;
-  border: 1px solid var(--stroke);
-  background: var(--bg-surface);
+  border: 1px solid transparent;
+  background: transparent;
   font: inherit;
   font-size: var(--fs-chip);
   color: var(--text-2);
@@ -55,17 +54,17 @@
 }
 
 .body {
-  padding: 16px 18px;
+  padding: 16px 20px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
 }
 
 .stripBox {
   border-radius: var(--radius-control);
-  border: 1px solid var(--stroke);
-  background: var(--bg-subtle);
-  padding: 10px 12px;
+  border: 1px solid transparent;
+  background: var(--ctl-on-card);
+  padding: 12px 12px;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -85,7 +84,7 @@
   flex: 0 0 auto;
   font-size: 11px;
   font-weight: var(--fw-title);
-  padding: 1px 7px;
+  padding: 1px 8px;
   border-radius: var(--radius-pill);
 }
 
@@ -102,13 +101,13 @@
 .fieldRow {
   display: grid;
   grid-template-columns: 1fr 140px;
-  gap: 10px;
+  gap: 12px;
 }
 
 .field {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
 }
 
 .field label {
@@ -120,11 +119,11 @@
 .field input,
 .field textarea,
 .field select {
-  border: 1px solid var(--stroke);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-app);
+  background: var(--ctl-on-card);
   color: var(--text-1);
-  padding: 8px 10px;
+  padding: 8px 12px;
   font: inherit;
   font-size: var(--fs-label);
   outline: none;
@@ -137,18 +136,17 @@
 }
 
 .foot {
-  padding: 12px 18px;
-  border-top: 1px solid var(--stroke);
+  padding: 12px 20px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 12px;
 }
 
 .checkPin {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   font-size: var(--fs-chip);
   color: var(--text-2);
   cursor: pointer;
@@ -162,7 +160,7 @@
 .btnGhost,
 .btnPrimary {
   height: 32px;
-  padding: 0 14px;
+  padding: 0 16px;
   border-radius: 9px;
   font: inherit;
   font-size: var(--fs-label);
@@ -170,8 +168,8 @@
 }
 
 .btnGhost {
-  border: 1px solid var(--stroke);
-  background: var(--bg-surface);
+  border: 1px solid transparent;
+  background: var(--ctl-on-card);
   color: var(--text-2);
 }
 
@@ -194,4 +192,9 @@
 .btnPrimary:disabled {
   opacity: 0.5;
   cursor: default;
+}
+
+/* 去框后的悬停：次按钮往前一档（#1437） */
+.btnGhost:hover:not(:disabled) {
+  background: var(--ctl-on-card-hover);
 }

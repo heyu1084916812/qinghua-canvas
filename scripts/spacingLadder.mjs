@@ -26,6 +26,16 @@ export const SPACING_LADDER_SCOPES = Object.freeze([
   'src/app/GlobalSettingsOverlay.module.css',
   // #1436：Agent 对话面板
   'src/workbenches/canvas/panels/AgentPanel',
+  // #1437：画布页抽屉与浮层、画布工作区的工具条 / 菜单 / 提示 / 命令面板 / 灯箱 / 日志 / 文本编辑器
+  'src/pages/CanvasPage',
+  'src/workbenches/canvas/toolbar',
+  'src/workbenches/canvas/menu',
+  'src/workbenches/canvas/surface',
+  'src/workbenches/canvas/palette',
+  'src/workbenches/canvas/lightbox',
+  'src/workbenches/canvas/panels/LogPanel.module.css',
+  'src/workbenches/canvas/text/TextEditorLayer.module.css',
+  'src/workbenches/canvas/flow/FlowSurface.module.css',
 ])
 
 export function isOnLadder(px) {

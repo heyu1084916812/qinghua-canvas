@@ -30,9 +30,9 @@
   transform-origin: bottom center;
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   /* 四边同档 6px：与按钮内距（8px）成一级，比 4px 松一点点（用户 2026-09-30：「距离太小了」） */
-  padding: 6px;
+  padding: 8px;
   box-sizing: border-box;
   background: var(--bg-surface);
   border: 1px solid var(--stroke);
@@ -50,7 +50,7 @@
    * 整排的呼吸感只剩「按钮之间的 4px」，用户看到的是「功能挤在一起」。
    * 这两处要分开看：内部贴紧、外部留一格，才读得出「一个功能一个块」。
    */
-  gap: 6px;
+  gap: 8px;
 }
 
 /*
@@ -65,7 +65,7 @@
   /**
    * 图标↔文字 6px：9px（首版）太远、4px（上一版）太挤，6px 是用户指出的「合适位置」。
    */
-  gap: 6px;
+  gap: 8px;
   height: 26px;
   /**
    * 左右内距**对称**（用户 2026-09-30：「图标和名称靠得太远」）。
@@ -231,7 +231,7 @@
   flex-direction: column;
   gap: 2px;
   min-width: 168px;
-  padding: 6px;
+  padding: 8px;
   box-sizing: border-box;
   background: var(--bg-surface);
   border: 1px solid var(--stroke);
@@ -265,7 +265,7 @@
 
 .splitItem {
   height: 30px;
-  padding: 0 10px;
+  padding: 0 12px;
   border: 0;
   border-radius: var(--radius-pill);
   background: transparent;
@@ -282,7 +282,7 @@
 }
 
 .splitHint {
-  padding: 2px 6px;
+  padding: 2px 8px;
   color: var(--text-3);
   font-size: var(--fs-chip);
 }

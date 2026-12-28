@@ -6,7 +6,6 @@
   min-width: 0;
   height: 44px;
   padding: 0 var(--space-2) 0 var(--space-1);
-  border-bottom: 1px solid var(--stroke);
   background: var(--bg-surface);
   cursor: move;
   user-select: none;
@@ -41,9 +40,9 @@
   height: 30px;
   margin-right: 2px;
   padding: 0 2px;
-  border: 1px solid var(--stroke);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-subtle);
+  background: transparent;
 }
 
 .zoomReadout {
@@ -104,9 +103,9 @@
   height: 30px;
   margin: 0 2px;
   padding: 0 var(--space-2);
-  border: 1px solid var(--stroke);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-surface);
+  background: var(--ctl-on-card);
   color: var(--text-1);
   font: inherit;
   font-size: var(--fs-label);
@@ -158,7 +157,7 @@
   display: inline-flex;
   flex: none;
   align-items: center;
-  padding: 0 6px 0 10px;
+  padding: 0 8px 0 12px;
   color: var(--text-3);
 }
 
@@ -267,4 +266,9 @@
 .toolButton:focus-visible {
   outline: 1px solid var(--stroke-focus);
   outline-offset: -1px;
+}
+
+/* 去框后的悬停：Agent 按钮往前一档（#1437） */
+.agentButton:hover:not(:disabled) {
+  background: var(--ctl-on-card-hover);
 }
