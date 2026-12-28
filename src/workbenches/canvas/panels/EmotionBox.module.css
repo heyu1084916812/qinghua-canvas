@@ -158,7 +158,7 @@
   box-sizing: border-box;
   border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-app);
+  background: var(--ctl-on-card);
 }
 
 /* 轴上四个词：上激动、下平静、左亲近、右疏离（顺序本身就是点位语义） */

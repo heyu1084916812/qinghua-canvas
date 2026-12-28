@@ -279,9 +279,9 @@
 
 /* ── 上游提示词预览（大雄 .loop-smart-upstream） ── */
 .upstream {
-  border: 1px dashed var(--stroke);
+  border: 1px solid transparent;
   border-radius: calc(var(--radius-control) - 1px);
-  background: var(--node-inset);
+  background: var(--ctl-on-card);
   padding: 7px 8px;
   display: flex;
   flex-direction: column;
@@ -305,8 +305,6 @@
   flex-direction: column;
   gap: 5px;
   min-width: 0;
-  padding-top: 7px;
-  border-top: 1px solid var(--node-border-inner);
 }
 
 .lastRoundHead {
@@ -768,8 +766,8 @@
   height: 30px;
   padding: 0 3px 0 8px;
   border-radius: calc(var(--radius-control) - 1px);
-  border: 1px solid var(--stroke);
-  background: transparent;
+  border: 1px solid transparent;
+  background: var(--ctl-on-card);
   display: flex;
   align-items: center;
   gap: 6px;
@@ -836,4 +834,9 @@
   .numApply {
     transition: none;
   }
+}
+
+/* 次数浮层「自定义」输入行聚焦：1px 内描边（同 #1437 输入框，#1440） */
+.numCustom:focus-within {
+  box-shadow: inset 0 0 0 1px var(--stroke-focus);
 }

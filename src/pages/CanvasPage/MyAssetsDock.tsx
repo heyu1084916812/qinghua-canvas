@@ -30,10 +30,13 @@ const MyAssetsDrawerContent = memo(MyAssetsDrawer)
 export function MyAssetsDockButton({
   dock,
   className,
+  labelClassName,
   onBeforeOpen,
 }: {
   dock: MyAssetsDockStore
   className: string
+  /** 按钮文字的类名：画布顶栏窄宽度时只留图标（#1438） */
+  labelClassName?: string
   onBeforeOpen?: () => void
 }) {
   const open = useSyncExternalStore(dock.subscribe, dock.getSnapshot, dock.getSnapshot)
@@ -55,7 +58,7 @@ export function MyAssetsDockButton({
       }}
     >
       <Icon icon={Images} px={15} />
-      <span>我的素材</span>
+      <span className={labelClassName}>我的素材</span>
     </button>
   )
 }

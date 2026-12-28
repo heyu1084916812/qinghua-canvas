@@ -75,10 +75,13 @@ export function createFlowTemplatesDockStore(): FlowTemplatesDockStore {
 export function FlowTemplatesDockButton({
   dock,
   className,
+  labelClassName,
   onBeforeOpen,
 }: {
   dock: FlowTemplatesDockStore
   className: string
+  /** 按钮文字的类名：画布顶栏窄宽度时只留图标（#1438） */
+  labelClassName?: string
   onBeforeOpen?: () => void
 }) {
   const { open } = useSyncExternalStore(dock.subscribe, dock.getSnapshot, dock.getSnapshot)
@@ -99,7 +102,7 @@ export function FlowTemplatesDockButton({
       }}
     >
       <Icon icon={Waypoints} px={15} />
-      <span>工作流</span>
+      <span className={labelClassName}>工作流</span>
     </button>
   )
 }

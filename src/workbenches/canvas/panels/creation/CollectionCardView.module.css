@@ -36,7 +36,7 @@
   height: 48px;
   border-radius: 7px;
   border: 1px solid var(--stroke);
-  background: var(--bg-subtle);
+  background: var(--ctl-on-card);
   overflow: hidden;
   display: flex;
   align-items: center;
@@ -102,7 +102,7 @@
   padding: 0 4px;
   border-radius: 4px;
   background: var(--overlay-scrim);
-  border: 1px solid var(--stroke-strong);
+  border: 1px solid transparent;
   color: var(--overlay-text);
   font-size: 10px;
   font-weight: 700;
@@ -221,7 +221,7 @@
   border-radius: 5px;
   overflow: hidden;
   border: 1px solid var(--stroke);
-  background: var(--bg-subtle);
+  background: var(--ctl-on-card);
 }
 
 .collectionDrawerThumb img,
@@ -238,7 +238,7 @@
   padding: 0 8px;
   border-radius: 5px;
   border: 1px solid transparent;
-  background: var(--bg-app);
+  background: var(--ctl-on-card);
   color: var(--text-2);
   font-size: 11px;
   font-weight: 600;

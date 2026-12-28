@@ -46,7 +46,7 @@
   padding: 0 8px;
   border: 1px solid transparent;
   border-radius: var(--radius-pill);
-  background: var(--bg-app);
+  background: var(--ctl-on-card);
   color: var(--text-2);
   font-family: var(--font-sans);
   font-size: 11px;
@@ -56,7 +56,7 @@
 }
 
 .chip:hover {
-  background: var(--bg-hover);
+  background: var(--ctl-on-card-hover);
   color: var(--text-1);
 }
 
@@ -92,7 +92,7 @@
   padding: 8px 12px;
   border: 1px solid transparent;
   border-radius: calc(var(--radius-control) - 4px);
-  background: var(--bg-app);
+  background: var(--ctl-on-card);
   color: var(--text-1);
   font-family: var(--font-sans);
   font-size: 12px;

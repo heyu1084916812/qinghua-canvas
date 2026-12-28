@@ -38,7 +38,7 @@
   padding: 2px;
   border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-app);
+  background: var(--ctl-on-card);
 }
 
 .catBtn {
@@ -67,7 +67,7 @@
 }
 
 .catOn {
-  background: var(--bg-hover);
+  background: var(--bg-selected);
   color: var(--text-1);
 }
 
@@ -79,29 +79,6 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
-}
-
-/*
- * 空态：与右侧类别切换同一行、等高，故高度取 `--assets-row-h` 而不是靠内距撑开。
- * 文字在框内水平垂直居中（原来 `padding: var(--space-3)` 是给独占整行用的，会顶到 36px）。
- */
-.assetEmpty {
-  flex: 1 1 auto;
-  min-width: 0;
-  height: var(--assets-row-h, 60px);
-  box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-  padding: 0 var(--space-3);
-  border: 1px dashed var(--stroke);
-  border-radius: var(--radius-control);
-  font-size: var(--fs-label);
-  color: var(--text-3);
-  text-align: center;
-  white-space: nowrap;
-  text-overflow: ellipsis;
 }
 
 /* 集合卡样式已迁至独立模块 CollectionCardView.module.css（#1382） */
@@ -120,7 +97,7 @@
   height: var(--thumb-size, 52px);
   box-sizing: border-box;
   overflow: visible;
-  background: var(--bg-subtle);
+  background: var(--ctl-on-card);
   /* 8px 圆角：与 40px 的方块比例协调（半径 ≈ 边长 1/5，与面板内其它小容器一致） */
   border-radius: 8px;
   cursor: grab;

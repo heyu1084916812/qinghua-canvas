@@ -121,7 +121,7 @@
   gap: 4px;
   padding: var(--space-3);
   border-right: 1px solid var(--stroke);
-  background: var(--bg-app);
+  background: var(--ctl-on-card);
   overflow-y: auto;
   min-height: 0;
 }
@@ -146,7 +146,6 @@
 }
 
 .railBtn:hover {
-  background: var(--bg-hover);
   color: var(--text-1);
 }
 
@@ -194,7 +193,7 @@
   box-sizing: border-box;
   border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-app);
+  background: var(--ctl-on-card);
   color: var(--text-1);
   font-family: var(--font-sans);
   font-size: var(--fs-label);
@@ -234,12 +233,12 @@
 
 .btnGhost {
   border: 1px solid transparent;
-  background: var(--bg-app);
+  background: var(--ctl-on-card);
   color: var(--text-1);
 }
 
 .btnGhost:hover {
-  background: var(--bg-hover);
+  background: var(--ctl-on-card-hover);
 }
 
 .grid {
@@ -260,7 +259,7 @@
   padding: var(--space-3);
   border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-app);
+  background: var(--ctl-on-card);
   min-width: 0;
 }
 
@@ -303,7 +302,7 @@
 }
 
 .pinBtn:hover {
-  background: var(--bg-hover);
+  background: var(--ctl-on-card-hover);
   color: var(--text-1);
 }
 
@@ -361,7 +360,7 @@
 }
 
 .miniBtn:hover {
-  background: var(--bg-hover);
+  background: var(--ctl-on-card-hover);
   color: var(--text-1);
 }
 
@@ -436,7 +435,7 @@
   padding: var(--space-2) var(--space-3);
   border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-app);
+  background: var(--ctl-on-card);
   color: var(--text-1);
   font-family: var(--font-sans);
   font-size: var(--fs-body);

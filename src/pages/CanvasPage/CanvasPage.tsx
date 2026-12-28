@@ -54,7 +54,7 @@ import { CanvasPromptLibraryHost } from './CanvasPromptLibraryHost'
 import { CanvasSkillLibraryHost } from './CanvasSkillLibraryHost'
 import { requestPromptLibraryModal } from '../../features/canvas/promptLibraryHandoff'
 import { CanvasMcpQuickLauncher } from './CanvasMcpQuickLauncher'
-import { Globe, Icon, Plug, Search } from '../../ui/icon'
+import { Globe, Icon, List, Plug, Search } from '../../ui/icon'
 import styles from './CanvasPage.module.css'
 
 const loadCanvasCommandPalette = () =>
@@ -593,15 +593,18 @@ function CanvasProject({ projectId }: { projectId: string }) {
             右上角只保留日志。Agent 由画布浮球打开应用壳右侧面板，
             不再占固定顶栏位置，也不会再挤压日志。
           */}
+          <div className={styles.topActions} data-canvas-top-actions>
           <div className={styles.topLeftActions}>
             <MyAssetsDockButton
               dock={myAssetsDock}
               className={styles.topBtn}
+              labelClassName={styles.topBtnLabel}
               onBeforeOpen={() => flowTemplatesDock.setOpen(false)}
             />
             <FlowTemplatesDockButton
               dock={flowTemplatesDock}
               className={styles.topBtn}
+              labelClassName={styles.topBtnLabel}
               onBeforeOpen={() => myAssetsDock.setOpen(false)}
             />
             <button
@@ -614,7 +617,7 @@ function CanvasProject({ projectId }: { projectId: string }) {
               onClick={() => (browserState.open ? closeProjectBrowser() : openProjectBrowser())}
             >
               <Icon icon={Globe} px={15} />
-              <span>浏览器</span>
+              <span className={styles.topBtnLabel}>浏览器</span>
             </button>
             <button
               ref={mcpBtnRef}
@@ -636,7 +639,7 @@ function CanvasProject({ projectId }: { projectId: string }) {
               }}
             >
               <Icon icon={Plug} px={15} />
-              <span>连接 Agent</span>
+              <span className={styles.topBtnLabel}>连接 Agent</span>
             </button>
             <button
               type="button"
@@ -655,18 +658,10 @@ function CanvasProject({ projectId }: { projectId: string }) {
               }}
             >
               <Icon icon={Search} px={14} />
-              <span>命令面板</span>
+              <span className={styles.topBtnLabel}>命令面板</span>
               <kbd className={styles.topBtnKbd}>Ctrl+K</kbd>
             </button>
           </div>
-          <CanvasMcpQuickLauncher
-            projectId={projectId}
-            open={mcpQuickOpen}
-            anchorRef={mcpBtnRef}
-            onCloseMenu={() => setMcpQuickOpen(false)}
-            onOpenManager={() => setMcpModalOpen(true)}
-            registerLauncher={(fn) => { mcpLaunchRef.current = fn }}
-          />
           <div className={styles.topRightActions}>
             <button
               type="button"
@@ -677,9 +672,19 @@ function CanvasProject({ projectId }: { projectId: string }) {
               title="日志"
               onClick={() => setLogOpen((v) => !v)}
             >
-              日志
+              <Icon icon={List} px={15} />
+              <span className={styles.topBtnLabel}>日志</span>
             </button>
           </div>
+          </div>
+          <CanvasMcpQuickLauncher
+            projectId={projectId}
+            open={mcpQuickOpen}
+            anchorRef={mcpBtnRef}
+            onCloseMenu={() => setMcpQuickOpen(false)}
+            onOpenManager={() => setMcpModalOpen(true)}
+            registerLauncher={(fn) => { mcpLaunchRef.current = fn }}
+          />
           {externalEdit && (
             <div className={styles.externalBanner} role="status">
               <span>项目已在其他标签页修改</span>

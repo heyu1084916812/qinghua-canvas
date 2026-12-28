@@ -180,7 +180,7 @@
   padding: 4px 10px;
   border: 1px solid transparent;
   border-radius: var(--radius-pill, 999px);
-  background: var(--bg-app);
+  background: var(--ctl-on-card);
   color: var(--text-1);
   font-family: var(--font-sans);
   font-size: var(--fs-chip);
@@ -189,7 +189,7 @@
 }
 
 .emptyBtn:hover {
-  background: var(--bg-hover);
+  background: var(--ctl-on-card-hover);
 }
 
 /* 列表底部的「管理技能库」：与技能项区分开（它不是一条技能） */

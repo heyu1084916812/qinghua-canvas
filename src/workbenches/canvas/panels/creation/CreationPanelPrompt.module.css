@@ -203,7 +203,7 @@
   height: 40px;
   border-radius: 3px;
   overflow: hidden;
-  background: var(--bg-subtle);
+  background: var(--ctl-on-card);
 }
 
 .mentionThumb img,
@@ -351,7 +351,7 @@
   height: 22px;
   border: 1px solid transparent;
   border-radius: 999px;
-  background: var(--bg-app);
+  background: var(--ctl-on-card);
   color: var(--text-1);
   font-size: 11px;
   line-height: 1;

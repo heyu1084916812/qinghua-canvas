@@ -47,18 +47,15 @@
 }
 
 /*
- * 参数行里的**分组竖线**（用户 2026-09-24 定下的做法，与 `.toolGroup::before` 同一套）。
- *
- * 「模型」与后面那一串参数是两件事：前者决定这次发给谁，后者决定怎么发。
- * 六个 chip 平铺时它们看起来是同一类东西 —— 一条竖线就把这句话说明白了，
- * 也让整行不再是一堵密不透风的墙（用户 2026-10-03：「有点太挤了」）。
+ * 参数行里「模型」与后面那串参数之间的**分组空隙**（用户 2026-09-24 定的分组，原竖线与 `.toolGroup::before` 同一套；
+ * #1440 D6 用户 2026-12-29 确认删竖线改靠间距）：0 宽占位，两侧各吃一档 column-gap，
+ * 模型与参数之间是 16px，参数之间仍是 8px。
  */
 .paramDivider {
   flex: none;
-  width: 1px;
+  width: 0;
   height: 22px;
-  margin: 0 var(--space-1);
-  background: var(--stroke);
+  margin: 0;
 }
 
 /*
@@ -94,7 +91,7 @@
   padding: var(--space-2) var(--space-3);
   border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-app);
+  background: var(--ctl-on-card);
   color: var(--text-2);
   font-family: var(--font-sans);
   font-size: var(--fs-label);
@@ -104,7 +101,7 @@
 }
 
 .setupHint:hover {
-  background: var(--bg-hover);
+  background: var(--ctl-on-card-hover);
   color: var(--text-1);
 }
 
@@ -141,7 +138,7 @@
   padding: 0 var(--space-1);
   border: 1px solid transparent;
   border-radius: calc(var(--radius-control) - 4px);
-  background: var(--bg-app);
+  background: var(--ctl-on-card);
   font-family: var(--font-sans);
   /**
    * 数字与它右边那个「秒」**同一档**（用户 2026-10-15：参数面板里的数字要和文字一样）。

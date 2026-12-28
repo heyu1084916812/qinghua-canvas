@@ -45,9 +45,9 @@
   align-self: flex-start;
   padding: 3px 8px;
   border-radius: var(--radius-pill);
-  background: color-mix(in srgb, var(--bg-surface) 92%, transparent);
-  border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--stroke));
-  color: var(--text-1);
+  background: var(--accent);
+  border: 1px solid transparent;
+  color: var(--accent-text);
   font-family: var(--font-sans);
   font-size: var(--fs-chip);
   font-weight: var(--fw-title);
@@ -103,9 +103,9 @@
 }
 
 .wfBadgeSource {
-  background: var(--bg-surface);
-  color: var(--text-2);
-  border: 1px solid var(--stroke-strong);
+  background: var(--bg-selected);
+  color: var(--text-1);
+  border: 1px solid transparent;
 }
 
 .wfBadgeWave {

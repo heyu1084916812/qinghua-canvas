@@ -425,6 +425,8 @@
 .msgUser {
   background: var(--bg-hover);
   color: var(--text-1);
+  /* 气泡里的 @ 引用胶囊比气泡往前一档（#1440 D1，胶囊默认 --ctl-on-card 会比气泡还浅） */
+  --ctl-on-card: var(--bg-selected);
 }
 .msgBot {
   color: var(--text-1);

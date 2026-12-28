@@ -87,10 +87,10 @@
   gap: 0.2em;
   height: 1.72em;
   box-sizing: border-box;
-  padding: 0 3px;
-  border: 1px solid var(--stroke);
+  padding: 0 8px 0 4px;
+  border: 1px solid transparent;
   border-radius: 6px;
-  background: transparent;
+  background: var(--ctl-on-card);
   color: var(--text-1);
   font-size: inherit;
   line-height: 1;

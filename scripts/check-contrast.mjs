@@ -268,6 +268,31 @@ for (const [themeLabel, scope] of [
       }
     }
     /**
+     * ⑤b **卡片里的控件三档要两两分得开、且都比卡面往前**（#1440，用户 2026-12-29「颜色只往前走」）。
+     *
+     * 卡内控件平时 `--ctl-on-card`、悬停 `--ctl-on-card-hover`、选中 `--bg-selected`。
+     * 深色下悬停与选中同为 #333（D5 因此让成组选项悬停只变文字色），所以只要求「平时」与另外两档分开；
+     * 三档都必须比卡面 `--bg-surface` 往前：浅色更深、深色更亮，且至少差 4/255。
+     */
+    {
+      const ctl = resolve('--ctl-on-card', scope)
+      const ctlHover = resolve('--ctl-on-card-hover', scope)
+      const picked = resolve('--bg-selected', scope)
+      const gap = (a, b) => Math.max(Math.abs(a.r - b.r), Math.abs(a.g - b.g), Math.abs(a.b - b.b))
+      const hex = (c) => `#${[c.r, c.g, c.b].map((n) => Math.round(n).toString(16).padStart(2, '0')).join('')}`
+      for (const [name, c] of [['--ctl-on-card', ctl], ['--ctl-on-card-hover', ctlHover], ['--bg-selected', picked]]) {
+        lookChecks += 1
+        const forward = themeLabel === '浅色' ? luminance(c) < luminance(surface) : luminance(c) > luminance(surface)
+        if (!forward || gap(c, surface) < 4) {
+          problems.push(`${themeLabel}：卡内控件 ${name}（${hex(c)}）没比卡面（${hex(surface)}）往前一档 —— 颜色往回走或看不出`)
+        }
+      }
+      for (const [name, c] of [['--ctl-on-card-hover', ctlHover], ['--bg-selected', picked]]) {
+        lookChecks += 1
+        if (gap(ctl, c) < 4) problems.push(`${themeLabel}：--ctl-on-card 与 ${name} 只差 ${gap(ctl, c).toFixed(0)}/255 —— 平时与悬停 / 选中分不出`)
+      }
+    }
+    /**
      * ⑥ **分组背景色（6 档）必须与未上传空节点表层（--node-fill / --node-inset）一眼可辨**（对账 #1365）。
      *
      * 深色下曾出现 `--group-bg-slate: #202020` 与 `--node-inset: #222222` 仅差 2/255，

@@ -6,7 +6,8 @@
  * 单边分隔线（`border-top` 等）另由 `SIDE_LINE_SCOPES` 守（#1425，用户 2026-12-28：「还有一些线条我觉得是多余的」）：
  * 行与行、区块标题下、栏目之间都靠间距分组，不划线。
  * - 设置页：区块 `--bg-subtle`、区块内小块与控件 `--bg-canvas`、选中 `--bg-selected`。
- * - 画布工作区浮层（创作面板等，底色 `--bg-surface`）：小块与控件 `--bg-app`、悬停 `--bg-hover`、选中 `--bg-selected`。
+ * - 画布工作区浮层（创作面板等，底色 `--bg-surface`）：小块与控件 `--ctl-on-card`、悬停 `--ctl-on-card-hover`；
+ *   成组选项（分段、比例格）轨道 `--ctl-on-card`、选项平时透明、选中 `--bg-selected`、悬停只变文字色（#1440 D5）。
  * - 页面（#1439，底色 `--bg-canvas`）：卡片 `--bg-subtle`、卡内控件 `--bg-hover`、悬停 `--bg-selected`；
  *   弹窗 / 抽屉里的块与控件用 `--ctl-on-card` / `--ctl-on-card-hover`（比所在卡片往前一档，#1437）。
  *
@@ -68,6 +69,12 @@ export const BORDERLESS_SCOPES = Object.freeze([
   'src/app/ThemeToggle.module.css',
   'src/app/TitleBar.module.css',
   'src/app/update.module.css',
+  // #1440：画布节点层（节点框、节点内控件、@ 引用胶囊、分组背景板、连线悬停预览）
+  'src/workbenches/canvas/frame',
+  'src/workbenches/canvas/nodes',
+  'src/workbenches/canvas/flow/FlowGroupBoardLayer.module.css',
+  'src/workbenches/canvas/flow/FlowHoverPreviewLayer.module.css',
+  'src/workbenches/canvas/text/MentionEditor.module.css',
 ])
 
 /** `文件名（不含 .module.css）::选择器` → 理由 */
@@ -109,10 +116,8 @@ export const BORDER_ALLOW = Object.freeze({
   'AssetHistoryMenu::.popover': '历史素材浮层外壳',
   'CreationPanelAssets::.thumbFrame': '素材缩略图框：浅色图片贴在白面板上需要边缘',
   'CreationPanelAssets::.eye': '叠在缩略图上的小眼睛：底下是任意图片，描边保证看得见',
-  'CreationPanelAssets::.assetEmpty': '「放入素材」虚线占位',
   'CreationPanelAssets::.addUpstream': '「添加上游」虚线占位',
   'CollectionCardView::.deckLayer': '集合卡叠牌：每层是一张缩略图的边缘',
-  'CollectionCardView::.collectionPill': '叠在缩略图上的数量角标',
   'CollectionCardView::.collectionDrawerThumb': '抽屉里的素材缩略图框',
   'EmotionBox::.preview': '情绪面板人物预览图框',
   'AssetHistoryMenu::.thumb': '历史素材缩略图框',
@@ -283,6 +288,12 @@ export const BORDER_ALLOW = Object.freeze({
   'StorageUpgradeGate::.panel': '存储升级弹窗外壳（遮罩 + 投影）',
   'TitleBar::.menu': '标题栏下拉菜单浮层外壳（absolute + 投影）',
   'update::.bar': '版本更新提示浮条外壳（fixed + 投影）',
+  // —— #1440：画布节点层（节点框、节点内控件、@ 引用胶囊、分组背景板、连线悬停预览） ——
+  'NodeFrame::.frame::after': '节点选中焦点框（2px --stroke-focus 画在节点内侧，焦点框语义；#1433 四角把柄同层，不动）',
+  'StickyNodeView::.swatch': '便签颜色色样：浅色样本需要边缘才看得出范围（同 ColorPickerPopover::.preview）',
+  'LoopNodeView::.numPopover': '循环次数浮层外壳（层级 + --shadow-float，§3.3）',
+  'FlowGroupBoardLayer::.board': '分组背景板虚线：深色分组底比画布暗，去掉虚线整块会消失；用户 2026-12-29 定 D2 本批保留',
+  'FlowHoverPreviewLayer::.wfBoxSource': '连线悬停时套在起点节点外围的虚线标记框，线本身就是「圈出范围」',
 })
 
 /** 不许划单边分隔线的区域（#1425 起：全局设置） */
@@ -327,6 +338,12 @@ export const SIDE_LINE_SCOPES = Object.freeze([
   'src/app/ThemeToggle.module.css',
   'src/app/TitleBar.module.css',
   'src/app/update.module.css',
+  // #1440：画布节点层（节点框、节点内控件、@ 引用胶囊、分组背景板、连线悬停预览）
+  'src/workbenches/canvas/frame',
+  'src/workbenches/canvas/nodes',
+  'src/workbenches/canvas/flow/FlowGroupBoardLayer.module.css',
+  'src/workbenches/canvas/flow/FlowHoverPreviewLayer.module.css',
+  'src/workbenches/canvas/text/MentionEditor.module.css',
 ])
 
 /** 单边线白名单：线本身就是内容 */

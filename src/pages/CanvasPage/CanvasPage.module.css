@@ -38,25 +38,30 @@
  * `z-index` 与创作面板同级之下 —— 面板永远不会盖到右上角的这一小块，
  * 但浮层（日志 / 灯箱）要能盖住它。
  */
-/* 右上角入口容器：Agent 已迁到浮球 + 应用壳面板，这里只剩日志。 */
-.topLeftActions {
+/*
+ * 顶栏（#1438）：左组（我的素材 / 工作流 / 浏览器 / 连接 Agent / 命令面板）与右组（日志）并成同一排，
+ * 中间弹性留白。原来两组各自 absolute、互不知道对方，舞台一窄就折行、叠在一起。
+ * 容器横跨舞台但不接指针，只有两组按钮接，画布中间照常可点。
+ */
+.topActions {
   position: absolute;
   top: var(--space-3);
   left: var(--space-3);
-  z-index: 18;
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.topRightActions {
-  position: absolute;
-  top: var(--space-3);
   right: var(--space-3);
   z-index: 18;
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: var(--space-2);
+  pointer-events: none;
+}
+
+.topLeftActions,
+.topRightActions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  pointer-events: auto;
 }
 
 /* 两个按钮共用一份外观：同一档字号 / 字重 / 内距，看上去才是一对 */
@@ -71,8 +76,10 @@
   font-size: var(--fs-label);
   font-weight: 600;
   display: inline-flex;
+  flex: 0 0 auto;
   align-items: center;
   gap: 4px;
+  white-space: nowrap;
   cursor: pointer;
 }
 
@@ -101,6 +108,29 @@
   background: transparent;
   color: var(--accent-text);
   opacity: 0.78;
+}
+
+/*
+ * 舞台放不下全文字时（#1438 方案 A，用户 2026-12-29 选定）：6 个按钮都只留图标（32×32，间距 4），
+ * 文字走按钮自带的 title，由全局提示浮层显示。647 = 全文字一排的实测宽度加 13px 余量（抵消苹方与雅黑字宽差）；
+ * 1024 开抽屉（舞台 495）与两侧抽屉同开（最窄 240）落在这一档，其余都是全文字。
+ */
+@container canvas-stage (max-width: 647px) {
+  .topActions,
+  .topLeftActions {
+    gap: var(--space-1);
+  }
+
+  .topBtn {
+    width: 32px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .topBtnLabel,
+  .topBtnKbd {
+    display: none;
+  }
 }
 
 /* 多标签写入提示（产品文档 §2.4） */

@@ -127,7 +127,7 @@
   top: 0 !important;
 }
 
-/* 空容器：虚线框内提示可拖入 */
+/* 空容器：居中提示可拖入（原虚线框只在分组时画，分组已改用 GroupBody、批量覆盖成无框，#1440 删掉） */
 .empty {
   position: absolute;
   inset: 8px;
@@ -136,7 +136,6 @@
   align-items: center;
   justify-content: center;
   gap: 2px;
-  border: 1px dashed var(--stroke);
   /* 同心圆角（§3.2）：相对 .body 再内缩 8px（inset），半径 = 外层半径 − 内缩量 */
   border-radius: calc(var(--radius-node-inner) - 8px);
   pointer-events: none;

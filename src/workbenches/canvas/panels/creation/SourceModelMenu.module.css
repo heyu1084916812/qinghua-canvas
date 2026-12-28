@@ -2,14 +2,14 @@
 .menuRoot { display: flex; flex-direction: column; gap: 8px; max-width: 100%; }
 .modeBar {
   display: inline-flex; align-items: center; gap: 4px; padding: 3px; align-self: flex-start;
-  border-radius: calc(var(--radius-control) - 2px); border: 1px solid transparent; background: var(--bg-app);
+  border-radius: calc(var(--radius-control) - 2px); border: 1px solid transparent; background: var(--ctl-on-card);
 }
 .modeBtn {
   height: 26px; padding: 0 12px; border: none; border-radius: calc(var(--radius-control) - 4px);
   background: transparent; color: var(--text-2); font-family: var(--font-sans); font-size: var(--fs-label); font-weight: 500;
   cursor: pointer; transition: background var(--dur-hover) var(--ease-out), color var(--dur-hover) var(--ease-out);
 }
-.modeBtn:hover:not(.modeBtnOn) { background: var(--bg-hover); color: var(--text-1); }
+.modeBtn:hover:not(.modeBtnOn) { color: var(--text-1); }
 .modeBtn:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
 .modeBtnOn { background: var(--bg-selected); color: var(--text-1); font-weight: 600; }
 .menu {
@@ -45,7 +45,6 @@
   min-height: 0;
   overflow: hidden;
   padding-right: 12px;
-  border-right: 1px solid var(--stroke);
   box-sizing: border-box;
 }
 .tabList {
@@ -60,9 +59,9 @@
 }
 
 .tabDivider {
-  height: 1px;
-  margin: 4px 8px;
-  background: var(--stroke);
+  height: 0;
+  margin: 4px 0;
+  background: none;
   flex: 0 0 auto;
 }
 .tabThumb {
@@ -112,7 +111,7 @@
   font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
-.railFooter { flex: 0 0 auto; padding-top: 8px; border-top: 1px solid var(--stroke); }
+.railFooter { flex: 0 0 auto; padding-top: 8px; }
 .settings {
   justify-content: flex-start;
   gap: 8px;
@@ -139,7 +138,7 @@
   box-sizing: border-box;
   border: 1px solid transparent;
   border-radius: calc(var(--radius-control) - 2px);
-  background: var(--bg-app);
+  background: var(--ctl-on-card);
   color: var(--text-1);
   font-family: var(--font-sans);
   font-size: var(--picker-hint-fs, 14px);
@@ -175,7 +174,6 @@
   overscroll-behavior: contain;
 }
 .group { display: flex; flex-direction: column; gap: 2px; }
-.group + .group { padding-top: 8px; border-top: 1px solid var(--stroke); }
 .group > * { flex-shrink: 0; }
 .status {
   display: inline-flex;
@@ -207,13 +205,14 @@
   padding: 0 16px;
   border: 1px solid transparent;
   border-radius: var(--radius-pill);
-  background: var(--bg-app);
+  background: var(--ctl-on-card);
   color: var(--text-1);
   font-family: var(--font-sans);
   font-size: var(--picker-hint-fs, var(--fs-chip));
   cursor: pointer;
 }
-.emptyGo:hover { background: var(--bg-hover); }
+.emptyGo:hover { background: var(--ctl-on-card-hover);
+}
 .template {
   box-sizing: border-box;
   display: block;
@@ -221,7 +220,7 @@
   padding: 12px 12px;
   border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-app);
+  background: var(--ctl-on-card);
   color: var(--text-1);
   font-family: var(--font-mono);
   font-size: var(--picker-hint-fs, var(--fs-chip));

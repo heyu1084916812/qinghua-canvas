@@ -52,8 +52,11 @@
 /*
  * 引用芯片：用户 2026-10-02 点名要「呈现一个矩形作为文本内容的一部分」。
  *
- * 所以是**方角矩形 + 描边**，不是变量那种深色胶囊 —— 两者在同一套界面里
+ * 所以是**方角矩形**，不是变量那种深色胶囊 —— 两者在同一套界面里
  * 表示不同语义：变量是「会被替换掉的槽」，引用是「指到某个具体东西的名字」。
+ *
+ * #1440（用户 2026-12-29 定 D1）：去掉描边，改成比所在底往前一档的实底 `--ctl-on-card`，
+ * 与提示词节点的「已链接」胶囊同形。
  */
 .chip {
   box-sizing: border-box;
@@ -81,9 +84,9 @@
    */
   padding: 0 8px 0 4px;
   margin: 0 1px;
-  border: 1px solid var(--stroke);
+  border: 1px solid transparent;
   border-radius: 6px;
-  background: transparent;
+  background: var(--ctl-on-card);
   color: var(--text-1);
   font-size: inherit;
   line-height: 1;

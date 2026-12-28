@@ -59,7 +59,7 @@
   width: 28px;
   border-radius: 10px;
   border: 1px solid transparent;
-  background: var(--bg-app);
+  background: var(--ctl-on-card);
   color: var(--text-3);
   display: inline-flex;
   align-items: center;
@@ -85,7 +85,7 @@
   padding: 7px;
   border-radius: 10px;
   border: 1px solid transparent;
-  background: var(--bg-app);
+  background: var(--ctl-on-card);
   text-align: left;
   cursor: pointer;
   transition:
@@ -95,7 +95,7 @@
 
 .item:hover,
 .item:focus-visible {
-  background: var(--bg-hover);
+  background: var(--ctl-on-card-hover);
 }
 
 .itemActive {

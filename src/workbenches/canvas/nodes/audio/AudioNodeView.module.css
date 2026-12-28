@@ -43,9 +43,9 @@
 .uploadBtn {
   height: 28px;
   padding: 0 12px;
-  border: 1px solid var(--stroke);
+  border: 1px solid transparent;
   border-radius: var(--radius-pill);
-  background: var(--bg-surface);
+  background: var(--ctl-on-card);
   color: var(--text-1);
   font-family: var(--font-sans);
   font-size: var(--fs-chip);
@@ -56,7 +56,7 @@
 }
 
 .uploadBtn:hover {
-  background: var(--bg-hover);
+  background: var(--ctl-on-card-hover);
 }
 
 .loading {
@@ -76,9 +76,9 @@
   width: 22px;
   height: 22px;
   padding: 0;
-  border: 1px solid var(--stroke);
+  border: 1px solid transparent;
   border-radius: var(--radius-pill);
-  background: var(--bg-surface);
+  background: var(--ctl-on-card);
   color: var(--text-1);
   display: inline-flex;
   align-items: center;
@@ -95,7 +95,7 @@
 }
 
 .assetMenuTrigger:hover {
-  background: var(--bg-hover);
+  background: var(--ctl-on-card-hover);
 }
 
 /* 排队 / 生成中 / 失败 / 刚完成：见 `nodeStatus/GenStatusLayer` 的 audio 布局（#1434） */
