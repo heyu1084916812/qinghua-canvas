@@ -15,7 +15,7 @@
   background: var(--ctl-on-card);
   color: var(--text-1);
   outline: none;
-  padding: 8px 9px;
+  padding: 8px;
   font-family: var(--font-sans);
   font-size: 11px;
   line-height: 1.45;

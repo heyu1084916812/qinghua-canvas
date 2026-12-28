@@ -187,38 +187,6 @@
   opacity: 1;
 }
 
-.toolBtn {
-  /* 图标是内联 SVG（运行中显示停止方块），所以按 flex 居中而不是靠字形基线 */
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: none;
-  background: transparent;
-  padding: 2px 6px;
-  border-radius: calc(var(--radius-control) - 2px);
-  font-size: var(--fs-label);
-  font-weight: 600;
-  color: var(--text-2);
-  cursor: pointer;
-}
-
-.toolBtn:hover:not(:disabled) {
-  background: var(--node-fill);
-  color: var(--text-1);
-}
-
-.toolBtn:disabled {
-  cursor: default;
-  opacity: 0.5;
-}
-
-/* 运行中：按钮变停止态（■ 取消），保持显形 */
-.toolBtnBusy {
-  composes: toolBtn;
-  opacity: 1;
-  color: var(--text-1);
-}
-
 .toolError {
   flex: none;
   padding-inline: var(--space-3);
@@ -239,7 +207,7 @@
   align-items: center;
   flex: none;
   white-space: nowrap;
-  gap: 5px;
+  gap: 4px;
   color: var(--text-2);
   font-variant-numeric: tabular-nums;
 }
@@ -268,7 +236,7 @@
   z-index: 2;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
   overflow: hidden;
   pointer-events: none;
 }
@@ -276,7 +244,7 @@
 .skelRow {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   flex: none;
 }
 

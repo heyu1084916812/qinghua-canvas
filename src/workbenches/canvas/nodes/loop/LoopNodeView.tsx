@@ -47,6 +47,7 @@ import {
 import { TokenEditor, type TokenEditorHandle } from '../../text/TokenEditor'
 import { Icon, Image, Plus, TextCursor, X } from '../../../../ui/icon'
 import styles from './LoopNodeView.module.css'
+import { loopHeightToWrite } from './loopNodeHeight'
 import { loopImageStatusText } from '../../../../domain/canvas/loop/loopImageStatus'
 import { placePopover } from '../../../../ui/popoverPlacement'
 
@@ -170,6 +171,8 @@ export function LoopNodeView(props: NodeViewProps) {
   nodeWRef.current = props.node.w
   const emitRef = useRef(props.emit)
   emitRef.current = props.emit
+  /** 挂载后是否已按内容校准过一次高度（#1418 F1） */
+  const calibratedRef = useRef(false)
 
   const syncHeight = useCallback(() => {
     const content = contentRef.current
@@ -191,15 +194,18 @@ export function LoopNodeView(props: NodeViewProps) {
     const needed = contentH + 18
     /**
      * 只在**真的不一致**时写（容差 4px：`offsetHeight` 是取整值，加上缩放下的舍入差异，
-     * 太紧会在临界点反复触发）。写出去的值不会被任何地方夹取（缩放交互对这类节点
-     * 不夹高度、命令层也不夹），所以「写 → 重排 → 达成一致」必然收敛，不需要额外的防抖闸门。
+     * 太紧会在临界点反复触发）；挂载后第一次量到内容时不看容差，校准一次（#1418 F1，见 loopNodeHeight）。
+     * 写出去的值不会被任何地方夹取（缩放交互对这类节点不夹高度、命令层也不夹），
+     * 所以「写 → 重排 → 达成一致」必然收敛，不需要额外的防抖闸门。
      */
-    if (Math.abs(nodeHRef.current - needed) > 4) {
+    const h = loopHeightToWrite({ current: nodeHRef.current, needed, mounted: calibratedRef.current })
+    calibratedRef.current = true
+    if (h !== null) {
       emitRef.current({
         type: 'updateData',
         patch: {},
         transient: true,
-        size: { w: nodeWRef.current, h: needed },
+        size: { w: nodeWRef.current, h },
       })
     }
   }, [])

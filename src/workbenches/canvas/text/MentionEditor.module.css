@@ -158,13 +158,13 @@
 .chip[data-mention-kind='reference'] {
   max-width: 160px;
   height: 2em;
-  gap: 5px;
-  padding: 2px 5px 2px 2px;
+  gap: 4px;
+  padding: 2px 4px 2px 2px;
 }
 
 .chip[data-mention-kind='audio'],
 .chip[data-mention-kind='video']:not([data-has-thumb='true']) {
-  padding-left: 6px;
+  padding-left: 8px;
 }
 
 .chip[data-mention-kind='node'] .chipThumb,

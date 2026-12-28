@@ -2,7 +2,7 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding: 6px;
+  padding: 8px;
   height: 100%;
   box-sizing: border-box;
 }
@@ -13,9 +13,9 @@
   flex: 1 1 auto;
   min-height: 0;
   border: none;
-  /* 同心圆角（§3.2）：相对外框内缩 7px（1px 外框描边 + 6px 本体内边距），
+  /* 同心圆角（§3.2）：相对外框内缩 9px（1px 外框描边 + 8px 本体内边距，#1418 F2），
      半径 = 外框半径 − 内缩量；沿用 --radius-control（10px）会在角上留下两条不同弧 */
-  border-radius: calc(var(--radius-node) - 7px);
+  border-radius: calc(var(--radius-node) - 9px);
   overflow: hidden;
   background: var(--node-fill);
   /* 拖动期间禁用图片原生拖拽与文本选择 */
@@ -101,8 +101,6 @@
   top: 50%;
   width: 22px;
   height: 22px;
-  margin-left: -11px;
-  margin-top: -11px;
   border-radius: 999px;
   background: var(--node-control);
   border: 1px solid transparent;
@@ -111,6 +109,7 @@
   align-items: center;
   justify-content: center;
   box-shadow: 0 0 0 1px var(--scrim);
+  transform: translate(-50%, -50%);
 }
 
 .handle::before,
@@ -131,15 +130,3 @@
   flex: 0 0 auto;
 }
 
-.label {
-  display: inline-flex;
-  align-items: center;
-  height: 20px;
-  padding: 0 6px;
-  box-sizing: border-box;
-  border-radius: var(--radius-pill);
-  background: var(--node-fill);
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--text-2);
-}

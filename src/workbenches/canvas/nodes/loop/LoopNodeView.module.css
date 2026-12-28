@@ -44,7 +44,7 @@
   width: 100%;
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   min-width: 0;
   flex: none;
 }
@@ -118,7 +118,7 @@
   flex: 1 1 0;
   min-width: 0;
   height: 30px;
-  padding: 0 9px;
+  padding: 0 8px;
   border-radius: var(--radius-control);
   border: 1px solid transparent;
   background: var(--ctl-on-card);
@@ -126,7 +126,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 5px;
+  gap: 4px;
   font-family: var(--font-sans);
   font-size: 11px;
   font-weight: 500;
@@ -167,7 +167,7 @@
   padding: var(--space-2);
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
 }
 
 /*
@@ -192,7 +192,7 @@
 /* 上游缩略图：横向滚动，不换行（换行会把面板撑得忽高忽低） */
 .thumbRow {
   display: flex;
-  gap: 6px;
+  gap: 8px;
   overflow-x: auto;
   scrollbar-width: none;
   /*
@@ -249,22 +249,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-.mini {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-  /*
-   * 数字控件**占满一行**（用户 2026-09-24：「批次的长度要和这个 div 容器这么长，
-   * 不要现在的一个小按钮」）。
-   *
-   * `.mini` 本身是 flex-wrap：子项不声明 flex-basis 时就按内容宽收缩，
-   * 于是批次缩成一个小胶囊，而它上下的缩略图行、说明文字都是整行宽 —— 视觉断层。
-   * 让 `.numControl` 拉满后，胶囊与面板同宽，也和大雄原版
-   * （`.loop-smart-mini .loop-number-control { flex:1 1 100% }`）一致。
-   */
-}
 
 .note {
   color: var(--text-3);
@@ -282,7 +266,7 @@
   border: 1px solid transparent;
   border-radius: calc(var(--radius-control) - 1px);
   background: var(--ctl-on-card);
-  padding: 7px 8px;
+  padding: 8px;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -303,7 +287,7 @@
 .lastRound {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 4px;
   min-width: 0;
 }
 
@@ -346,7 +330,7 @@
 .promptList {
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 8px;
   /* 同上：不加这一条，输入行会把面板顶宽 */
   min-width: 0;
   flex: 0 1 auto;
@@ -461,7 +445,7 @@
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   margin-top: 1px;
 }
 
@@ -531,7 +515,7 @@
      * 余下约 24px 给运行按钮当图标位。
      * 故数字格 1.15fr、运行格 0.7fr —— 比例偏数字侧，保证四字标签不被截。
      */
-  gap: 7px;
+  gap: 8px;
   /*
    * 不再 `margin-top: auto`。
    *
@@ -549,12 +533,12 @@
   width: 100%;
   display: grid;
   grid-template-columns: 1fr 1fr 1fr;
-  gap: 7px;
+  gap: 8px;
   align-items: stretch;
 }
 
 .paramsRow .numTrigger {
-  padding: 0 6px;
+  padding: 0 8px;
   gap: 4px;
   font-size: 9px;
   line-height: 1;
@@ -658,7 +642,7 @@
   flex-direction: row;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 8px;
   font-family: var(--font-sans);
   font-size: 10px;
   font-weight: 700;
@@ -700,7 +684,7 @@
   bottom: calc(100% + 4px);
   z-index: 40;
   width: 156px;
-  padding: 7px;
+  padding: 8px;
   border-radius: calc(var(--radius-control) + 2px);
   background: var(--bg-surface);
   border: 1px solid var(--stroke);
@@ -763,7 +747,7 @@
 }
 
 .numCustom {
-  margin-top: 6px;
+  margin-top: 8px;
   height: 30px;
   padding: 0 3px 0 8px;
   border-radius: calc(var(--radius-control) - 1px);
@@ -771,7 +755,7 @@
   background: var(--ctl-on-card);
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
 }
 
 .numCustomLabel {

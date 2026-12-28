@@ -33,7 +33,7 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 10px 12px;
+  padding: 12px;
   pointer-events: none;
   animation: previewFadeIn var(--dur-hover) var(--ease-out);
 }
@@ -41,7 +41,7 @@
 .previewLabel {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   align-self: flex-start;
   padding: 3px 8px;
   border-radius: var(--radius-pill);

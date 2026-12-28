@@ -34,8 +34,6 @@ export const SPACING_LADDER_SCOPES = Object.freeze([
   'src/workbenches/canvas/palette',
   'src/workbenches/canvas/lightbox',
   'src/workbenches/canvas/panels/LogPanel.module.css',
-  'src/workbenches/canvas/text/TextEditorLayer.module.css',
-  'src/workbenches/canvas/flow/FlowSurface.module.css',
   // #1439：页面（素材 / 灵感 / 项目 / 首页 / 技能 / 工作流 / 电商 / 漫剧）
   'src/pages/AssetsPage',
   'src/pages/InspirationPage',
@@ -60,6 +58,13 @@ export const SPACING_LADDER_SCOPES = Object.freeze([
   'src/app/ThemeToggle.module.css',
   'src/app/TitleBar.module.css',
   'src/app/update.module.css',
+  // #1418 节点层（用户 2026-12-29「都按照你的来」）：节点框、节点内控件、连线与端口层、生成态、节点内媒体、文本编辑
+  'src/workbenches/canvas/frame',
+  'src/workbenches/canvas/nodes',
+  'src/workbenches/canvas/flow',
+  'src/workbenches/canvas/nodeStatus',
+  'src/workbenches/canvas/media',
+  'src/workbenches/canvas/text',
 ])
 
 export function isOnLadder(px) {

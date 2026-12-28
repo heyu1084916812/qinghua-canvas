@@ -20546,6 +20546,26 @@
         "src/workbenches/canvas/panels/panelPlacement.test.ts"
       ],
       "budget": 80
+    },
+    {
+      "module": "src/workbenches/canvas/nodes/loop/loopNodeHeight.ts",
+      "owner": "canvas-nodes",
+      "responsibility": "循环节点高度跟随内容时是否写回：平时 4px 容差，挂载后第一次量到内容时差 1px 也写回校准（#1418 F1）。纯函数。",
+      "owns": [
+        "loopHeightToWrite",
+        "LOOP_HEIGHT_TOLERANCE"
+      ],
+      "doesNotOwn": [
+        "量内容高度与发出尺寸更新（LoopNodeView）"
+      ],
+      "publicApi": [
+        "loopHeightToWrite",
+        "LOOP_HEIGHT_TOLERANCE"
+      ],
+      "test": [
+        "src/workbenches/canvas/nodes/loop/loopNodeHeight.test.ts"
+      ],
+      "budget": 40
     }
   ]
 }

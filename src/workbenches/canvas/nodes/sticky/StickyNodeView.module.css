@@ -118,7 +118,7 @@
 
 .titleRow {
   flex: none;
-  padding: 13px 16px 0 34px;
+  padding: 12px 16px 0 36px;
 }
 
 .title {
@@ -128,7 +128,7 @@
   white-space: nowrap;
   font-size: 12px;
   font-weight: 600;
-  line-height: 16px;
+  line-height: 18px;
   color: var(--sticky-muted);
 }
 
@@ -160,7 +160,7 @@
   width: 100%;
   height: 100%;
   box-sizing: border-box;
-  padding: 36px 16px 34px 16px;
+  padding: 36px 16px;
   font-family: var(--font-sans);
   font-size: var(--sticky-fs);
   line-height: var(--sticky-lh);
@@ -172,7 +172,7 @@
 
 .titleRow + .bodyWrap .text,
 .titleRow + .bodyWrap .editor {
-  padding-top: 10px;
+  padding-top: 8px;
 }
 
 .text {
@@ -204,7 +204,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
+  gap: 8px;
   height: 24px;
   opacity: 0;
   pointer-events: none;
@@ -221,7 +221,7 @@
 .swatches {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
 }
 
 .swatch {
