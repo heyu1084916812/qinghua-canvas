@@ -1,0 +1,14 @@
+/*
+ * 选中聚焦的流向光点（#1430）。
+ *
+ * 颜色跟连线高亮同源（选了预设 / 自定义色时用同一色）；起始透明，由 Web Animations 按波次显形并走完全程。
+ * 不加 `vector-effect: non-scaling-stroke`：它与 `pathLength` 在 Chromium 下叠用会把位置算偏，
+ * 线宽由组件按 1/缩放 反算。减少动效时不启动动画，光点保持透明。
+ */
+.pulse {
+  fill: none;
+  stroke: var(--canvas-edge-color-highlight, var(--edge-highlight));
+  stroke-linecap: round;
+  opacity: 0;
+  pointer-events: none;
+}

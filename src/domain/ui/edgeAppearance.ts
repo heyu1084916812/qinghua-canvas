@@ -33,12 +33,15 @@ export interface EdgeAppearance {
   edgeColor: EdgeColorChoice
   edgeCustomColor: string
   edgeOpacity: number
+  /** 选中节点时只显示相关连线并播放流向光点（#1430）；关掉回到只加粗高亮 */
+  edgeSelectFocus: boolean
 }
 
 export const DEFAULT_EDGE_APPEARANCE: Readonly<EdgeAppearance> = {
   edgeColor: 'theme',
   edgeCustomColor: '#5b7fd6',
   edgeOpacity: 1,
+  edgeSelectFocus: true,
 }
 
 const EDGE_COLOR_CHOICES = new Set<string>(['theme', 'custom', ...EDGE_COLOR_PRESETS])
@@ -62,6 +65,8 @@ export function normalizeEdgeAppearance(src: Record<string, unknown>): EdgeAppea
         ? src.edgeCustomColor.toLowerCase()
         : DEFAULT_EDGE_APPEARANCE.edgeCustomColor,
     edgeOpacity: clampEdgeOpacity(src.edgeOpacity),
+    edgeSelectFocus:
+      typeof src.edgeSelectFocus === 'boolean' ? src.edgeSelectFocus : DEFAULT_EDGE_APPEARANCE.edgeSelectFocus,
   }
 }
 

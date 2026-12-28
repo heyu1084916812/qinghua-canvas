@@ -66,6 +66,8 @@ export interface WorkspacePrefs {
   edgeCustomColor: string
   /** 常态连线透明度 0.2–1；选中 / 相关 / 运行中的线不受影响 */
   edgeOpacity: number
+  /** 选中时只显示相关连线并播放流向光点（#1430） */
+  edgeSelectFocus: boolean
   /** 滚轮行为：直接缩放（鼠标） / 平移（触控板，配合 Ctrl 缩放） */
   wheelMode: CanvasWheelMode
   /** 拖动画布方式：空格+左键或中键 / 仅中键 */

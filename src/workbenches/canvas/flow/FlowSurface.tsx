@@ -664,13 +664,13 @@ function FlowSurfaceInner({
   const edges = useMemo(
     () => {
       const next = flowEdgesFor(
-        { edges: graph.edges, childEdgeIds, selection, edgeSelection, flowingEdgeIds, removeEdge },
+        { edges: graph.edges, nodes: graph.nodes, childEdgeIds, selection, edgeSelection, flowingEdgeIds, removeEdge, focusOn: workspacePrefs.edgeSelectFocus },
         previousEdgesRef.current,
       )
       previousEdgesRef.current = next
       return next
     },
-    [graph.edges, childEdgeIds, selection, edgeSelection, flowingEdgeIds, removeEdge],
+    [graph.edges, graph.nodes, childEdgeIds, selection, edgeSelection, flowingEdgeIds, removeEdge, workspacePrefs.edgeSelectFocus],
   )
 
   /** RF 首帧可能漏测节点导致边不显示；双 rAF 后补一次 updateNodeInternals。 */

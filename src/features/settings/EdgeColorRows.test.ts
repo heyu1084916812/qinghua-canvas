@@ -24,7 +24,9 @@ describe('EdgeColorRows · 连线颜色与常态透明度（#1429）', () => {
     const options = [...html.matchAll(/data-edge-color-option="([a-z]+)"/g)].map((m) => m[1])
     expect(options).toEqual(['theme', 'graphite', 'blue', 'green', 'amber', 'rose', 'violet', 'custom'])
     expect(html).toMatch(/aria-checked="true"[^>]*data-edge-color-option="rose"/)
-    expect(html.match(/aria-checked="true"/g)).toHaveLength(1)
+    expect(html.match(/aria-checked="true"[^>]*data-edge-color-option/g)).toHaveLength(1)
+    // 「选中时只显示相关连线」开关（#1430）默认开
+    expect(html).toMatch(/role="switch" aria-checked="true" aria-label="选中时只显示相关连线"/)
     expect(html).toContain('value="45"')
     expect(html).toContain('>45%<')
     expect(html).toMatch(/data-edge-contrast="\d+\.\d{2}"/)

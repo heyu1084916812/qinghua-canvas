@@ -5,6 +5,7 @@ import {
   subscribeWorkspacePrefs,
 } from '../../../state/ui/workspacePrefs'
 import { resolveFlowEdgePath } from './edgePathSolver'
+import { FlowEdgePulse } from './FlowEdgePulse'
 import styles from './FlowEdge.module.css'
 
 /** 边上的附加事实（由 FlowSurface 装配时注入：视图层不读图，架构 §4.7） */
@@ -16,6 +17,14 @@ export interface QhEdgeData extends Record<string, unknown> {
   related: boolean
   /** 工作流运行中当前正在执行的节点入边流动动画（#1327） */
   flowing?: boolean
+  /** 选中聚焦时与选中集合无关：渐隐并关掉命中（#1430） */
+  dimmed?: boolean
+  /** 选中聚焦的流向光点波次（0 起）；缺省 = 不播 */
+  pulseWave?: number
+  /** 本次聚焦的总波数 */
+  pulseWaves?: number
+  /** 聚焦键：同一次选中的所有光点共用一个起拍点 */
+  focusKey?: string
   /** 删除这条边（由装配层接线到 `edge.remove`） */
   onDelete: (id: string) => void
 }
@@ -54,15 +63,24 @@ function QhEdgeInner(props: EdgeProps) {
   const [path, midX, midY] = resolveFlowEdgePath(pathParams, prefs.edgeStyle)
   const active = !!props.selected || !!data?.related
   const flowing = !!data?.flowing && prefs.edgeFlowAnim
+  const dimmed = !!data?.dimmed && !active
+  const pulse = active && !flowing && data?.pulseWave !== undefined && data.focusKey
   return (
     <>
       <path
-        className={[styles.edge, active ? styles.edgeActive : '', flowing ? styles.edgeFlowing : '']
+        className={[
+          styles.edge,
+          active ? styles.edgeActive : '',
+          pulse ? styles.edgeTrack : '',
+          flowing ? styles.edgeFlowing : '',
+          dimmed ? styles.edgeDimmed : '',
+        ]
           .filter(Boolean)
           .join(' ')}
         d={path}
         vectorEffect="non-scaling-stroke"
         data-edge={props.id}
+        data-edge-dimmed={dimmed ? 'true' : undefined}
         data-edge-source={props.source}
         data-edge-target={props.target}
         data-edge-flowing={flowing ? 'true' : undefined}
@@ -73,8 +91,18 @@ function QhEdgeInner(props: EdgeProps) {
         data-edge-style={prefs.edgeStyle}
       />
       {/* 命中区：不是自己接点击，而是让 `<g>` 上那两个 RF 处理器收得到（点 = 选中，双击 = 删） */}
+      {pulse ? (
+        <QhEdgePulse
+          id={props.id}
+          d={path}
+          wave={data.pulseWave!}
+          waves={data.pulseWaves ?? 1}
+          focusKey={data.focusKey!}
+          widthPx={prefs.edgeWidth + 1.6}
+        />
+      ) : null}
       <path
-        className={styles.hit}
+        className={dimmed ? `${styles.hit} ${styles.hitDimmed}` : styles.hit}
         d={path}
         vectorEffect="non-scaling-stroke"
         strokeWidth={props.interactionWidth ?? 20}
@@ -93,6 +121,22 @@ function QhEdgeInner(props: EdgeProps) {
 }
 
 export const QhEdge = memo(QhEdgeInner)
+
+/** 流坐标里的光点：线宽按 1/zoom 反算，所以单独订阅缩放（只有相关线挂载它） */
+function QhEdgePulse(props: { id: string; d: string; wave: number; waves: number; focusKey: string; widthPx: number }) {
+  const zoom = useStore((state) => state.transform[2])
+  return (
+    <FlowEdgePulse
+      edgeId={props.id}
+      d={props.d}
+      wave={props.wave}
+      waves={props.waves}
+      focusKey={props.focusKey}
+      widthPx={props.widthPx}
+      scale={zoom || 1}
+    />
+  )
+}
 
 function QhEdgeDeleteButton({
   id,

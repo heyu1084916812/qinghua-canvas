@@ -150,6 +150,24 @@ export function EdgeColorRows() {
         </span>
       </div>
     </div>
+
+    <div className={styles.cardRow} data-edge-select-focus-row>
+      <div className={styles.rowText}>
+        <div className={styles.rowLabel}>选中时只显示相关连线</div>
+        <div className={styles.rowHint}>其它连线渐隐，相关连线从上游向下游播放流向；关掉只加粗高亮</div>
+      </div>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={prefs.edgeSelectFocus}
+        aria-label="选中时只显示相关连线"
+        className={prefs.edgeSelectFocus ? `${styles.switch} ${styles.switchOn}` : styles.switch}
+        data-edge-select-focus-toggle
+        onClick={() => patchWorkspacePrefs({ edgeSelectFocus: !prefs.edgeSelectFocus })}
+      >
+        <span className={styles.switchKnob} />
+      </button>
+    </div>
     </>
   )
 }

@@ -14,7 +14,11 @@
   stroke: var(--canvas-edge-color, var(--edge));
   stroke-opacity: var(--canvas-edge-opacity, 1);
   stroke-width: var(--canvas-edge-width, 1.5px);
-  transition: stroke var(--dur-edge) var(--ease-out), stroke-width var(--dur-edge) var(--ease-out);
+  transition:
+    stroke var(--dur-edge) var(--ease-out),
+    stroke-width var(--dur-edge) var(--ease-out),
+    stroke-opacity var(--dur-edge) var(--ease-out),
+    opacity var(--dur-edge-fade) var(--ease-out);
 }
 
 /* 高亮（选中的连线 / 与选中节点相连的连线，§6.14） */
@@ -51,6 +55,25 @@
   animation: none;
 }
 
+/* 选中聚焦（#1430）：无关连线渐隐到 0；有光点时高亮线压成轨道，让同色光点看得出在走 */
+.edgeDimmed {
+  opacity: 0;
+}
+
+.edgeTrack {
+  stroke-opacity: 0.38;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .edgeTrack {
+    stroke-opacity: 1;
+  }
+}
+
+:global([data-motion='reduced']) .edgeTrack {
+  stroke-opacity: 1;
+}
+
 /* 透明加宽命中区：线太细不好点，用 stroke 命中（pointer-events: stroke）。
    宽度由 RF 的 `interactionWidth` 给（写在属性上），这里只管命中方式与光标。 */
 .hit {
@@ -58,6 +81,11 @@
   stroke: transparent;
   pointer-events: stroke;
   cursor: pointer;
+}
+
+/* 渐隐的线不能被点中（看不见却点得到是事故） */
+.hitDimmed {
+  pointer-events: none;
 }
 
 .deleteBtn {

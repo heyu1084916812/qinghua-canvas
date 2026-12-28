@@ -183,4 +183,28 @@ describe('FlowChildEdgeLayer anchors', () => {
       hitRenderer.unmount()
     })
   })
+  it('#1430 选中分组：组内成员的子边算相关并挂光点；选中无关节点时子边渐隐且命中层不渲染', () => {
+    fixture.edgeSelection = []
+    fixture.graph = fixture.makeGraph(0, 0)
+    fixture.selection = ['group']
+    const focused = renderToStaticMarkup(createElement(FlowChildEdgeLayer))
+    expect(focused).toContain('data-edge-pulse="child-edge"')
+    expect(focused).toContain('pathLength="1"')
+    expect(focused).not.toContain('data-edge-dimmed')
+    // 光点不带 data-edge：冒烟按 [data-edge] 数线、美工刀按它取边
+    expect(focused.match(/data-edge="child-edge"/g)).toHaveLength(1)
+
+    fixture.graph = {
+      ...fixture.graph,
+      nodes: [...fixture.graph.nodes, { ...fixture.graph.nodes[2]!, id: 'lonely', x: 900 }],
+    } as typeof fixture.graph
+    fixture.selection = ['lonely']
+    const dimmed = renderToStaticMarkup(createElement(FlowChildEdgeLayer))
+    expect(dimmed).toContain('data-edge-dimmed="true"')
+    expect(dimmed).not.toContain('data-edge-pulse')
+    const hits = renderToStaticMarkup(createElement(FlowChildEdgeLayer, { hitOnly: true }))
+    expect(hits).not.toContain('data-child-edge-hit="child-edge"')
+    fixture.selection = []
+    fixture.graph = fixture.makeGraph(0, 0)
+  })
 })

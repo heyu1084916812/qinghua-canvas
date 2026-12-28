@@ -39,6 +39,7 @@
   --dur-menu: 0ms;
   --dur-lightbox: 0ms;
   --dur-edge: 0ms;
+  --dur-edge-fade: 0ms;
   --dur-select: 0ms;
   --dur-cut: 0ms;
 }
@@ -505,6 +506,8 @@
   --dur-menu: 180ms;
   --dur-lightbox: 240ms;
   --dur-edge: 100ms;
+  /* 选中聚焦时无关连线渐隐 / 取消选中渐显（#1430） */
+  --dur-edge-fade: 200ms;
   --dur-select: 0ms;
   /* 切断连线时两段"分开 + 淡出"的时长：比 hover 慢一档，看得清是"切开"而不是"消失" */
   --dur-cut: 260ms;

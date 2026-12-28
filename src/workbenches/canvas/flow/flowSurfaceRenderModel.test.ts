@@ -153,6 +153,45 @@ describe('FlowSurface render model', () => {
     expect(edges[0].data?.related).toBe(true)
   })
 
+  it('#1430 选中聚焦：选中容器算上成员；无关边渐隐、相关边带波次，关掉开关只保留高亮', () => {
+    const group = node('g', { type: 'group', x: 0, y: 0 })
+    const member = node('m', { type: 'prompt', x: 0, y: 0, parentId: 'g' })
+    const a = node('a', { type: 'prompt', x: 400, y: 0 })
+    const b = node('b', { type: 'prompt', x: 800, y: 0 })
+    const c = node('c', { type: 'prompt', x: 1200, y: 0 })
+    const snapshot = graph(
+      [group, member, a, b, c],
+      [
+        { id: 'm-a', source: 'm', target: 'a' },
+        { id: 'a-b', source: 'a', target: 'b' },
+        { id: 'b-c', source: 'b', target: 'c' },
+      ] as GraphSnapshot['edges'],
+    )
+    const base = { edges: snapshot.edges, nodes: snapshot.nodes, childEdgeIds: new Set<string>(), edgeSelection: [], removeEdge: vi.fn() }
+    const byId = (list: ReturnType<typeof flowEdgesFor>) => Object.fromEntries(list.map((e) => [e.id, e.data]))
+
+    const onA = byId(flowEdgesFor({ ...base, selection: ['a'], focusOn: true }))
+    expect(onA['m-a']).toMatchObject({ related: true, dimmed: false, pulseWave: 0, pulseWaves: 2 })
+    expect(onA['a-b']).toMatchObject({ related: true, dimmed: false, pulseWave: 1 })
+    expect(onA['b-c']).toMatchObject({ related: false, dimmed: true, pulseWave: undefined })
+
+    // 修掉「选中分组一条线都不亮」：组本身无边，成员的边算相关
+    const onGroup = byId(flowEdgesFor({ ...base, selection: ['g'], focusOn: true }))
+    expect(onGroup['m-a']).toMatchObject({ related: true, dimmed: false, pulseWave: 0 })
+    expect(onGroup['a-b']?.dimmed).toBe(true)
+
+    // 设置里关掉「选中时只显示相关连线」：仍高亮相关线，但不隐、不播
+    const off = byId(flowEdgesFor({ ...base, selection: ['g'], focusOn: false }))
+    expect(off['m-a']).toMatchObject({ related: true, dimmed: false, pulseWave: undefined })
+    expect(off['b-c']).toMatchObject({ related: false, dimmed: false })
+
+    // 取消选中：全部恢复，且同一选中重复投影时复用旧对象（不触发 RF 重渲染）
+    const first = flowEdgesFor({ ...base, selection: ['a'], focusOn: true })
+    expect(flowEdgesFor({ ...base, selection: ['a'], focusOn: true }, first)).toEqual(first)
+    expect(flowEdgesFor({ ...base, selection: ['a'], focusOn: true }, first)[0]).toBe(first[0])
+    expect(Object.values(byId(flowEdgesFor({ ...base, selection: [], focusOn: true }))).every((d) => !d?.dimmed && !d?.related)).toBe(true)
+  })
+
   it('reuses unchanged node and edge projections while another node moves', () => {
     const stable = node('stable', { type: 'generation', x: 0, y: 0 })
     const moving = node('moving', { type: 'generation', x: 200, y: 0 })

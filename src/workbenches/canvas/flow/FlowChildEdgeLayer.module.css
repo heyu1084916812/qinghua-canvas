@@ -25,7 +25,11 @@
   stroke: var(--canvas-edge-color, var(--edge));
   stroke-opacity: var(--canvas-edge-opacity, 1);
   stroke-width: var(--canvas-edge-width, 1.5px);
-  transition: stroke var(--dur-edge) var(--ease-out), stroke-width var(--dur-edge) var(--ease-out);
+  transition:
+    stroke var(--dur-edge) var(--ease-out),
+    stroke-width var(--dur-edge) var(--ease-out),
+    stroke-opacity var(--dur-edge) var(--ease-out),
+    opacity var(--dur-edge-fade) var(--ease-out);
 }
 
 .edgeActive {
@@ -59,6 +63,25 @@
 
 :global([data-motion='reduced']) .edgeFlowing {
   animation: none;
+}
+
+/* 选中聚焦（#1430）：无关连线渐隐到 0；有光点时高亮线压成轨道，让同色光点看得出在走 */
+.edgeDimmed {
+  opacity: 0;
+}
+
+.edgeTrack {
+  stroke-opacity: 0.38;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .edgeTrack {
+    stroke-opacity: 1;
+  }
+}
+
+:global([data-motion='reduced']) .edgeTrack {
+  stroke-opacity: 1;
 }
 
 .svgHit {

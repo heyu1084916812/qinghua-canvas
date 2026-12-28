@@ -2,6 +2,7 @@ import type { Edge as RFEdge, Node as RFNode } from '@xyflow/react'
 import type { GraphSnapshot } from '../../../domain/canvas/model/graph'
 import type { NodeSnapshot } from '../../../domain/canvas/model/node'
 import { sourcePortOf, targetPortOf } from '../../../domain/canvas/model/edge'
+import { edgeFocusFlags, edgeFocusOf } from '../../../domain/canvas/graph/edgeFocus'
 import type { RunMode } from '../../../domain/canvas/model/runRecord'
 import type { RunTaskState } from '../../../features/shared/execution/runEngine'
 import { describeError } from '../../../shared/result'
@@ -186,6 +187,9 @@ export interface FlowEdgeProjectionInput {
   edgeSelection: readonly string[]
   flowingEdgeIds?: ReadonlySet<string>
   removeEdge: (id: string) => void
+  /** 选中聚焦（#1430）：给出节点才能把选中的容器展开成后代；`focusOn` = 「选中时只显示相关连线」 */
+  nodes?: GraphSnapshot['nodes']
+  focusOn?: boolean
 }
 
 /** 计算当前运行中节点所有真实有效输入边，同时驱动顶层连线与分组子节点连线流动动效（#1354）。 */
@@ -213,17 +217,21 @@ export function flowEdgesFor(
   input: FlowEdgeProjectionInput,
   previous: readonly RFEdge<QhEdgeData>[] = [],
 ): RFEdge<QhEdgeData>[] {
-  const selectedNodes = new Set(input.selection)
   const previousById = new Map(previous.map((edge) => [edge.id, edge]))
+  const focus = edgeFocusOf({ nodes: input.nodes ?? [], edges: input.edges }, input.selection)
   return input.edges
     .filter((edge) => !input.childEdgeIds.has(edge.id))
     .map((edge) => {
       const sourcePort = sourcePortOf(edge)
       const targetPort = targetPortOf(edge)
       const selected = input.edgeSelection.includes(edge.id)
-      const related =
-        selectedNodes.has(edge.source) || selectedNodes.has(edge.target)
       const flowing = input.flowingEdgeIds?.has(edge.id) ?? false
+      // #1430：相关 = 与聚焦集合直接相连（选中容器含全部后代）；聚焦开关只决定渐隐与光点
+      const f = edgeFocusFlags(focus, edge.id, selected, flowing)
+      const related = f.focused
+      const dimmed = input.focusOn ? f.dimmed : false
+      const pulseWave = input.focusOn ? f.pulseWave : undefined
+      const focusKey = pulseWave === undefined ? undefined : `${focus?.key}#${focus?.waves}`
       const old = previousById.get(edge.id)
       if (
         old &&
@@ -236,6 +244,9 @@ export function flowEdgesFor(
         old.data?.sourcePort === sourcePort &&
         old.data?.targetPort === targetPort &&
         old.data?.related === related &&
+        Boolean(old.data?.dimmed) === dimmed &&
+        old.data?.pulseWave === pulseWave &&
+        old.data?.focusKey === focusKey &&
         Boolean(old.data?.flowing) === flowing &&
         old.data?.onDelete === input.removeEdge
       ) {
@@ -253,6 +264,10 @@ export function flowEdgesFor(
           sourcePort,
           targetPort,
           related,
+          dimmed,
+          pulseWave,
+          pulseWaves: focus?.waves,
+          focusKey,
           flowing,
           onDelete: input.removeEdge,
         } satisfies QhEdgeData,

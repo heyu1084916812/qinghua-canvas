@@ -123,7 +123,7 @@ function snapshotOf(
   if (!source || !target) return null
   // Only the visible stroke and its hit path: never the delete button's cross.
   const candidates = group
-    ? Array.from(group.querySelectorAll('path[data-edge], path[data-edge-hit]'))
+    ? Array.from(group.querySelectorAll('path[data-edge], path[data-edge-hit], path[data-edge-pulse]'))
     : [visual]
   const paths = candidates.flatMap((element) => {
     const d = element.getAttribute('d')
@@ -173,7 +173,8 @@ export function captureFlowDragFollowers(
     const id = visual.getAttribute('data-child-edge') ?? ''
     const snapshot = snapshotOf(visual, null, zoom || 1, id, true)
     if (!snapshot || (!affectedIds.has(snapshot.source) && !affectedIds.has(snapshot.target))) return []
-    for (const hit of Array.from(host.querySelectorAll(`[data-child-edge-hit="${esc(id)}"]`))) {
+    // 选中聚焦的光点（#1430）与可见线同一条 d，拖动时一起改写
+    for (const hit of Array.from(host.querySelectorAll(`[data-child-edge-hit="${esc(id)}"], [data-edge-pulse="${esc(id)}"]`))) {
       const d = hit.getAttribute('d')
       if (d) snapshot.paths.push({ element: hit, d })
     }
@@ -197,7 +198,7 @@ function currentPathsOf(s: FlowDragEdgePathSnapshot): PathTarget[] {
     const visual = document.querySelector(`path[data-child-edge="${esc(s.edgeId)}"][data-edge-source]`)
     if (!visual) return s.paths
     const out = [{ element: visual, d: visual.getAttribute('d') ?? '' }]
-    for (const hit of Array.from(document.querySelectorAll(`[data-child-edge-hit="${esc(s.edgeId)}"]`))) {
+    for (const hit of Array.from(document.querySelectorAll(`[data-child-edge-hit="${esc(s.edgeId)}"], [data-edge-pulse="${esc(s.edgeId)}"]`))) {
       out.push({ element: hit, d: hit.getAttribute('d') ?? '' })
     }
     return out
@@ -207,7 +208,7 @@ function currentPathsOf(s: FlowDragEdgePathSnapshot): PathTarget[] {
   )
   const group = visual?.closest('.react-flow__edge') ?? null
   if (!visual || !group) return s.paths
-  return Array.from(group.querySelectorAll('path[data-edge], path[data-edge-hit]')).map((element) => ({
+  return Array.from(group.querySelectorAll('path[data-edge], path[data-edge-hit], path[data-edge-pulse]')).map((element) => ({
     element,
     d: element.getAttribute('d') ?? '',
   }))

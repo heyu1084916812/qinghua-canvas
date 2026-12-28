@@ -3,6 +3,8 @@ import { useCanvasStore, useEdgeSelection, useGraph, useSelection, useViewportSt
 import { getWorkspacePrefs, subscribeWorkspacePrefs } from '../../../state/ui/workspacePrefs'
 import { childEdgeIdSet, childEdgePaths } from './childEdges'
 import { childEdgeHitClip } from './childEdgeHitClip'
+import { edgeFocusFlags, edgeFocusOf } from '../../../domain/canvas/graph/edgeFocus'
+import { FlowEdgePulse } from './FlowEdgePulse'
 import styles from './FlowChildEdgeLayer.module.css'
 
 /**
@@ -66,7 +68,24 @@ const ChildEdgeViewport = memo(function ChildEdgeViewport({
     () => childEdgePaths(graph, viewport, selection, prefs.edgeStyle),
     [graph, viewport, selection, prefs.edgeStyle],
   )
+  /* 选中聚焦（#1430）：与普通连线同一个纯函数、同一份图与选中 ⇒ 相关边、波次与起拍键一致 */
+  const focus = edgeFocusOf(graph, selection)
+  const focusOn = prefs.edgeSelectFocus
   if (drawn.length === 0) return null
+  const flagsOf = (p: (typeof drawn)[number]) => {
+    const selected = edgeSelection.includes(p.id)
+    const flowing = flowingEdgeIds?.has(p.id) ?? false
+    const f = edgeFocusFlags(focus, p.id, selected, flowing)
+    const related = f.focused || p.related
+    const active = selected || related
+    return {
+      selected,
+      flowing,
+      active,
+      dimmed: focusOn && f.dimmed && !active,
+      pulseWave: focusOn && active && !flowing ? f.pulseWave : undefined,
+    }
+  }
   const removeChildEdge = (id: string) => {
     store.dispatch({ kind: 'edge.remove', id })
     if (edgeSelection.includes(id)) store.setEdgeSelection([])
@@ -86,8 +105,8 @@ const ChildEdgeViewport = memo(function ChildEdgeViewport({
       )}
       <g clipPath={clip ? `url(#${clipId})` : undefined}>
         {drawn.map((p) => {
-          const selected = edgeSelection.includes(p.id)
-          const active = selected || p.related
+          const { selected, active, dimmed, pulseWave, flowing } = flagsOf(p)
+          if (hitOnly && dimmed) return null
           return hitOnly ? (
             <path
               key={p.id}
@@ -106,31 +125,45 @@ const ChildEdgeViewport = memo(function ChildEdgeViewport({
               }}
             />
           ) : (
+            <g key={p.id}>
             <path
-              key={p.id}
               className={[
                 styles.edge,
                 active ? styles.edgeActive : '',
-                flowingEdgeIds?.has(p.id) ? styles.edgeFlowing : '',
+                pulseWave !== undefined ? styles.edgeTrack : '',
+                flowing ? styles.edgeFlowing : '',
+                dimmed ? styles.edgeDimmed : '',
               ].filter(Boolean).join(' ')}
               d={p.d}
               vectorEffect="non-scaling-stroke"
               data-edge={p.id}
+              data-edge-dimmed={dimmed ? 'true' : undefined}
               data-child-edge={p.id}
               data-edge-selected={selected ? 'true' : undefined}
               data-edge-source={p.source}
               data-edge-target={p.target}
               data-edge-style={prefs.edgeStyle}
-              data-edge-flowing={flowingEdgeIds?.has(p.id) ? 'true' : undefined}
+              data-edge-flowing={flowing ? 'true' : undefined}
             />
+            {pulseWave !== undefined && focus ? (
+              <FlowEdgePulse
+                edgeId={p.id}
+                d={p.d}
+                wave={pulseWave}
+                waves={focus.waves}
+                focusKey={`${focus.key}#${focus.waves}`}
+                widthPx={prefs.edgeWidth + 1.6}
+                scale={1}
+              />
+            ) : null}
+            </g>
           )
         })}
       </g>
       {/* 选中连线或选中任一端节点时，在命中层顶层绘制中点 × 删除按钮（不被节点裁剪） */}
       {hitOnly
         ? drawn.map((p) => {
-            const active = edgeSelection.includes(p.id) || p.related
-            if (!active) return null
+            if (!flagsOf(p).active) return null
             return (
               <g
                 key={`del:${p.id}`}

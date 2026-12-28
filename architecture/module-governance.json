@@ -20197,6 +20197,97 @@
         "src/features/settings/EdgeColorRows.test.ts"
       ],
       "budget": 200
+    },
+    {
+      "module": "src/domain/canvas/graph/edgeFocus.ts",
+      "owner": "canvas-graph",
+      "responsibility": "按当前选中计算选中聚焦的相关连线、流向波次与渐隐标记：容器展开为全部后代、只看直接相连、相关边过多时停播光点（#1430）。",
+      "owns": [
+        "聚焦集合（选中节点 + 容器后代）与直接相连的相关边",
+        "相关子图最长路径波次与聚焦键",
+        "单条边的聚焦 / 渐隐 / 光点波次判定"
+      ],
+      "doesNotOwn": [
+        "连线绘制与动画驱动",
+        "设置开关的持久化"
+      ],
+      "publicApi": [
+        "EdgeFocus",
+        "EdgeFocusFlags",
+        "EDGE_PULSE_MAX",
+        "edgeFocusFlags",
+        "edgeFocusOf"
+      ],
+      "test": [
+        "src/domain/canvas/graph/edgeFocus.test.ts"
+      ],
+      "budget": 120
+    },
+    {
+      "module": "src/workbenches/canvas/flow/edgePulse.ts",
+      "owner": "canvas-flow",
+      "responsibility": "定义选中聚焦流向光点的时间轴与关键帧，并用 Web Animations 驱动 pathLength 归一化的 dash 偏移，让同一波长短线同时到达（#1430）。",
+      "owns": [
+        "单程 / 停顿 / 光点长度常量与按波次的关键帧",
+        "同一聚焦键共用的动画起拍点",
+        "减少动效时不启动动画"
+      ],
+      "doesNotOwn": [
+        "相关边与波次的计算",
+        "光点路径的渲染与线宽换算"
+      ],
+      "publicApi": [
+        "PULSE_TRAVEL_MS",
+        "PULSE_REST_MS",
+        "PULSE_DASH",
+        "pulseCycleMs",
+        "pulseKeyframes",
+        "pulseEpoch",
+        "useEdgePulse"
+      ],
+      "test": [
+        "src/workbenches/canvas/flow/edgePulse.test.ts"
+      ],
+      "budget": 100
+    },
+    {
+      "module": "src/workbenches/canvas/flow/FlowEdgePulse.tsx",
+      "owner": "canvas-flow",
+      "responsibility": "渲染普通连线与组内子边共用的流向光点路径：pathLength=1、按 1/缩放 反算线宽、不带 data-edge 锚点（#1430）。",
+      "owns": [
+        "光点 path 的锚点 data-edge-pulse / data-edge-pulse-wave",
+        "流坐标与屏幕坐标两种线宽换算"
+      ],
+      "doesNotOwn": [
+        "关键帧与起拍逻辑",
+        "相关边判定"
+      ],
+      "publicApi": [
+        "FlowEdgePulse"
+      ],
+      "test": [
+        "src/workbenches/canvas/flow/FlowChildEdgeLayer.test.ts"
+      ],
+      "budget": 80
+    },
+    {
+      "module": "src/workbenches/canvas/flow/FlowEdgePulse.module.css",
+      "owner": "canvas-flow",
+      "responsibility": "提供流向光点的描边、圆头线帽与初始透明样式，颜色与连线高亮同源（#1430）。",
+      "owns": [
+        "光点 pulse 类的颜色、线帽与命中穿透"
+      ],
+      "doesNotOwn": [
+        "连线常态 / 高亮 / 渐隐样式"
+      ],
+      "publicApi": [
+        "CSS_MODULE:FlowEdgePulse 流向光点样式域",
+        "CSS_CLASS:pulse"
+      ],
+      "test": [
+        "scripts/check-theme.mjs"
+      ],
+      "budget": 40
     }
   ]
 }

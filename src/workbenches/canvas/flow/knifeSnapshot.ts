@@ -7,7 +7,7 @@ export function snapshotEdges(
   onlyIds?: readonly string[],
 ) {
   const allowed = onlyIds ? new Set(onlyIds) : null
-  return Array.from(surface.querySelectorAll<SVGPathElement>('[data-edge]')).flatMap(path => {
+  return Array.from(surface.querySelectorAll<SVGPathElement>('[data-edge]:not([data-edge-dimmed])')).flatMap(path => {
     const id = path.dataset.edge, d = path.getAttribute('d') ?? '', matrix = path.getScreenCTM()
     if (!id || !matrix || (allowed && !allowed.has(id))) return []
     const nums = d.match(/[-+]?(?:\d*\.\d+|\d+)(?:e[-+]?\d+)?/gi)?.map(Number)
