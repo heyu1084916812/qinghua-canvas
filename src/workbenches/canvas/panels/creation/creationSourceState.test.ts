@@ -122,6 +122,15 @@ describe('运行前按来源拦截（给原因）', () => {
   it('API：不在这里拦（渠道缺口由面板原有逻辑说）', () => {
     expect(state({ source: 'api', model: 'gpt-image-2', channelId: 'ch-a' }).blockedReason).toBeNull()
   })
+  it('#1428 存着 web、模型却是 API 模型（网页切回 API 的老数据）→ 按 API 算，不报「尚未接入」，API 标签勾这个模型', () => {
+    const s = state({ source: 'web', model: 'gpt-image-2', channelId: 'ch-a' }, { webChannels: { desktop: true, sites: defaultWebChannels() } })
+    expect(s.source).toBe('api')
+    expect(s.blockedReason).toBeNull()
+    expect(s.selected.api).toBe('api::GPT Image 2')
+    /** 真网页模型的站点配置不存在时照旧拦住并说清原因 */
+    const missing = state({ source: 'web', model: 'web:nowhere:x', channelId: 'web:nowhere' }, { webChannels: { desktop: true, sites: defaultWebChannels() } })
+    expect(missing.blockedReason).toBe('该网页渠道尚未接入或配置不存在')
+  })
   it('工作流：条目在 → 放行；条目被删 / 不在当前渠道 → 拦', () => {
     expect(state({ source: 'workflow', model: 'workflow:w1', channelId: 'rh' }).blockedReason).toBeNull()
     expect(state({ source: 'workflow', model: 'workflow:404', channelId: 'rh' }).blockedReason).toMatch(/已被删除或不在当前渠道/)

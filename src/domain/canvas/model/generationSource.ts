@@ -139,12 +139,26 @@ export function inferSource(
   return 'api'
 }
 
-/** 节点当前来源：存了就以存的为准，没存再推断 */
+/**
+ * 节点当前来源：存了就以存的为准，没存再推断。例外（#1428）：存着 `web` 但模型已不是 `web:` 标识
+ * （提示词节点从网页切回 API 只换了模型留下的老数据）按模型重推，与执行层按前缀选路一致。
+ */
 export function nodeSource(
   data: Pick<GenerationData, 'model' | 'channelId' | 'source'>,
   context: SourceInferenceContext = {},
 ): GenerationSource {
-  return isGenerationSource(data.source) ? data.source : inferSource(data, context)
+  if (!isGenerationSource(data.source)) return inferSource(data, context)
+  if (data.source === 'web' && !String(data.model ?? '').startsWith(WEB_MODEL_PREFIX)) return inferSource(data, context)
+  return data.source
+}
+
+/** 网页渠道 / 本机 CLI 的合成渠道 id（`web:<站点>` / `cli:<工具>`），不是渠道表里的真渠道 */
+export const isPseudoChannelId = (channelId: string | undefined): boolean => /^(web|cli):/.test(String(channelId ?? ''))
+
+/** API 模型却挂在合成渠道上（#1428 切来源残留）：执行层会按网页 / CLI 走，要按模型重选一条真渠道 */
+export function hasStaleSourceChannel(data: Pick<GenerationData, 'model' | 'channelId' | 'source'>): boolean {
+  const model = String(data.model ?? '').trim()
+  return model !== '' && isPseudoChannelId(data.channelId) && sourceOfModel(model) === 'api' && nodeSource(data) === 'api'
 }
 
 function pickParams(data: Partial<GenerationData>, keys: readonly (keyof GenerationData)[]): Partial<GenerationData> {

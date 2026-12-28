@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest'
 import type { GenerationData } from './node'
 import {
   cliModelId,
+  hasStaleSourceChannel,
   inferSource,
+  isPseudoChannelId,
   nodeSource,
   sourceOfModel,
   sourceSlotOf,
@@ -157,5 +159,37 @@ describe('新建节点默认 API（#1133 逻辑 2）', () => {
   it('配方是普通模型 → 带 source: api；配方是 cli: / workflow: → 回 spec 默认', () => {
     expect(newGeneratingNodeData('generation', { channelId: 'ch-a', model: 'GPT Image 2' })).toMatchObject({ source: 'api', model: 'GPT Image 2' })
     expect(newGeneratingNodeData('generation', { channelId: 'cli:jimeng', model: 'cli:jimeng' })).toEqual({})
+  })
+})
+
+describe('网页来源残留（#1428：提示词节点从网页渠道切回 API 只换了模型）', () => {
+  /** 用户实测数据：存着 web，模型却是 API 模型 —— 面板停在「网页渠道 · 尚未接入」 */
+  const STALE: Data = { source: 'web', model: 'GPT-6 Sol', channelId: 'ch-a' }
+
+  it('存着 web 但模型不是 web: 标识 → 按模型重推为 API；真网页模型仍是 web', () => {
+    expect(nodeSource(STALE)).toBe('api')
+    expect(nodeSource({ ...STALE, model: '' })).toBe('api')
+    expect(nodeSource({ source: 'web', model: 'web:doubao:seed', channelId: 'web:doubao' })).toBe('web')
+    /** 只放宽 web：CLI 老节点的模型本来就不带前缀，存的来源照旧算数 */
+    expect(nodeSource({ source: 'cli', model: 'jimeng-image', channelId: 'ch-jimeng' })).toBe('cli')
+  })
+
+  it('残留节点再点 API 模型 = 同来源换模型：来源写回 api，不把 API 模型塞进网页存档', () => {
+    const next = apply(STALE, switchSourcePatch(STALE, { source: 'api', model: 'GPT-6 Astra', channelId: 'ch-a' }))
+    expect([next.source, next.model, next.channelId]).toEqual(['api', 'GPT-6 Astra', 'ch-a'])
+    expect(next.sourceSlots?.web).toBeUndefined()
+  })
+
+  it('API 模型挂在 web: / cli: 合成渠道上才算残渣；网页 / CLI 自己的渠道不算', () => {
+    expect(isPseudoChannelId('web:doubao')).toBe(true)
+    expect(isPseudoChannelId('cli:jimeng')).toBe(true)
+    expect(isPseudoChannelId('ch-a')).toBe(false)
+    expect(hasStaleSourceChannel({ source: 'web', model: 'GPT-6 Sol', channelId: 'web:doubao' })).toBe(true)
+    expect(hasStaleSourceChannel({ model: 'GPT-6 Sol', channelId: 'cli:jimeng' })).toBe(true)
+    expect(hasStaleSourceChannel({ source: 'web', model: 'web:doubao:seed', channelId: 'web:doubao' })).toBe(false)
+    expect(hasStaleSourceChannel({ source: 'cli', model: 'jimeng-image', channelId: 'cli:jimeng' })).toBe(false)
+    expect(hasStaleSourceChannel({ model: 'cli:jimeng', channelId: 'cli:jimeng' })).toBe(false)
+    expect(hasStaleSourceChannel({ source: 'web', model: '', channelId: 'web:doubao' })).toBe(false)
+    expect(hasStaleSourceChannel({ model: 'GPT-6 Sol', channelId: 'ch-a' })).toBe(false)
   })
 })

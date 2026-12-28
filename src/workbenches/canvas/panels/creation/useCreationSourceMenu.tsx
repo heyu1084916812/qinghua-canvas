@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, type ReactNode } from 'react'
 import type { AudioData, GenerationData } from '../../../../domain/canvas/model/node'
-import { sourceSlotOf, type GenerationSource } from '../../../../domain/canvas/model/generationSource'
+import { isPseudoChannelId, sourceSlotOf, type GenerationSource } from '../../../../domain/canvas/model/generationSource'
 import type { Channel } from '../../../../domain/project/channel'
 import { channelIdForLogical, toLogicalName } from '../../../../domain/project/modelCatalog'
 import { openGlobalSettings } from '../../../../state/ui/globalSettings'
@@ -89,7 +89,8 @@ export function useCreationSourceMenu(input: CreationSourceMenuInput) {
   )
 
   const pick = (row: SourceMenuRow) => {
-    if (apiOnly && row.pick.source === 'api' && input.onSelectApiModel) {
+    /** 提示词节点只在已是 API 来源时直接换模型；从网页切回（含残留 `source:'web'`）走来源切换，否则来源停在 web（#1428） */
+    if (apiOnly && row.pick.source === 'api' && input.onSelectApiModel && state.source === 'api' && data.source !== 'web') {
       input.onSelectApiModel(row.pick.model)
       return
     }
@@ -97,8 +98,8 @@ export function useCreationSourceMenu(input: CreationSourceMenuInput) {
       onEvent({ type: 'selectSource', pick: row.pick, from: state.source })
       return
     }
-    /** API：按逻辑名重新选路（优先节点原渠道），配方按切回后的 API 参数记 */
-    const provider = channelIdForLogical(enabled, row.pick.model, input.ownedChannelId) ?? input.ownedChannelId
+    /** API：按逻辑名重新选路（优先节点原渠道），配方按切回后的 API 参数记；选不到时不沿用 `web:`/`cli:` 合成渠道（#1428） */
+    const provider = channelIdForLogical(enabled, row.pick.model, input.ownedChannelId) ?? (isPseudoChannelId(input.ownedChannelId) ? '' : input.ownedChannelId)
     const restored = state.source === 'api' ? {} : (sourceSlotOf(data, 'api')?.params ?? {})
     onEvent({
       type: 'selectSource',

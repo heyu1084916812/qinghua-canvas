@@ -9,6 +9,7 @@ import {
 } from 'react'
 import type { ModelCapability } from '../../../domain/shared/capability'
 import type { AudioData, GenerationData } from '../../../domain/canvas/model/node'
+import { hasStaleSourceChannel } from '../../../domain/canvas/model/generationSource'
 import type { RecipeSnapshot } from './panelModel'
 import { moveInOrder } from './panelModel'
 import { useChannels } from '../../../app/providers/ChannelStoreProvider'
@@ -174,9 +175,10 @@ export function CreationPanel(props: CreationPanelProps) {
       cancelled = true
     }
   }, [channels, ownedChannelId, ownedModel, promptMode, audioMode, videoMode, channelSignature])
-  /** 有模型无渠道时只补渠道，并保持用户刚选的模型不变。 */
+  /** 有模型无渠道（或 API 模型还挂在 `web:` / `cli:` 合成渠道上，#1428）时只补渠道，并保持用户刚选的模型不变。 */
+  const staleChannel = hasStaleSourceChannel(data)
   useEffect(() => {
-    if (ownedChannelId || enabled.length === 0) return
+    if ((ownedChannelId && !staleChannel) || enabled.length === 0) return
     /** 优先选择真能提供该逻辑模型的渠道。 */
     const provider = ownedModel ? channelIdForLogical(enabled, ownedModel) : undefined
     const target = provider ? enabled.find((c) => c.id === provider) : enabled[0]
@@ -185,7 +187,7 @@ export function CreationPanel(props: CreationPanelProps) {
     onEventRef.current({ type: 'setChannel', channelId: target.id })
     if (ownedModel) onEventRef.current({ type: 'setModel', model: ownedModel })
     // 依赖口径与上一条兜底一致：用稳定的 `channelSignature` 而不是每次新建的 `enabled`
-  }, [ownedChannelId, ownedModel, enabled, channelSignature])
+  }, [ownedChannelId, ownedModel, enabled, channelSignature, staleChannel])
   /** 面板实际展示的渠道 / 模型：节点自身优先，其次解析链兜底 */
   const shownChannelId = ownedChannelId || fallback?.channelId || ''
   const shownModel = ownedModel || fallback?.model || ''

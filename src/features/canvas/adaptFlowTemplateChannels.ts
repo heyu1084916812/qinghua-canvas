@@ -1,6 +1,7 @@
 import type { CanvasFlowTemplate } from '../../domain/canvas/flowTemplates/types'
 import type { Channel } from '../../domain/project/channel'
 import { channelIdForLogical, panelModelOptions, toLogicalName } from '../../domain/project/modelCatalog'
+import { hasStaleSourceChannel, isGenerationSource } from '../../domain/canvas/model/generationSource'
 import { parseWebModelId } from '../../domain/shared/webChannels'
 
 function pickFallbackModelForCategory(
@@ -36,11 +37,15 @@ export function adaptFlowTemplateForChannels(
     const rawModel = typeof data.model === 'string' ? data.model.trim() : ''
     const rawChannelId = typeof data.channelId === 'string' ? data.channelId.trim() : ''
     const source = typeof data.source === 'string' ? data.source : ''
+    /** API 模型挂在 `web:` / `cli:` 合成渠道上是切来源留下的残渣（#1428），照常按模型重新对齐渠道 */
+    const staleChannel = hasStaleSourceChannel({ model: rawModel, channelId: rawChannelId, source: isGenerationSource(data.source) ? data.source : undefined })
+    /** 走到下面的都是 API 模型：残留的 `source: 'web'` 一并改回 API */
+    const sourceFix = source === 'web' ? { source: 'api' } : {}
     if (
       parseWebModelId(rawModel) ||
-      rawChannelId.startsWith('web:') ||
+      (rawChannelId.startsWith('web:') && !staleChannel) ||
       rawModel.startsWith('cli:') ||
-      rawChannelId.startsWith('cli:') ||
+      (rawChannelId.startsWith('cli:') && !staleChannel) ||
       source === 'cli' ||
       source === 'workflow'
     ) {
@@ -65,7 +70,7 @@ export function adaptFlowTemplateForChannels(
       changed = true
       return {
         ...node,
-        data: { ...data, channelId: matchedChannelId, model: normalized } as unknown as typeof node.data,
+        data: { ...data, ...sourceFix, channelId: matchedChannelId, model: normalized } as unknown as typeof node.data,
       }
     }
     const fallback = pickFallbackModelForCategory(enabled, category)
@@ -73,7 +78,7 @@ export function adaptFlowTemplateForChannels(
     changed = true
     return {
       ...node,
-      data: { ...data, channelId: fallback.channelId, model: fallback.model } as unknown as typeof node.data,
+      data: { ...data, ...sourceFix, channelId: fallback.channelId, model: fallback.model } as unknown as typeof node.data,
     }
   })
 

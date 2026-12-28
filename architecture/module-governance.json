@@ -13405,7 +13405,7 @@
       "test": [
         "src/domain/canvas/model/generationSource.test.ts"
       ],
-      "budget": 220
+      "budget": 231
     },
     {
       "module": "src/workbenches/canvas/execution/cliSourceRoute.ts",
@@ -13573,7 +13573,7 @@
       "test": [
         "src/workbenches/canvas/panels/creation/workflowsPageEntry.test.ts"
       ],
-      "budget": 185
+      "budget": 186
     },
     {
       "module": "src/workbenches/canvas/panels/creation/useCliPanelSources.ts",
