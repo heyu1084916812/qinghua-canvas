@@ -12,7 +12,8 @@ const OPTIONS = [
 /**
  * 分组跟随栏里的「连线方式」两段切换（#1431，用户 2026-12-28 确认）。
  *
- * 切到整组只补边、并把原来没连的成员在对应下游里设为隐藏 ⇒ 跑出来的结果不变；切回各自什么都不改。
+ * 切到整组只补边、并把原来没连的成员在对应下游里设为隐藏 ⇒ 跑出来的结果不变；切回各自删掉那些被隐藏的成员边，
+ * 回到切换前的样子。
  * 一条命令 = 一步撤销；切完用一句提示说清合并了多少条。
  */
 export function GroupLinkModeSwitch({ node }: { node: NodeSnapshot }) {
@@ -20,9 +21,13 @@ export function GroupLinkModeSwitch({ node }: { node: NodeSnapshot }) {
   const linkMode = groupLinkModeOf(node)
   const setLinkMode = (mode: GroupLinkMode) => {
     if (mode === linkMode) return
+    const before = store.getSnapshot().edges.length
     store.dispatch({ kind: 'group.setLinkMode', id: node.id, mode })
     if (mode === 'members') {
-      store.notify('已切回成员各自连线：连线展开为成员各自一条，各下游的隐藏状态原样保留')
+      const removed = before - store.getSnapshot().edges.length
+      store.notify(removed > 0
+        ? `已切回成员各自连线：去掉 ${removed} 条未参与的成员连线（可一步撤销）`
+        : '已切回成员各自连线：连线展开为成员各自一条')
       return
     }
     const lines = groupLinkEdges(store.getSnapshot()).filter((e) => e.source === node.id || e.target === node.id)

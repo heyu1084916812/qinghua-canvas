@@ -6,6 +6,8 @@ export interface UpstreamUse {
   total: number
   /** 关了它眼睛的下游 id（选中其中一个时，它在那里标「此处未用」） */
   hiddenBy: string[]
+  /** 连着它的全部下游 id（选中其中任一个时不再标「x/y 下游在用」，只按那个下游的视角显示） */
+  consumers: string[]
 }
 
 /** 上游 → 仍连着的下游；上游 → 关了它眼睛的下游（悬空条目不算，见下方 ⚠️） */
@@ -27,9 +29,18 @@ export function upstreamUseOf(graph: GraphSnapshot): Map<string, UpstreamUse> {
   const out = new Map<string, UpstreamUse>()
   for (const [id, by] of hiddenBy) {
     const total = consumers.get(id)?.size ?? 0
-    if (by.size < total) out.set(id, { used: total - by.size, total, hiddenBy: [...by] })
+    if (by.size < total) out.set(id, { used: total - by.size, total, hiddenBy: [...by], consumers: [...(consumers.get(id) ?? [])] })
   }
   return out
+}
+
+/**
+ * 节点框角标（#1431 第二轮实测）：没选中它的任何下游 ⇒ `partial`（「1/2 下游在用」）；
+ * 单选了隐藏它的下游 ⇒ `local`（「此处未用」）；选中了在用它的下游 ⇒ 不标，显示原样。
+ */
+export function upstreamUseBadgeOf(use: UpstreamUse, selection: readonly string[]): 'partial' | 'local' | null {
+  if (selection.length === 1 && use.hiddenBy.includes(selection[0]!)) return 'local'
+  return selection.some((id) => use.consumers.includes(id)) ? null : 'partial'
 }
 
 /**

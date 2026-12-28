@@ -556,7 +556,8 @@
       "responsibility": "从图快照推导「未参与」节点集合（所有下游都隐藏才算，#1431 方案 C）与「只被部分下游隐藏」的上游使用情况，供画布置灰与角标使用。",
       "owns": [
         "excludedNodeIds 纯函数（全部下游隐藏 / 指定下游视角 + 容器的 hiddenIds + 自家素材）",
-        "upstreamUseOf 纯函数（部分下游隐藏的上游：在用数 / 下游总数 / 隐藏它的下游）"
+        "upstreamUseOf 纯函数（部分下游隐藏的上游：在用数 / 下游总数 / 隐藏它的下游）",
+        "upstreamUseBadgeOf 纯函数（按当前选中决定标「x/y 下游在用」「此处未用」或不标）"
       ],
       "doesNotOwn": [
         "隐藏动作本身（面板写 hiddenIds / upstreamHidden）",
@@ -565,12 +566,13 @@
       "publicApi": [
         "UpstreamUse",
         "excludedNodeIds",
-        "upstreamUseOf"
+        "upstreamUseOf",
+        "upstreamUseBadgeOf"
       ],
       "test": [
         "src/domain/canvas/graph/excludedNodes.test.ts"
       ],
-      "budget": 75
+      "budget": 85
     },
     {
       "module": "src/domain/canvas/graph/groupLink.ts",
@@ -579,7 +581,7 @@
       "owns": [
         "分组连线形态读取（老数据缺省为成员各自）",
         "整组合成显示线（含全部成员边 id）",
-        "整组不变量的补齐计划与成员退出计划（边与 upstreamHidden）"
+        "整组不变量的补齐计划、切回成员各自的删边计划与成员退出计划（边与 upstreamHidden）"
       ],
       "doesNotOwn": [
         "补丁与撤销事务（见 state/commands/groupLinkPatches）",
@@ -592,13 +594,14 @@
         "groupLinkModeOf",
         "groupLinkEdges",
         "wholeGroupSyncPlan",
-        "wholeGroupLeavePlan"
+        "wholeGroupLeavePlan",
+        "wholeGroupUnmergePlan"
       ],
       "test": [
         "src/state/commands/groupLink.test.ts",
         "src/workbenches/canvas/flow/childEdges.test.ts"
       ],
-      "budget": 170
+      "budget": 190
     },
     {
       "module": "src/state/commands/groupLinkPatches.ts",

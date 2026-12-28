@@ -6,6 +6,7 @@ import {
   groupLinkModeOf,
   wholeGroupLeavePlan,
   wholeGroupSyncPlan,
+  wholeGroupUnmergePlan,
   type GroupLinkPlan,
 } from '../../domain/canvas/graph/groupLink'
 import { createId } from '../../shared/id'
@@ -112,7 +113,7 @@ export function setLinkModePatches(graph: GraphSnapshot, group: NodeSnapshot, mo
   const patches: Patch[] = [
     { op: 'patch', table: 'nodes', id: group.id, changes: { data: { ...group.data, linkMode: mode } } },
   ]
-  if (mode !== 'whole') return patches
+  if (mode !== 'whole') return [...patches, ...groupLinkPlanPatches(graph, wholeGroupUnmergePlan(graph, group.id))]
   const flagged = {
     ...graph,
     nodes: graph.nodes.map((n) => (n.id === group.id ? ({ ...n, data: { ...n.data, linkMode: mode } } as NodeSnapshot) : n)),

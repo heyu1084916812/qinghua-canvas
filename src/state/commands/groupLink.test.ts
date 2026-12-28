@@ -58,12 +58,22 @@ describe('分组整组连线（#1431）', () => {
     expect(groupLinkEdges(base())).toEqual([])
   })
 
-  it('切回成员各自：边与隐藏原样保留（无损）', () => {
+  it('切回成员各自：删掉补出来的隐藏边与隐藏记录 ⇒ 回到切换前（用户第二轮实测）', () => {
     const whole = run(base(), { kind: 'group.setLinkMode', id: 'G', mode: 'whole' }).next
     const back = run(whole, { kind: 'group.setLinkMode', id: 'G', mode: 'members' }).next
-    expect(pairs(back)).toEqual(pairs(whole))
-    expect(hiddenOf(back, 'd2')).toEqual(['c2', 'c3'])
+    expect(pairs(back)).toEqual(pairs(base()))
+    for (const id of ['c1', 'c2', 'c3', 'd1', 'd2']) expect(hiddenOf(back, id)).toEqual([])
     expect(groupLinkEdges(back)).toEqual([])
+  })
+
+  it('切回成员各自：整组期间在某个下游隐藏的成员，那条边也一起去掉；没隐藏的保留', () => {
+    let g = run(base(), { kind: 'group.setLinkMode', id: 'G', mode: 'whole' }).next
+    // 在海报 d1 里关掉 c3 的眼睛
+    const d1 = g.nodes.find((n) => n.id === 'd1')!
+    g = { ...g, nodes: g.nodes.map((n) => (n.id === 'd1' ? { ...d1, data: { ...d1.data, upstreamHidden: ['c3'] } } : n)) }
+    const back = run(g, { kind: 'group.setLinkMode', id: 'G', mode: 'members' }).next
+    expect(pairs(back)).toEqual(['c1>d1', 'c1>d2', 'c2>d1', 'u>c1'])
+    expect(hiddenOf(back, 'd1')).toEqual([])
   })
 
   it('整组下从组端点逐个成员拉线：第一个补齐其余并隐藏，后续「再连一次」= 取消隐藏 ⇒ 全部参与', () => {

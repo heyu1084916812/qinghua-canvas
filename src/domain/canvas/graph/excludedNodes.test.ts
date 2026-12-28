@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { GraphSnapshot } from '../model/graph'
 import type { Edge } from '../model/edge'
 import type { NodeSnapshot } from '../model/node'
-import { excludedNodeIds, upstreamUseOf } from './excludedNodes'
+import { excludedNodeIds, upstreamUseBadgeOf, upstreamUseOf } from './excludedNodes'
 
 function node(over: Partial<NodeSnapshot> & { id: string; type: NodeSnapshot['type'] }): NodeSnapshot {
   return {
@@ -82,7 +82,14 @@ describe('excludedNodeIds · 画布「未参与」集合（#1160）', () => {
       [edge('up', 'a'), edge('up', 'b')],
     )
     expect(excludedNodeIds(g).has('up')).toBe(false)
-    expect(upstreamUseOf(g).get('up')).toEqual({ used: 1, total: 2, hiddenBy: ['a'] })
+    const use = upstreamUseOf(g).get('up')!
+    expect(use).toEqual({ used: 1, total: 2, hiddenBy: ['a'], consumers: ['a', 'b'] })
+    // 角标：常态「1/2 下游在用」；选中隐藏它的 a ⇒「此处未用」；选中在用它的 b ⇒ 不标（用户第二轮实测）
+    expect(upstreamUseBadgeOf(use, [])).toBe('partial')
+    expect(upstreamUseBadgeOf(use, ['other'])).toBe('partial')
+    expect(upstreamUseBadgeOf(use, ['a'])).toBe('local')
+    expect(upstreamUseBadgeOf(use, ['b'])).toBeNull()
+    expect(upstreamUseBadgeOf(use, ['a', 'b'])).toBeNull()
     expect(excludedNodeIds(g, 'a').has('up')).toBe(true)
     expect(excludedNodeIds(g, 'b').has('up')).toBe(false)
   })
@@ -110,7 +117,7 @@ describe('excludedNodeIds · 画布「未参与」集合（#1160）', () => {
       ],
       [edge('up', 'a'), { ...edge('up', 'a'), id: 'up->a:2', targetPort: 'ref' } as Edge, edge('up', 'c')],
     )
-    expect(upstreamUseOf(g).get('up')).toEqual({ used: 1, total: 2, hiddenBy: ['a'] })
+    expect(upstreamUseOf(g).get('up')).toEqual({ used: 1, total: 2, hiddenBy: ['a'], consumers: ['a', 'c'] })
   })
 
   /**

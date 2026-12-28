@@ -10,7 +10,7 @@ import {
   type ResizeCorner,
 } from '../../../domain/canvas/nodeSpecs/resizeLock'
 import { useCanvasStore, useSelection } from '../storeContext'
-import type { UpstreamUse } from '../../../domain/canvas/graph/excludedNodes'
+import { upstreamUseBadgeOf, type UpstreamUse } from '../../../domain/canvas/graph/excludedNodes'
 import styles from './NodeFrame.module.css'
 
 export type ResizePhase = 'begin' | 'move' | 'end'
@@ -373,13 +373,16 @@ export function NodeFrame(props: NodeFrameProps) {
 }
 
 /**
- * 只被部分下游隐藏的上游（#1431 方案 C，用户 2026-12-28 确认）：常态标「1/2 下游在用」；
- * 只选中一个下游、且正是它隐藏了这个上游 ⇒ 按它的视角标「此处未用」并淡出（框改虚线，见样式）。
+ * 只被部分下游隐藏的上游（#1431 方案 C，用户 2026-12-28 确认，第二轮实测修正）：
+ * - 常态（没选中它的任何一个下游）标「1/2 下游在用」；
+ * - 选中了它的某个下游：那个下游隐藏了它 ⇒ 标「此处未用」并淡出（框改虚线，见样式）；
+ *   那个下游在用它 ⇒ **不标**，显示原样（用户：「上游是显示的话，那个节点不用出现下游使用的提示，直接原图即可」）。
  * 只有这类节点订阅选中，其它节点不因选中变化重渲染。
  */
 function UpstreamUseBadge({ use }: { use: UpstreamUse }) {
-  const selection = useSelection()
-  const local = selection.length === 1 && use.hiddenBy.includes(selection[0]!)
+  const badge = upstreamUseBadgeOf(use, useSelection())
+  if (!badge) return null
+  const local = badge === 'local'
   return (
     <span
       className={local ? styles.disabledBadge : `${styles.disabledBadge} ${styles.useBadgePartial}`}

@@ -12,7 +12,8 @@ import { canConnect } from './canConnect'
  *   只是画布把「成员 ↔ 同一个外部节点」的多条边合成**一条从组端点出发的线**，
  *   并维持一条不变量：每个成员都连着组的每个外部端点；不想要的成员在对应下游里是「隐藏」。
  *
- * 这样两种形态互切是无损的：A→B 只补边并把原来没连的成员设为隐藏，结果不变；B→A 什么都不用改。
+ * A→B 只补边并把原来没连的成员设为隐藏，结果不变；B→A 删掉那些「连着但被隐藏」的成员边并清掉隐藏记录，
+ * 回到切换前的样子（用户 2026-12-28 第二轮实测：切回各自后还留着未参与的那条线，不合理）。
  */
 export type GroupLinkMode = 'members' | 'whole'
 
@@ -126,6 +127,25 @@ export function wholeGroupSyncPlan(
   for (const m of opts.onlyMember ? [opts.onlyMember] : members) {
     for (const o of outs.values()) tryAdd(m, o.target, o.sourcePort, o.targetPort, o.target, m)
     for (const i of ins.values()) tryAdd(i.source, m, i.sourcePort, i.targetPort, m, i.source)
+  }
+  return plan
+}
+
+/**
+ * 整组切回成员各自：成员与组外节点之间、在消费者里被隐藏的边删掉，对应隐藏记录一并清掉。
+ * 组内互连的边、没被隐藏的边都不动。
+ */
+export function wholeGroupUnmergePlan(graph: GraphLike, groupId: string): GroupLinkPlan {
+  const plan = emptyPlan()
+  const inGroup = new Set(membersOf(graph, groupId))
+  for (const e of graph.edges) {
+    if (inGroup.has(e.source) === inGroup.has(e.target)) continue
+    const hidden = hiddenOf(graph, plan, e.target)
+    if (!hidden.includes(e.source)) continue
+    plan.remove.push(e.id)
+    /* 同一对节点还有别的口（多端口）连着时，隐藏记录要留给那些边 */
+    const others = graph.edges.some((x) => x.id !== e.id && x.source === e.source && x.target === e.target && !plan.remove.includes(x.id))
+    if (!others) plan.upstreamHidden.set(e.target, hidden.filter((id) => id !== e.source))
   }
   return plan
 }
