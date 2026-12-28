@@ -72,7 +72,11 @@ export function SettingsLiveCanvasPreview({
       ctx.clearRect(0, 0, w, h)
 
       const computed = getComputedStyle(document.documentElement)
-      const edgeColor = computed.getPropertyValue('--edge').trim() || '#75757d'
+      /* 与画布连线同源（#1429）：选了预设 / 自定义色时根元素写了 `--canvas-edge-color`，否则回落主题令牌 */
+      const edgeColor =
+        computed.getPropertyValue('--canvas-edge-color').trim() ||
+        computed.getPropertyValue('--edge').trim() ||
+        '#75757d'
       const accentColor = computed.getPropertyValue('--accent').trim() || '#efefef'
 
       const leftRect = leftNodeRef.current?.getBoundingClientRect()
@@ -136,7 +140,10 @@ export function SettingsLiveCanvasPreview({
       ctx.lineWidth = prefs.edgeWidth
       ctx.strokeStyle = edgeColor
       ctx.setLineDash([])
+      ctx.save()
+      ctx.globalAlpha = prefs.edgeOpacity
       traceEdge()
+      ctx.restore()
 
       ctx.save()
       ctx.globalAlpha = shouldFlow ? 0.92 : 0.48
@@ -182,6 +189,9 @@ export function SettingsLiveCanvasPreview({
   }, [
     prefs.edgeStyle,
     prefs.edgeWidth,
+    prefs.edgeColor,
+    prefs.edgeCustomColor,
+    prefs.edgeOpacity,
     shouldFlow,
     theme,
     compact,

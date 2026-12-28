@@ -5,6 +5,12 @@
  * 全部字段经过容错归一化，坏值或旧版本缺失字段安全回落默认值。
  */
 
+import {
+  DEFAULT_EDGE_APPEARANCE,
+  normalizeEdgeAppearance,
+  type EdgeColorChoice,
+} from './edgeAppearance'
+
 export type CanvasEdgeStyle = 'bezier' | 'step' | 'straight'
 export type CanvasWheelMode = 'zoom' | 'pan'
 export type CanvasPanMode = 'space-or-middle' | 'middle-only'
@@ -39,6 +45,7 @@ export const DEFAULT_BENTO_ORDER: readonly BentoCardId[] = [
 ]
 
 export const EDGE_WIDTH_PRESETS = [1, 1.5, 2.2, 3] as const
+
 export const SPLIT_RATIO_PRESETS: readonly ExternalSplitRatio[] = [50, 60, 66, 70]
 export const BATCH_EXPORT_NAMINGS: readonly BatchExportNaming[] = [
   '{序号}_{节点名}',
@@ -53,6 +60,12 @@ export interface WorkspacePrefs {
   edgeWidth: number
   /** 运行中节点连线是否展示流动虚线动效 */
   edgeFlowAnim: boolean
+  /** 连线颜色：跟随主题 / 六个预设 / 自定义（#1429） */
+  edgeColor: EdgeColorChoice
+  /** 自定义连线颜色（`#rrggbb`，浅深两套主题共用）；只在 `edgeColor === 'custom'` 时生效 */
+  edgeCustomColor: string
+  /** 常态连线透明度 0.2–1；选中 / 相关 / 运行中的线不受影响 */
+  edgeOpacity: number
   /** 滚轮行为：直接缩放（鼠标） / 平移（触控板，配合 Ctrl 缩放） */
   wheelMode: CanvasWheelMode
   /** 拖动画布方式：空格+左键或中键 / 仅中键 */
@@ -87,6 +100,7 @@ export const DEFAULT_WORKSPACE_PREFS: Readonly<WorkspacePrefs> = {
   edgeStyle: 'bezier',
   edgeWidth: 1.5,
   edgeFlowAnim: true,
+  ...DEFAULT_EDGE_APPEARANCE,
   wheelMode: 'zoom',
   panMode: 'space-or-middle',
   snapGuides: true,
@@ -148,6 +162,7 @@ export function normalizeWorkspacePrefs(raw: unknown): WorkspacePrefs {
       typeof src.edgeFlowAnim === 'boolean'
         ? src.edgeFlowAnim
         : DEFAULT_WORKSPACE_PREFS.edgeFlowAnim,
+    ...normalizeEdgeAppearance(src),
     wheelMode: WHEEL_MODES.has(String(src.wheelMode))
       ? (src.wheelMode as CanvasWheelMode)
       : DEFAULT_WORKSPACE_PREFS.wheelMode,

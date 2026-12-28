@@ -20141,6 +20141,62 @@
         "scripts/check-spacing-ladder.mjs"
       ],
       "budget": 70
+    },
+    {
+      "module": "src/domain/ui/edgeAppearance.ts",
+      "owner": "ui-prefs",
+      "responsibility": "定义连线颜色预设、自定义色与常态透明度的纯类型、默认值、归一化、根 CSS 覆盖值与画布底对比度计算（#1429）。",
+      "owns": [
+        "连线颜色选项与透明度夹紧归一化",
+        "「跟随主题」不覆盖、预设引用成对令牌的 CSS 取值规则",
+        "常态线叠加透明度后与画布底的对比度"
+      ],
+      "doesNotOwn": [
+        "localStorage 读写与根元素 CSS 变量写入",
+        "设置页控件渲染与取色弹层"
+      ],
+      "publicApi": [
+        "EDGE_COLOR_PRESETS",
+        "EdgeColorPreset",
+        "EdgeColorChoice",
+        "EDGE_COLOR_LABELS",
+        "EDGE_OPACITY_MIN",
+        "EDGE_OPACITY_MAX",
+        "EDGE_OPACITY_STEP",
+        "EDGE_CONTRAST_WARN",
+        "EdgeAppearance",
+        "DEFAULT_EDGE_APPEARANCE",
+        "clampEdgeOpacity",
+        "normalizeEdgeAppearance",
+        "edgeColorCss",
+        "edgeContrastOnCanvas"
+      ],
+      "test": [
+        "src/domain/ui/edgeAppearance.test.ts"
+      ],
+      "budget": 160
+    },
+    {
+      "module": "src/features/settings/EdgeColorRows.tsx",
+      "owner": "settings-ui",
+      "responsibility": "渲染「节点连线外观」里的连线颜色色块、自定义取色入口、对比度提示与常态透明度滑块（#1429）。",
+      "owns": [
+        "连线颜色八颗色块与自定义取色触发",
+        "常态透明度滑块与读数",
+        "当前画布底上的对比度提示"
+      ],
+      "doesNotOwn": [
+        "偏好持久化 store 与根 CSS 变量同步",
+        "颜色归一化与对比度算法"
+      ],
+      "publicApi": [
+        "EdgeColorRows",
+        "edgeSwatchFill"
+      ],
+      "test": [
+        "src/features/settings/EdgeColorRows.test.ts"
+      ],
+      "budget": 200
     }
   ]
 }

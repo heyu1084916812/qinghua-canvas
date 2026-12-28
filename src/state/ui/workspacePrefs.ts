@@ -4,6 +4,7 @@ import {
   normalizeWorkspacePrefs,
   type WorkspacePrefs,
 } from '../../domain/ui/workspacePrefs'
+import { edgeColorCss } from '../../domain/ui/edgeAppearance'
 
 /**
  * 工作区交互、连线粗细/样式、启动分屏与批量导出偏好（模块级响应式 store，#1374 / #1377）。
@@ -28,6 +29,14 @@ function applyRootAttributes(prefs: WorkspacePrefs): void {
   if (!root || typeof root.setAttribute !== 'function') return
   root.setAttribute('data-edge-style', prefs.edgeStyle)
   root.setAttribute('data-edge-flow', prefs.edgeFlowAnim ? 'on' : 'off')
+  root.setAttribute('data-edge-color', prefs.edgeColor)
+  /* 连线颜色与透明度（#1429）：「跟随主题」不写值，样式回落到 `--edge` / `--edge-highlight` */
+  const color = edgeColorCss(prefs)
+  if (color.color) root.style?.setProperty('--canvas-edge-color', color.color)
+  else root.style?.removeProperty('--canvas-edge-color')
+  if (color.highlight) root.style?.setProperty('--canvas-edge-color-highlight', color.highlight)
+  else root.style?.removeProperty('--canvas-edge-color-highlight')
+  root.style?.setProperty('--canvas-edge-opacity', String(prefs.edgeOpacity))
   root.style?.setProperty('--canvas-edge-width', `${prefs.edgeWidth}px`)
   root.style?.setProperty(
     '--canvas-edge-width-highlight',

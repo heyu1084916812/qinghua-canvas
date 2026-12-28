@@ -135,6 +135,14 @@
   /* 连线（§6.14）：常态 #C9C9D1 1.5px / 高亮 2px */
   --edge: #c9c9d1;
   --edge-highlight: #171716;
+  /* 连线颜色预设（#1429，全局设置「连线颜色」）：浅 / 深两套成对维护。
+     选了预设时常态线与高亮线同用这一个色；「跟随主题」时仍走上面两个令牌。 */
+  --edge-preset-graphite: #7c7c86;
+  --edge-preset-blue: #5b7fd6;
+  --edge-preset-green: #4f9a6c;
+  --edge-preset-amber: #c08a2e;
+  --edge-preset-rose: #cc6680;
+  --edge-preset-violet: #8a74d2;
 
   /* 节点端点（§6.14）：**取与画布相反的对比色**，两套主题各自给一个（用户 2026-09-19）。
      端点圆心落在节点边框上、半个圆悬在画布背景上，它不是「面板」而是**交互控件**，
@@ -633,6 +641,12 @@
   /* 连线：常态提亮到能在深底上看清，高亮翻成近白（与 --accent 同一套反转） */
   --edge: #5b5b5b;
   --edge-highlight: #efefef;
+  --edge-preset-graphite: #9a9aa3;
+  --edge-preset-blue: #7f9fe6;
+  --edge-preset-green: #6cc08d;
+  --edge-preset-amber: #d9a84f;
+  --edge-preset-rose: #e48aa2;
+  --edge-preset-violet: #a693ea;
 
   /* 端点：深底上翻成浅色（与 --accent 同一套反转），这样才是「对比色」；
      深色下若沿用亮色那个近黑值，就正好和画布背景融成一片。 */

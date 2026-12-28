@@ -258,6 +258,42 @@
   outline-offset: 2px;
 }
 
+/* 连线颜色（#1429）：色块一排，下面一行对比度读数，整组右对齐 */
+.edgeColorRight {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  min-width: 0;
+}
+
+.edgeContrastWarn {
+  color: var(--warn);
+}
+
+/* 常态透明度（#1429）：原生滑块 + 等宽读数 */
+.edgeOpacityControl {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.edgeOpacityRange {
+  width: 160px;
+  margin: 0;
+  accent-color: var(--text-1);
+  cursor: pointer;
+}
+
+.edgeOpacityValue {
+  width: 40px;
+  text-align: right;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+
 .ghostOutlineBtn {
   height: 28px;
   padding: 0 12px;

@@ -5,6 +5,8 @@ import {
   type CanvasPanMode,
   type CanvasWheelMode,
 } from '../../domain/ui/workspacePrefs'
+import { EDGE_COLOR_LABELS } from '../../domain/ui/edgeAppearance'
+import { EdgeColorRows } from './EdgeColorRows'
 import {
   getWorkspacePrefs,
   patchWorkspacePrefs,
@@ -53,14 +55,15 @@ export function CanvasFeelSettings() {
     getWorkspacePrefs,
     getWorkspacePrefs,
   )
-
   return (
     <>
       <section className={styles.card} data-canvas-edge-prefs>
         <div className={styles.cardRow}>
           <span className={styles.cardHeading}>① 节点连线外观（右侧画布实时联动）</span>
           <span className={styles.monoMeta}>
-            {prefs.edgeWidth.toFixed(1)}px · {EDGE_STYLE_SHORT[prefs.edgeStyle]}
+            {prefs.edgeWidth.toFixed(1)}px · {EDGE_STYLE_SHORT[prefs.edgeStyle]} ·{' '}
+            {EDGE_COLOR_LABELS[prefs.edgeColor]}
+            {prefs.edgeOpacity < 1 ? ` · ${Math.round(prefs.edgeOpacity * 100)}%` : ''}
           </span>
         </div>
 
@@ -111,6 +114,8 @@ export function CanvasFeelSettings() {
             ))}
           </SegTrack>
         </div>
+
+        <EdgeColorRows />
 
         <div className={styles.cardRow}>
           <div className={styles.rowText}>

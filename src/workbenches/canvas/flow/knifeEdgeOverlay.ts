@@ -23,7 +23,10 @@ export function createKnifeEdgeOverlay(surface: HTMLElement, edges: ReturnType<t
     const key = path.getAttribute('class') ?? ''
     if (!palette.has(key)) {
       const css=getComputedStyle(path); pixel.clearRect(0,0,1,1);pixel.fillStyle=css.stroke;pixel.fillRect(0,0,1,1)
-      palette.set(key,[...Array.from(pixel.getImageData(0,0,1,1).data,v=>v/255),parseFloat(css.strokeWidth)])
+      /* 常态透明度（#1429）：上下文是默认的预乘 alpha，颜色要乘上 stroke-opacity 再交给着色器 */
+      const o=Number.parseFloat(css.strokeOpacity);const a=Number.isFinite(o)?Math.min(1,Math.max(0,o)):1
+      const [r,g,b,alpha]=Array.from(pixel.getImageData(0,0,1,1).data,v=>v/255)
+      palette.set(key,[r*a,g*a,b*a,alpha*a,parseFloat(css.strokeWidth)])
     }
     attrs.push(...palette.get(key)!)
   }

@@ -16,7 +16,8 @@
 
 .edge {
   fill: none;
-  stroke: var(--edge);
+  stroke: var(--canvas-edge-color, var(--edge));
+  stroke-opacity: var(--canvas-edge-opacity, 1);
   stroke-width: 1.5;
   stroke-linecap: round;
 }

@@ -18,7 +18,7 @@
 /* 可连接：高亮色虚线；不可连接（`invalid`）：危险色 */
 .draft {
   fill: none;
-  stroke: var(--edge-highlight);
+  stroke: var(--canvas-edge-color-highlight, var(--edge-highlight));
   stroke-width: 1.5px;
   stroke-dasharray: 5 4;
   pointer-events: none;
