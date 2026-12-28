@@ -24,6 +24,8 @@ export const SPACING_LADDER_SCOPES = Object.freeze([
   'src/features/settings',
   'src/pages/SettingsPage',
   'src/app/GlobalSettingsOverlay.module.css',
+  // #1436：Agent 对话面板
+  'src/workbenches/canvas/panels/AgentPanel',
 ])
 
 export function isOnLadder(px) {

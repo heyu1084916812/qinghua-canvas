@@ -80,10 +80,15 @@ describe('AgentQueuePanel', () => {
     expect(renderQueue({ turns: [] })).toBe('')
   })
 
-  it('首条排队项顶部不画分隔线，只在相邻排队项之间保留分隔线', () => {
+  /*
+   * #1436（用户 2026-12-29 按样稿确认）：Agent 面板里的单边分隔线全部去掉，行与行靠间距分组。
+   * 原断言「相邻排队项之间保留 1px 分隔线」是去框前的规则，随样稿一起改成「不画线、列表有 4px 间距」。
+   */
+  it('排队项之间不画分隔线，靠列表间距分开（#1436）', () => {
     const css = fs.readFileSync(new URL('./AgentQueuePanel.module.css', import.meta.url), 'utf8')
     const baseBlock = css.match(/\.queueItem\s*\{[^}]*\}/)?.[0] ?? ''
     expect(baseBlock).not.toContain('border-top')
-    expect(css).toMatch(/\.queueItem\s*\+\s*\.queueItem\s*\{[^}]*border-top:\s*1px solid var\(--stroke\)/)
+    expect(css).not.toMatch(/\.queueItem\s*\+\s*\.queueItem\s*\{[^}]*border-top:\s*1px solid/)
+    expect(css).toMatch(/\.queueList\s*\{[^}]*gap:\s*4px/)
   })
 })

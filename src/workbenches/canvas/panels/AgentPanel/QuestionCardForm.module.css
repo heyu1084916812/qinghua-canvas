@@ -8,7 +8,7 @@
   /* 约 360–420px：大屏 400px；矮视口按 50vh 收，避免卡片头被对话区顶出 */
   max-height: min(400px, 50vh);
   margin: var(--space-2) 0;
-  border: 1px solid var(--stroke);
+  border: 1px solid transparent;
   border-radius: var(--radius-node);
   background: var(--bg-surface);
   color: var(--text-1);
@@ -29,7 +29,7 @@
 .headTitle {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
 }
 
 .pager {
@@ -124,7 +124,7 @@
   box-sizing: border-box;
   width: 100%;
   min-height: 34px;
-  padding: 5px var(--space-2);
+  padding: 4px var(--space-2);
   border: 1px solid transparent;
   border-radius: var(--radius-control);
   background: transparent;
@@ -137,13 +137,13 @@
 }
 
 .option:hover:not(:disabled) {
-  background: var(--bg-hover);
+  background: var(--agent-ctl, var(--bg-hover));
 }
 
 .option[aria-pressed='true'],
 .freeRow[data-filled='true'] {
-  border-color: var(--stroke);
-  background: var(--bg-selected);
+  border-color: transparent;
+  background: var(--agent-ctl-hover, var(--bg-selected));
 }
 
 .letter {
@@ -153,17 +153,18 @@
   justify-content: center;
   width: 20px;
   height: 20px;
-  border: 1px solid var(--stroke);
+  border: 1px solid transparent;
   border-radius: 6px;
   color: var(--text-2);
   font-size: 11px;
   font-weight: var(--fw-title);
   line-height: 1;
+  background: var(--agent-ctl, var(--bg-hover));
 }
 
 .option[aria-pressed='true'] .letter,
 .freeRow[data-filled='true'] .letter {
-  border-color: var(--accent);
+  border-color: transparent;
   background: var(--accent);
   color: var(--accent-text);
 }
@@ -214,15 +215,14 @@
   flex: 0 0 auto;
   justify-content: flex-end;
   gap: var(--space-2);
-  padding: var(--space-2) var(--space-3);
-  border-top: 1px solid var(--stroke);
+  padding: 0 var(--space-3) var(--space-3);
 }
 
 .skip,
 .submit {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   height: 30px;
   padding: 0 var(--space-3);
   border-radius: var(--radius-control);
@@ -233,8 +233,8 @@
 }
 
 .skip {
-  border: 1px solid var(--stroke);
-  background: transparent;
+  border: 1px solid transparent;
+  background: var(--agent-ctl, var(--bg-hover));
   color: var(--text-1);
 }
 
@@ -249,8 +249,8 @@
 }
 
 .submit:disabled {
-  border-color: var(--stroke);
-  background: var(--bg-hover);
+  border-color: transparent;
+  background: var(--agent-ctl, var(--bg-hover));
   color: var(--text-3);
   cursor: not-allowed;
 }
@@ -263,4 +263,13 @@
 .enterHint {
   font-size: var(--fs-chip);
   opacity: 0.8;
+}
+
+/* 去框后：选项悬停时字母块再往前一档；「跳过」是动作按钮，悬停往前一档（#1436） */
+.option:hover:not(:disabled) .letter {
+  background: var(--agent-ctl-hover, var(--bg-selected));
+}
+
+.skip:hover:not(:disabled) {
+  background: var(--agent-ctl-hover, var(--bg-selected));
 }

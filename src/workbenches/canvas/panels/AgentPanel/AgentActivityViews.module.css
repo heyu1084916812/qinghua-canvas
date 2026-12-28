@@ -1,7 +1,7 @@
 .activity {
   flex: 0 0 auto;
   min-width: 0;
-  padding: 5px var(--space-1) 6px;
+  padding: 4px var(--space-1) 8px;
 }
 
 .activityOpen {
@@ -9,9 +9,8 @@
 }
 
 .activityDuration {
-  margin-bottom: 9px;
-  padding-bottom: 7px;
-  border-bottom: 1px solid var(--stroke);
+  margin-bottom: 12px;
+  padding-bottom: 0;
   color: var(--text-3);
   font-size: var(--fs-chip);
   line-height: 1.4;
@@ -19,7 +18,7 @@
 }
 
 .activityIntent {
-  margin-bottom: 7px;
+  margin-bottom: 8px;
   color: var(--text-1);
   font-size: var(--fs-label);
   line-height: 1.65;
@@ -69,7 +68,7 @@
   min-width: 0;
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   min-height: 22px;
 }
 
@@ -139,10 +138,10 @@
 }
 
 .activityProcessBody {
-  padding: var(--space-2);
-  border: 1px solid var(--stroke);
+  padding: var(--space-3);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-subtle);
+  background: var(--bg-surface);
   color: var(--text-1);
   font-size: var(--fs-chip);
   line-height: 1.55;
@@ -226,11 +225,11 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 5px;
-  padding: 8px 9px;
-  border: 1px solid var(--stroke);
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid transparent;
   border-radius: var(--radius-node);
-  background: var(--bg-subtle);
+  background: var(--bg-surface);
 }
 
 .runTasksHead {
@@ -238,7 +237,7 @@
   display: grid;
   grid-template-columns: 8px minmax(0, 1fr) auto;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   color: var(--text-1);
   font-size: var(--fs-chip);
   font-weight: var(--fw-title);
@@ -285,7 +284,7 @@
   display: grid;
   grid-template-columns: 14px minmax(0, 1fr) auto auto;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   min-height: 25px;
   color: var(--text-2);
   font-size: var(--fs-chip);
@@ -293,7 +292,6 @@
 }
 
 .runTaskRow + .runTaskRow {
-  border-top: 1px solid var(--stroke);
 }
 
 .runTaskIcon {

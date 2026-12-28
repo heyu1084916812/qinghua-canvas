@@ -37,8 +37,8 @@
   height: 30px;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 0 10px;
+  gap: 4px;
+  padding: 0 12px;
   border: 1px solid var(--stroke);
   border-radius: var(--radius-control);
   background: var(--bg-surface);
@@ -159,16 +159,16 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 6px;
+  gap: 8px;
   margin-bottom: 4px;
 }
 
 .welcomeSceneBtn {
   height: 28px;
   padding: 0 12px;
-  border: 1px solid var(--stroke);
+  border: 1px solid transparent;
   border-radius: var(--radius-pill);
-  background: var(--bg-subtle);
+  background: transparent;
   color: var(--text-2);
   font-family: var(--font-sans);
   font-size: var(--fs-chip);
@@ -219,8 +219,8 @@
   height: 218px;
   padding: 20px 20px 16px;
   border-radius: 22px;
-  border: 1px solid var(--stroke);
-  background: var(--bg-subtle);
+  border: 1px solid transparent;
+  background: var(--bg-surface);
   box-shadow: var(--shadow-float);
   display: flex;
   flex-direction: column;
@@ -237,7 +237,7 @@
 .welcomeCard[data-card-pos='active'] {
   z-index: 4;
   opacity: 1;
-  border-color: var(--stroke);
+  border-color: transparent;
   background: var(--bg-surface);
   transform: translateX(-10px) translateY(0) rotate(-2.5deg) scale(1);
 }
@@ -277,7 +277,7 @@
   font-weight: 700;
   color: var(--text-3);
   opacity: 0.38;
-  margin-bottom: 10px;
+  margin-bottom: 12px;
 }
 
 .welcomeCardText {
@@ -306,9 +306,9 @@
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   height: 30px;
-  padding: 0 13px;
+  padding: 0 12px;
   border: none;
   border-radius: var(--radius-pill);
   background: var(--control-inverse-bg);
@@ -329,7 +329,7 @@
 .welcomeDeckControls {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   margin-top: 2px;
 }
 
@@ -337,9 +337,9 @@
   width: 26px;
   height: 26px;
   padding: 0;
-  border: 1px solid var(--stroke);
+  border: 1px solid transparent;
   border-radius: 50%;
-  background: var(--bg-subtle);
+  background: transparent;
   color: var(--text-2);
   display: inline-flex;
   align-items: center;
@@ -355,7 +355,7 @@
 .welcomeDots {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
 }
 
 .welcomeDot {
@@ -402,7 +402,7 @@
 }
 
 .msgRuntime {
-  margin-bottom: 5px;
+  margin-bottom: 4px;
   color: var(--text-3);
   font-size: var(--fs-chip);
   font-variant-numeric: tabular-nums;
@@ -544,10 +544,10 @@
 }
 
 .steerPending {
-  padding: 6px 8px;
-  border: 1px solid var(--stroke);
+  padding: 8px 12px;
+  border: 1px solid transparent;
   border-radius: var(--radius-node);
-  background: var(--bg-subtle);
+  background: var(--bg-surface);
   color: var(--text-2);
   font-size: var(--fs-chip);
   line-height: 1.45;

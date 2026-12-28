@@ -88,3 +88,19 @@
   outline: 2px solid var(--focus-ring);
   outline-offset: -2px;
 }
+
+/*
+ * Agent 面板里「卡片上的控件」底色（#1436，用户 2026-12-29 按样稿确认）。
+ * 分层：面板底 --bg-app → 卡片 --bg-surface → 卡里的控件 --agent-ctl → 控件悬停 --agent-ctl-hover。
+ * 深色往亮走（#2a2a2a / #333），浅色往深走（#f5f5f5 / #ececec）；挂在根上，portal 出去的浮层也拿得到，
+ * 其它文件一律写 var(--agent-ctl, var(--bg-hover)) 带兜底。
+ */
+:global(:root) {
+  --agent-ctl: var(--bg-subtle);
+  --agent-ctl-hover: var(--bg-hover);
+}
+
+:global(:root[data-theme='dark']) {
+  --agent-ctl: var(--bg-hover);
+  --agent-ctl-hover: var(--bg-selected);
+}

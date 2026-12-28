@@ -20,23 +20,22 @@
   justify-content: space-between;
   gap: var(--space-2);
   padding-bottom: var(--space-2);
-  border-bottom: 1px solid var(--stroke);
 }
 
 .topTitle {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   font-size: var(--fs-label);
   font-weight: 600;
   color: var(--text-1);
 }
 
 .countPill {
-  padding: 1px 6px;
+  padding: 0;
   border-radius: var(--radius-pill);
-  background: var(--bg-subtle);
-  border: 1px solid var(--stroke);
+  background: transparent;
+  border: 0;
   font-size: 11px;
   font-weight: 600;
   color: var(--text-2);
@@ -53,17 +52,17 @@
   align-items: center;
   gap: 3px;
   height: 24px;
-  padding: 0 7px;
-  border: 1px solid var(--stroke);
+  padding: 0 8px;
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: transparent;
+  background: var(--agent-ctl, var(--bg-hover));
   color: var(--text-2);
   font-size: 11.5px;
   cursor: pointer;
 }
 
 .linkBtn:hover {
-  background: var(--bg-hover);
+  background: var(--agent-ctl-hover, var(--bg-selected));
   color: var(--text-1);
 }
 
@@ -98,11 +97,11 @@
 .composer {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: var(--space-2);
-  border: 1px solid var(--stroke);
+  gap: 8px;
+  padding: 0;
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-subtle);
+  background: transparent;
 }
 
 .chipRow {
@@ -115,9 +114,9 @@
 .kindChip {
   height: 22px;
   padding: 0 8px;
-  border: 1px solid var(--stroke);
+  border: 1px solid transparent;
   border-radius: var(--radius-pill);
-  background: var(--bg-surface);
+  background: transparent;
   color: var(--text-2);
   font-size: 11.5px;
   cursor: pointer;
@@ -139,7 +138,7 @@
 
 .kindChipActive {
   background: var(--bg-selected);
-  border-color: var(--stroke-strong);
+  border-color: transparent;
   color: var(--text-1);
   font-weight: 600;
 }
@@ -147,10 +146,10 @@
 .textarea {
   width: 100%;
   box-sizing: border-box;
-  padding: 6px 8px;
-  border: 1px solid var(--stroke);
+  padding: 8px;
+  border: 1px solid transparent;
   border-radius: 7px;
-  background: var(--bg-surface);
+  background: var(--agent-ctl, var(--bg-hover));
   color: var(--text-1);
   font-family: var(--font-sans);
   font-size: 12.5px;
@@ -160,7 +159,8 @@
 }
 
 .textarea:focus {
-  border-color: var(--stroke-focus);
+  border-color: transparent;
+  box-shadow: inset 0 0 0 1px var(--stroke-focus);
 }
 
 .composerFoot {
@@ -186,7 +186,7 @@
   align-items: center;
   gap: 4px;
   height: 26px;
-  padding: 0 10px;
+  padding: 0 12px;
   border: none;
   border-radius: 7px;
   background: var(--accent);
@@ -224,7 +224,7 @@
 .filterTab {
   flex: 1 1 0;
   height: 26px;
-  padding: 0 6px;
+  padding: 0 8px;
   border: 1px solid transparent;
   border-radius: 7px;
   background: transparent;
@@ -241,7 +241,7 @@
 
 .filterTabActive {
   background: var(--bg-selected);
-  border-color: var(--stroke);
+  border-color: transparent;
   color: var(--text-1);
   font-weight: 600;
 }
@@ -267,11 +267,11 @@
 .card {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 9px 10px;
-  border: 1px solid var(--stroke);
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid transparent;
   border-radius: 8px;
-  background: var(--bg-subtle);
+  background: var(--agent-ctl, var(--bg-hover));
 }
 
 .cardMuted {
@@ -290,7 +290,7 @@
 .keyTag,
 .usageTag,
 .overrideTag {
-  padding: 1px 6px;
+  padding: 1px 8px;
   border-radius: 5px;
   font-size: 10.5px;
   line-height: 1.45;
@@ -298,8 +298,8 @@
 }
 
 .scopeTag {
-  background: var(--bg-surface);
-  border: 1px solid var(--stroke);
+  background: transparent;
+  border: 1px solid transparent;
   color: var(--text-2);
 }
 
@@ -311,13 +311,13 @@
 }
 
 .kindTag {
-  background: var(--bg-hover);
+  background: transparent;
   color: var(--text-2);
 }
 
 .keyTag {
   font-family: var(--font-mono);
-  background: var(--bg-surface);
+  background: transparent;
   color: var(--text-3);
 }
 
@@ -345,32 +345,32 @@
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 5px;
+  gap: 4px;
 }
 
 .editBox {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
 }
 
 .miniBtn,
 .miniBtnPrimary {
   height: 22px;
-  padding: 0 7px;
+  padding: 0 8px;
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  border: 1px solid var(--stroke);
+  border: 1px solid transparent;
   border-radius: 5px;
-  background: var(--bg-surface);
+  background: transparent;
   color: var(--text-2);
   font-size: 11px;
   cursor: pointer;
 }
 
 .miniBtn:hover:not(:disabled) {
-  background: var(--bg-hover);
+  background: var(--agent-ctl-hover, var(--bg-selected));
   color: var(--text-1);
 }
 
@@ -409,7 +409,7 @@
 .headerMemBtn {
   position: relative;
   height: 26px;
-  padding: 0 6px;
+  padding: 0 8px;
   display: inline-flex;
   align-items: center;
   gap: 3px;
@@ -429,7 +429,7 @@
 
 .headerMemBtnOpen {
   background: var(--bg-selected);
-  border-color: var(--stroke);
+  border-color: transparent;
   color: var(--text-1);
 }
 

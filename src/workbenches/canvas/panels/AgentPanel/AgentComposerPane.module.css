@@ -9,7 +9,7 @@
   flex-direction: column;
   gap: var(--space-2);
   padding: var(--space-2);
-  border: 1px solid var(--stroke);
+  border: 1px solid transparent;
   border-radius: var(--radius-node);
   background: var(--bg-surface);
   /* 供工具条按输入框宽度收缩（联网按钮窄宽度只留图标，#1235） */
@@ -124,4 +124,9 @@
   height: 10px;
   border-radius: 50%;
   border: 1.5px solid var(--text-3);
+}
+
+/* 输入框聚焦：1px 内描边，与设置页输入框同一条规则（#1425 / #1436） */
+.composer:focus-within {
+  box-shadow: inset 0 0 0 1px var(--stroke-focus);
 }

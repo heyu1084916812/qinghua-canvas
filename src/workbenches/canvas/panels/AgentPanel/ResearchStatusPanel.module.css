@@ -2,8 +2,8 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 10px;
-  border: 1px solid var(--stroke);
+  padding: 12px;
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
   background: var(--bg-surface);
 }
@@ -37,10 +37,10 @@
 
 .query {
   max-width: 100%;
-  padding: 2px 6px;
+  padding: 0;
   overflow: hidden;
   border-radius: 999px;
-  background: var(--bg-subtle);
+  background: transparent;
   color: var(--text-2);
   font-size: 10px;
   line-height: 1.5;
@@ -57,7 +57,7 @@
   display: grid;
   grid-template-columns: minmax(72px, auto) 48px minmax(0, 1fr);
   align-items: baseline;
-  gap: 6px;
+  gap: 8px;
   min-width: 0;
   color: var(--text-3);
   font-size: 10px;

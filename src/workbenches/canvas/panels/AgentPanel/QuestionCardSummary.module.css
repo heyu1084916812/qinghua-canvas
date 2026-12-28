@@ -14,12 +14,12 @@
 .summaryToggle {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   height: 28px;
   padding: 0 var(--space-2);
-  border: 1px solid var(--stroke);
+  border: 1px solid transparent;
   border-radius: var(--radius-pill);
-  background: var(--bg-subtle);
+  background: transparent;
   color: var(--text-2);
   font: inherit;
   font-size: var(--fs-chip);
@@ -53,7 +53,7 @@
   width: min(100%, 360px);
   margin: 0;
   padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--stroke);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
   background: var(--bg-surface);
   list-style: none;

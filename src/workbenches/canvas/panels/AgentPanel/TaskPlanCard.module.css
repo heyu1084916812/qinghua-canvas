@@ -2,13 +2,13 @@
   flex: 0 0 auto;
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: var(--space-3);
   box-sizing: border-box;
   min-width: 0;
-  padding: var(--space-2) var(--space-3) var(--space-3);
-  border: 1px solid var(--stroke);
+  padding: var(--space-3);
+  border: 1px solid transparent;
   border-radius: var(--radius-node);
-  background: var(--bg-subtle);
+  background: var(--bg-surface);
 }
 
 .srOnly {
@@ -126,11 +126,10 @@
   grid-template-columns: 20px minmax(0, 1fr) auto;
   align-items: flex-start;
   gap: var(--space-2);
-  padding: 6px 0;
+  padding: 4px 0;
 }
 
 .step + .step {
-  border-top: 1px solid var(--stroke);
 }
 
 .markDone,
@@ -162,8 +161,8 @@
 }
 
 .markActive {
-  border: 1px solid var(--stroke);
-  background: var(--bg-surface);
+  border: 1px solid transparent;
+  background: var(--agent-ctl, var(--bg-hover));
   color: var(--text-1);
 }
 
@@ -231,11 +230,11 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
-  padding: var(--space-2);
-  border: 1px solid var(--stroke-focus);
+  padding: var(--space-3);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-surface);
-  box-shadow: var(--shadow-float);
+  background: var(--agent-ctl, var(--bg-hover));
+  box-shadow: none;
 }
 
 .reviewCopy {
@@ -266,10 +265,10 @@
   align-items: center;
   gap: var(--space-1);
   padding: 0 var(--space-3);
-  border: 1px solid var(--stroke);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-surface);
-  color: var(--text-1);
+  background: var(--control-inverse-bg);
+  color: var(--control-inverse-text);
   font: inherit;
   font-size: var(--fs-chip);
   font-weight: 600;
@@ -277,7 +276,8 @@
 }
 
 .advanceButton:hover:not(:disabled) {
-  background: var(--bg-hover);
+  background: var(--control-inverse-bg-hover);
+  color: var(--control-inverse-text-hover);
 }
 
 .advanceButton:focus-visible {
@@ -297,8 +297,8 @@
 .confirmTag,
 .softTag {
   align-self: start;
-  padding: 2px 5px;
-  border: 1px solid var(--stroke);
+  padding: 0;
+  border: 0;
   border-radius: var(--radius-pill);
   color: var(--text-2);
   font-size: 10px;

@@ -9,10 +9,10 @@
   display: grid;
   grid-template-columns: 12px minmax(0, 1fr) auto;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   min-width: 0;
   min-height: 24px;
-  padding: 0 6px;
+  padding: 0 8px;
   border-radius: 6px;
   color: var(--text-2);
   font-size: var(--fs-chip);
@@ -40,9 +40,9 @@
   min-height: 24px;
   margin-top: 2px;
   padding: 0 8px;
-  border: 1px solid var(--stroke);
+  border: 1px solid transparent;
   border-radius: 999px;
-  background: transparent;
+  background: var(--agent-ctl, var(--bg-hover));
   color: var(--text-2);
   font-size: var(--fs-chip);
   cursor: pointer;

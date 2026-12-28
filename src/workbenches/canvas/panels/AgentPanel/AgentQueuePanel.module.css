@@ -2,11 +2,11 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 6px 8px;
-  border: 1px solid var(--stroke);
+  gap: 4px;
+  padding: 8px 12px;
+  border: 1px solid transparent;
   border-radius: var(--radius-node);
-  background: var(--bg-subtle);
+  background: var(--bg-surface);
 }
 
 .queueHead {
@@ -31,7 +31,7 @@
   min-width: 0;
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   padding: 2px 0;
   font: inherit;
   font-size: var(--fs-label);
@@ -59,11 +59,12 @@
   align-self: flex-end;
   min-height: 26px;
   padding: 0 8px;
-  border: 1px solid var(--stroke);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
   font: inherit;
   font-size: var(--fs-chip);
   color: var(--text-1);
+  background: var(--agent-ctl, var(--bg-hover));
 }
 
 .queueToggle:hover,
@@ -88,13 +89,12 @@
   display: grid;
   grid-template-columns: 18px minmax(0, 1fr) auto;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   padding: 4px 0;
 
 }
 
 .queueItem + .queueItem {
-  border-top: 1px solid var(--stroke);
 }
 
 .queueIndex {
@@ -138,7 +138,7 @@
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  padding: 0 5px;
+  padding: 0 4px;
   font: inherit;
   font-size: var(--fs-chip);
   white-space: nowrap;
@@ -204,7 +204,7 @@
   width: min(360px, 100%);
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
   padding: 8px;
   border: 1px solid var(--stroke);
   border-radius: var(--radius-node);
@@ -218,10 +218,10 @@
   resize: vertical;
   min-height: 44px;
   max-height: 88px;
-  padding: 7px 8px;
-  border: 1px solid var(--stroke);
+  padding: 8px;
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-surface);
+  background: var(--agent-ctl, var(--bg-hover));
   color: var(--text-1);
   font: inherit;
   font-size: var(--fs-label);
@@ -229,8 +229,9 @@
 }
 
 .queueEditInput:focus-visible {
-  outline: 1px solid var(--stroke-focus);
+  outline: none;
   outline-offset: 1px;
+  box-shadow: inset 0 0 0 1px var(--stroke-focus);
 }
 
 .queueEditActions {
@@ -246,7 +247,7 @@
   align-items: center;
   gap: 4px;
   padding: 0 8px;
-  border: 1px solid var(--stroke);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
   background: transparent;
   color: var(--text-2);
@@ -288,4 +289,14 @@
     filter: blur(0);
     transform: translateY(0) scale(1);
   }
+}
+
+/* 去框后：「继续」「取消」是动作按钮，平时一档底色，悬停再往前一档（#1436） */
+.queueResume:hover,
+.queueEditCancel:hover:not(:disabled) {
+  background: var(--agent-ctl-hover, var(--bg-selected));
+}
+
+.queueEditCancel {
+  background: var(--agent-ctl, var(--bg-hover));
 }

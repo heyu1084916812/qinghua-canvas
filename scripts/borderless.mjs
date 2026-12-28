@@ -30,6 +30,8 @@ export const BORDERLESS_SCOPES = Object.freeze([
   'src/workbenches/canvas/panels/PromptLibraryModal.module.css',
   'src/workbenches/canvas/panels/AssetMenu.module.css',
   'src/workbenches/canvas/panels/AssetHistoryMenu.module.css',
+  // #1436：Agent 对话面板
+  'src/workbenches/canvas/panels/AgentPanel',
 ])
 
 /** `文件名（不含 .module.css）::选择器` → 理由 */
@@ -78,6 +80,19 @@ export const BORDER_ALLOW = Object.freeze({
   'CollectionCardView::.collectionDrawerThumb': '抽屉里的素材缩略图框',
   'EmotionBox::.preview': '情绪面板人物预览图框',
   'AssetHistoryMenu::.thumb': '历史素材缩略图框',
+  // —— #1436 Agent 对话面板 ——
+  'AgentPanel::.panel': 'Agent 浮动模式外壳：画布工作区浮层（§3.3）',
+  'AgentPanel::.library': '素材库选择浮层外壳',
+  'AgentConversationMessages::.jumpLatest': '悬在消息流上的「回到最新」浮钮，底下是任意消息',
+  'AgentQueuePanel::.queueMenu': '排队项菜单浮层外壳',
+  'AgentQueuePanel::.queueEditPopover': '排队项编辑浮层外壳',
+  'CanvasMemoryDrawer::.drawer': '长期记忆抽屉浮层外壳',
+  'CanvasPixelCatPet::.ctxPanel': '像素猫右键菜单浮层外壳',
+  'ResearchSourcesDrawer::.drawer': '调研来源抽屉浮层外壳',
+  'SkillMenu::.menu': '技能库浮层外壳',
+  'SkillMenu::.createMenu': '技能库「新建」下拉浮层外壳',
+  'SkillMenu::.cardTag': '叠在技能卡图片上的「图片 / 文本」角标',
+  'TaskPlanCard::.markPending': '执行计划「待开始」空心圆：状态图标外形',
 })
 
 /** 不许划单边分隔线的区域（#1425 起：全局设置） */
@@ -86,6 +101,8 @@ export const SIDE_LINE_SCOPES = Object.freeze([
   'src/pages/SettingsPage',
   'src/pages/HostingPage/HostingPage.module.css',
   'src/app/GlobalSettingsOverlay.module.css',
+  // #1436：Agent 对话面板
+  'src/workbenches/canvas/panels/AgentPanel',
 ])
 
 /** 单边线白名单：线本身就是内容 */
