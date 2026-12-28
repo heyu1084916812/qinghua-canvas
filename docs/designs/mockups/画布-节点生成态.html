@@ -1,0 +1,866 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>轻画 · 画布节点生成态（现状复刻 + 新方案样稿）</title>
+<style>
+  /* ===== 令牌：直接复制自 src/ui/tokens.css（浅 / 深两套），样稿不自造色 ===== */
+  :root {
+    --bg-canvas: #ffffff; --bg-app: #f5f5f5; --bg-surface: #ffffff; --bg-subtle: #f5f5f5;
+    --bg-hover: #ececec; --bg-selected: #e2e2e2;
+    --node-fill: #ffffff; --node-inset: #ffffff; --node-control: #dfdfdf; --node-control-hover: #d5d5d5;
+    --node-border: #d7d7d7; --node-border-inner: #d0d0d0;
+    --stroke: #e2e2e2; --stroke-strong: #cccccc;
+    --canvas-tone: #f0efed; --canvas-dot: #dad8d4;
+    --text-1: #171717; --text-2: #6f6f6f; --text-3: #9a9a9a;
+    --accent: #171716; --accent-text: #ffffff; --stroke-focus: #171716; --focus-ring: #5b67d6;
+    --success: #2f7d5a; --warn: #9a6424; --danger: #b4473a;
+    --success-soft: #e7f3ee; --warn-soft: #f7eedb; --danger-soft: #f8e6e3;
+    --node-glass-bg: rgba(20, 22, 26, 0.76); --node-glass-text: #ffffff;
+    --wave-bar-idle: #c4c4ca; --wave-bar-active: #171716;
+    --radius-node: 14px; --radius-node-inner: 13px; --radius-control: 10px; --radius-pill: 999px;
+    --font-sans: "PingFang SC", "Segoe UI Variable Text", "Microsoft YaHei UI", sans-serif;
+    --font-mono: "Cascadia Code", "Consolas", "SF Mono", monospace;
+    --fs-body: 14px; --fs-title: 14px; --fw-title: 500; --fs-label: 13px; --fs-chip: 12px; --fw-chip: 600;
+    --dur-hover: 120ms; --dur-panel: 200ms; --dur-lightbox: 240ms;
+    --ease-out: ease-out; --ease-panel: cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  [data-theme='dark'] {
+    --bg-canvas: #161616; --bg-app: #1a1a1a; --bg-surface: #222222; --bg-subtle: #1f1f1f;
+    --bg-hover: #2a2a2a; --bg-selected: #333333;
+    --node-fill: #222222; --node-inset: #222222; --node-control: #2b2b2b; --node-control-hover: #353535;
+    --node-border: #353535; --node-border-inner: #3e3e3e;
+    --stroke: #3a3a3a; --stroke-strong: #4d4d4d;
+    --canvas-tone: #161616; --canvas-dot: #303030;
+    --text-1: #efefef; --text-2: #a2a2a2; --text-3: #767676;
+    --accent: #efefef; --accent-text: #161616; --stroke-focus: #efefef; --focus-ring: #8f9bf5;
+    --success: #57c08a; --warn: #d8a44c; --danger: #e8776a;
+    --success-soft: #17342a; --warn-soft: #362914; --danger-soft: #3a1f1d;
+    --node-glass-bg: rgba(16, 18, 22, 0.74); --node-glass-text: #f4f5f7;
+    --wave-bar-idle: #47474e; --wave-bar-active: #efefef;
+  }
+
+  /* ===== 文档外壳（与既有样稿同一写法：不加框、实色底分层） ===== */
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    font-family: var(--font-sans); background: var(--bg-app); color: var(--text-1);
+    font-size: 14px; line-height: 1.7;
+  }
+  button { font: inherit; color: inherit; }
+  .top {
+    position: sticky; top: 0; z-index: 20; background: var(--bg-app);
+    max-width: 1360px; margin: 0 auto; padding: 16px 32px;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  }
+  .top h1 { margin: 0; font-size: 20px; font-weight: 600; line-height: 1.4; }
+  .top .sub { font-size: 13px; color: var(--text-2); }
+  .top nav { display: flex; gap: 4px; flex-wrap: wrap; }
+  .top nav a {
+    font-size: 13px; color: var(--text-2); text-decoration: none; padding: 4px 8px; border-radius: 8px;
+  }
+  .top nav a:hover { background: var(--bg-hover); color: var(--text-1); }
+  .tools { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 13px; color: var(--text-2); }
+  .seg { display: inline-flex; padding: 2px; gap: 2px; border-radius: 10px; background: var(--bg-surface); }
+  .seg button {
+    height: 28px; padding: 0 12px; border: 0; border-radius: 8px; background: transparent;
+    cursor: pointer; font-size: 13px; color: var(--text-2); white-space: nowrap;
+  }
+  .seg button:hover { color: var(--text-1); }
+  .seg button.on { background: var(--bg-selected); color: var(--text-1); font-weight: 600; }
+  .wrap { max-width: 1360px; margin: 0 auto; padding: 0 32px 48px; }
+  section.doc { background: var(--bg-surface); border-radius: 12px; padding: 24px; margin-bottom: 16px; }
+  .doc h2 { margin: 0 0 8px; font-size: 18px; font-weight: 600; line-height: 1.5; }
+  .doc h3 { margin: 24px 0 8px; font-size: 15px; font-weight: 600; line-height: 1.5; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+  .doc h3 .muted { font-weight: 400; font-size: 13px; }
+  .doc p { margin: 0 0 8px; }
+  .doc ul, .doc ol { margin: 0 0 8px; padding-left: 20px; }
+  .doc li { margin: 4px 0; }
+  .muted { color: var(--text-2); }
+  .small { font-size: 13px; }
+  code {
+    font-family: var(--font-mono); font-size: 12px;
+    background: var(--bg-subtle); padding: 1px 4px; border-radius: 4px; overflow-wrap: anywhere;
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; margin: 8px 0 12px; line-height: 1.6; }
+  th, td { text-align: left; vertical-align: top; padding: 8px; }
+  th { font-weight: 600; color: var(--text-2); background: var(--bg-subtle); white-space: nowrap; }
+  tbody tr:nth-child(even) td { background: var(--bg-subtle); }
+  .tag {
+    display: inline-block; padding: 0 8px; border-radius: 999px; font-size: 12px; line-height: 20px;
+    background: var(--bg-selected); color: var(--text-1); white-space: nowrap; font-weight: 600;
+  }
+  .tag.rec { background: var(--accent); color: var(--accent-text); }
+  .note { background: var(--bg-subtle); border-radius: 8px; padding: 12px 16px; margin: 8px 0; font-size: 13px; }
+  .iss {
+    display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 4px;
+    border-radius: 999px; background: var(--danger-soft); color: var(--danger); font-size: 11px; font-weight: 700; line-height: 1;
+  }
+  .issues { list-style: none; padding: 0 !important; display: grid; gap: 8px; }
+  .issues li { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 8px; margin: 0 !important; }
+  .issues li .iss { margin-top: 3px; }
+  .dirs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 8px 0 16px; }
+  .dir {
+    border-radius: 10px; background: var(--bg-subtle); padding: 16px; cursor: pointer; border: 0; text-align: left;
+    display: flex; flex-direction: column; gap: 4px;
+  }
+  .dir b { font-size: 15px; display: flex; align-items: center; gap: 8px; }
+  .dir span { font-size: 13px; color: var(--text-2); line-height: 1.6; }
+  .dir.on { background: var(--bg-selected); }
+  .demos { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 12px; align-items: center; }
+  .demo {
+    height: 28px; padding: 0 12px; border: 0; border-radius: 999px; cursor: pointer; font-size: 13px;
+    background: var(--bg-subtle); white-space: nowrap;
+  }
+  .demo:hover { background: var(--bg-hover); }
+  .demo.on { background: var(--accent); color: var(--accent-text); font-weight: 600; }
+  .demo.run { background: var(--accent); color: var(--accent-text); font-weight: 600; }
+  .demo.run:hover { opacity: .88; }
+  .sep { width: 1px; height: 16px; background: var(--stroke); margin: 0 4px; }
+
+  /* ===== 画布舞台 ===== */
+  .stage {
+    background-color: var(--canvas-tone);
+    background-image: radial-gradient(var(--canvas-dot) 1px, transparent 1.2px);
+    background-size: 20px 20px;
+    border-radius: 10px; padding: 16px 24px 16px;
+    display: flex; flex-wrap: wrap; gap: 24px 32px; align-items: flex-start;
+  }
+  .cell { display: flex; flex-direction: column; gap: 8px; }
+  .nwrap { position: relative; margin-top: 26px; }
+  .nhead {
+    position: absolute; left: 0; right: 0; bottom: calc(100% + 4px); height: 22px;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 2px;
+  }
+  .ntitle { font-size: var(--fs-title); font-weight: var(--fw-title); color: var(--text-1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .npx { font-size: var(--fs-chip); font-weight: var(--fw-chip); color: var(--text-3); line-height: 1; white-space: nowrap; }
+  .cap { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; font-size: 12px; color: var(--text-2); max-width: 100%; }
+  .cap b { font-weight: 600; color: var(--text-1); margin-right: 4px; }
+  .kind-label { width: 100%; font-size: 13px; font-weight: 600; color: var(--text-2); margin: 0 0 -16px; }
+
+  /* ===== 节点外框（NodeFrame.module.css） ===== */
+  .frame {
+    position: relative; background: var(--node-fill); border: 1px solid var(--node-border);
+    border-radius: var(--radius-node); user-select: none;
+  }
+  .media {
+    position: relative; width: 100%; height: 100%; overflow: hidden;
+    background: var(--node-inset); border-radius: var(--radius-node-inner);
+    display: flex; align-items: center; justify-content: center;
+  }
+  /* 现状外框 */
+  .f-cur-queued { border-style: dashed; border-color: var(--warn); }
+  .f-cur-err { border-color: var(--danger); box-shadow: 0 0 0 2px color-mix(in srgb, var(--danger) 24%, transparent); }
+  /* 新方案外框：排队保留虚线但改中性色；失败只换描边色，不向外扩 */
+  .f-queued { border-style: dashed; border-color: var(--stroke-strong); }
+  .f-err { border-color: var(--danger); }
+
+  /* ===== 示意素材（这是“图片内容”，不是 UI 色，两套主题下不变） ===== */
+  .pic, .vid { position: absolute; inset: 0; }
+  .pic {
+    background:
+      radial-gradient(circle at 72% 30%, #f7dcae 0 9%, rgba(247, 220, 174, 0) 22%),
+      linear-gradient(180deg, #92b2d2 0%, #c9d7e4 52%, #7d927b 53%, #4f6a55 78%, #34493b 100%);
+  }
+  .vid {
+    background:
+      radial-gradient(ellipse at 30% 70%, rgba(255, 196, 140, .55), rgba(255, 196, 140, 0) 45%),
+      linear-gradient(160deg, #2b3a55 0%, #4c5a7a 45%, #9a7f72 100%);
+  }
+  .vid-badge {
+    position: absolute; right: 8px; bottom: 8px; height: 22px; padding: 0 8px; display: inline-flex; align-items: center; gap: 4px;
+    border-radius: 999px; background: var(--node-glass-bg); color: var(--node-glass-text);
+    font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums;
+  }
+  .glyph { color: var(--text-3); opacity: .55; display: flex; }
+  /* 状态层在时，视频播放读数让位（与现状一致：有覆盖层时不出素材操作） */
+  .media:has(.a-layer:not(.a-done), .b-center, .c-overlay) .vid-badge { display: none; }
+
+  /* ===== 提示词节点本体（PromptNodeView.module.css） ===== */
+  .p-body {
+    position: relative; width: 100%; height: 100%; padding: 16px 0 12px; display: flex; flex-direction: column;
+    font-size: var(--fs-body); line-height: 1.65; color: var(--text-1);
+  }
+  .p-text { flex: 1 1 auto; min-height: 0; overflow: hidden; padding: 0 16px; white-space: pre-wrap; word-break: break-word; transition: opacity var(--dur-panel) var(--ease-out); }
+  .p-text.dim { opacity: .45; }
+  .p-text.hide { opacity: 0; }
+  .p-footer { flex: none; min-height: 22px; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 16px 0; }
+  .p-count { font-size: var(--fs-label); color: var(--text-3); font-weight: 600; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .p-count.run { color: var(--text-2); gap: 5px; }
+  .p-done { font-size: 12px; font-weight: 600; color: var(--success); display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; animation: fadeLate 1800ms var(--ease-out) forwards; }
+
+  /* ===== 音频胶囊（AudioCapsulePlayer.module.css） ===== */
+  .capsule { position: absolute; inset: 0; display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: var(--bg-surface); }
+  .playBtn { width: 44px; height: 44px; flex: 0 0 44px; border-radius: var(--radius-control); border: 1px solid var(--stroke); background: var(--bg-subtle); display: inline-flex; align-items: center; justify-content: center; color: var(--text-1); }
+  .cap-body { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 6px; }
+  .cap-top { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .cap-title { flex: 1 1 auto; min-width: 0; font-size: var(--fs-label); font-weight: 600; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cap-badge { padding: 1px 5px; border-radius: 4px; background: var(--bg-subtle); border: 1px solid var(--stroke); color: var(--text-2); font-size: 10px; font-weight: 700; line-height: 1.25; }
+  .cap-time { font-family: var(--font-mono); font-size: 11px; line-height: 1; color: var(--text-2); font-variant-numeric: tabular-nums; }
+  .wave { width: 100%; height: 24px; display: flex; align-items: center; gap: 2px; }
+  .wave i { flex: 1 1 0; min-width: 2px; border-radius: 999px; background: var(--wave-bar-idle); }
+  .wave i.on { background: var(--wave-bar-active); }
+  .wave.faint { opacity: .5; }
+  /* 现状：音频空态 */
+  .au-empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 12px; }
+  .au-lead { display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--text-2); }
+  .au-lead span { font-size: var(--fs-label); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .au-up { height: 28px; padding: 0 12px; border: 1px solid var(--stroke); border-radius: 999px; background: var(--bg-surface); font-size: 12px; font-weight: 500; flex: none; }
+
+  /* ================================================================
+     现状复刻：逐条照抄 GenerationNodeView / PromptNodeView / AudioNodeView 的 CSS
+     ================================================================ */
+  .c-overlay {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 12px;
+    background: color-mix(in srgb, var(--node-inset) 76%, transparent);
+  }
+  .c-running { display: flex; flex-direction: column; align-items: center; gap: 8px; animation: cRise var(--dur-panel) var(--ease-out); }
+  .c-orbit { position: relative; width: 34px; height: 34px; border-radius: 999px; animation: cBreathe 2.4s ease-in-out infinite; }
+  .c-orbit::before { content: ''; position: absolute; inset: 0; border-radius: 999px; border: 3px solid var(--stroke); }
+  .c-orbit::after {
+    content: ''; position: absolute; inset: 0; border-radius: 999px; border: 3px solid transparent;
+    border-top-color: var(--accent); border-left-color: var(--accent); animation: spin 1.1s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  }
+  .c-runText { font-size: var(--fs-label); color: var(--text-2); font-variant-numeric: tabular-nums; }
+  @keyframes cBreathe {
+    0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 22%, transparent); }
+    50% { transform: scale(1.06); box-shadow: 0 0 0 6px transparent; }
+  }
+  @keyframes cRise { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .c-qpill {
+    display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 999px;
+    background: color-mix(in srgb, var(--warn) 16%, transparent); border: 1px solid color-mix(in srgb, var(--warn) 46%, transparent);
+    color: var(--warn); font-size: var(--fs-label); font-weight: var(--fw-chip); white-space: nowrap;
+  }
+  .c-qdot { width: 6px; height: 6px; border-radius: 999px; background: var(--warn); animation: cQPulse 1.6s ease-in-out infinite; }
+  @keyframes cQPulse { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
+  .c-errBox { display: flex; flex-direction: column; align-items: center; gap: 8px; max-width: 100%; }
+  .c-errText { font-size: var(--fs-label); font-weight: var(--fw-title); color: var(--danger); text-align: center; overflow-wrap: anywhere; }
+  .c-dismiss { height: 24px; padding: 0 10px; border: 1px solid var(--stroke-strong); border-radius: 999px; background: var(--bg-surface); color: var(--text-1); font-size: 11px; font-weight: 500; cursor: pointer; flex: none; }
+  /* 现状：提示词 */
+  .c-pq { position: absolute; inset: 0; z-index: 4; display: flex; align-items: center; justify-content: center; padding: 12px; background: color-mix(in srgb, var(--node-inset) 76%, transparent); }
+  .c-prun {
+    position: absolute; inset: 0 0 28px 0; z-index: 2; display: flex; flex-direction: column; gap: 10px; padding: 12px; overflow: hidden;
+    background: color-mix(in srgb, var(--node-inset) 86%, transparent); backdrop-filter: blur(2px);
+  }
+  .c-skrow { display: flex; align-items: center; gap: 5px; flex: none; }
+  .c-skbar {
+    height: 10px; border-radius: 999px;
+    background: linear-gradient(90deg, color-mix(in srgb, var(--text-1) 7%, transparent) 25%, color-mix(in srgb, var(--text-1) 14%, transparent) 50%, color-mix(in srgb, var(--text-1) 7%, transparent) 75%);
+    background-size: 200% 100%; animation: cSkel 1.6s ease-in-out infinite;
+  }
+  @keyframes cSkel { 0% { background-position: 100% 0; } 100% { background-position: -100% 0; } }
+  .caret { display: inline-block; width: 2px; height: 15px; border-radius: 1px; background: var(--accent); flex: none; vertical-align: -2px; animation: caret .95s steps(1) infinite; }
+  @keyframes caret { 0%, 55% { opacity: 1; } 56%, 100% { opacity: .15; } }
+  .p-footer.busy { position: relative; z-index: 3; }
+  /* 现状：音频 */
+  .c-au-ov { position: absolute; inset: 0; z-index: 3; display: flex; align-items: center; justify-content: center; padding: 0 12px; background: color-mix(in srgb, var(--bg-surface) 88%, transparent); backdrop-filter: blur(4px); }
+  .c-au-row { display: inline-flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%; }
+  .c-au-orbit { width: 16px; height: 16px; border-radius: 999px; border: 2px solid var(--stroke); border-top-color: var(--accent); border-left-color: var(--accent); animation: spin 1s linear infinite; flex: none; }
+  .c-au-text { font-size: var(--fs-label); color: var(--text-1); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .c-au-qdot { width: 6px; height: 6px; border-radius: 999px; background: var(--warn); flex: none; }
+  .c-au-qtext { font-size: var(--fs-label); font-weight: 600; color: var(--warn); white-space: nowrap; }
+  .c-au-err { font-size: var(--fs-label); font-weight: 500; color: var(--danger); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .c-au-dismiss { flex: none; height: 22px; padding: 0 8px; border: 1px solid var(--stroke-strong); border-radius: 999px; background: var(--bg-surface); font-size: 11px; }
+  .c-au-ring { animation: cAudioRing 2.4s ease-in-out infinite; }
+  @keyframes cAudioRing { 0%, 100% { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent); } 50% { box-shadow: inset 0 0 0 2px var(--accent); } }
+
+  /* ================================================================
+     方向 A · 光带 + 进度线（推荐）
+     只有两个元素在动：.a-sweep 与 .a-fill.indet，都只改 transform
+     ================================================================ */
+  .a-layer {
+    --a-sweep: color-mix(in srgb, var(--text-1) 6%, transparent);
+    --a-track: color-mix(in srgb, var(--text-1) 8%, transparent);
+    position: absolute; inset: 0; z-index: 3; pointer-events: none; overflow: hidden; border-radius: inherit;
+  }
+  .on-media .a-layer {
+    --a-sweep: color-mix(in srgb, var(--node-inset) 42%, transparent);
+    --a-track: color-mix(in srgb, var(--node-inset) 36%, transparent);
+  }
+  .a-veil { position: absolute; inset: 0; background: color-mix(in srgb, var(--node-inset) 50%, transparent); }
+  .a-sweep {
+    position: absolute; top: 0; bottom: 0; left: 0; width: 60%;
+    background: linear-gradient(100deg, transparent 0%, var(--a-sweep) 50%, transparent 100%);
+    transform: translateX(-100%);
+    animation: aSweep 2.6s cubic-bezier(.45, 0, .25, 1) infinite;
+  }
+  @keyframes aSweep { 0% { transform: translateX(-100%); } 75%, 100% { transform: translateX(170%); } }
+  .a-chip {
+    position: absolute; left: 8px; bottom: 10px; height: 22px; padding: 0 8px;
+    display: inline-flex; align-items: center; gap: 6px; border-radius: 999px;
+    background: var(--bg-app); color: var(--text-2);
+    font-size: var(--fs-chip); font-weight: var(--fw-chip); line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums;
+  }
+  .on-media .a-chip { background: var(--node-glass-bg); color: var(--node-glass-text); }
+  .a-chip .sub, .b-text .sub { font-weight: 500; color: var(--text-3); }
+  .on-media .a-chip .sub { color: color-mix(in srgb, var(--node-glass-text) 64%, transparent); }
+  .a-chip.done { color: var(--success); }
+  .on-media .a-chip.done { color: var(--node-glass-text); }
+  .on-media .a-chip.done svg { color: var(--success); }
+  .cdot { width: 6px; height: 6px; border-radius: 999px; background: currentColor; flex: none; opacity: .9; }
+  .a-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--a-track); overflow: hidden; }
+  .a-fill {
+    position: absolute; top: 0; bottom: 0; left: 0; width: 100%; background: var(--accent);
+    transform-origin: 0 50%; transform: scaleX(0); transition: transform 400ms var(--ease-panel);
+  }
+  .a-fill.indet { width: 36%; transform: translateX(-100%); transition: none; animation: aIndet 1.6s cubic-bezier(.45, 0, .25, 1) infinite; }
+  @keyframes aIndet { from { transform: translateX(-100%); } to { transform: translateX(280%); } }
+  .dots { display: inline-flex; gap: 3px; margin-left: 2px; }
+  .dots i { width: 3px; height: 3px; border-radius: 999px; background: currentColor; animation: dot 1.2s ease-in-out infinite; }
+  .dots i:nth-child(2) { animation-delay: .2s; }
+  .dots i:nth-child(3) { animation-delay: .4s; }
+  @keyframes dot { 0%, 100% { opacity: .25; } 40% { opacity: 1; } }
+  /* 完成过渡：进度线补满 → 层淡出；新内容 0→1 并从 1.02 收回 */
+  .enter { animation: aEnter 420ms var(--ease-panel) 80ms both; }
+  @keyframes aEnter { from { opacity: 0; transform: scale(1.02); } to { opacity: 1; transform: none; } }
+  .a-done .a-fill { transform: scaleX(1); }
+  .a-done .a-bar { animation: fadeOut 240ms var(--ease-out) 420ms forwards; }
+  .a-done .a-chip { animation: fadeLate 1800ms var(--ease-out) forwards; }
+  @keyframes fadeOut { to { opacity: 0; } }
+  @keyframes fadeLate { 0%, 78% { opacity: 1; } 100% { opacity: 0; } }
+  /* 失败：底部实色条（不加框），原因两行截断，就地重试 */
+  .a-sheet {
+    position: absolute; left: 8px; right: 8px; bottom: 8px; padding: 8px 8px 8px 12px; border-radius: var(--radius-control);
+    background: var(--danger-soft); pointer-events: auto; display: flex; flex-direction: column; gap: 4px;
+    animation: cRise var(--dur-panel) var(--ease-panel);
+  }
+  .a-sheet.fill { top: 8px; justify-content: center; }
+  .a-sheet-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+  .a-sheet-title { display: inline-flex; align-items: center; gap: 6px; color: var(--danger); font-size: var(--fs-chip); font-weight: 600; white-space: nowrap; }
+  .a-sheet-msg {
+    font-size: var(--fs-chip); line-height: 1.5; color: var(--text-1); overflow-wrap: anywhere;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .a-sheet.fill .a-sheet-msg { -webkit-line-clamp: 1; }
+  .btns { display: flex; gap: 4px; flex: none; }
+  .sbtn { height: 24px; padding: 0 10px; border: 0; border-radius: 999px; font-size: var(--fs-chip); font-weight: 600; cursor: pointer; white-space: nowrap; transition: opacity var(--dur-hover) var(--ease-out); }
+  .sbtn:hover { opacity: .88; }
+  .sbtn:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+  .sbtn.pri { background: var(--accent); color: var(--accent-text); }
+  .sbtn.sec { background: color-mix(in srgb, var(--danger) 14%, var(--danger-soft)); color: var(--danger); }
+  /* A：提示词骨架（静态，不再逐行动 background-position） */
+  .p-skel { position: absolute; left: 16px; right: 16px; top: 16px; bottom: 42px; display: flex; flex-direction: column; gap: 10px; overflow: hidden; }
+  .p-skel .row { display: flex; align-items: center; gap: 5px; flex: none; }
+  .p-skel .bar { height: 10px; border-radius: 999px; background: color-mix(in srgb, var(--text-1) 8%, transparent); }
+  /* A：音频骨架胶囊 */
+  .au-skel { position: absolute; inset: 0; display: flex; align-items: center; gap: 10px; padding: 10px 12px; }
+  .au-sq { width: 44px; height: 44px; flex: 0 0 44px; border-radius: var(--radius-control); background: var(--bg-subtle); display: flex; align-items: center; justify-content: center; color: var(--text-3); }
+  .au-b { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+  .au-status { font-size: var(--fs-label); font-weight: 600; color: var(--text-2); line-height: 1.2; white-space: nowrap; font-variant-numeric: tabular-nums; display: flex; align-items: center; gap: 4px; }
+  .au-status .sub { font-weight: 500; color: var(--text-3); }
+
+  /* ================================================================
+     方向 B · 中心环形读数
+     ================================================================ */
+  .b-veil { position: absolute; inset: 0; background: color-mix(in srgb, var(--node-inset) 72%, transparent); }
+  .b-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 12px; text-align: center; }
+  .b-inline { position: absolute; inset: 0; display: flex; align-items: center; gap: 8px; padding: 0 12px; }
+  .b-ring { position: relative; flex: none; display: flex; }
+  .b-ring svg { display: block; transform: rotate(-90deg); }
+  .b-ring.indet svg { animation: bSpin 1.1s linear infinite; }
+  @keyframes bSpin { from { transform: rotate(-90deg); } to { transform: rotate(270deg); } }
+  .b-track { stroke: color-mix(in srgb, var(--text-1) 10%, transparent); }
+  .b-ring.queued .b-track { stroke: var(--stroke-strong); stroke-dasharray: 2 5; }
+  .b-arc { stroke: var(--accent); transition: stroke-dashoffset 400ms var(--ease-panel); }
+  .b-pct { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 600; color: var(--text-1); font-variant-numeric: tabular-nums; }
+  .b-check { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--success); }
+  .b-text { font-size: var(--fs-chip); font-weight: 600; color: var(--text-2); white-space: nowrap; font-variant-numeric: tabular-nums; display: inline-flex; align-items: center; gap: 4px; }
+  .b-done { animation: fadeLate 1400ms var(--ease-out) forwards; }
+  .b-done .b-ring { animation: bPop 320ms var(--ease-panel); }
+  @keyframes bPop { from { transform: scale(.86); } to { transform: none; } }
+  .b-err-title { display: inline-flex; align-items: center; gap: 6px; color: var(--danger); font-size: var(--fs-label); font-weight: 600; }
+  .b-err-msg {
+    font-size: var(--fs-chip); line-height: 1.5; color: var(--text-2); max-width: 100%; overflow-wrap: anywhere;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .b-inline .b-err-msg { -webkit-line-clamp: 1; flex: 1 1 auto; min-width: 0; text-align: left; color: var(--danger); font-weight: 500; }
+  .b-center .sbtn.sec, .b-inline .sbtn.sec { background: var(--node-control); color: var(--text-1); }
+
+  /* ===== 减少动效：系统设置 + 应用内 data-motion='reduced' 两路兜底 ===== */
+  html[data-motion='reduced'] .a-sweep { display: none; }
+  html[data-motion='reduced'] .a-fill.indet { display: none; }
+  html[data-motion='reduced'] :is(.dots i, .caret, .c-orbit, .c-orbit::after, .c-running, .c-qdot, .c-skbar, .c-au-orbit, .c-au-ring, .b-ring.indet svg, .enter, .a-sheet, .b-done .b-ring) { animation: none; }
+  html[data-motion='reduced'] :is(.a-done, .b-done, .p-done) { display: none; }
+  html[data-motion='reduced'] :is(.a-fill, .b-arc, .p-text) { transition: none; }
+  @media (prefers-reduced-motion: reduce) {
+    .a-sweep, .a-fill.indet { display: none; }
+    .dots i, .caret, .c-orbit, .c-orbit::after, .c-running, .c-qdot, .c-skbar, .c-au-orbit, .c-au-ring, .b-ring.indet svg, .enter, .a-sheet, .b-done .b-ring { animation: none; }
+    .a-done, .b-done, .p-done { display: none; }
+    .a-fill, .b-arc, .p-text { transition: none; }
+  }
+
+  /* ===== 压力测试 ===== */
+  .stress { max-height: 460px; overflow: auto; }
+  .stress .nwrap { margin-top: 0; }
+  .fps { font-variant-numeric: tabular-nums; font-size: 13px; color: var(--text-2); }
+  .fps b { color: var(--text-1); }
+
+  @media (max-width: 1100px) { .dirs { grid-template-columns: minmax(0, 1fr); } }
+</style>
+</head>
+<body>
+<header class="top">
+  <div>
+    <h1>画布节点生成态 · 样稿</h1>
+    <div class="sub">现状复刻 → 新方案（2 个方向）→ 压力测试 → 落地要点。节点尺寸取自 <code>NODE_MINIMUMS</code> / <code>assetNodeSize</code>。</div>
+  </div>
+  <div class="tools">
+    <nav>
+      <a href="#now">现状</a><a href="#new">新方案</a><a href="#stress">压力测试</a><a href="#ship">落地要点</a>
+    </nav>
+    <span>主题</span>
+    <div class="seg" id="themeSeg"><button data-v="light" class="on">浅色</button><button data-v="dark">深色</button></div>
+    <span>动效</span>
+    <div class="seg" id="motionSeg"><button data-v="normal" class="on">正常</button><button data-v="reduced">减少动效</button></div>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- ================= 一、现状 ================= -->
+  <section class="doc" id="now">
+    <h2>一、现状（按真实代码复刻）</h2>
+    <p class="muted small">
+      来源：<code>nodes/generation/GenerationNodeView.tsx + .module.css</code>（图片与视频共用）、<code>nodes/prompt/PromptNodeView.*</code>、
+      <code>nodes/audio/AudioNodeView.*</code>、外框 <code>frame/NodeFrame.module.css</code>（<code>.queued</code> 虚线 <code>--warn</code>、<code>.errored</code> 红框 + 外扩光圈）。
+      下方节点里的读秒是活的，覆盖层颜色、尺寸、动画与代码一一对应。红色编号对应下方问题清单。
+    </p>
+    <div id="nowStage"></div>
+
+    <h3>现状问题</h3>
+    <ol class="issues small">
+      <li><span class="iss">1</span><div><b>三套各写一份，长得不一样。</b>生成、提示词、音频各自复制了一份排队与转圈 CSS：转圈 34px 与 16px 两种，遮罩一处是 <code>--node-inset 76%</code>、一处是 <code>--bg-surface 88%</code> 加模糊；音频的排队没有胶囊；提示词生成中把读秒放在底栏，图片放在正中。</div></li>
+      <li><span class="iss">2</span><div><b>排队态重复警示，而且用了警告色。</b>外框是 <code>--warn</code> 虚线，里面又是一个 <code>--warn</code> 描边胶囊。排队是正常等待，用警告色会让人以为出了问题；胶囊带 1px 描边，不符合「不加框、实色底」。</div></li>
+      <li><span class="iss">3</span><div><b>失败外框向外扩。</b><code>.errored</code> 的 <code>box-shadow: 0 0 0 2px</code> 画在节点外面，违反「画布节点禁外溢投影」（<code>.react-flow__node</code> 开着 <code>content-visibility: auto</code>，外扩部分会被裁出缺角）。失败按钮也带描边。</div></li>
+      <li><span class="iss">4</span><div><b>提示词失败时节点里看不到原因</b>，只有红框。三种节点的失败态都只有「清除 / 恢复」，没有就地重试，要回到创作面板再点一次。</div></li>
+      <li><span class="iss">5</span><div><b>大量节点同时生成时有不必要的重绘。</b><code>breathe</code> 和 <code>audioRing</code> 是无限循环地改 <code>box-shadow</code>，提示词骨架每行都在改 <code>background-position</code>，这些每帧都要重绘；提示词和音频遮罩还开了 <code>backdrop-filter: blur()</code>。另外每个运行中的节点各开一个 500ms 定时器，每次都触发整个节点视图重渲染。</div></li>
+      <li><span class="iss">6</span><div><b>只有秒数，没有进度。</b>视频渠道已经能拿到 <code>internal_progress</code>（<code>platform/channels/openaiVideo.ts</code>），但 <code>NodeViewProps</code> 只有 <code>running / queued / error</code>，进度没传到节点。</div></li>
+      <li><span class="iss">7</span><div><b>完成时没有过渡。</b>覆盖层直接消失，新图硬切出来，看不出「刚刚完成」。</div></li>
+      <li><span class="iss">8</span><div><b>音频生成中，空态文案还在遮罩下面。</b>「拖入音频，或在下方输入文案生成」和「上传音频」按钮没有按 <code>overlay ? null : 占位</code> 的规则隐藏，在 88% 遮罩和模糊下仍能看到。</div></li>
+    </ol>
+  </section>
+
+  <!-- ================= 二、新方案 ================= -->
+  <section class="doc" id="new">
+    <h2>二、新方案：统一的生成态</h2>
+    <p class="muted small">
+      四种节点共用一套状态层：排队 → 生成中（无进度 / 有进度）→ 完成过渡 → 失败。只用现有令牌；状态块一律实色底、不描边；
+      动画只改 <code>transform</code> / <code>opacity</code>，减少动效时全部停住，只留文字和静态进度。点下面两张卡切换方向。
+    </p>
+    <div class="dirs" id="dirCards">
+      <button class="dir on" data-dir="a">
+        <b>方向 A · 光带 + 进度线 <span class="tag rec">推荐</span></b>
+        <span>一道低对比光带慢慢扫过内容区，底边 2px 进度线，左下角实色状态胶囊。画面中心不被遮挡，重新生成时旧图仍能看清；进度线在 82px 高的音频和长提示词上一样适用。</span>
+      </button>
+      <button class="dir" data-dir="b">
+        <b>方向 B · 中心环形读数</b>
+        <span>在现状基础上精修：正中一个 36px 环，无进度时转一段弧，有进度时按百分比填满，下方读秒。改动小、最直观；代价是挡住画面中心，矮节点（音频）要改成横排。</span>
+      </button>
+    </div>
+
+    <h3>演示台 <span class="muted">点按钮切换四个节点的状态；「完整流程」依次走 排队 1.6s → 生成中 1.6s → 有进度 3.2s → 完成</span></h3>
+    <div class="demos" id="playBtns">
+      <button class="demo" data-st="idle">空闲</button>
+      <button class="demo" data-st="queued">排队</button>
+      <button class="demo on" data-st="running">生成中 · 无进度</button>
+      <button class="demo" data-st="progress">生成中 · 有进度</button>
+      <button class="demo" data-st="done">完成</button>
+      <button class="demo" data-st="error">失败</button>
+      <span class="sep"></span>
+      <button class="demo" id="oldToggle">保留旧图重新生成：关</button>
+      <button class="demo run" id="flowBtn">▶ 完整流程</button>
+    </div>
+    <div class="stage" id="playStage"></div>
+
+    <h3>全状态对照 <span class="muted" id="matrixHint">方向 A · 「完成过渡」一列每 4.5 秒自动重播</span></h3>
+    <div id="newStage"></div>
+
+    <h3>方向 A 规格</h3>
+    <table>
+      <thead><tr><th>元素</th><th>令牌 / 数值</th><th>动效</th><th>说明</th></tr></thead>
+      <tbody>
+        <tr><td>光带</td><td>宽 60%，<code>--text-1</code> 6%（空节点）/ <code>--node-inset</code> 42%（有旧图）</td><td><code>translateX</code>，2.6s 一轮，后 25% 停顿</td><td>只在生成中出现；排队不扫</td></tr>
+        <tr><td>进度线</td><td>高 2px，底色 <code>--text-1</code> 8%，填充 <code>--accent</code></td><td>有进度：<code>scaleX</code> 400ms <code>--ease-panel</code>；无进度：36% 段 <code>translateX</code> 1.6s 循环</td><td>贴节点底边，靠媒体框圆角裁切，不另画圆角</td></tr>
+        <tr><td>状态胶囊</td><td>左 8 / 下 10，高 22，<code>--fs-chip</code> 12px / 600，空节点 <code>--bg-app</code>，压在图上 <code>--node-glass-bg</code></td><td>无</td><td>与历史版本胶囊同位置、同形状；秒数 <code>tabular-nums</code></td></tr>
+        <tr><td>排队</td><td>外框虚线改 <code>--stroke-strong</code>；胶囊「等待上游完成 ···」</td><td>三个点 <code>opacity</code> 依次亮</td><td>不再用 <code>--warn</code></td></tr>
+        <tr><td>完成</td><td>胶囊「✓ 已完成 · 18s」，勾为 <code>--success</code></td><td>新内容 <code>opacity 0→1</code> + <code>scale 1.02→1</code> 420ms；胶囊 1.8s 后淡出</td><td>进度线先补满再淡出</td></tr>
+        <tr><td>失败</td><td>底部实色条 <code>--danger-soft</code>，圆角 <code>--radius-control</code>，内边距 8/8/8/12；外框只换 <code>--danger</code></td><td>出现时上浮 4px；外框沿用现有 320ms 横向抖动</td><td>原因两行截断，「重试」实色主按钮 +「清除」</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- ================= 压力测试 ================= -->
+  <section class="doc" id="stress">
+    <h2>压力测试：48 个节点同时生成</h2>
+    <p class="muted small">
+      同一屏放 48 个 240×192 图片节点，全部处于「生成中」。点「测 3 秒帧率」用 <code>requestAnimationFrame</code> 统计平均帧率和最慢一帧。
+      这台机器上三者帧率可能都接近 60，差别主要体现在 DevTools「渲染 → 绘制闪烁」里：现状每帧都有绿色重绘块（<code>box-shadow</code> 动画），方向 A / B 只有合成层在动。
+    </p>
+    <div class="demos">
+      <div class="seg" id="stressSeg"><button data-v="cur">现状</button><button data-v="a" class="on">方向 A</button><button data-v="b">方向 B</button></div>
+      <button class="demo run" id="fpsBtn">测 3 秒帧率</button>
+      <span class="fps" id="fpsOut">尚未测量</span>
+    </div>
+    <div class="stage stress" id="stressStage"></div>
+  </section>
+
+  <!-- ================= 落地要点 ================= -->
+  <section class="doc" id="ship">
+    <h2>落地要点</h2>
+    <h3>要改的文件</h3>
+    <table>
+      <thead><tr><th>文件</th><th>改什么</th></tr></thead>
+      <tbody>
+        <tr><td><code>src/workbenches/canvas/nodes/shared/GenStatusLayer.tsx</code> + <code>.module.css</code>（新建）</td><td>统一状态层组件：入参 <code>status</code>（queued / running / done / error）、<code>progress?</code>、<code>startedAt</code>、<code>onMedia</code>、<code>layout</code>（媒体 / 提示词 / 音频）。光带、进度线、胶囊、失败条都在这里，三种节点只挂这一个组件。</td></tr>
+        <tr><td><code>nodes/generation/GenerationNodeView.tsx</code> + <code>.module.css</code></td><td>删掉 <code>.overlay / .running / .orbit / .queuedPill / .errorBox</code> 等，换成 <code>GenStatusLayer</code>；新素材加一次性入场类。图片和视频共用，视频接真实进度。</td></tr>
+        <tr><td><code>nodes/prompt/PromptNodeView.tsx</code> + <code>.module.css</code></td><td>骨架改成静态行 + 共享光带；去掉 <code>backdrop-filter</code>；排队改为底栏文案，不再盖遮罩；补上失败条（现在看不到原因）。</td></tr>
+        <tr><td><code>nodes/audio/AudioNodeView.tsx</code> + <code>.module.css</code></td><td>去掉 <code>audioRing</code> 和模糊遮罩；生成中改为骨架胶囊，并且不再渲染空态文案（问题 8）。</td></tr>
+        <tr><td><code>frame/NodeFrame.module.css</code></td><td><code>.queued</code> 虚线改 <code>--stroke-strong</code>；<code>.errored</code> 删掉外扩 <code>box-shadow</code>，只保留 <code>--danger</code> 描边。</td></tr>
+        <tr><td><code>nodes/registry.ts</code>、<code>flow/FlowNode.tsx</code>、<code>flow/FlowSurface.tsx</code>、<code>execution/CanvasExecutionProvider.tsx</code></td><td><code>NodeViewProps</code> 增加 <code>progress?: number | null</code> 和 <code>startedAt?: number</code>，从执行宿主按 nodeId 下发；视频渠道 <code>openaiVideo.ts</code> 轮询时上报 <code>internal_progress</code>。失败「重试」需要在 <code>NodeViewEvent</code> 里新增 <code>retry</code> 事件。</td></tr>
+      </tbody>
+    </table>
+    <h3>风险点</h3>
+    <ul class="small">
+      <li><b>测试钩子不能丢。</b><code>data-node-status</code>、<code>data-node-running</code>、<code>data-node-queued-indicator</code>、<code>data-node-elapsed</code>、<code>data-node-error</code>、<code>data-node-dismiss-error</code> 被 <code>GenerationNodeView.test.ts</code>、<code>AudioNodeView.test.ts</code>、<code>PromptNodeView.crash.test.ts</code> 和 Playwright 冒烟引用，新组件要原样保留。</li>
+      <li><b>读秒换成共享时钟。</b>现在每个节点一个 <code>setInterval</code> 并 <code>setState</code>；改成全局一个时钟，只更新读秒文字节点，避免 48 个节点每秒 96 次重渲染。</li>
+      <li><b>「重试」必须走创作面板同一条执行链</b>（同一个 run 命令、同样的预检与取消），否则会出现两个入口行为不一致；按铁律先查清唯一写入通道再加按钮。</li>
+      <li><b>不同节点的「生成中」语义保持不变</b>：只认 <code>props.running</code>，不因 <code>globalRunning</code> 渲染（§6.19.5 的旧坑）；占位态在有状态层时仍然不渲染。</li>
+      <li><b>缩放很小时 2px 进度线会看不清。</b>画布缩到 40% 以下时可按 <code>scale</code> 把线加粗到 3px，或只依赖光带；这一条落地时实测再定。</li>
+    </ul>
+    <h3>需要你拍板</h3>
+    <ol class="small">
+      <li>选方向 A（光带 + 进度线，推荐）还是方向 B（中心环形读数）？</li>
+      <li>排队时外框：保留虚线但改成中性色（样稿做法），还是去掉虚线、只留胶囊？</li>
+      <li>失败态是否加「重试」按钮？加的话要新增 <code>retry</code> 事件，接到创作面板同一条执行链。</li>
+      <li>进度先只接视频渠道的真实百分比，其余渠道继续显示「无进度」（推荐），还是给图片按经验时长估算进度？估算可能和实际不符，不推荐。</li>
+      <li>完成后「已完成 · 18s」胶囊停留约 1.8 秒再淡出，要不要保留？</li>
+    </ol>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+  const root = document.documentElement;
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+
+  /* ---------- Lucide 图标路径 ---------- */
+  const ICON = {
+    image: '<rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>',
+    video: '<path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"/><rect x="2" y="6" width="14" height="12" rx="2"/>',
+    music: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
+    text: '<path d="M17 6.1H3"/><path d="M21 12.1H3"/><path d="M15.1 18H3"/>',
+    pen: '<path d="M12 20h9"/><path d="M16.376 3.622a1 1 0 0 1 3.002 3.002L7.368 18.635a2 2 0 0 1-.855.506l-2.872.838a.5.5 0 0 1-.62-.62l.838-2.872a2 2 0 0 1 .506-.854z"/>',
+    alert: '<circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/>',
+    check: '<path d="M20 6 9 17l-5-5"/>',
+    play: '<polygon points="6 3 20 12 6 21 6 3" fill="currentColor"/>',
+  };
+  const svg = (n, s = 16, w = 1.5) =>
+    `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[n]}</svg>`;
+
+  /* ---------- 节点类型（尺寸以代码为准） ---------- */
+  const KIND = {
+    image: { name: '图片生成', w: 240, h: 192, px: '1024×1024', verb: '生成中', note: '240×192（NODE_MINIMUMS.generation）' },
+    video: { name: '视频生成', w: 341, h: 192, px: '1280×720', verb: '生成中', note: '16:9 → 341×192（assetNodeSize）' },
+    prompt: { name: '提示词', w: 240, h: 160, px: '', verb: '撰写中', note: '240×160（NODE_MINIMUMS.prompt）' },
+    audio: { name: '音频', w: 324, h: 82, px: '', verb: '生成中', note: '324×82（AUDIO_NODE_DEFAULT_SIZE）' },
+  };
+  const KINDS = ['image', 'video', 'prompt', 'audio'];
+  const PROMPT = '一只橘猫蹲在老式木窗台上，午后侧逆光，窗外是虚化的梧桐树影。35mm 胶片质感，浅景深，暖色调，画面安静。';
+  const ERR = {
+    image: '上游渠道返回 429：请求过于频繁，请稍后再试',
+    video: '视频任务超时：渠道 600 秒内没有返回结果',
+    prompt: '模型返回空内容：已达到最大输出长度',
+    audio: '配音失败：文案超过 500 字上限',
+  };
+  const STATE_LABEL = {
+    idle: '空闲', queued: '排队（等待上游）', running: '生成中 · 无进度', progress: '生成中 · 有进度',
+    regen: '重新生成 · 保留旧图', done: '完成过渡', error: '失败',
+  };
+  const WAVE = [6, 10, 16, 12, 20, 14, 8, 18, 22, 12, 9, 16, 20, 11, 7, 14, 19, 13, 8, 12, 17, 10, 6, 9];
+  const C36 = 2 * Math.PI * 16;
+  const C20 = 2 * Math.PI * 8.5;
+
+  /* ---------- 小部件 ---------- */
+  const el = (t0) => `<span class="js-el" data-t0="${t0}">${Math.max(0, Math.floor((Date.now() - t0) / 1000))}s</span>`;
+  const pct = () => '<span class="js-pct">0%</span>';
+  const dots = () => '<span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>';
+  const wave = (cls = '', on = 0) => `<div class="wave ${cls}">${WAVE.map((h, i) => `<i class="${i < on ? 'on' : ''}" style="height:${h}px"></i>`).join('')}</div>`;
+  const asset = (k, enter) => k === 'video'
+    ? `<div class="vid${enter ? ' enter' : ''}"><span class="vid-badge">${svg('play', 10, 2)}0:05</span></div>`
+    : `<div class="pic${enter ? ' enter' : ''}"></div>`;
+  const glyph = (k) => `<div class="glyph">${svg({ image: 'image', video: 'video', audio: 'music', prompt: 'text' }[k], 24)}</div>`;
+  const capsule = (enter) => `<div class="capsule${enter ? ' enter' : ''}">
+      <span class="playBtn">${svg('play', 14, 2)}</span>
+      <div class="cap-body"><div class="cap-top"><span class="cap-title">旁白 · 第一段</span><span class="cap-badge">MP3</span><span class="cap-time">0:00 / 0:12</span></div>${wave('', 0)}</div>
+    </div>`;
+  const promptBody = ({ textCls = '', text = PROMPT, footer = '', footerCls = '', extra = '' }) =>
+    `<div class="p-body"><div class="p-text ${textCls}">${text}</div><div class="p-footer ${footerCls}">${footer}</div>${extra}</div>`;
+  const count = () => `<span class="p-count">${PROMPT.length} 字</span>`;
+
+  /* ---------- 现状 ---------- */
+  function renderCur(k, st, o) {
+    let fc = st === 'queued' ? 'f-cur-queued' : st === 'error' ? 'f-cur-err' : '';
+    let body = '', mc = '';
+    if (k === 'image' || k === 'video') {
+      const show = st === 'done' || st === 'regen' || st === 'idle';
+      let ov = '';
+      if (st === 'queued') ov = `<div class="c-overlay" data-node-status="queued"><span class="c-qpill"><span class="c-qdot"></span>等待上游完成</span></div>`;
+      if (st === 'running' || st === 'regen') ov = `<div class="c-overlay" data-node-status="running"><div class="c-running"><span class="c-orbit"></span><span class="c-runText">生成中 ${el(o.t0)}</span></div></div>`;
+      if (st === 'error') ov = `<div class="c-overlay" data-node-status="error"><div class="c-errBox"><span class="c-errText">${ERR[k]}</span><button class="c-dismiss">清除提示</button></div></div>`;
+      body = (show ? asset(k, false) : '') + ov;
+    } else if (k === 'prompt') {
+      if (st === 'queued') body = promptBody({ footer: count(), extra: `<div class="c-pq"><span class="c-qpill"><span class="c-qdot"></span>等待上游完成</span></div>` });
+      else if (st === 'running') {
+        const rows = [88, 96, 78, 44].map((w, i) => `<div class="c-skrow"><span class="c-skbar" style="width:${w}%;animation-delay:${i * 110}ms"></span>${i === 3 ? '<span class="caret"></span>' : ''}</div>`).join('');
+        body = promptBody({ footerCls: 'busy', footer: `<span class="p-count run">${svg('pen', 13)}<span>撰写中 ${el(o.t0)}</span></span>`, extra: `<div class="c-prun">${rows}</div>` });
+      } else body = promptBody({ footer: count() });
+    } else {
+      const empty = `<div class="au-empty"><span class="au-lead">${svg('music', 16)}<span>拖入音频，或在下方输入文案生成</span></span><span class="au-up">上传音频</span></div>`;
+      if (st === 'done' || st === 'idle') body = capsule(false);
+      if (st === 'queued') body = empty + `<div class="c-au-ov"><div class="c-au-row"><span class="c-au-qdot"></span><span class="c-au-qtext">等待上游完成</span></div></div>`;
+      if (st === 'running') { mc = 'c-au-ring'; body = empty + `<div class="c-au-ov"><div class="c-au-row"><span class="c-au-orbit"></span><span class="c-au-text">生成中 ${el(o.t0)}</span></div></div>`; }
+      if (st === 'error') body = empty + `<div class="c-au-ov"><div class="c-au-row"><span class="c-au-err">${ERR.audio}</span><span class="c-au-dismiss">清除</span></div></div>`;
+    }
+    return { fc, mc, body };
+  }
+
+  /* ---------- 方向 A ---------- */
+  const aChip = (html, cls = '') => `<span class="a-chip ${cls}">${html}</span>`;
+  const aBar = (det) => `<div class="a-bar"><div class="a-fill ${det ? 'det' : 'indet'}"></div></div>`;
+  const sheet = (k, fill) => `<div class="a-sheet ${fill ? 'fill' : ''}" data-node-status="error">
+      <div class="a-sheet-top"><span class="a-sheet-title">${svg('alert', 14, 2)}${k === 'prompt' ? '撰写失败' : '生成失败'}</span>
+      <span class="btns"><button class="sbtn sec" data-node-dismiss-error>清除</button><button class="sbtn pri">重试</button></span></div>
+      <div class="a-sheet-msg" title="${ERR[k]}" data-node-error>${ERR[k]}</div></div>`;
+
+  function renderA(k, st, o) {
+    const fc = st === 'queued' ? 'f-queued' : st === 'error' ? 'f-err' : '';
+    const verb = KIND[k].verb;
+    if (k === 'image' || k === 'video') {
+      const old = st === 'regen' || (o.old && st !== 'idle' && st !== 'done' && st !== 'error');
+      const showAsset = st === 'idle' || st === 'done' || old;
+      const content = st === 'done' ? asset(k, true) : showAsset ? asset(k, false) : st === 'error' ? '' : glyph(k);
+      const veil = old ? '<div class="a-veil"></div>' : '';
+      let layer = '';
+      if (st === 'queued') layer = `<div class="a-layer" data-node-status="queued">${veil}${aChip(`等待上游完成${dots()}`)}</div>`;
+      if (st === 'running' || st === 'regen') layer = `<div class="a-layer" data-node-status="running">${veil}<div class="a-sweep"></div>${aChip(`<i class="cdot"></i>${verb} ${el(o.t0)}`)}${aBar(false)}</div>`;
+      if (st === 'progress') layer = `<div class="a-layer" data-node-status="running">${veil}<div class="a-sweep"></div>${aChip(`<i class="cdot"></i>${verb} ${pct()}<span class="sub">· ${el(o.t0)}</span>`)}${aBar(true)}</div>`;
+      if (st === 'done') layer = `<div class="a-layer a-done">${aChip(`${svg('check', 12, 2.5)}已完成<span class="sub">· 18s</span>`, 'done')}${aBar(true)}</div>`;
+      if (st === 'error') layer = `<div class="a-layer">${sheet(k)}</div>`;
+      return { fc, mc: showAsset ? 'on-media' : '', body: content + layer, prog: st === 'progress' };
+    }
+    if (k === 'prompt') {
+      const layer = (inner) => `<div class="a-layer" data-node-status="running">${inner}</div>`;
+      if (st === 'queued') return { fc, body: promptBody({ textCls: 'dim', footer: `<span class="p-count" data-node-queued-indicator>等待上游完成${dots()}</span>` }) };
+      if (st === 'running' || st === 'regen') {
+        const rows = [88, 96, 78, 44].map((w, i) => `<div class="row"><span class="bar" style="width:${w}%"></span>${i === 3 ? '<span class="caret"></span>' : ''}</div>`).join('');
+        return { fc, body: promptBody({ textCls: 'hide', footer: `<span class="p-count run">${svg('pen', 13)}撰写中 ${el(o.t0)}</span>`, extra: `<div class="p-skel">${rows}</div>` + layer(`<div class="a-sweep"></div>${aBar(false)}`) }) };
+      }
+      if (st === 'progress') return { fc, stream: true, body: promptBody({ text: '<span class="js-stream"></span><span class="caret"></span>', footer: `<span class="p-count run">${svg('pen', 13)}撰写中<span style="font-weight:500;color:var(--text-3)">· 已写 <span class="js-chars">0</span> 字</span></span>`, extra: layer(aBar(false)) }) };
+      if (st === 'done') return { fc, body: promptBody({ textCls: 'enter', footer: count() + `<span class="p-done">${svg('check', 12, 2.5)}已完成 · 6s</span>` }) };
+      if (st === 'error') return { fc, body: promptBody({ textCls: 'dim', footer: '', extra: `<div class="a-layer">${sheet(k)}</div>` }) };
+      return { fc, body: promptBody({ footer: count() }) };
+    }
+    // audio
+    const skel = (status) => `<div class="au-skel"><div class="au-sq">${svg('music', 16)}</div><div class="au-b"><div class="au-status">${status}</div>${wave('faint')}</div></div>`;
+    if (st === 'queued') return { fc, body: skel(`等待上游完成${dots()}`) };
+    if (st === 'running' || st === 'regen') return { fc, body: skel(`生成中 ${el(o.t0)}`) + `<div class="a-layer" data-node-status="running"><div class="a-sweep"></div>${aBar(false)}</div>` };
+    if (st === 'progress') return { fc, prog: true, body: skel(`生成中 ${pct()}<span class="sub">· ${el(o.t0)}</span>`) + `<div class="a-layer" data-node-status="running"><div class="a-sweep"></div>${aBar(true)}</div>` };
+    if (st === 'done') return { fc, body: capsule(true) + `<div class="a-layer a-done">${aBar(true)}</div>` };
+    if (st === 'error') return { fc, body: skel('&nbsp;') + `<div class="a-layer">${sheet(k, true)}</div>` };
+    return { fc, body: capsule(false) };
+  }
+
+  /* ---------- 方向 B ---------- */
+  function ring(mode, small) {
+    const s = small ? 20 : 36, r = small ? 8.5 : 16, sw = small ? 2 : 2.5, C = small ? C20 : C36, c = s / 2;
+    const arc = mode === 'indet' ? `<circle class="b-arc" cx="${c}" cy="${c}" r="${r}" fill="none" stroke-width="${sw}" stroke-linecap="round" stroke-dasharray="${C * 0.26} ${C}"/>`
+      : mode === 'det' ? `<circle class="b-arc js-arc" data-c="${C}" cx="${c}" cy="${c}" r="${r}" fill="none" stroke-width="${sw}" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C}"/>`
+      : mode === 'done' ? `<circle class="b-arc" cx="${c}" cy="${c}" r="${r}" fill="none" stroke-width="${sw}" style="stroke:var(--success)"/>` : '';
+    const inner = mode === 'det' && !small ? pct() : '';
+    const check = mode === 'done' ? `<span class="b-check">${svg('check', small ? 10 : 16, 2.5)}</span>` : '';
+    return `<span class="b-ring ${mode}"><svg width="${s}" height="${s}" viewBox="0 0 ${s} ${s}"><circle class="b-track" cx="${c}" cy="${c}" r="${r}" fill="none" stroke-width="${sw}"/>${arc}</svg>${mode === 'det' && !small ? `<span class="b-pct">${inner}</span>` : ''}${check}</span>`;
+  }
+  const bBtns = () => '<span class="btns"><button class="sbtn sec" data-node-dismiss-error>清除</button><button class="sbtn pri">重试</button></span>';
+
+  function renderB(k, st, o) {
+    const fc = st === 'queued' ? 'f-queued' : st === 'error' ? 'f-err' : '';
+    const verb = KIND[k].verb;
+    if (k === 'audio') {
+      const skel = `<div class="au-skel"><div class="au-sq">${svg('music', 16)}</div><div class="au-b"><div class="au-status">&nbsp;</div>${wave('faint')}</div></div>`;
+      const row = (inner) => `<div class="b-veil"></div><div class="b-inline">${inner}</div>`;
+      if (st === 'queued') return { fc, body: skel + row(`${ring('queued', true)}<span class="b-text">等待上游完成</span>`) };
+      if (st === 'running' || st === 'regen') return { fc, body: skel + row(`${ring('indet', true)}<span class="b-text">生成中 ${el(o.t0)}</span>`) };
+      if (st === 'progress') return { fc, prog: true, body: skel + row(`${ring('det', true)}<span class="b-text">生成中 ${pct()}<span class="sub">· ${el(o.t0)}</span></span>`) };
+      if (st === 'done') return { fc, body: capsule(true) + `<div class="b-done">${row(`${ring('done', true)}<span class="b-text" style="color:var(--success)">已完成 · 18s</span>`)}</div>` };
+      if (st === 'error') return { fc, body: skel + row(`<span style="color:var(--danger);display:flex">${svg('alert', 16, 2)}</span><span class="b-err-msg" title="${ERR.audio}">${ERR.audio}</span>${bBtns()}`) };
+      return { fc, body: capsule(false) };
+    }
+    const isP = k === 'prompt';
+    const old = !isP && (st === 'regen' || (o.old && ['queued', 'running', 'progress'].includes(st)));
+    const base = isP
+      ? (st === 'progress' ? null : promptBody({ textCls: st === 'done' ? 'enter' : (st === 'idle' ? '' : 'dim'), footer: count() }))
+      : (st === 'done' ? asset(k, true) : (old || st === 'idle') ? asset(k, false) : '');
+    const veil = (old || isP) ? '<div class="b-veil"></div>' : '';
+    let layer = '';
+    if (st === 'queued') layer = `${veil}<div class="b-center" data-node-status="queued">${ring('queued')}<span class="b-text">等待上游完成</span></div>`;
+    if (st === 'running' || st === 'regen') layer = `${veil}<div class="b-center" data-node-status="running">${ring('indet')}<span class="b-text">${verb} ${el(o.t0)}</span></div>`;
+    if (st === 'progress' && !isP) layer = `${veil}<div class="b-center" data-node-status="running">${ring('det')}<span class="b-text">${verb}<span class="sub">· ${el(o.t0)}</span></span></div>`;
+    if (st === 'done') layer = `<div class="b-done" style="position:absolute;inset:0"><div class="b-veil"></div><div class="b-center">${ring('done')}<span class="b-text" style="color:var(--success)">已完成 · ${isP ? '6' : '18'}s</span></div></div>`;
+    if (st === 'error') layer = `${veil}<div class="b-center" data-node-status="error">${isP ? '' : `<span style="color:var(--danger);display:flex">${svg('alert', 20, 2)}</span>`}<span class="b-err-title">${isP ? '撰写失败' : '生成失败'}</span><span class="b-err-msg" title="${ERR[k]}">${ERR[k]}</span>${bBtns()}</div>`;
+    if (isP && st === 'progress') {
+      return { fc, stream: true, body: promptBody({ text: '<span class="js-stream"></span><span class="caret"></span>', footer: `<span class="p-count run"><span style="display:inline-flex;transform:scale(.7)">${ring('indet', true)}</span>撰写中<span style="font-weight:500;color:var(--text-3)">· 已写 <span class="js-chars">0</span> 字</span></span>` }) };
+    }
+    return { fc, mc: (!isP && (old || st === 'done' || st === 'idle')) ? 'on-media' : '', body: base + layer, prog: st === 'progress' };
+  }
+
+  /* ---------- 组装一个节点 ---------- */
+  const RENDER = { cur: renderCur, a: renderA, b: renderB };
+  function nodeHTML(dir, k, st, o = {}) {
+    const K = KIND[k];
+    const t0 = o.t0 ?? (Date.now() - (o.elapsedSec ?? 12) * 1000);
+    const r = RENDER[dir](k, st, { ...o, t0 });
+    const pAttr = r.prog ? ` data-p0="${o.p0 ?? Date.now()}" data-pmode="${o.pmode ?? 'loop'}" data-pdur="${o.pdur ?? 9000}"` : '';
+    const sAttr = r.stream ? ` data-s0="${o.s0 ?? Date.now()}" data-smode="${o.pmode ?? 'loop'}"` : '';
+    return `<div class="nwrap" style="width:${K.w}px">
+        <div class="nhead"><span class="ntitle">${K.name}</span>${K.px && (st === 'done' || st === 'idle' || st === 'regen') ? `<span class="npx">${K.px}</span>` : ''}</div>
+        <div class="frame ${r.fc}" style="width:${K.w}px;height:${K.h}px" data-kind="${k}" data-state="${st}"${pAttr}${sAttr}>
+          <div class="media ${r.mc || ''}">${r.body}</div>
+        </div>
+      </div>`;
+  }
+  const cellHTML = (dir, k, st, cap, o) => `<div class="cell" data-dir="${dir}" data-k="${k}" data-st="${st}">${nodeHTML(dir, k, st, o)}${cap ? `<div class="cap">${cap}</div>` : ''}</div>`;
+
+  /* ---------- 一、现状 ---------- */
+  const CUR_ISS = {
+    image: { queued: [2, 1], running: [5, 6], regen: [6], error: [3, 4], done: [7] },
+    video: { queued: [2], running: [5, 6], regen: [6], error: [3, 4], done: [7] },
+    prompt: { queued: [2, 1], running: [5, 1], error: [4, 3], done: [7] },
+    audio: { queued: [1, 2], running: [5, 8, 1], error: [3, 4], done: [7] },
+  };
+  const CUR_LABEL = { queued: '排队', running: '生成中', regen: '重新生成（旧图上）', error: '失败', done: '完成' };
+  function renderNow() {
+    $('#nowStage').innerHTML = KINDS.map((k) => {
+      const sts = Object.keys(CUR_ISS[k]);
+      return `<h3>${KIND[k].name} <span class="muted">${KIND[k].note}</span></h3><div class="stage">${sts.map((st) =>
+        cellHTML('cur', k, st, `<b>${CUR_LABEL[st]}</b>${CUR_ISS[k][st].map((n) => `<span class="iss">${n}</span>`).join('')}`, { elapsedSec: 7 + KINDS.indexOf(k) * 3 })).join('')}</div>`;
+    }).join('');
+  }
+
+  /* ---------- 二、新方案 ---------- */
+  let dir = 'a';
+  const play = { st: 'running', old: false, flowTimers: [] };
+  const NEW_STATES = (k) => (k === 'image' || k === 'video')
+    ? ['queued', 'running', 'progress', 'regen', 'done', 'error']
+    : ['queued', 'running', 'progress', 'done', 'error'];
+  const newLabel = (k, st) => k === 'prompt' && st === 'progress' ? '撰写中 · 流式出字' : k === 'prompt' && st === 'running' ? '撰写中 · 无进度' : STATE_LABEL[st];
+
+  function renderMatrix() {
+    $('#newStage').innerHTML = KINDS.map((k) =>
+      `<h3>${KIND[k].name} <span class="muted">${KIND[k].note}</span></h3><div class="stage">${NEW_STATES(k).map((st, i) =>
+        cellHTML(dir, k, st, `<b>${newLabel(k, st)}</b>`, { elapsedSec: 9 + i * 2, p0: Date.now() - 2600 * (i + 1) })).join('')}</div>`).join('');
+    $('#matrixHint').textContent = `${dir === 'a' ? '方向 A' : '方向 B'} · 「完成过渡」一列每 4.5 秒自动重播`;
+  }
+  function renderPlay(opts = {}) {
+    $('#playStage').innerHTML = KINDS.map((k) => cellHTML(dir, k, play.st, '', { old: play.old, elapsedSec: opts.elapsedSec ?? 0, t0: opts.t0, p0: opts.p0, pmode: opts.pmode, pdur: opts.pdur, s0: opts.p0 })).join('');
+    $$('#playBtns .demo[data-st]').forEach((b) => b.classList.toggle('on', b.dataset.st === play.st));
+    if (play.st === 'error') shake($$('#playStage .frame'));
+  }
+  function shake(frames) {
+    const reduced = root.dataset.motion === 'reduced' || matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduced) return;
+    frames.forEach((f) => f.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-5px)' }, { transform: 'translateX(5px)' }, { transform: 'translateX(-3px)' }, { transform: 'translateX(3px)' }, { transform: 'translateX(0)' }], { duration: 320, easing: 'ease-out' }));
+  }
+  function clearFlow() { play.flowTimers.forEach(clearTimeout); play.flowTimers = []; }
+  $('#playBtns').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.id === 'oldToggle') {
+      play.old = !play.old; b.textContent = `保留旧图重新生成：${play.old ? '开' : '关'}`; b.classList.toggle('on', play.old);
+      renderPlay({ t0: Date.now() - 4000 }); return;
+    }
+    if (b.id === 'flowBtn') {
+      clearFlow();
+      const t0 = Date.now();
+      play.st = 'queued'; renderPlay();
+      play.flowTimers.push(setTimeout(() => { play.st = 'running'; renderPlay({ t0: Date.now() }); }, 1600));
+      play.flowTimers.push(setTimeout(() => { play.st = 'progress'; renderPlay({ t0: Date.now() - 1600, p0: Date.now(), pmode: 'flow', pdur: 3200 }); }, 3200));
+      play.flowTimers.push(setTimeout(() => { play.st = 'done'; renderPlay(); }, 6400));
+      return;
+    }
+    clearFlow();
+    play.st = b.dataset.st; renderPlay({ t0: Date.now() - 4000, p0: Date.now() - 1500 });
+  });
+  $('#dirCards').addEventListener('click', (e) => {
+    const b = e.target.closest('.dir'); if (!b) return;
+    dir = b.dataset.dir;
+    $$('#dirCards .dir').forEach((x) => x.classList.toggle('on', x === b));
+    clearFlow(); renderPlay({ t0: Date.now() - 4000, p0: Date.now() - 1500 }); renderMatrix();
+  });
+
+  /* ---------- 压力测试 ---------- */
+  let stressDir = 'a';
+  function renderStress() {
+    const now = Date.now();
+    $('#stressStage').innerHTML = Array.from({ length: 48 }, (_, i) => nodeHTML(stressDir, 'image', 'running', { t0: now - ((i * 7919) % 40) * 1000 })).join('');
+  }
+  $('#stressSeg').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    stressDir = b.dataset.v; $$('#stressSeg button').forEach((x) => x.classList.toggle('on', x === b));
+    renderStress(); $('#fpsOut').textContent = '尚未测量';
+  });
+  $('#fpsBtn').addEventListener('click', () => {
+    const out = $('#fpsOut'); out.textContent = '测量中…';
+    let frames = 0, worst = 0, last = performance.now(); const start = last;
+    const step = (t) => {
+      frames++; worst = Math.max(worst, t - last); last = t;
+      if (t - start < 3000) requestAnimationFrame(step);
+      else out.innerHTML = `${{ cur: '现状', a: '方向 A', b: '方向 B' }[stressDir]}：平均 <b>${(frames / ((t - start) / 1000)).toFixed(1)}</b> 帧/秒，最慢一帧 <b>${worst.toFixed(1)}</b> ms`;
+    };
+    requestAnimationFrame(step);
+  });
+
+  /* ---------- 共享时钟：读秒、进度、流式出字（一个定时器服务全部节点） ---------- */
+  function tick() {
+    const now = Date.now();
+    $$('.js-el').forEach((s) => { const v = Math.max(0, Math.floor((now - +s.dataset.t0) / 1000)) + 's'; if (s.textContent !== v) s.textContent = v; });
+    $$('[data-p0]').forEach((f) => {
+      const t = now - +f.dataset.p0, dur = +f.dataset.pdur;
+      const p = f.dataset.pmode === 'flow' ? Math.min(1, t / dur) : 0.08 + ((t % dur) / dur) * 0.86;
+      f.querySelectorAll('.a-fill.det').forEach((x) => { x.style.transform = `scaleX(${p.toFixed(3)})`; });
+      f.querySelectorAll('.js-arc').forEach((x) => { x.style.strokeDashoffset = (+x.dataset.c * (1 - p)).toFixed(2); });
+      f.querySelectorAll('.js-pct').forEach((x) => { x.textContent = Math.round(p * 100) + '%'; });
+    });
+    $$('[data-s0]').forEach((f) => {
+      const t = now - +f.dataset.s0;
+      const n = f.dataset.smode === 'flow' ? Math.min(PROMPT.length, Math.floor(t / 55)) : Math.floor(t / 70) % (PROMPT.length + 16);
+      const shown = Math.min(n, PROMPT.length);
+      const s = f.querySelector('.js-stream'); if (s && s.textContent.length !== shown) s.textContent = PROMPT.slice(0, shown);
+      const c = f.querySelector('.js-chars'); if (c) c.textContent = shown;
+    });
+  }
+  setInterval(tick, 200);
+  setInterval(() => {
+    $$('#newStage .cell[data-st="done"]').forEach((c) => { c.innerHTML = nodeHTML(c.dataset.dir, c.dataset.k, 'done'); });
+  }, 4500);
+
+  /* ---------- 主题 / 动效 ---------- */
+  const setSeg = (id, v) => $$(`#${id} button`).forEach((b) => b.classList.toggle('on', b.dataset.v === v));
+  $('#themeSeg').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; root.dataset.theme = b.dataset.v; setSeg('themeSeg', b.dataset.v); });
+  $('#motionSeg').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.v === 'reduced') root.dataset.motion = 'reduced'; else delete root.dataset.motion;
+    setSeg('motionSeg', b.dataset.v);
+  });
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) setSeg('motionSeg', 'reduced');
+  const q = new URLSearchParams(location.search);
+  if (q.get('theme') === 'dark') { root.dataset.theme = 'dark'; setSeg('themeSeg', 'dark'); }
+  if (q.get('dir') === 'b') { dir = 'b'; $$('#dirCards .dir').forEach((x) => x.classList.toggle('on', x.dataset.dir === 'b')); }
+
+  renderNow(); renderPlay({ t0: Date.now() - 4000 }); renderMatrix(); renderStress(); tick();
+})();
+</script>
+</body>
+</html>
