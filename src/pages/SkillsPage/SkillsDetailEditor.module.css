@@ -3,7 +3,7 @@
   top: var(--space-2);
   right: var(--space-2);
   z-index: 1;
-  padding: 3px 7px;
+  padding: 3px 8px;
   border-radius: var(--radius-pill);
   background: var(--bg-selected);
   color: var(--text-1);
@@ -38,9 +38,9 @@
   flex-direction: column;
   gap: var(--space-3);
   padding: var(--space-4);
-  border: var(--border);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-surface);
+  background: var(--bg-subtle);
   overflow-y: auto;
 }
 
@@ -110,9 +110,9 @@
   width: 34px;
   height: 34px;
   padding: 0;
-  border: var(--border);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-surface);
+  background: var(--ctl-on-card);
   color: var(--text-2);
   cursor: pointer;
 }
@@ -130,7 +130,7 @@
   max-height: 470px;
   overflow: hidden;
   border-radius: var(--radius-control);
-  background: var(--bg-subtle);
+  background: var(--ctl-on-card);
   aspect-ratio: 16 / 8.6;
 }
 
@@ -139,7 +139,7 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  background: var(--bg-subtle);
+  background: var(--ctl-on-card);
 }
 
 .detailPreviewEmpty {
@@ -178,9 +178,9 @@
 .caseLink {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   height: 28px;
-  padding: 0 10px;
+  padding: 0 12px;
   border: var(--border);
   border-radius: var(--radius-control);
   background: color-mix(in srgb, var(--bg-surface) 88%, transparent);
@@ -259,11 +259,11 @@
   height: 34px;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 0 9px;
-  border: var(--border);
+  gap: 8px;
+  padding: 0 8px;
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-subtle);
+  background: var(--ctl-on-card);
   color: var(--text-1);
   font-family: var(--font-sans);
   font-size: var(--fs-chip);
@@ -278,7 +278,7 @@
 }
 
 .skillFileTrigger:hover:not(:disabled) {
-  background: var(--bg-hover);
+  background: var(--ctl-on-card-hover);
 }
 
 .skillFileTrigger:disabled {
@@ -343,9 +343,9 @@
   align-items: center;
   gap: 2px;
   padding: 2px;
-  border: var(--border);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-subtle);
+  background: var(--ctl-on-card);
 }
 
 .skillViewButton {
@@ -410,3 +410,6 @@
   .detailScrim,
   .detailDialog { animation: none; }
 }
+
+/* 编辑区（--bg-subtle 卡片）里的提示条往前一档（#1439） */
+[data-skill-editor] :is(.noticeOk, .noticeErr) { background: var(--bg-hover); }

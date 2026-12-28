@@ -11,10 +11,14 @@
   justify-content: space-between;
   gap: var(--space-2);
   padding: 0 var(--space-3);
-  border: var(--choice-trigger-border, var(--border));
+  border: var(--choice-trigger-border, 1px solid transparent);
   border-radius: var(--radius-control);
-  /* 在设置页里跟输入框同一档（--set-field，由所在区块决定，见 GlobalSettingsOverlay.module.css） */
-  background: var(--set-field, var(--bg-app));
+  /*
+   * 在设置页里跟输入框同一档（--set-field，由所在区块决定，见 GlobalSettingsOverlay.module.css）；
+   * 其余地方默认不画框、底色比所在卡片 / 浮层往前一档（--ctl-on-card，#1439）。
+   * 放在别的底上时，由使用处在外层设 --set-field 覆盖。
+   */
+  background: var(--set-field, var(--ctl-on-card));
   color: var(--text-1);
   font: inherit;
   font-size: var(--fs-label);
@@ -24,7 +28,7 @@
 
 .trigger:hover,
 .triggerOpen {
-  background: var(--set-field, var(--bg-hover));
+  background: var(--set-field, var(--ctl-on-card-hover));
 }
 
 .trigger:focus-visible {

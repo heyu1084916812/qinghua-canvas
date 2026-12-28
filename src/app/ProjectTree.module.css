@@ -57,7 +57,7 @@
 }
 
 .section + .section {
-  margin-top: 6px;
+  margin-top: 8px;
 }
 
 .sectionLabel {
@@ -77,8 +77,8 @@
 }
 
 .listGuide {
-  margin-left: 11px;
-  padding: 2px 0 3px 10px;
+  margin-left: 12px;
+  padding: 2px 0 3px 12px;
   border-left: 1px solid var(--tree-guide);
   transition: border-color 150ms var(--ease-out);
 }
@@ -111,7 +111,7 @@
   height: 100%;
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   padding: 0 var(--space-2) 0 4px;
   border: 0;
   border-radius: inherit;
@@ -217,7 +217,7 @@
 }
 
 .listGuide .projectRowActive::before {
-  left: -11px;
+  left: -13px;
 }
 
 .projectRowActive .projectName {
@@ -267,7 +267,7 @@
 }
 
 .iconButton:hover {
-  background: var(--bg-surface);
+  background: var(--bg-selected);
   color: var(--text-1);
 }
 
@@ -277,7 +277,7 @@
 
 .groupEmpty {
   height: 26px;
-  padding: 0 4px 0 46px;
+  padding: 0 4px 0 48px;
   display: flex;
   align-items: center;
   color: var(--text-3);
@@ -285,9 +285,9 @@
 }
 
 .groupExpand {
-  width: calc(100% - 23px);
+  width: calc(100% - 24px);
   height: 26px;
-  margin-left: 23px;
+  margin-left: 24px;
   padding: 0 4px;
   border: 0;
   border-radius: calc(var(--radius-control) - 3px);
@@ -308,7 +308,7 @@
 .skeletons {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
   padding: var(--space-2);
 }
 
@@ -343,7 +343,7 @@
   flex-wrap: wrap;
   gap: 4px var(--space-2);
   margin: 8px var(--space-2) 0;
-  padding: 7px 8px;
+  padding: 8px;
   border-radius: calc(var(--radius-control) - 2px);
   background: var(--bg-subtle);
   color: var(--text-2);
@@ -382,7 +382,7 @@
   box-sizing: border-box;
   max-height: min(430px, calc(100vh - 16px));
   overflow-y: auto;
-  padding: 5px;
+  padding: 4px;
   border: var(--border);
   border-radius: var(--radius-control);
   background: var(--bg-surface);
@@ -395,8 +395,8 @@
   min-height: 34px;
   display: flex;
   align-items: center;
-  gap: 9px;
-  padding: 6px 8px;
+  gap: 8px;
+  padding: 8px;
   border: 0;
   border-radius: calc(var(--radius-control) - 3px);
   background: transparent;
@@ -449,15 +449,15 @@
 .submenu {
   max-height: 146px;
   overflow-y: auto;
-  margin: 2px 0 4px 27px;
+  margin: 2px 0 4px 28px;
   padding: 3px;
   border-radius: calc(var(--radius-control) - 3px);
-  background: var(--bg-subtle);
+  background: var(--ctl-on-card);
 }
 
 .submenu button {
   width: 100%;
-  padding: 6px 8px;
+  padding: 8px;
   border: 0;
   border-radius: 6px;
   background: transparent;
@@ -473,7 +473,7 @@
 
 .submenu button:hover,
 .submenu button:focus-visible {
-  background: var(--bg-hover);
+  background: var(--ctl-on-card-hover);
   color: var(--text-1);
 }
 
@@ -502,7 +502,7 @@
 }
 
 .dialog p {
-  margin: -4px 0 22px;
+  margin: -4px 0 24px;
   color: var(--text-2);
   font-size: var(--fs-body);
   line-height: 22px;
@@ -520,10 +520,10 @@
   width: 100%;
   height: 38px;
   box-sizing: border-box;
-  padding: 0 11px;
-  border: var(--border);
+  padding: 0 12px;
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-canvas);
+  background: var(--ctl-on-card);
   color: var(--text-1);
   font-family: var(--font-sans);
   font-size: var(--fs-body);
@@ -543,10 +543,10 @@
 
 .dialogActions button {
   height: 34px;
-  padding: 0 14px;
+  padding: 0 16px;
   border: 0;
   border-radius: var(--radius-control);
-  background: var(--bg-subtle);
+  background: var(--ctl-on-card);
   color: var(--text-1);
   font-family: var(--font-sans);
   font-size: var(--fs-label);
@@ -554,7 +554,7 @@
 }
 
 .dialogActions button:hover {
-  background: var(--bg-hover);
+  background: var(--ctl-on-card-hover);
 }
 
 .dialogActions .primaryButton {

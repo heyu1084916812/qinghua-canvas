@@ -37,7 +37,7 @@
   align-items: center;
   justify-content: center;
   min-height: 0;
-  background: var(--bg-canvas);
+  background: var(--ctl-on-card);
 }
 
 .media {
@@ -103,7 +103,6 @@
   align-items: center;
   gap: var(--space-4);
   padding: var(--space-3) var(--space-4);
-  border-top: var(--border);
 }
 
 .counter {
@@ -149,8 +148,13 @@
   font: inherit;
   font-size: var(--fs-chip);
   color: var(--text-1);
-  background: var(--bg-canvas);
-  border: var(--border);
+  background: var(--ctl-on-card);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
   cursor: pointer;
+}
+
+/* 去框后的悬停：往前一档（#1439） */
+.btn:hover:not(:disabled) {
+  background: var(--ctl-on-card-hover);
 }

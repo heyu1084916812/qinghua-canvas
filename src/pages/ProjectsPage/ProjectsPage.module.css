@@ -29,13 +29,15 @@
 .pageEmbedded .sectionTitle, .pageEmbedded .kindBtn, .pageEmbedded .importBtn { white-space: nowrap; flex: none; }
 .pageEmbedded .search { min-width: 140px; }
 .pageEmbedded .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); justify-content: stretch; gap: var(--space-4); }
-.pageEmbedded .card { background: var(--bg-surface); border: 1px solid var(--stroke); border-radius: 14px; gap: 0; overflow: visible; transition: border-color var(--dur-hover) var(--ease-out), transform var(--dur-hover) var(--ease-out), box-shadow var(--dur-hover) var(--ease-out); }
-.pageEmbedded .card:hover { border-color: var(--stroke-strong); transform: translateY(-2px); box-shadow: var(--shadow-float); }
+.pageEmbedded .card { background: var(--bg-subtle); border: 1px solid transparent; border-radius: 14px; gap: 0; overflow: visible; transition: background var(--dur-hover) var(--ease-out), transform var(--dur-hover) var(--ease-out), box-shadow var(--dur-hover) var(--ease-out); }
+.pageEmbedded .card:hover { background: var(--bg-hover); transform: translateY(-2px); box-shadow: var(--shadow-float); }
 .pageEmbedded .card[data-actions-open='true']:hover { transform: none; }
-.pageEmbedded .thumb { width: 100%; height: auto; aspect-ratio: 16 / 10; border-radius: 13px 13px 0 0; border-bottom: 1px solid var(--stroke); }
-.pageEmbedded .cardBody { padding: 11px 13px 12px; }
+.pageEmbedded .thumb { width: 100%; height: auto; aspect-ratio: 16 / 10; border-radius: 13px 13px 0 0; }
+.pageEmbedded .cardBody { padding: 12px 12px 12px; }
 .pageEmbedded .cardActions { top: 8px; right: 8px; bottom: auto; }
 .pageEmbedded .menu { top: calc(100% + 4px); bottom: auto; }
+/* 内嵌卡片是 --bg-subtle，卡里的改名框往前一档（#1439） */
+.pageEmbedded .renameInput { background: var(--bg-hover); }
 .pageEmbedded .menu[data-menu-placement='up'] { top: auto; bottom: calc(100% + 4px); }
 .main::-webkit-scrollbar-thumb { border-top: 8px solid transparent; border-bottom: 8px solid transparent; background-clip: padding-box; }
 .templateTestBridge button { flex: 0 0 12px; width: 12px; height: 12px; padding: 0; border: 0; background: transparent; }
@@ -141,7 +143,7 @@
   opacity: 0.88;
 }
 .ghostBtn:hover {
-  background: var(--bg-hover);
+  background: var(--ctl-on-card-hover);
   color: var(--text-1);
 }
 
@@ -190,7 +192,6 @@
   cursor: wait;
 }
 .tplCard:hover {
-  border-color: var(--stroke-focus);
   background: var(--bg-hover);
 }
 .tplCard:focus-visible {
@@ -212,7 +213,7 @@
 }
 
 .ghost:hover {
-  background: var(--bg-hover);
+  background: var(--bg-selected);
 }
 .ghost:disabled,
 .trashDanger:disabled {
@@ -224,7 +225,7 @@
   background: var(--accent);
 }
 .trashDanger:hover {
-  background: var(--bg-hover);
+  background: var(--bg-selected);
 }
 
 /* 原有宽视口规则保持实际声明不变 */

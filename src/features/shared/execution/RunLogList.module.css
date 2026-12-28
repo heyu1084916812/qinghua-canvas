@@ -11,7 +11,7 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 8px;
 }
 
 .summary {
@@ -23,10 +23,10 @@
 .summary button,
 .more {
   min-height: 28px;
-  padding: 0 10px;
-  border: 1px solid var(--stroke);
+  padding: 0 12px;
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: transparent;
+  background: var(--set-field, var(--ctl-on-card));
   color: var(--text-2);
   font: inherit;
   font-size: var(--fs-chip);
@@ -36,11 +36,11 @@
 .row {
   display: flex;
   flex-direction: column;
-  gap: 7px;
-  padding: 10px 12px;
-  border: 1px solid var(--stroke);
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-subtle);
+  background: var(--set-field, var(--ctl-on-card));
 }
 
 .rowHead {
@@ -53,9 +53,10 @@
 }
 
 .status {
-  padding: 2px 7px;
+  padding: 2px 8px;
   border-radius: var(--radius-control);
-  border: 1px solid var(--stroke);
+  border: 1px solid transparent;
+  background: color-mix(in srgb, currentColor 12%, transparent);
 }
 
 .ok {
@@ -73,7 +74,7 @@
 
 .meta span + span::before {
   content: '·';
-  margin-right: 6px;
+  margin-right: 8px;
 }
 
 .errorText,
@@ -97,8 +98,8 @@
 
 .empty,
 .error {
-  padding: 18px;
-  border: 1px dashed var(--stroke);
+  padding: 20px;
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
   color: var(--text-2);
   font-size: var(--fs-body);
@@ -111,4 +112,10 @@
 
 .more {
   align-self: center;
+}
+
+/* 去框后的悬停：往前一档（#1439；设置页里跟着 --set-ctl-hover 走） */
+.summary button:hover,
+.more:hover {
+  background: var(--set-ctl-hover, var(--ctl-on-card-hover));
 }

@@ -5,8 +5,8 @@
   flex-direction: column;
   gap: var(--space-2);
   padding: var(--space-3);
-  background: var(--bg-surface);
-  border: var(--border);
+  background: var(--bg-subtle);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
 }
 
@@ -34,8 +34,8 @@
   color: var(--text-1);
   font: inherit;
   font-size: var(--fs-chip);
-  background: var(--bg-canvas);
-  border: var(--border);
+  background: var(--bg-hover);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
   cursor: pointer;
 }
@@ -48,7 +48,7 @@
 .canvasWrap {
   max-height: 520px;
   overflow: auto;
-  background: var(--bg-canvas);
+  background: var(--bg-hover);
   border: var(--border);
   border-radius: var(--radius-control);
 }
@@ -78,7 +78,6 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  border-top: var(--border);
   padding-top: var(--space-2);
 }
 
@@ -111,9 +110,9 @@
   align-items: center;
   gap: var(--space-2);
   padding: 2px var(--space-2);
-  border: var(--border);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-canvas);
+  background: var(--bg-hover);
 }
 
 .editBar {
@@ -166,7 +165,7 @@
 }
 
 .iconBtn:hover:not(:disabled) {
-  background: var(--bg-hover);
+  background: var(--bg-selected);
 }
 
 .iconBtn:disabled {
@@ -179,4 +178,17 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
+}
+
+/* 去框后的悬停（#1439）：卡内按钮往前一档 */
+.ghost:hover:not(:disabled) {
+  background: var(--bg-selected);
+}
+
+/*
+ * 行内编辑条（#1439）：按钮落在 --bg-hover 的行上，已经是第三层。
+ * 平时透明、悬停才显，像菜单项；否则深色下按钮与悬停都会是 #333，悬停看不出变化。
+ */
+.editBar .ghost {
+  background: transparent;
 }

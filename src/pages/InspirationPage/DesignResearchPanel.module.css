@@ -51,9 +51,9 @@
 .open {
   height: 32px;
   padding: 0 var(--space-3);
-  border: var(--border);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-surface);
+  background: var(--ctl-on-card);
   color: var(--text-1);
   font-family: var(--font-sans);
   font-size: var(--fs-chip);
@@ -62,7 +62,7 @@
 
 .close:hover,
 .open:hover {
-  background: var(--bg-hover);
+  background: var(--ctl-on-card-hover);
 }
 
 .primary {
@@ -81,9 +81,9 @@
   grid-template-columns: minmax(260px, 1fr) minmax(320px, 1.2fr);
   gap: var(--space-3);
   padding: var(--space-4);
-  border: var(--border);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-subtle);
+  background: var(--ctl-on-card);
 }
 
 .topicField,
@@ -101,9 +101,9 @@
   box-sizing: border-box;
   width: 100%;
   min-width: 0;
-  border: var(--border);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-surface);
+  background: var(--ctl-on-card-hover);
   color: var(--text-1);
   font-family: var(--font-sans);
   font-size: var(--fs-label);
@@ -123,7 +123,8 @@
 
 .topicField input:focus,
 .urlField textarea:focus {
-  border-color: var(--text-3);
+  border-color: transparent;
+  box-shadow: inset 0 0 0 1px var(--stroke-focus);
 }
 
 .composerFoot {
@@ -168,7 +169,6 @@
   align-items: center;
   gap: var(--space-5);
   padding-bottom: var(--space-3);
-  border-bottom: var(--border);
 }
 
 .summary > div {
@@ -191,9 +191,9 @@
 .warnings {
   margin-top: var(--space-3);
   padding: var(--space-2) var(--space-3);
-  border: var(--border);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-subtle);
+  background: var(--ctl-on-card);
 }
 
 .warnings p {
@@ -226,9 +226,9 @@
   max-width: 100%;
   min-height: 30px;
   padding: 0 var(--space-2);
-  border: var(--border);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-surface);
+  background: var(--ctl-on-card);
   color: var(--text-2);
   font-family: var(--font-sans);
   font-size: var(--fs-chip);
@@ -236,7 +236,7 @@
 }
 
 .query:hover {
-  background: var(--bg-hover);
+  background: var(--ctl-on-card-hover);
   color: var(--text-1);
 }
 
@@ -286,9 +286,9 @@
 
 .item {
   min-width: 0;
-  border: var(--border);
+  border: 1px solid transparent;
   border-radius: var(--radius-node);
-  background: var(--bg-surface);
+  background: var(--ctl-on-card);
   overflow: hidden;
 }
 
@@ -302,7 +302,7 @@
   aspect-ratio: 4 / 3;
   padding: 0;
   border: none;
-  background: var(--bg-subtle);
+  background: var(--ctl-on-card-hover);
   color: var(--text-3);
   cursor: pointer;
   overflow: hidden;
@@ -436,4 +436,17 @@
   .query {
     transition: none;
   }
+}
+
+/* 去框后的悬停（#1439）：保存按钮往前一档；卡片里的「打开」平时透明、悬停才显 */
+.save:hover:not(:disabled) {
+  background: var(--ctl-on-card-hover);
+}
+
+.item .open {
+  background: transparent;
+}
+
+.item .open:hover {
+  background: var(--ctl-on-card-hover);
 }

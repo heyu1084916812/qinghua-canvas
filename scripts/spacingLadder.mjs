@@ -36,6 +36,30 @@ export const SPACING_LADDER_SCOPES = Object.freeze([
   'src/workbenches/canvas/panels/LogPanel.module.css',
   'src/workbenches/canvas/text/TextEditorLayer.module.css',
   'src/workbenches/canvas/flow/FlowSurface.module.css',
+  // #1439：页面（素材 / 灵感 / 项目 / 首页 / 技能 / 工作流 / 电商 / 漫剧）
+  'src/pages/AssetsPage',
+  'src/pages/InspirationPage',
+  'src/pages/ProjectsPage',
+  'src/pages/HomePage',
+  'src/pages/SkillsPage',
+  'src/pages/WorkflowsPage',
+  'src/workbenches/ecommerce',
+  'src/pages/EcommercePage',
+  'src/pages/StoryboardPage',
+  // #1439：共享组件（下拉 / 取色 / 运行日志 / Pinterest / 新建项目）、新手引导、像素猫与应用外壳
+  'src/features/shared',
+  'src/features/onboarding',
+  'src/ui/pixelCat',
+  'src/app/AppShell.module.css',
+  'src/app/AppSidebar.module.css',
+  'src/app/BootstrapGate.module.css',
+  'src/app/GlobalTooltip.module.css',
+  'src/app/ProjectRuntimeRecoveryNotice.module.css',
+  'src/app/ProjectTree.module.css',
+  'src/app/StorageUpgradeGate.module.css',
+  'src/app/ThemeToggle.module.css',
+  'src/app/TitleBar.module.css',
+  'src/app/update.module.css',
 ])
 
 export function isOnLadder(px) {

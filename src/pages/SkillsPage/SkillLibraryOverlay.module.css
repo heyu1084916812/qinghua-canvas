@@ -46,6 +46,8 @@
   box-shadow: var(--shadow-float);
   outline: none;
   animation: skillOverlayDialogIn var(--dur-panel) var(--ease-panel);
+  --skills-layer: var(--ctl-on-card);
+  --skills-layer-hover: var(--ctl-on-card-hover);
 }
 
 .head {

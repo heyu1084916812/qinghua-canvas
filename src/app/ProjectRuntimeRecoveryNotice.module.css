@@ -55,7 +55,7 @@
 
 .retry {
   flex: none;
-  padding: 5px var(--space-2);
+  padding: 4px var(--space-2);
   border: 0;
   border-radius: calc(var(--radius-control) - 2px);
   background: var(--danger);
@@ -67,7 +67,7 @@
 
 .retry:disabled {
   opacity: 1;
-  background: var(--bg-subtle);
+  background: var(--ctl-on-card);
   color: var(--text-2);
   cursor: wait;
 }

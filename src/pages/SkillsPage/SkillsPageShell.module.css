@@ -60,13 +60,13 @@
 }
 
 .ghost {
-  border: var(--border);
-  background: var(--bg-surface);
+  border: 1px solid transparent;
+  background: var(--skills-layer, var(--bg-subtle));
   color: var(--text-1);
 }
 
 .ghost:hover {
-  background: var(--bg-hover);
+  background: var(--skills-layer-hover, var(--bg-hover));
 }
 
 .primary,
@@ -82,13 +82,13 @@
 }
 
 .danger {
-  border: var(--border);
-  background: transparent;
+  border: 1px solid transparent;
+  background: var(--bg-hover);
   color: var(--text-2);
 }
 
 .danger:hover {
-  background: var(--bg-hover);
+  background: var(--bg-selected);
   color: var(--text-1);
 }
 
@@ -105,7 +105,6 @@
   display: flex;
   align-items: flex-end;
   gap: var(--space-5);
-  border-bottom: var(--border);
 }
 
 .sourceTab {
@@ -167,9 +166,9 @@
   height: 34px;
   box-sizing: border-box;
   padding: 0 var(--space-3);
-  border: var(--border);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-subtle);
+  background: var(--skills-layer, var(--bg-subtle));
   color: var(--text-1);
   font-family: var(--font-sans);
   font-size: var(--fs-label);
@@ -177,7 +176,8 @@
 }
 
 .search:focus {
-  border-color: var(--stroke-focus);
+  border-color: transparent;
+  box-shadow: inset 0 0 0 1px var(--stroke-focus);
 }
 
 .browserActions {
@@ -197,8 +197,8 @@
 }
 
 .usePrimary:disabled {
-  border-color: var(--stroke);
-  background: var(--bg-subtle);
+  border-color: transparent;
+  background: var(--ctl-on-card);
   color: var(--text-3);
   cursor: not-allowed;
 }
@@ -272,9 +272,9 @@
 .chip {
   height: 30px;
   padding: 0 var(--space-3);
-  border: var(--border);
+  border: 1px solid transparent;
   border-radius: var(--radius-pill);
-  background: var(--bg-surface);
+  background: var(--skills-layer, var(--bg-subtle));
   color: var(--text-2);
   font-family: var(--font-sans);
   font-size: var(--fs-chip);
@@ -283,7 +283,7 @@
 }
 
 .chip:hover {
-  background: var(--bg-hover);
+  background: var(--skills-layer-hover, var(--bg-hover));
   color: var(--text-1);
 }
 
@@ -294,7 +294,7 @@
 }
 
 .chipCount {
-  margin-left: 6px;
+  margin-left: 8px;
   color: var(--text-3);
   font-weight: 500;
 }
@@ -321,9 +321,9 @@
   min-width: 0;
   min-height: 116px;
   overflow: hidden;
-  border: var(--border);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-surface);
+  background: var(--skills-layer, var(--bg-subtle));
   color: var(--text-1);
   cursor: pointer;
   outline: none;
@@ -333,8 +333,7 @@
 
 .card:hover,
 .card:focus-visible {
-  border-color: var(--stroke-focus);
-  background: var(--bg-hover);
+  background: var(--skills-layer-hover, var(--bg-hover));
 }
 
 .cardShot {
@@ -351,13 +350,13 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: linear-gradient(to right, transparent 62%, var(--bg-surface) 100%);
+  background: linear-gradient(to right, transparent 62%, var(--skills-layer, var(--bg-subtle)) 100%);
   opacity: 0.55;
 }
 
 .card:hover .cardShot::after,
 .card:focus-visible .cardShot::after {
-  background: linear-gradient(to right, transparent 62%, var(--bg-hover) 100%);
+  background: linear-gradient(to right, transparent 62%, var(--skills-layer-hover, var(--bg-hover)) 100%);
 }
 
 .cardShotImg {
@@ -382,7 +381,7 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 4px;
   padding: var(--space-3);
 }
 
@@ -449,9 +448,9 @@
   width: 28px;
   height: 28px;
   padding: 0;
-  border: var(--border);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-surface);
+  background: var(--ctl-on-card);
   color: var(--text-2);
   cursor: pointer;
 }
@@ -511,11 +510,22 @@
 .textarea {
   width: 100%;
   box-sizing: border-box;
-  border: var(--border);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-surface);
+  background: var(--bg-hover);
   color: var(--text-1);
   font-family: var(--font-sans);
   font-size: var(--fs-body);
   outline: none;
 }
+
+/* 去框后的键盘焦点：卡片左侧是封面图，用内收的 outline 画在内容之上（#1439） */
+.card:focus-visible { outline: 1px solid var(--stroke-focus); outline-offset: -1px; }
+
+/* 编辑区（--bg-subtle 卡片）里的说明块与次按钮往前一档；详情弹窗（--bg-surface）里的次按钮用卡片控件色（#1439） */
+[data-skill-editor] :is(.sourceNote, .copyNote, .ghost) { background: var(--bg-hover); }
+[data-skill-editor] .ghost:hover { background: var(--bg-selected); }
+[data-skill-detail] .ghost { background: var(--ctl-on-card); }
+[data-skill-detail] .ghost:hover { background: var(--ctl-on-card-hover); }
+/* 「需要的输入」下拉的外层也挂着 .input：外层不画底，触发器按编辑区控件色取（#1439） */
+[data-skill-editor] .input[data-choice-picker] { background: transparent; --ctl-on-card: var(--bg-hover); --ctl-on-card-hover: var(--bg-selected); }

@@ -12,7 +12,6 @@
   flex-direction: column;
   width: min(520px, calc(100vw - 32px));
   height: 100%;
-  border-left: 1px solid var(--stroke);
   background: var(--bg-surface);
   box-shadow: var(--shadow-float);
 }
@@ -24,7 +23,6 @@
   gap: 12px;
   min-height: 52px;
   padding: 0 16px;
-  border-bottom: 1px solid var(--stroke);
 }
 
 .head strong {
@@ -34,10 +32,10 @@
 
 .head button {
   min-height: 30px;
-  padding: 0 10px;
-  border: 1px solid var(--stroke);
+  padding: 0 12px;
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: transparent;
+  background: var(--ctl-on-card);
   color: var(--text-2);
   font: inherit;
   font-size: var(--fs-chip);
@@ -46,6 +44,11 @@
 
 .body {
   min-height: 0;
-  padding: 14px 16px 20px;
+  padding: 16px 16px 20px;
   overflow-y: auto;
+}
+
+/* 去框后的悬停：往前一档（#1439） */
+.head button:hover {
+  background: var(--ctl-on-card-hover);
 }

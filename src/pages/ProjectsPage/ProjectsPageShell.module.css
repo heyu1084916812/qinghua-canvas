@@ -36,7 +36,6 @@
   align-items: center;
   justify-content: space-between;
   padding: var(--space-4) var(--space-6);
-  border-bottom: var(--border);
   background: var(--bg-surface);
 }
 
@@ -54,8 +53,8 @@
 }
 
 .ghostBtn {
-  border: var(--border);
-  background: var(--bg-surface);
+  border: 1px solid transparent;
+  background: var(--ctl-on-card);
   color: var(--text-2);
   border-radius: var(--radius-control);
   padding: var(--space-2) var(--space-4);
@@ -64,12 +63,12 @@
   transition: background var(--dur-hover) var(--ease-out), color var(--dur-hover) var(--ease-out);
 }
 .ghostBtn:hover {
-  background: var(--bg-hover);
+  background: var(--ctl-on-card-hover);
   color: var(--text-1);
 }
 
 .newBtn {
-  border: var(--border);
+  border: 1px solid transparent;
   background: var(--accent);
   color: var(--accent-text);
   border-radius: var(--radius-control);

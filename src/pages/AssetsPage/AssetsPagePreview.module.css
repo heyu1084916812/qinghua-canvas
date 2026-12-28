@@ -34,8 +34,7 @@
   justify-content: center;
   padding: var(--space-8);
   box-sizing: border-box;
-  background: var(--bg-canvas);
-  border-right: var(--border);
+  background: var(--ctl-on-card);
   overflow: hidden;
 }
 
@@ -80,7 +79,7 @@
   position: absolute;
   left: 50%;
   bottom: var(--space-3);
-  padding: 4px 10px;
+  padding: 4px 12px;
   border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--bg-surface) 88%, transparent);
   color: var(--text-2);
@@ -152,9 +151,9 @@
   flex: none;
   display: grid;
   place-items: center;
-  border: var(--border);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-subtle);
+  background: var(--ctl-on-card);
   color: var(--text-2);
   font-size: 20px;
   line-height: 1;
@@ -165,7 +164,7 @@
 }
 
 .iconButton:hover {
-  background: var(--bg-hover);
+  background: var(--ctl-on-card-hover);
   color: var(--text-1);
 }
 
@@ -189,9 +188,9 @@
   gap: var(--space-2);
   min-height: 58px;
   padding: var(--space-2);
-  border: var(--border);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-subtle);
+  background: var(--ctl-on-card);
 }
 
 .swatchItem {
@@ -203,13 +202,13 @@
   /* 现在是一枚 <button>（点击复制色值）⇒ 把按钮的默认外观全抹平，回到它原来的样子 */
   border: none;
   border-radius: var(--radius-pill);
-  background: var(--bg-surface);
+  background: transparent;
   font-family: var(--font-sans);
   cursor: pointer;
 }
 
 .swatchItem:hover {
-  background: var(--bg-hover);
+  background: var(--ctl-on-card-hover);
 }
 
 .swatchItem:focus-visible {
@@ -261,9 +260,9 @@
 .promptBlock {
   max-height: 180px;
   padding: var(--space-3);
-  border: var(--border);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-subtle);
+  background: var(--ctl-on-card);
   color: var(--text-1);
   font-size: var(--fs-label);
   line-height: 1.7;
@@ -325,9 +324,9 @@
   flex-direction: column;
   gap: 4px;
   padding: var(--space-3);
-  border: var(--border);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-subtle);
+  background: var(--ctl-on-card);
 }
 
 .metaItemWide {
@@ -339,9 +338,9 @@
   flex-direction: column;
   gap: var(--space-2);
   padding: var(--space-3);
-  border: var(--border);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-subtle);
+  background: var(--ctl-on-card);
 }
 
 .tagHead {
@@ -369,9 +368,9 @@
   gap: 4px;
   height: 24px;
   padding: 0 var(--space-2);
-  border: 1px solid var(--stroke);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: transparent;
+  background: var(--ctl-on-card-hover);
   color: var(--text-1);
   font-size: var(--fs-chip);
   font-weight: var(--fw-title);
@@ -405,9 +404,9 @@
   width: 100%;
   height: 30px;
   padding: 0 var(--space-3);
-  border: var(--border);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-surface);
+  background: var(--ctl-on-card-hover);
   color: var(--text-1);
   font-family: var(--font-sans);
   font-size: var(--fs-label);
@@ -455,7 +454,6 @@
   gap: var(--space-2);
   margin: 0;
   padding: var(--space-4) var(--space-6) var(--space-5);
-  border-top: var(--border);
   background: var(--bg-surface);
 }
 
@@ -477,14 +475,14 @@
 
 .ghost,
 .dangerGhost {
-  border: 1px solid var(--stroke);
-  background: var(--bg-surface);
+  border: 1px solid transparent;
+  background: var(--ctl-on-card);
   color: var(--text-1);
 }
 
 .ghost:hover,
 .dangerGhost:hover {
-  background: var(--bg-hover);
+  background: var(--ctl-on-card-hover);
 }
 
 @media (max-width: 880px) {
@@ -498,7 +496,6 @@
     min-height: 260px;
     padding: var(--space-4);
     border-right: none;
-    border-bottom: var(--border);
   }
   .previewDetails {
     padding: 0;

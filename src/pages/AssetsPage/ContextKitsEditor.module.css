@@ -1,6 +1,5 @@
 .section {
   padding: var(--space-5) 0;
-  border-bottom: var(--border);
 }
 
 .section:last-of-type {
@@ -24,7 +23,7 @@
   height: 30px;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   padding: 0 var(--space-2);
   border: 0;
   border-radius: calc(var(--radius-control) - 2px);
@@ -52,10 +51,10 @@
   margin-top: var(--space-2);
   padding: var(--space-3);
   resize: vertical;
-  border: var(--border);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
   outline: 0;
-  background: var(--bg-subtle);
+  background: var(--ctl-on-card);
   color: var(--text-1);
   font: inherit;
   font-size: var(--fs-body);
@@ -63,7 +62,7 @@
 }
 
 .guide:focus {
-  border-color: var(--focus-ring);
+  border-color: transparent;
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--focus-ring) 18%, transparent);
 }
 
@@ -134,17 +133,17 @@
   gap: var(--space-2);
   margin-top: var(--space-2);
   padding: var(--space-2);
-  border: var(--border);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-subtle);
+  background: var(--ctl-on-card);
 }
 
 .fontAddChoices button {
   height: 30px;
   padding: 0 var(--space-3);
-  border: var(--border);
+  border: 1px solid transparent;
   border-radius: calc(var(--radius-control) - 2px);
-  background: var(--bg-surface);
+  background: var(--ctl-on-card-hover);
   color: var(--text-1);
   font: inherit;
   font-size: var(--fs-chip);
@@ -152,7 +151,7 @@
 }
 
 .fontAddChoices button:hover {
-  background: var(--bg-hover);
+  background: var(--bg-selected);
 }
 
 .fontAddChoices button:disabled {
@@ -179,9 +178,9 @@
   align-items: center;
   gap: var(--space-2);
   padding: var(--space-2);
-  border: var(--border);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-surface);
+  background: var(--ctl-on-card);
   color: var(--text-1);
   font: inherit;
   text-align: left;
@@ -189,7 +188,7 @@
 }
 
 .fontLibraryItem:hover {
-  background: var(--bg-hover);
+  background: var(--ctl-on-card-hover);
 }
 
 .fontLibraryItemOn {
@@ -205,7 +204,7 @@
   display: grid;
   place-items: center;
   border-radius: calc(var(--radius-control) - 2px);
-  background: var(--bg-subtle);
+  background: var(--ctl-on-card-hover);
   font-size: 22px;
 }
 
@@ -250,9 +249,9 @@
   flex-direction: column;
   gap: var(--space-2);
   padding: var(--space-2);
-  border: var(--border);
+  border: 1px solid transparent;
   border-radius: var(--radius-node);
-  background: var(--bg-subtle);
+  background: var(--ctl-on-card);
 }
 
 .fontPreview {
@@ -260,7 +259,7 @@
   display: grid;
   place-items: center;
   border-radius: var(--radius-control);
-  background: var(--bg-surface);
+  background: var(--ctl-on-card-hover);
   color: var(--text-1);
   font-size: 36px;
 }
@@ -270,17 +269,18 @@
   height: 30px;
   box-sizing: border-box;
   padding: 0 var(--space-2);
-  border: var(--border);
+  border: 1px solid transparent;
   border-radius: calc(var(--radius-control) - 2px);
   outline: 0;
-  background: var(--bg-surface);
+  background: var(--ctl-on-card-hover);
   color: var(--text-1);
   font: inherit;
   font-size: var(--fs-label);
 }
 
 .fontRename:focus {
-  border-color: var(--focus-ring);
+  border-color: transparent;
+  box-shadow: inset 0 0 0 1px var(--stroke-focus);
 }
 
 .fontCardActions {
@@ -294,9 +294,9 @@
 .fontCardActions button {
   height: 26px;
   padding: 0 var(--space-2);
-  border: var(--border);
+  border: 1px solid transparent;
   border-radius: calc(var(--radius-control) - 3px);
-  background: var(--bg-surface);
+  background: var(--ctl-on-card-hover);
   color: var(--text-2);
   font: inherit;
   font-size: var(--fs-chip);
@@ -304,7 +304,7 @@
 }
 
 .fontCardActions button:hover {
-  background: var(--bg-hover);
+  background: var(--bg-selected);
   color: var(--text-1);
 }
 

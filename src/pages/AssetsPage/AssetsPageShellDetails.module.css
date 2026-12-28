@@ -7,8 +7,8 @@
 }
 
 .search {
-  border: var(--border);
-  background: var(--bg-surface);
+  border: 1px solid transparent;
+  background: var(--bg-subtle);
   color: var(--text-1);
   border-radius: var(--radius-control);
   padding: var(--space-2) var(--space-3);
@@ -220,7 +220,7 @@
   display: inline-flex;
   gap: var(--space-1);
   padding: var(--space-1);
-  border: var(--border);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
   background: var(--bg-subtle);
 }
@@ -252,7 +252,7 @@
 }
 
 .chipOn {
-  background: var(--bg-surface);
+  background: var(--bg-selected);
   color: var(--text-1);
   /* 同上：选中只靠填充，不描边 */
   border-color: transparent;

@@ -22,10 +22,10 @@
   box-sizing: border-box;
   margin-bottom: var(--space-3);
   padding: 0 var(--space-3);
-  border: var(--border);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
   outline: 0;
-  background: var(--bg-surface);
+  background: var(--ctl-on-card);
   color: var(--text-1);
   font: inherit;
   font-size: var(--fs-body);
@@ -36,7 +36,7 @@
 }
 
 .nameInput:focus {
-  border-color: var(--focus-ring);
+  border-color: transparent;
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--focus-ring) 22%, transparent);
 }
 
@@ -114,14 +114,15 @@
   gap: 2px;
   box-sizing: border-box;
   padding: 0 var(--space-3);
-  border: var(--border);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
   color: var(--text-2);
   font-size: var(--fs-body);
+  background: var(--ctl-on-card);
 }
 
 .hexField:focus-within {
-  border-color: var(--focus-ring);
+  border-color: transparent;
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--focus-ring) 22%, transparent);
 }
 
@@ -159,7 +160,7 @@
 .cancel,
 .confirm {
   height: 36px;
-  border: var(--border);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
   font: inherit;
   font-size: var(--fs-label);
@@ -167,12 +168,12 @@
 }
 
 .cancel {
-  background: var(--bg-surface);
+  background: var(--ctl-on-card);
   color: var(--text-2);
 }
 
 .cancel:hover {
-  background: var(--bg-hover);
+  background: var(--ctl-on-card-hover);
   color: var(--text-1);
 }
 

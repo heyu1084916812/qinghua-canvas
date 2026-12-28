@@ -76,8 +76,8 @@
   flex-direction: column;
   gap: var(--space-3);
   padding: var(--space-4);
-  background: var(--bg-surface);
-  border: var(--border);
+  background: var(--bg-subtle);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
 }
 
@@ -122,8 +122,8 @@
   color: var(--text-1);
   font: inherit;
   font-size: var(--fs-body);
-  background: var(--bg-canvas);
-  border: var(--border);
+  background: var(--bg-hover);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
 }
 
@@ -153,7 +153,7 @@
 .lineList {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: var(--space-4);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -164,8 +164,8 @@
   flex-direction: column;
   align-items: stretch;
   gap: var(--space-2);
-  padding: var(--space-2);
-  background: var(--bg-canvas);
+  padding: 0;
+  background: transparent;
   border-radius: var(--radius-control);
 }
 
@@ -209,16 +209,11 @@
   height: 32px;
 }
 
+/* .lineSpeaker / .select 只挂在 ChoicePicker 外层：外层不画底和内距，颜色交给触发器（#1439，原来是外层一层、触发器一层） */
 .lineSpeaker {
   flex: 0 0 96px;
-  height: 34px;
-  padding: 0 var(--space-2);
-  color: var(--text-1);
-  font: inherit;
-  font-size: var(--fs-label);
-  background: var(--bg-canvas);
-  border: var(--border);
-  border-radius: var(--radius-control);
+  --ctl-on-card: var(--bg-hover);
+  --ctl-on-card-hover: var(--bg-selected);
 }
 
 .lineSpeaker:focus-visible {
@@ -248,9 +243,9 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  padding: var(--space-3);
-  background: var(--bg-canvas);
-  border: var(--border);
+  padding: 0;
+  background: transparent;
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
 }
 
@@ -332,8 +327,8 @@
   color: var(--text-1);
   font: inherit;
   font-size: var(--fs-chip);
-  background: var(--bg-canvas);
-  border: var(--border);
+  background: var(--bg-hover);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
   cursor: pointer;
 }
@@ -361,14 +356,14 @@
   align-items: center;
   gap: var(--space-2);
   padding: var(--space-2);
-  background: var(--bg-subtle);
+  background: transparent;
   border: 1px solid transparent;
   border-radius: var(--radius-control);
   cursor: pointer;
 }
 
 .itemOn {
-  background: var(--bg-hover);
+  background: var(--bg-selected);
   border-color: var(--stroke-focus);
 }
 
@@ -426,7 +421,7 @@
 
 .iconBtn:hover:not(:disabled) {
   color: var(--text-1);
-  background: var(--bg-hover);
+  background: var(--bg-selected);
 }
 
 .iconBtn:disabled {
@@ -449,8 +444,8 @@
   flex-direction: column;
   gap: var(--space-3);
   padding: var(--space-3);
-  background: var(--bg-subtle);
-  border: var(--border);
+  background: var(--bg-hover);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
 }
 
@@ -491,7 +486,6 @@
   align-items: flex-end;
   gap: var(--space-2);
   padding-top: var(--space-2);
-  border-top: var(--border);
 }
 
 .upscaleActions {
@@ -507,7 +501,6 @@
   align-items: flex-end;
   gap: var(--space-2);
   padding-top: var(--space-2);
-  border-top: var(--border);
 }
 
 .videoEditPrompt {
@@ -603,7 +596,7 @@
   align-items: center;
   padding: var(--space-2);
   background: var(--bg-subtle);
-  border: var(--border);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
 }
 
@@ -676,9 +669,9 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  padding: var(--space-2);
-  background: var(--bg-canvas);
-  border: var(--border);
+  padding: 0;
+  background: transparent;
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
 }
 
@@ -691,7 +684,7 @@
 /*
  * 「查一遍重复」（对账 #437）：入口 + 候选卡。
  *
- * 候选卡用 `--bg-subtle` 底 + 描边，与资产行同一套语言；它是**待办**而不是警告，
+ * 候选卡用 `--bg-subtle` 底（#1439 起不加描边），与资产行同一套语言；它是**待办**而不是警告，
  * 所以不套 `--danger`（那会让用户以为出错了）。
  */
 .mergeScan {
@@ -699,7 +692,6 @@
   flex-direction: column;
   gap: var(--space-2);
   padding: var(--space-2);
-  border-top: var(--border);
 }
 
 .suggestion {
@@ -708,7 +700,7 @@
   gap: var(--space-2);
   padding: var(--space-2);
   background: var(--bg-subtle);
-  border: var(--border);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
 }
 
@@ -729,8 +721,8 @@
   color: var(--text-1);
   font: inherit;
   font-size: var(--fs-label);
-  background: var(--bg-canvas);
-  border: var(--border);
+  background: var(--bg-hover);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
 }
 
@@ -755,14 +747,8 @@
 }
 
 .select {
-  height: 30px;
-  padding: 0 var(--space-2);
-  color: var(--text-1);
-  font: inherit;
-  font-size: var(--fs-label);
-  background: var(--bg-canvas);
-  border: var(--border);
-  border-radius: var(--radius-control);
+  --ctl-on-card: var(--bg-hover);
+  --ctl-on-card-hover: var(--bg-selected);
 }
 
 .chips {
@@ -778,8 +764,8 @@
   color: var(--text-2);
   font: inherit;
   font-size: var(--fs-chip);
-  background: var(--bg-canvas);
-  border: var(--border);
+  background: var(--bg-hover);
+  border: 1px solid transparent;
   border-radius: var(--radius-pill);
   cursor: pointer;
 }
@@ -811,8 +797,8 @@
   align-items: center;
   justify-content: center;
   padding: var(--space-6);
-  background: var(--bg-surface);
-  border: var(--border);
+  background: var(--bg-subtle);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
 }
 
@@ -857,4 +843,32 @@
   margin: 0;
   font-size: var(--fs-label);
   color: var(--danger);
+}
+
+/*
+ * 去框后的层级（#1439）：
+ * - 次按钮悬停往前一档；分集行平时透明、悬停才显，选中 --bg-selected（--stroke-focus 描边是选中标记，保留）。
+ * - 分镜条目是 --bg-hover，条目里的输入、选择、标签、次按钮再往前一档 --bg-selected。
+ *   条目里的次按钮悬停不再变底色（已经到最前一档）。
+ */
+.ghost:hover:not(:disabled) {
+  background: var(--bg-selected);
+}
+
+.item:not(.itemOn):hover {
+  background: var(--bg-hover);
+}
+
+.shot .input,
+.shot .textarea,
+.shot .chip:not(.chipOn),
+.shot .ghost {
+  background: var(--bg-selected);
+}
+
+/* 分镜条目（--bg-hover）里的下拉往前一档到 --bg-selected；再往前没有令牌，悬停不再变色 */
+.shot .select,
+.shot .lineSpeaker {
+  --ctl-on-card: var(--bg-selected);
+  --ctl-on-card-hover: var(--bg-selected);
 }

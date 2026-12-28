@@ -55,9 +55,9 @@
 .textarea {
   width: 100%;
   box-sizing: border-box;
-  border: var(--border);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-surface);
+  background: var(--ctl-on-card);
   color: var(--text-1);
   font: inherit;
   font-size: var(--fs-label);
@@ -75,9 +75,9 @@
 .textarea {
   height: auto;
   min-height: 82px;
-  padding: 9px 11px;
+  padding: 8px 12px;
   line-height: 1.55;
-  background: var(--bg-canvas);
+  background: var(--ctl-on-card);
   resize: vertical;
 }
 

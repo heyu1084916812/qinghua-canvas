@@ -1,6 +1,6 @@
 .trashPanel {
   margin: var(--space-3) 0 var(--space-4);
-  border: var(--border);
+  border: 1px solid transparent;
   border-radius: 8px;
   background: var(--bg-subtle);
   padding: var(--space-3) var(--space-4);
@@ -39,7 +39,6 @@
   flex-wrap: wrap;
   gap: var(--space-2);
   padding: var(--space-2) 0;
-  border-top: var(--border);
 }
 
 .trashSelectedCount {
@@ -61,7 +60,6 @@
   align-items: center;
   gap: var(--space-3);
   padding: var(--space-2) 0;
-  border-top: var(--border);
 }
 
 .trashItemSelected {
@@ -108,9 +106,9 @@
 .ghost {
   height: 30px;
   padding: 0 var(--space-3);
-  border: var(--border);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-surface);
+  background: var(--bg-hover);
   color: var(--text-1);
   font: inherit;
   font-size: var(--fs-label);
@@ -118,7 +116,7 @@
 }
 
 .ghost:hover {
-  background: var(--bg-hover);
+  background: var(--bg-selected);
 }
 
 .ghost:disabled {
@@ -129,9 +127,9 @@
 .trashDanger {
   height: 30px;
   padding: 0 var(--space-3);
-  border: var(--border);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-surface);
+  background: var(--bg-hover);
   color: var(--danger);
   font: inherit;
   font-size: var(--fs-label);
@@ -139,10 +137,16 @@
 }
 
 .trashDanger:hover {
-  background: var(--bg-hover);
+  background: var(--bg-selected);
 }
 
 .trashDanger:disabled {
   opacity: 0.45;
   cursor: default;
+}
+
+/* 选中行本身是 --bg-hover，行里的按钮再往前一档（#1439） */
+.trashItemSelected .ghost,
+.trashItemSelected .trashDanger {
+  background: var(--bg-selected);
 }

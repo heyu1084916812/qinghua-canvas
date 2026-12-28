@@ -28,7 +28,6 @@
   align-items: flex-end;
   justify-content: space-between;
   gap: var(--space-4);
-  border-bottom: var(--border);
 }
 
 .tabs {
@@ -103,9 +102,9 @@
   height: 34px;
   box-sizing: border-box;
   padding: 0 var(--space-3);
-  border: var(--border);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-surface);
+  background: var(--bg-subtle);
   color: var(--text-1);
   font-family: var(--font-sans);
   font-size: var(--fs-label);
@@ -133,8 +132,8 @@
 }
 
 .ghost {
-  border: var(--border);
-  background: var(--bg-surface);
+  border: 1px solid transparent;
+  background: var(--bg-subtle);
   color: var(--text-1);
 }
 
@@ -179,7 +178,7 @@
   justify-content: space-between;
   gap: var(--space-3);
   padding: var(--space-2) var(--space-3);
-  border: var(--border);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
   background: var(--bg-subtle);
   color: var(--text-1);
@@ -199,9 +198,9 @@
 .error {
   flex: none;
   padding: var(--space-2) var(--space-3);
-  border: var(--border);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-surface);
+  background: var(--bg-subtle);
   color: var(--text-1);
 }
 
@@ -253,9 +252,9 @@
   min-height: 116px;
   padding: 0;
   overflow: hidden;
-  border: var(--border);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-surface);
+  background: var(--bg-subtle);
   color: var(--text-1);
   font-family: var(--font-sans);
   text-align: left;
@@ -264,7 +263,6 @@
 
 .card:hover,
 .card:focus-visible {
-  border-color: var(--stroke-focus);
   background: var(--bg-hover);
   outline: none;
 }
@@ -298,7 +296,7 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 4px;
   padding: var(--space-3);
   padding-right: 56px;
 }
@@ -347,9 +345,9 @@
   right: var(--space-2);
   height: 24px;
   padding: 0 var(--space-2);
-  border: var(--border);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-surface);
+  background: var(--bg-hover);
   color: var(--text-2);
   font-family: var(--font-sans);
   font-size: var(--fs-chip);
@@ -358,7 +356,7 @@
 
 .cardRemove:hover:not(:disabled) {
   color: var(--text-1);
-  background: var(--bg-hover);
+  background: var(--bg-selected);
 }
 
 .market {
@@ -366,9 +364,9 @@
   flex-direction: column;
   gap: var(--space-2);
   padding: var(--space-3);
-  border: var(--border);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-surface);
+  background: var(--bg-subtle);
 }
 
 .marketHead {
@@ -407,4 +405,19 @@
   font-size: var(--fs-label);
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* 去框后的键盘焦点：卡片左侧是封面图，用内收的 outline 画在内容之上（#1439） */
+.card:focus-visible {
+  outline: 1px solid var(--stroke-focus);
+  outline-offset: -1px;
+}
+
+/* 市场块（--bg-subtle 卡片）里的「添加」按钮往前一档（#1439） */
+.market .ghost {
+  background: var(--bg-hover);
+}
+
+.market .ghost:hover:not(:disabled) {
+  background: var(--bg-selected);
 }

@@ -49,7 +49,7 @@
 
 .action {
   flex: none;
-  padding: 6px var(--space-3);
+  padding: 8px var(--space-3);
   border: none;
   border-radius: calc(var(--radius-control) - 2px);
   background: var(--accent);
@@ -106,7 +106,7 @@
    * 自动更新那个图标还是闪的」——就是这里还在按 8px 排，而别的行已经改齐了）。
    * 兜底 8px：这个组件在侧栏外（例如开发预览页）单独渲染时变量取不到，别让整条 padding 作废。
    */
-  padding: 6px var(--space-2) 6px var(--rail-icon-left, 8px);
+  padding: 8px var(--space-2) 8px var(--rail-icon-left, 8px);
   box-sizing: border-box;
   border: none;
   border-radius: calc(var(--radius-control) - 2px);

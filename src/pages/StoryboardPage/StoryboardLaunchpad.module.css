@@ -16,7 +16,7 @@
   align-items: center; gap: 20px; margin: 0 auto;
 }
 
-.header { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.header { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .eyebrow {
   font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.16em;
   text-transform: uppercase; color: var(--text-3);
@@ -44,7 +44,7 @@
 }
 
 .slateHead {
-  padding: 16px 24px 14px; border-bottom: var(--border);
+  padding: 16px 24px;
   display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
 }
 
@@ -54,25 +54,25 @@
 }
 .titleInput::placeholder { color: var(--text-3); font-weight: 500; }
 
-.modeTabs { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.modeTabs { display: inline-flex; align-items: center; gap: 8px; flex-shrink: 0; }
 .modeChip {
   height: 30px; padding: 0 12px; border: 1px solid transparent; border-radius: 8px;
   background: transparent; color: var(--text-2);
   font: inherit; font-size: var(--fs-chip); font-weight: 500; cursor: pointer;
   transition: background-color var(--dur-hover) var(--ease-out), color var(--dur-hover) var(--ease-out), border-color var(--dur-hover) var(--ease-out);
 }
-.modeChip:hover, .modeChip:focus-visible { background: var(--bg-subtle); color: var(--text-1); }
+.modeChip:hover, .modeChip:focus-visible { background: var(--ctl-on-card); color: var(--text-1); }
 .modeChipOn, .modeChipOn:hover {
-  background: var(--bg-canvas); border-color: var(--stroke-strong); color: var(--text-1); font-weight: 600;
+  background: var(--ctl-on-card-hover); border-color: transparent; color: var(--text-1); font-weight: 600;
 }
 
-.slateBody { padding: 20px 24px; display: flex; flex-direction: column; gap: 14px; }
+.slateBody { padding: 20px 24px; display: flex; flex-direction: column; gap: 16px; }
 .hiddenInput { display: none; }
 
 .dropZone {
-  padding: 16px 18px; border: 1.5px dashed var(--stroke-strong); border-radius: 14px;
-  background: var(--bg-canvas);
-  display: flex; align-items: center; justify-content: space-between; gap: 14px;
+  padding: 16px 20px; border: 1.5px dashed var(--stroke-strong); border-radius: 14px;
+  background: transparent;
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
   cursor: pointer; transition: border-color var(--dur-hover) var(--ease-out), background-color var(--dur-hover) var(--ease-out);
 }
 .dropZone:hover, .dropZone:focus-visible { border-color: var(--text-1); }
@@ -80,13 +80,13 @@
 .dropZoneOver { border-color: var(--accent); background: var(--bg-hover); }
 .dropZoneLoaded {
   border-style: solid; border-color: var(--success);
-  background: color-mix(in srgb, var(--success) 10%, var(--bg-canvas)); cursor: default;
+  background: color-mix(in srgb, var(--success) 10%, var(--bg-surface)); cursor: default;
 }
 
 .dropMeta { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .dropIcon {
   flex: 0 0 auto; width: 32px; height: 32px; border-radius: 9px;
-  display: grid; place-items: center; background: var(--bg-subtle); color: var(--text-2);
+  display: grid; place-items: center; background: var(--ctl-on-card); color: var(--text-2);
 }
 .dropZoneLoaded .dropIcon { color: var(--success); background: var(--success-soft); }
 .dropCopy { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
@@ -96,14 +96,14 @@
 }
 .dropSub { font-size: var(--fs-chip); color: var(--text-2); line-height: 1.45; }
 
-.dropActions { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.dropActions { display: inline-flex; align-items: center; gap: 8px; flex-shrink: 0; }
 .btnLite {
-  height: 30px; padding: 0 12px; border: var(--border); border-radius: 8px;
-  background: var(--bg-surface); color: var(--text-1);
+  height: 30px; padding: 0 12px; border: 1px solid transparent; border-radius: 8px;
+  background: var(--ctl-on-card); color: var(--text-1);
   font: inherit; font-size: var(--fs-chip); font-weight: 500; cursor: pointer; white-space: nowrap;
   transition: background-color var(--dur-hover) var(--ease-out);
 }
-.btnLite:hover { background: var(--bg-hover); }
+.btnLite:hover { background: var(--ctl-on-card-hover); }
 .btnIcon {
   width: 28px; height: 28px; padding: 0; border: 0; border-radius: 7px;
   background: transparent; color: var(--text-2); display: grid; place-items: center; cursor: pointer;
@@ -120,7 +120,7 @@
 .error { margin: 0; font-size: var(--fs-chip); color: var(--danger); }
 
 .slateFoot {
-  padding: 14px 24px; border-top: var(--border);
+  padding: 16px 24px;
   display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
 }
 .footStats { display: flex; align-items: center; gap: 8px; font-size: var(--fs-chip); color: var(--text-3); flex-wrap: wrap; }
@@ -131,14 +131,14 @@
 .footActions { display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
 .ghostLink {
   border: 0; background: transparent; color: var(--text-2);
-  font: inherit; font-size: var(--fs-label); cursor: pointer; padding: 6px 4px;
+  font: inherit; font-size: var(--fs-label); cursor: pointer; padding: 8px 4px;
   transition: color var(--dur-hover) var(--ease-out);
 }
 .ghostLink:hover:not(:disabled) { color: var(--text-1); text-decoration: underline; text-underline-offset: 4px; }
 .ghostLink:disabled { opacity: 0.55; cursor: not-allowed; }
 
 .ctaBtn {
-  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   height: 38px; padding: 0 20px; border: 0; border-radius: var(--radius-pill);
   background: var(--accent); color: var(--accent-text);
   font: inherit; font-size: var(--fs-label); font-weight: 600; cursor: pointer; white-space: nowrap;

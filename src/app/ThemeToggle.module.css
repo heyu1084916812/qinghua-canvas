@@ -1,6 +1,6 @@
 /*
- * 主题切换按钮：与首页 / 设置页的次要按钮同一口径（1px 描边 + 10px 圆角 +
- * hover 换底色），不引入新的按钮形态。配色全走 token，故无需为深色另写一份。
+ * 主题切换按钮：放在侧栏（--bg-app）底部，不画框，底色比侧栏往前一档、悬停再往前一档（#1439）。
+ * 配色全走 token，故无需为深色另写一份。
  */
 .btn {
   display: inline-flex;
@@ -8,9 +8,9 @@
   gap: var(--space-1);
   height: 32px;
   padding: 0 var(--space-3);
-  border: var(--border);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-subtle);
+  background: var(--bg-hover);
   color: var(--text-2);
   font-family: var(--font-sans);
   font-size: var(--fs-label);
@@ -20,7 +20,7 @@
 }
 
 .btn:hover {
-  background: var(--bg-hover);
+  background: var(--bg-selected);
   color: var(--text-1);
 }
 

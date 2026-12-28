@@ -40,7 +40,7 @@
   gap: 1px;
   flex: 1;
   min-width: 0;
-  padding: 6px var(--space-2);
+  padding: 8px var(--space-2);
   border: none;
   border-radius: var(--radius-control);
   background: transparent;
@@ -80,16 +80,16 @@
 
 .suggestChip {
   padding: 4px var(--space-2);
-  border: var(--border);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-canvas);
+  background: var(--ctl-on-card);
   color: var(--text-3);
   font-family: var(--font-sans);
   font-size: var(--fs-chip);
   cursor: pointer;
 }
 .suggestChip:hover {
-  background: var(--bg-hover);
+  background: var(--ctl-on-card-hover);
   color: var(--text-1);
 }
 

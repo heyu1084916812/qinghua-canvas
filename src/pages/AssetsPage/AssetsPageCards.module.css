@@ -129,10 +129,11 @@
 
 .listTags span {
   padding: 1px var(--space-2);
-  border: 1px solid var(--stroke);
+  border: 1px solid transparent;
   border-radius: var(--radius-pill);
   color: var(--text-3);
   font-size: var(--fs-chip);
+  background: var(--bg-hover);
 }
 
 .card:hover,
@@ -349,7 +350,7 @@
   font-size: var(--fs-chip);
   font-weight: var(--fw-chip);
   cursor: pointer;
-  padding: 2px 6px;
+  padding: 2px 8px;
   border-radius: var(--radius-pill);
 }
 

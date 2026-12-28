@@ -25,7 +25,6 @@
   align-items: center;
   gap: var(--space-4);
   padding: var(--space-4);
-  border-bottom: var(--border);
 }
 
 .titleWrap {
@@ -55,9 +54,9 @@
   flex: none;
   height: 32px;
   padding: 0 var(--space-4);
-  border: var(--border);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-canvas);
+  background: var(--ctl-on-card);
   color: var(--text-1);
   font: inherit;
   font-size: var(--fs-label);
@@ -73,4 +72,9 @@
   line-height: var(--lh-body);
   white-space: pre-wrap;
   word-break: break-word;
+}
+
+/* 去框后的悬停：往前一档（#1439） */
+.close:hover {
+  background: var(--ctl-on-card-hover);
 }

@@ -21,12 +21,12 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   min-height: 0;
-  padding: 10px 6px;
-  border: var(--border);
+  padding: 12px 4px;
+  border: 1px solid transparent;
   border-radius: var(--radius-node);
-  background: var(--bg-app);
+  background: var(--bg-subtle);
 }
 
 .categoryButton {
@@ -56,8 +56,8 @@
 
 .categoryButtonOn,
 .categoryButtonOn:hover {
-  border-color: var(--stroke);
-  background: var(--bg-surface);
+  border-color: transparent;
+  background: var(--bg-selected);
   box-shadow: var(--shadow-float);
   color: var(--text-1);
   font-weight: 600;
@@ -68,12 +68,14 @@
   display: flex;
   flex-direction: column;
   min-height: 0;
-  border: var(--border);
+  border: 1px solid transparent;
   border-radius: var(--radius-node);
-  background: var(--bg-surface);
+  background: var(--bg-subtle);
   padding: 0;
   box-sizing: border-box;
   overflow: hidden;
+  --ctl-on-card: var(--bg-hover);
+  --ctl-on-card-hover: var(--bg-selected);
 }
 
 .formScroll {
@@ -83,7 +85,7 @@
   flex-direction: column;
   gap: 16px;
   overflow-y: auto;
-  padding: 16px 16px 18px;
+  padding: 16px 16px 20px;
 }
 
 .formScroll > .block,
@@ -133,7 +135,7 @@
   flex: 0 0 auto;
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   min-width: 0;
   overflow-x: auto;
   padding: 2px 2px 4px;
@@ -142,7 +144,7 @@
 .modeButton {
   flex: 0 0 auto;
   height: 32px;
-  padding: 0 13px;
+  padding: 0 12px;
   border: 1px solid transparent;
   border-radius: var(--radius-pill);
   background: transparent;
@@ -211,7 +213,7 @@
 
   .categoryRail {
     flex-direction: row;
-    padding: 5px;
+    padding: 4px;
     overflow-x: auto;
   }
 

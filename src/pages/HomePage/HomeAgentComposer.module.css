@@ -12,23 +12,22 @@
   position: relative;
   width: 100%;
   border-radius: 20px;
-  border: 1px solid var(--stroke);
-  background: var(--bg-surface);
+  border: 1px solid transparent;
+  background: var(--bg-subtle);
   box-shadow:
     var(--home-composer-shadow),
     inset 0 1px 0 var(--home-card-inner-highlight);
-  padding: 18px 24px 16px;
+  padding: 20px 24px 16px;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
   overflow: visible;
   transition: border-color var(--dur-hover) var(--ease-out), box-shadow var(--dur-hover) var(--ease-out);
 }
 
 .card:focus-within,
 .cardDragOver {
-  border-color: var(--stroke-strong);
   box-shadow: 0 12px 32px var(--agent-panel-shadow);
 }
 
@@ -37,7 +36,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   padding-top: 4px;
 }
 
@@ -281,10 +280,10 @@
   display: inline-flex;
   align-items: center;
   margin-left: 8px;
-  padding: 1px 6px;
+  padding: 1px 8px;
   border-radius: 5px;
-  border: 1px solid var(--stroke);
-  background: var(--bg-subtle);
+  border: 1px solid transparent;
+  background: var(--bg-hover);
   font-family: var(--font-mono);
   font-size: 10.5px;
   color: var(--text-3);
@@ -329,7 +328,7 @@
 .mentionGrid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 6px;
+  gap: 8px;
 }
 
 .mentionGridExpanded {
@@ -344,7 +343,7 @@
   padding: 0;
   border: 1.5px solid transparent;
   border-radius: calc(var(--radius-control) - 2px);
-  background: var(--bg-subtle);
+  background: var(--ctl-on-card);
   overflow: hidden;
   cursor: pointer;
   transition:
@@ -428,9 +427,9 @@
 .mentionMore {
   width: 100%;
   height: 28px;
-  border: 1px solid var(--stroke);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-subtle);
+  background: var(--ctl-on-card);
   color: var(--text-2);
   font-family: var(--font-sans);
   font-size: var(--fs-chip);
@@ -439,7 +438,7 @@
 }
 
 .mentionMore:hover {
-  background: var(--bg-hover);
+  background: var(--ctl-on-card-hover);
   color: var(--text-1);
 }
 
@@ -456,7 +455,7 @@
 .toolsLeft {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   flex-wrap: wrap;
   --home-chip-h: 34px;
   --home-chip-r: 10px;
@@ -473,7 +472,7 @@
 
 .paramBtn {
   height: 34px;
-  padding: 0 11px;
+  padding: 0 12px;
   border-radius: 10px;
   border: 0;
   background: transparent;
@@ -485,7 +484,7 @@
   cursor: pointer;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   transition: background var(--dur-hover) var(--ease-out), color var(--dur-hover) var(--ease-out);
 }
 
@@ -537,15 +536,15 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-start;
-  gap: 10px;
+  gap: 12px;
 }
 
 .chip {
   height: 38px;
   padding: 0 16px;
   border-radius: 11px;
-  border: 1px solid var(--stroke);
-  background: var(--bg-surface);
+  border: 1px solid transparent;
+  background: var(--bg-subtle);
   color: var(--text-2);
   font-family: var(--font-sans);
   font-size: 13.5px;
@@ -563,7 +562,6 @@
 
 .chip:hover {
   background: var(--bg-hover);
-  border-color: var(--stroke-strong);
   color: var(--text-1);
   transform: translateY(-1px);
 }

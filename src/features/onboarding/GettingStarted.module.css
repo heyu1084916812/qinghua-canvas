@@ -56,9 +56,9 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
-  border: var(--border);
+  border: 1px solid transparent;
   border-radius: 8px;
-  background: var(--bg-subtle);
+  background: var(--ctl-on-card);
   padding: var(--space-3);
 }
 
@@ -79,9 +79,9 @@
   margin-top: var(--space-1);
   height: 32px;
   padding: 0 var(--space-3);
-  border: var(--border);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-surface);
+  background: var(--ctl-on-card-hover);
   color: var(--text-1);
   font: inherit;
   font-size: var(--fs-label);
@@ -89,7 +89,7 @@
 }
 
 .stepBtn:hover {
-  background: var(--bg-hover);
+  background: var(--bg-selected);
 }
 
 .foot {

@@ -13,7 +13,8 @@
 
 .input:focus,
 .textarea:focus {
-  border-color: var(--stroke-focus);
+  border-color: transparent;
+  box-shadow: inset 0 0 0 1px var(--stroke-focus);
 }
 
 .actions {
@@ -33,9 +34,9 @@
   margin: 0;
   padding: var(--space-4);
   overflow-y: auto;
-  border: var(--border);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-subtle);
+  background: var(--ctl-on-card);
   color: var(--text-1);
   font-family: var(--font-sans);
   font-size: var(--fs-label);
@@ -53,9 +54,9 @@
 
 .skillBodyEmpty {
   padding: var(--space-5);
-  border: var(--border);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg-subtle);
+  background: var(--ctl-on-card);
   color: var(--text-3);
   font-size: var(--fs-label);
   text-align: center;
