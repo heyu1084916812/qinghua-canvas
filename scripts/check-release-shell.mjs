@@ -340,7 +340,13 @@ let aboutVersion = null
 try {
   await page.locator('[data-sidebar-settings]').click({ timeout: 10000 })
   await page.locator('[data-global-settings-panel]').waitFor({ timeout: 10000 })
-  await page.locator('[data-global-settings-tab="about"]').click({ timeout: 10000 })
+  // 设置默认落在暗房总览（#1377），那里没有「关于」子标签可点；子标签不在时走设置桥直达（正式包同样挂载）
+  const aboutTab = page.locator('[data-global-settings-tab="about"]')
+  if (await aboutTab.isVisible().catch(() => false)) {
+    await aboutTab.click({ timeout: 10000 })
+  } else {
+    await page.evaluate(() => window.__QINGHUA_OPEN_SETTINGS__?.('about'))
+  }
   await page.locator('[data-about-version]').waitFor({ timeout: 10000 })
   aboutVersion = (await page.locator('[data-about-version]').innerText()).trim()
   await page.screenshot({ path: path.join(scratch, 'about-panel.png') }).catch(() => {})
