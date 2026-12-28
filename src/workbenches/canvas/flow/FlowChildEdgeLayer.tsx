@@ -72,23 +72,24 @@ const ChildEdgeViewport = memo(function ChildEdgeViewport({
   const focus = edgeFocusOf(graph, selection)
   const focusOn = prefs.edgeSelectFocus
   if (drawn.length === 0) return null
+  /* 整组连线（#1431）代表多条成员边：任一条选中 / 在跑 / 相关就算；全部无关才渐隐；光点取最早的波次 */
   const flagsOf = (p: (typeof drawn)[number]) => {
-    const selected = edgeSelection.includes(p.id)
-    const flowing = flowingEdgeIds?.has(p.id) ?? false
-    const f = edgeFocusFlags(focus, p.id, selected, flowing)
-    const related = f.focused || p.related
-    const active = selected || related
+    const selected = p.edgeIds.some((id) => edgeSelection.includes(id))
+    const flowing = p.edgeIds.some((id) => flowingEdgeIds?.has(id))
+    const fs = p.edgeIds.map((id) => edgeFocusFlags(focus, id, selected, flowing))
+    const waves = fs.flatMap((f) => (f.pulseWave === undefined ? [] : [f.pulseWave]))
+    const active = selected || p.related || fs.some((f) => f.focused)
     return {
       selected,
       flowing,
       active,
-      dimmed: focusOn && f.dimmed && !active,
-      pulseWave: focusOn && active && !flowing ? f.pulseWave : undefined,
+      dimmed: focusOn && fs.every((f) => f.dimmed) && !active,
+      pulseWave: focusOn && active && !flowing && waves.length ? Math.min(...waves) : undefined,
     }
   }
-  const removeChildEdge = (id: string) => {
-    store.dispatch({ kind: 'edge.remove', id })
-    if (edgeSelection.includes(id)) store.setEdgeSelection([])
+  const removeChildEdge = (p: (typeof drawn)[number]) => {
+    store.dispatch(p.edgeIds.length > 1 ? { kind: 'edge.removeMany', ids: p.edgeIds } : { kind: 'edge.remove', id: p.id })
+    if (p.edgeIds.some((id) => edgeSelection.includes(id))) store.setEdgeSelection([])
   }
   return (
     <svg
@@ -117,11 +118,11 @@ const ChildEdgeViewport = memo(function ChildEdgeViewport({
               onPointerDown={(event) => event.stopPropagation()}
               onClick={(event) => {
                 event.stopPropagation()
-                store.setEdgeSelection([p.id])
+                store.setEdgeSelection(p.edgeIds)
               }}
               onDoubleClick={(event) => {
                 event.stopPropagation()
-                removeChildEdge(p.id)
+                removeChildEdge(p)
               }}
             />
           ) : (
@@ -144,6 +145,7 @@ const ChildEdgeViewport = memo(function ChildEdgeViewport({
               data-edge-target={p.target}
               data-edge-style={prefs.edgeStyle}
               data-edge-flowing={flowing ? 'true' : undefined}
+              data-edge-members={p.edgeIds.length > 1 ? p.edgeIds.join(' ') : undefined}
             />
             {pulseWave !== undefined && focus ? (
               <FlowEdgePulse
@@ -173,7 +175,7 @@ const ChildEdgeViewport = memo(function ChildEdgeViewport({
                 onPointerDown={(event) => event.stopPropagation()}
                 onClick={(event) => {
                   event.stopPropagation()
-                  removeChildEdge(p.id)
+                  removeChildEdge(p)
                 }}
               >
                 <circle className={styles.deleteCircle} r={9} />

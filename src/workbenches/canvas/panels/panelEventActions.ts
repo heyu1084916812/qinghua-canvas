@@ -137,6 +137,23 @@ function toggleThumb(
   })
 }
 
+/**
+ * 方案 C（#1431，用户 2026-12-28 确认）：左键眼睛只作用于当前下游；右键 = 在这个上游连着的**所有**下游里
+ * 一起跳过 / 包含（与左键同为静默写入）。
+ */
+function setUpstreamHiddenEverywhere(id: string, hidden: boolean, store: ReturnType<typeof useCanvasStore>): void {
+  const graph = store.getSnapshot()
+  const targets = [...new Set(graph.edges.filter((e) => e.source === id).map((e) => e.target))]
+  for (const target of targets) {
+    const current = new Set((graph.nodes.find((n) => n.id === target)?.data as { upstreamHidden?: string[] } | undefined)?.upstreamHidden ?? [])
+    if (current.has(id) === hidden) continue
+    if (hidden) current.add(id)
+    else current.delete(id)
+    store.dispatch({ kind: 'node.updateData', id: target, patch: { upstreamHidden: [...current] }, transient: true })
+  }
+  store.notify(`已在全部 ${targets.length} 个下游${hidden ? '跳过' : '包含'}该素材`)
+}
+
 function toggleGroupPrompt(node: NodeSnapshot, store: ReturnType<typeof useCanvasStore>): void {
   const data = node.data as GroupData
   const all = new Set(childIdsOf(node as NodeSnapshot<GroupData>, store.getSnapshot()))
@@ -315,6 +332,9 @@ export function handlePanelEvent(
       break
     case 'toggleThumb':
       toggleThumb(event.owner, event.id, node, store)
+      break
+    case 'setThumbEverywhere':
+      setUpstreamHiddenEverywhere(event.id, event.hidden, store)
       break
     case 'toggleCollection':
       toggleThumb('upstream', event.id, node, store)

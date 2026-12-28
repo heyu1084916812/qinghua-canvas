@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { GraphSnapshot } from '../model/graph'
 import type { Edge } from '../model/edge'
 import type { NodeSnapshot } from '../model/node'
-import { excludedNodeIds } from './excludedNodes'
+import { excludedNodeIds, upstreamUseOf } from './excludedNodes'
 
 function node(over: Partial<NodeSnapshot> & { id: string; type: NodeSnapshot['type'] }): NodeSnapshot {
   return {
@@ -71,7 +71,8 @@ describe('excludedNodeIds · 画布「未参与」集合（#1160）', () => {
     expect(excludedNodeIds(g).size).toBe(0)
   })
 
-  it('多个消费者：任意一个隐藏它就算（B1）', () => {
+  /** #1431 方案 C（用户 2026-12-28 确认）：取代旧口径「任意一个隐藏它就算（B1）」 */
+  it('★★ 多个下游只有一个隐藏 → 不置灰，标「1/2 下游在用」；站在隐藏它的那个下游看算未参与', () => {
     const g = graph(
       [
         node({ id: 'a', type: 'generation', data: { upstreamHidden: ['up'] } as never }),
@@ -80,7 +81,36 @@ describe('excludedNodeIds · 画布「未参与」集合（#1160）', () => {
       ],
       [edge('up', 'a'), edge('up', 'b')],
     )
+    expect(excludedNodeIds(g).has('up')).toBe(false)
+    expect(upstreamUseOf(g).get('up')).toEqual({ used: 1, total: 2, hiddenBy: ['a'] })
+    expect(excludedNodeIds(g, 'a').has('up')).toBe(true)
+    expect(excludedNodeIds(g, 'b').has('up')).toBe(false)
+  })
+
+  it('★★ 所有下游都隐藏 → 未参与，不再标部分在用', () => {
+    const g = graph(
+      [
+        node({ id: 'a', type: 'generation', data: { upstreamHidden: ['up'] } as never }),
+        node({ id: 'b', type: 'generation', data: { upstreamHidden: ['up'] } as never }),
+        node({ id: 'up', type: 'generation' }),
+      ],
+      [edge('up', 'a'), edge('up', 'b')],
+    )
     expect(excludedNodeIds(g).has('up')).toBe(true)
+    expect(upstreamUseOf(g).has('up')).toBe(false)
+  })
+
+  it('同一对节点多条连线（不同端口）只算一个下游；悬空的隐藏条目不计入', () => {
+    const g = graph(
+      [
+        node({ id: 'a', type: 'generation', data: { upstreamHidden: ['up', 'up'] } as never }),
+        node({ id: 'b', type: 'generation', data: { upstreamHidden: ['up'] } as never }),
+        node({ id: 'c', type: 'generation' }),
+        node({ id: 'up', type: 'generation' }),
+      ],
+      [edge('up', 'a'), { ...edge('up', 'a'), id: 'up->a:2', targetPort: 'ref' } as Edge, edge('up', 'c')],
+    )
+    expect(upstreamUseOf(g).get('up')).toEqual({ used: 1, total: 2, hiddenBy: ['a'] })
   })
 
   /**

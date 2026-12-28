@@ -153,6 +153,15 @@ describe('node header overlay', () => {
     })
   })
 
+  it('整组连线的分组在标题旁标「整组连线」；成员各自的不标（#1431）', () => {
+    const group = (id: string, linkMode?: 'whole') =>
+      ({ id, projectId: 'p', type: 'group', parentId: null, x: 0, y: 0, w: 300, h: 200, title: id, disabled: false,
+        data: { childIds: [], ...(linkMode ? { linkMode } : {}) } }) as unknown as NodeSnapshot
+    const labels = nodeHeaderLabels([group('whole', 'whole'), group('plain')])
+    expect(labels.find((l) => l.id === 'whole')?.tag).toBe('整组连线')
+    expect(labels.find((l) => l.id === 'plain')?.tag).toBeUndefined()
+  })
+
   it('only rerenders when label content or geometry really changes', () => {
     const first: NodeHeaderLabel[] = [
       { id: 'a', title: 'A', pixels: '10×10', x: 0, y: 0, w: 240, scale: 1, gap: 2 },

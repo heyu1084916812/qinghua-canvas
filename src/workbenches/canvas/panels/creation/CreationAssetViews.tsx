@@ -56,6 +56,7 @@ export function Thumb({
   onDragStart,
   onDrop,
   onToggle,
+  onToggleEverywhere,
   onRemove,
   onFocus,
 }: {
@@ -66,6 +67,8 @@ export function Thumb({
   onDragStart: () => void
   onDrop: () => void
   onToggle: () => void
+  /** 上游缩略图：右键眼睛 = 在这个上游的所有下游里一起跳过 / 包含（#1431 方案 C） */
+  onToggleEverywhere?: () => void
   onRemove: () => void
   onFocus: () => void
 }) {
@@ -149,13 +152,18 @@ export function Thumb({
       <button
         type="button"
         className={`${styles.eye} ${styles.eyeAtBottom}`}
-        title={thumb.visible ? '本次生成包含该素材' : '本次生成跳过该素材'}
+        title={`${thumb.visible ? '本次生成包含该素材' : '本次生成跳过该素材'}${onToggleEverywhere ? '（只作用于这个节点；右键 = 在所有下游一起切换）' : ''}`}
         aria-label={thumb.visible ? '跳过该素材' : '启用该素材'}
         aria-pressed={thumb.visible}
         onClick={(e) => {
           e.stopPropagation()
           onToggle()
         }}
+        onContextMenu={onToggleEverywhere ? (e) => {
+          e.preventDefault()
+          e.stopPropagation()
+          onToggleEverywhere()
+        } : undefined}
       >
         {thumb.visible ? '👁' : '⃠'}
       </button>

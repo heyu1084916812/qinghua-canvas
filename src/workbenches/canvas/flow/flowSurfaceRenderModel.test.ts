@@ -40,6 +40,7 @@ function derived(): NodeDerivedMaps {
     upstreamImageInputs: new Map(),
     inputPortAssets: new Map(),
     excluded: new Set(),
+    upstreamUse: new Map(),
     batchResultTargets: new Map(),
   }
 }

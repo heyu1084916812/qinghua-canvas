@@ -9,7 +9,8 @@ import {
   lockedResize,
   type ResizeCorner,
 } from '../../../domain/canvas/nodeSpecs/resizeLock'
-import { useCanvasStore } from '../storeContext'
+import { useCanvasStore, useSelection } from '../storeContext'
+import type { UpstreamUse } from '../../../domain/canvas/graph/excludedNodes'
 import styles from './NodeFrame.module.css'
 
 export type ResizePhase = 'begin' | 'move' | 'end'
@@ -69,6 +70,8 @@ export interface NodeFrameProps {
    * 差别只在语义与来源：禁用是用户自己关掉的，未参与是被别人关了眼睛。
    */
   excluded?: boolean
+  /** 只被部分下游隐藏（#1431 方案 C）：见 `UpstreamUseBadge` */
+  upstreamUse?: UpstreamUse
   /** 选上游时的候选过滤态：仅复用禁用透明度，不显示「未参与」语义徽标。 */
   dimmed?: boolean
   /** 后续波次排队等待态（公共柔虚线边框） */
@@ -329,6 +332,7 @@ export function NodeFrame(props: NodeFrameProps) {
           未参与
         </span>
       )}
+      {!node.disabled && !props.excluded && props.upstreamUse && <UpstreamUseBadge use={props.upstreamUse} />}
 
       <div className={styles.body} data-node-body>
         {props.children}
@@ -365,5 +369,23 @@ export function NodeFrame(props: NodeFrameProps) {
         </>
       )}
     </div>
+  )
+}
+
+/**
+ * 只被部分下游隐藏的上游（#1431 方案 C，用户 2026-12-28 确认）：常态标「1/2 下游在用」；
+ * 只选中一个下游、且正是它隐藏了这个上游 ⇒ 按它的视角标「此处未用」并淡出（框改虚线，见样式）。
+ * 只有这类节点订阅选中，其它节点不因选中变化重渲染。
+ */
+function UpstreamUseBadge({ use }: { use: UpstreamUse }) {
+  const selection = useSelection()
+  const local = selection.length === 1 && use.hiddenBy.includes(selection[0]!)
+  return (
+    <span
+      className={local ? styles.disabledBadge : `${styles.disabledBadge} ${styles.useBadgePartial}`}
+      data-node-use-badge={local ? 'local' : 'partial'}
+    >
+      {local ? '此处未用' : `${use.used}/${use.total} 下游在用`}
+    </span>
   )
 }

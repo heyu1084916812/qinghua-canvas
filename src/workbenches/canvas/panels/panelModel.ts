@@ -226,6 +226,8 @@ export type PanelEvent =
   | { type: 'setMjChaos'; value: number; recipe?: RecipeSnapshot }
   | { type: 'setMjPersonalize'; value: string; recipe?: RecipeSnapshot }
   | { type: 'toggleThumb'; owner: PanelThumb['owner']; id: string }
+  /** 上游缩略图眼睛右键（#1431 方案 C）：在这个上游的**所有**下游里一起跳过 / 包含 */
+  | { type: 'setThumbEverywhere'; id: string; hidden: boolean }
   /** 删除节点自身内容（§6.6「节点自身内容 → 删除」）；上游缩略图不可删，只有小眼睛 */
   | { type: 'removeOwnAsset' }
   /**

@@ -13,6 +13,7 @@ import type { NodeViewEvent } from '../nodes/registry'
 import type { InputPortAsset } from '../nodes/registry'
 import type { NodeInput } from '../../../domain/shared/execution/types'
 import type { Rect } from '../../../domain/canvas/geometry/rect'
+import type { UpstreamUse } from '../../../domain/canvas/graph/excludedNodes'
 
 /**
  * React Flow 的自定义节点（引擎替换 P0）。
@@ -34,6 +35,8 @@ export interface FlowNodeDerivedProps {
   inputPortAssets?: Record<string, InputPortAsset[]>
   /** 被某个消费者排除在本次输入之外（#1160）：画布上按「未参与」置灰，与禁用同款 */
   excluded?: boolean
+  /** 只被部分下游隐藏（#1431）：标「1/2 下游在用」，选中隐藏它的下游时标「此处未用」 */
+  upstreamUse?: UpstreamUse
   /** 正在挑选上游时，非当前节点和既有上游节点置灰。 */
   upstreamPickDimmed?: boolean
   /** 批量输入节点对应的下游输出节点目标（#1382） */
@@ -146,6 +149,7 @@ function FlowNodeInner({ data, selected }: NodeProps) {
       selected={!!selected}
       minSize={minSize}
       excluded={derived.excluded}
+      upstreamUse={derived.upstreamUse}
       dimmed={derived.upstreamPickDimmed}
       queued={Boolean(queued)}
       error={error}
@@ -233,6 +237,7 @@ export function FlowChildFrame({
       selected={selected}
       minSize={def.sizing.min}
       excluded={derived?.excluded}
+      upstreamUse={derived?.upstreamUse}
       queued={Boolean(queued)}
       error={error}
       errorKey={errorKey}

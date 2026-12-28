@@ -154,6 +154,48 @@
   color: var(--danger);
 }
 
+/*
+ * 分组连线方式（#1431）：「成员各自 / 整组」两段切换，与按钮同高；当前段点亮选中底色，不加描边。
+ */
+.linkSeg {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 26px;
+  padding: 2px;
+  box-sizing: border-box;
+  border-radius: calc(var(--radius-control) - 4px);
+  background: var(--bg-subtle);
+}
+
+.linkSegItem {
+  height: 22px;
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: calc(var(--radius-control) - 6px);
+  background: transparent;
+  color: var(--text-2);
+  font-family: var(--font-sans);
+  font-size: var(--fs-chip);
+  font-weight: var(--fw-chip);
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background var(--dur-hover) var(--ease-out),
+    color var(--dur-hover) var(--ease-out);
+}
+
+.linkSegItem:hover,
+.linkSegItem:focus-visible {
+  color: var(--text-1);
+}
+
+.linkSegItem[data-on] {
+  background: var(--bg-selected);
+  color: var(--text-1);
+}
+
 .divider {
   flex: 0 0 auto;
   width: var(--border-width);
@@ -163,7 +205,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .btn {
+  .btn,
+  .linkSegItem {
     transition: none;
   }
 }

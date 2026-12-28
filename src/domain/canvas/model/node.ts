@@ -325,6 +325,8 @@ export interface GroupData extends GenerationData {
   hiddenPromptIds: string[]
   /** 常显背景的档位；缺省 / 非法值一律按 `GROUP_BG_DEFAULT` 渲染（老数据没有这个字段） */
   bg?: GroupBgTone
+  /** 连线形态（#1431）：缺省 = 成员各自连线；`whole` = 整组连上下游（见 `graph/groupLink.ts`） */
+  linkMode?: 'members' | 'whole'
 }
 
 export interface BatchData extends GenerationData {

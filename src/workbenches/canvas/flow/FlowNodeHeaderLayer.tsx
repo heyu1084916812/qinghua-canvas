@@ -218,6 +218,11 @@ const HeaderLabel = memo(function HeaderLabel({
           {label.pixels}
         </span>
       ) : null}
+      {label.tag ? (
+        <span className={styles.pixels} data-group-link-tag>
+          {label.tag}
+        </span>
+      ) : null}
     </div>
   )
 })

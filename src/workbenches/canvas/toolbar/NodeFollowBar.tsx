@@ -20,6 +20,7 @@ import { useCanvasExecution, useCanvasWorkflowExecution } from '../execution/Can
 import { GROUP_BG_TONES } from '../../../domain/canvas/model/node'
 import type { GroupBgTone, GroupData, NodeSnapshot, NodeType } from '../../../domain/canvas/model/node'
 import { childIdsOf, childIdsOfNode, groupBgOf } from '../../../domain/canvas/nodeSpecs/group'
+import { GroupLinkModeSwitch } from './GroupLinkModeSwitch'
 import { ARRANGE_MODES } from '../../../domain/canvas/layout/arrangeModes'
 import { arrangeGroupMembers, refitGroupBox, ungroupNodes } from '../../../features/canvas/ungroupNodes'
 import { useArrangeTools } from '../../../features/canvas/useArrangeTools'
@@ -816,6 +817,7 @@ function GroupActions({
           </div>
         )}
       </span>
+      <GroupLinkModeSwitch node={node} />
       <FollowButton
         action="group-run"
         icon={wfRunningHere ? <IconStop /> : <IconPlay />}

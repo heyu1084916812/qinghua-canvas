@@ -9,7 +9,9 @@ export function snapshotEdges(
   const allowed = onlyIds ? new Set(onlyIds) : null
   return Array.from(surface.querySelectorAll<SVGPathElement>('[data-edge]:not([data-edge-dimmed])')).flatMap(path => {
     const id = path.dataset.edge, d = path.getAttribute('d') ?? '', matrix = path.getScreenCTM()
-    if (!id || !matrix || (allowed && !allowed.has(id))) return []
+    /* 整组连线（#1431）是多条成员边合成的一条线：切到它 = 切断它代表的全部成员边 */
+    const ids = path.dataset.edgeMembers?.split(' ') ?? (id ? [id] : [])
+    if (!id || !matrix || (allowed && !ids.some((x) => allowed.has(x)))) return []
     const nums = d.match(/[-+]?(?:\d*\.\d+|\d+)(?:e[-+]?\d+)?/gi)?.map(Number)
     const pts: ScreenPoint[] = []
     const add = (x: number, y: number) => pts.push({ x: matrix.a*x + matrix.c*y + matrix.e - rect.left, y: matrix.b*x + matrix.d*y + matrix.f - rect.top })
@@ -23,6 +25,6 @@ export function snapshotEdges(
       for(let i=0;i<=20;i++){const p=path.getPointAtLength(i*len/20);add(p.x,p.y)}
     }
     const xs=pts.map(p=>p.x), ys=pts.map(p=>p.y)
-    return [{ id, path, matrix, points:pts, box:{minX:Math.min(...xs),maxX:Math.max(...xs),minY:Math.min(...ys),maxY:Math.max(...ys)} }]
+    return [{ id, ids, path, matrix, points:pts, box:{minX:Math.min(...xs),maxX:Math.max(...xs),minY:Math.min(...ys),maxY:Math.max(...ys)} }]
   })
 }

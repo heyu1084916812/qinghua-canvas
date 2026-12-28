@@ -21,6 +21,8 @@ interface CreationAssetsViewProps {
   onRemoveCollection?: (id: string) => void
   onFocusCollection?: (id: string) => void
   onToggleThumb: (owner: PanelModel['thumbs'][number]['owner'], id: string) => void
+  /** 上游缩略图眼睛右键：在所有下游一起跳过（`hidden`）/ 包含（#1431 方案 C） */
+  onToggleThumbEverywhere?: (id: string, hidden: boolean) => void
   onRemoveThumb: (owner: PanelModel['thumbs'][number]['owner'], id: string) => void
   onFocusThumb: (id: string) => void
   onBeginUpstreamPick: () => void
@@ -45,6 +47,7 @@ export function CreationAssetsView({
   onRemoveCollection,
   onFocusCollection,
   onToggleThumb,
+  onToggleThumbEverywhere,
   onRemoveThumb,
   onFocusThumb,
   onBeginUpstreamPick,
@@ -76,6 +79,7 @@ export function CreationAssetsView({
                   onDragStart={() => onDragStart(index)}
                   onDrop={() => onDrop(index)}
                   onToggle={() => onToggleThumb(thumb.owner, thumb.id)}
+                  onToggleEverywhere={thumb.owner === 'upstream' && onToggleThumbEverywhere ? () => onToggleThumbEverywhere(thumb.id, thumb.visible) : undefined}
                   onRemove={() => onRemoveThumb(thumb.owner, thumb.id)}
                   onFocus={() => onFocusThumb(thumb.id)}
                 />

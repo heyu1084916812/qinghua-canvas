@@ -14,6 +14,12 @@ import { toPersistPlan, applyGraphPatches } from '../workbenches/canvas/persist'
 import { containerMinSize, containerScale, groupFitSize } from '../../domain/canvas/layout/packContainer'
 import { CONTAINER_PADDING, GROUP_PADDING_TOP } from '../../domain/canvas/layout/constants'
 import { DEFAULT_SOURCE_PORT, DEFAULT_TARGET_PORT, edgeKey } from '../../domain/canvas/model/edge'
+import {
+  connectGroupLinkPatches,
+  reparentGroupLinkPatches,
+  setLinkModePatches,
+  wholeGroupReconnectPatches,
+} from './groupLinkPatches'
 
 export interface ReduceOutput {
   result: CommandResult
@@ -727,6 +733,9 @@ function handle(cmd: Command, graph: GraphSnapshot): Handled {
       for (const eid of touchesGroup ? [] : edgesToDropOnReparent(cmd.id, graph.edges)) {
         patches.push({ op: 'delete', table: 'edges', id: eid })
       }
+      if (touchesGroup) {
+        patches.push(...reparentGroupLinkPatches(graph, applyGraphPatches(graph, patches), cmd.id, node.parentId, moved.parentId))
+      }
       return { patches, transaction: { mode: 'standalone', label: '移动归属' } }
     }
 
@@ -735,6 +744,8 @@ function handle(cmd: Command, graph: GraphSnapshot): Handled {
       const target = findNode(graph, cmd.target)
       if (!source) fail(cmd.kind, `源节点不存在：${cmd.source}`)
       if (!target) fail(cmd.kind, `目标节点不存在：${cmd.target}`)
+      const rejoin = wholeGroupReconnectPatches(graph, cmd.source, cmd.target, cmd.sourcePort, cmd.targetPort)
+      if (rejoin) return { patches: rejoin, transaction: { mode: 'standalone', label: '连接节点' } }
       const check = canConnect(source, target, graph, {
         sourcePort: cmd.sourcePort,
         targetPort: cmd.targetPort,
@@ -749,9 +760,17 @@ function handle(cmd: Command, graph: GraphSnapshot): Handled {
         ...(cmd.sourcePort && cmd.sourcePort !== DEFAULT_SOURCE_PORT ? { sourcePort: cmd.sourcePort } : {}),
         ...(cmd.targetPort && cmd.targetPort !== DEFAULT_TARGET_PORT ? { targetPort: cmd.targetPort } : {}),
       }
+      const added: Patch[] = [{ op: 'upsert', table: 'edges', row: edge }]
+      added.push(...connectGroupLinkPatches(applyGraphPatches(graph, added), cmd.source, cmd.target))
+      return { patches: added, transaction: { mode: 'standalone', label: '连接节点' } }
+    }
+
+    case 'group.setLinkMode': {
+      const group = findNode(graph, cmd.id)
+      if (!group || group.type !== 'group') fail(cmd.kind, `分组不存在：${cmd.id}`)
       return {
-        patches: [{ op: 'upsert', table: 'edges', row: edge }],
-        transaction: { mode: 'standalone', label: '连接节点' },
+        patches: setLinkModePatches(graph, group, cmd.mode),
+        transaction: { mode: 'standalone', label: cmd.mode === 'whole' ? '切到整组连线' : '切到成员各自连线' },
       }
     }
 

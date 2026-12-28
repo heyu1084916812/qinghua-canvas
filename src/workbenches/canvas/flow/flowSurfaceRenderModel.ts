@@ -23,6 +23,7 @@ export function derivedPropsFor(derived: NodeDerivedMaps, id: string, upstreamPi
     upstreamImageInputs: derived.upstreamImageInputs.get(id),
     inputPortAssets: derived.inputPortAssets.get(id),
     excluded: derived.excluded.has(id),
+    upstreamUse: derived.upstreamUse.get(id),
     upstreamPickDimmed,
     batchResultTarget: derived.batchResultTargets.get(id) ?? null,
   }
@@ -73,6 +74,7 @@ function sameDerivedProjection(
     previous.upstreamImageInputs === next.upstreamImageInputs &&
     previous.inputPortAssets === next.inputPortAssets &&
     previous.excluded === next.excluded &&
+    previous.upstreamUse === next.upstreamUse &&
     previous.upstreamPickDimmed === next.upstreamPickDimmed &&
     previous.batchResultTarget?.nodeId === next.batchResultTarget?.nodeId &&
     previous.batchResultTarget?.assetHash === next.batchResultTarget?.assetHash

@@ -815,6 +815,7 @@ export function CreationPanel(props: CreationPanelProps) {
           onRemoveCollection={(id) => onEvent({ type: 'removeThumb', owner: 'upstream', id })}
           onFocusCollection={(id) => onEvent({ type: 'focusNode', id })}
           onToggleThumb={(owner, id) => onEvent({ type: 'toggleThumb', owner, id })}
+          onToggleThumbEverywhere={(id, hidden) => onEvent({ type: 'setThumbEverywhere', id, hidden })}
           onRemoveThumb={(owner, id) => onEvent({ type: 'removeThumb', owner, id })}
           onFocusThumb={(id) => onEvent({ type: 'focusNode', id })}
           onBeginUpstreamPick={() => {

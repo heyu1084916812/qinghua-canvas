@@ -1,11 +1,11 @@
 import type { NodeSnapshot } from '../../../domain/canvas/model/node'
 import type { Rect } from '../../../domain/canvas/geometry/rect'
 import { assetPixelsOf, formatPixels } from '../frame/assetPixels'
+import { groupLinkModeOf } from '../../../domain/canvas/graph/groupLink'
 import {
   containerScale,
   packContainerChildren,
 } from '../../../domain/canvas/layout/packContainer'
-
 import {
   NODE_HEADER_GAP,
   NODE_HEADER_HEIGHT,
@@ -18,6 +18,7 @@ export interface NodeHeaderLabel {
   id: string
   title: string
   pixels: string
+  tag?: string // 整组连线的分组标「整组连线」（#1431）；其它节点不带
   x: number
   y: number
   w: number
@@ -91,6 +92,7 @@ export function nodeHeaderLabels(
       id: node.id,
       title: node.title,
       pixels: pixels ? formatPixels(pixels) : '',
+      ...(groupLinkModeOf(node) === 'whole' ? { tag: '整组连线' } : {}),
       ...rect,
     }
   })
@@ -144,6 +146,7 @@ export function sameHeaderLabels(
       left.id !== right.id ||
       left.title !== right.title ||
       left.pixels !== right.pixels ||
+      left.tag !== right.tag ||
       left.x !== right.x ||
       left.y !== right.y ||
       left.w !== right.w ||

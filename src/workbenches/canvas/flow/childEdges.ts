@@ -8,6 +8,7 @@ import { portAnchorWorld } from '../../../features/canvas/useEdgeDrag'
 import { Position } from '@xyflow/react'
 import type { CanvasEdgeStyle } from '../../../domain/ui/workspacePrefs'
 import { resolveFlowEdgePath } from './edgePathSolver'
+import { groupLinkEdges } from '../../../domain/canvas/graph/groupLink'
 
 /**
  * 所有自绘连线（手势层 / 容器子边）统一走公共求解器 `resolveFlowEdgePath`，
@@ -53,6 +54,8 @@ export interface ChildEdgePath {
   midY: number
   /** 两端里有被选中的节点（与 RF 边的 `related` 高亮同一条判据） */
   related: boolean
+  /** 这条线代表的数据边：普通子边就是自己；整组连线（#1431）是它合并的全部成员边 */
+  edgeIds: string[]
 }
 
 /**
@@ -111,8 +114,17 @@ export function childEdgePaths(
   const zoom = viewport.zoom || 1
   const out: ChildEdgePath[] = []
 
-  for (const e of graph.edges as readonly Edge[]) {
-    if (!isChildEdgeInIndex(index, e)) continue
+  /* 整组连线（#1431）：「成员 ↔ 同一个外部节点」的多条边合成一条从组端点出发的线；数据仍是成员边 */
+  const merged = groupLinkEdges(graph)
+  const covered = new Set(merged.flatMap((m) => m.edgeIds))
+  const byId = new Map(graph.edges.map((e) => [e.id, e]))
+  const items = [
+    ...(graph.edges as readonly Edge[])
+      .filter((e) => isChildEdgeInIndex(index, e) && !covered.has(e.id))
+      .map((e) => ({ ...e, edgeIds: [e.id] })),
+    ...merged,
+  ]
+  for (const e of items) {
     const src = index.get(e.source)
     const tgt = index.get(e.target)
     if (!src || !tgt) continue
@@ -143,7 +155,10 @@ export function childEdgePaths(
       d: toScreenPath(rawPath, viewport, zoom),
       midX: Math.round((labelX - viewport.x) * zoom * 1000) / 1000,
       midY: Math.round((labelY - viewport.y) * zoom * 1000) / 1000,
-      related: selection.includes(e.source) || selection.includes(e.target),
+      related: [e, ...e.edgeIds.map((id) => byId.get(id))].some(
+        (x) => !!x && (selection.includes(x.source) || selection.includes(x.target)),
+      ),
+      edgeIds: e.edgeIds,
     })
   }
   return out

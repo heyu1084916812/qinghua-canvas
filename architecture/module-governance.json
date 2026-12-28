@@ -553,21 +553,96 @@
     {
       "module": "src/domain/canvas/graph/excludedNodes.ts",
       "owner": "canvas-domain-graph",
-      "responsibility": "从图快照推导「被某个消费者排除在本次输入之外」的节点集合，供画布置灰使用。",
+      "responsibility": "从图快照推导「未参与」节点集合（所有下游都隐藏才算，#1431 方案 C）与「只被部分下游隐藏」的上游使用情况，供画布置灰与角标使用。",
       "owns": [
-        "excludedNodeIds 纯函数（upstreamHidden 并集 + 容器的 hiddenIds）"
+        "excludedNodeIds 纯函数（全部下游隐藏 / 指定下游视角 + 容器的 hiddenIds + 自家素材）",
+        "upstreamUseOf 纯函数（部分下游隐藏的上游：在用数 / 下游总数 / 隐藏它的下游）"
       ],
       "doesNotOwn": [
         "隐藏动作本身（面板写 hiddenIds / upstreamHidden）",
         "执行期输入收集"
       ],
       "publicApi": [
-        "excludedNodeIds"
+        "UpstreamUse",
+        "excludedNodeIds",
+        "upstreamUseOf"
       ],
       "test": [
         "src/domain/canvas/graph/excludedNodes.test.ts"
       ],
-      "budget": 45
+      "budget": 75
+    },
+    {
+      "module": "src/domain/canvas/graph/groupLink.ts",
+      "owner": "canvas-graph",
+      "responsibility": "分组两种连线形态（成员各自 / 整组，#1431）的纯计算：整组下把成员到同一外部节点的边合成一条显示线，并给出补齐 / 退出整组的边与隐藏计划。",
+      "owns": [
+        "分组连线形态读取（老数据缺省为成员各自）",
+        "整组合成显示线（含全部成员边 id）",
+        "整组不变量的补齐计划与成员退出计划（边与 upstreamHidden）"
+      ],
+      "doesNotOwn": [
+        "补丁与撤销事务（见 state/commands/groupLinkPatches）",
+        "连线绘制与命中"
+      ],
+      "publicApi": [
+        "GroupLinkMode",
+        "GroupLinkEdge",
+        "GroupLinkPlan",
+        "groupLinkModeOf",
+        "groupLinkEdges",
+        "wholeGroupSyncPlan",
+        "wholeGroupLeavePlan"
+      ],
+      "test": [
+        "src/state/commands/groupLink.test.ts",
+        "src/workbenches/canvas/flow/childEdges.test.ts"
+      ],
+      "budget": 170
+    },
+    {
+      "module": "src/state/commands/groupLinkPatches.ts",
+      "owner": "canvas-state-commands",
+      "responsibility": "把整组连线（#1431）的纯计划翻成归约器补丁：切换形态、成员进出整组分组、整组下的拉线与再连一次（取消隐藏），与触发命令同一个撤销单元。",
+      "owns": [
+        "整组计划到边 upsert / delete 与 upstreamHidden 回写的补丁",
+        "切换形态、换组、拉线三处的整组补丁入口"
+      ],
+      "doesNotOwn": [
+        "整组规则本身（见 domain/canvas/graph/groupLink）",
+        "命令分发与事务记录（见 reducer）"
+      ],
+      "publicApi": [
+        "groupLinkPlanPatches",
+        "reparentGroupLinkPatches",
+        "wholeGroupReconnectPatches",
+        "connectGroupLinkPatches",
+        "setLinkModePatches"
+      ],
+      "test": [
+        "src/state/commands/groupLink.test.ts"
+      ],
+      "budget": 140
+    },
+    {
+      "module": "src/workbenches/canvas/toolbar/GroupLinkModeSwitch.tsx",
+      "owner": "canvas-toolbar",
+      "responsibility": "分组跟随栏里「成员各自 / 整组」连线方式的两段切换（#1431）：派发切换命令，并用一句提示说清合并了多少条连线。",
+      "owns": [
+        "连线方式两段切换的渲染与选中态",
+        "切换后的合并条数提示"
+      ],
+      "doesNotOwn": [
+        "整组补边与隐藏规则（见 domain/canvas/graph/groupLink）",
+        "跟随栏其它按钮与定位"
+      ],
+      "publicApi": [
+        "GroupLinkModeSwitch"
+      ],
+      "test": [
+        "src/workbenches/canvas/toolbar/GroupLinkModeSwitch.test.ts"
+      ],
+      "budget": 70
     },
     {
       "module": "src/features/canvas/knifeMode.ts",

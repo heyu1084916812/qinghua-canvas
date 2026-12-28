@@ -1,34 +1,62 @@
 import type { GraphSnapshot } from '../model/graph'
 
+/** 一个上游被部分下游关了眼睛（#1431 方案 C）：`used / total` 个下游还在用它 */
+export interface UpstreamUse {
+  used: number
+  total: number
+  /** 关了它眼睛的下游 id（选中其中一个时，它在那里标「此处未用」） */
+  hiddenBy: string[]
+}
+
+/** 上游 → 仍连着的下游；上游 → 关了它眼睛的下游（悬空条目不算，见下方 ⚠️） */
+function upstreamHides(graph: GraphSnapshot) {
+  const consumers = new Map<string, Set<string>>()
+  for (const edge of graph.edges) consumers.set(edge.source, (consumers.get(edge.source) ?? new Set()).add(edge.target))
+  const hiddenBy = new Map<string, Set<string>>()
+  for (const node of graph.nodes) {
+    for (const id of (node.data as { upstreamHidden?: string[] }).upstreamHidden ?? []) {
+      if (consumers.get(id)?.has(node.id)) hiddenBy.set(id, (hiddenBy.get(id) ?? new Set()).add(node.id))
+    }
+  }
+  return { consumers, hiddenBy }
+}
+
+/** 只被部分下游隐藏的上游（全部隐藏的归「未参与」，见 `excludedNodeIds`） */
+export function upstreamUseOf(graph: GraphSnapshot): Map<string, UpstreamUse> {
+  const { consumers, hiddenBy } = upstreamHides(graph)
+  const out = new Map<string, UpstreamUse>()
+  for (const [id, by] of hiddenBy) {
+    const total = consumers.get(id)?.size ?? 0
+    if (by.size < total) out.set(id, { used: total - by.size, total, hiddenBy: [...by] })
+  }
+  return out
+}
+
 /**
- * 被某个消费者**排除在本次输入之外**的节点（对账 #1160「未参与」置灰）。
+ * 被**排除在输入之外**的节点（对账 #1160「未参与」置灰）。
  *
  * 三个来源（既有字段，不改数据模型）：`upstreamHidden`＝下游关掉某个上游的眼睛；
  * 容器（分组 / 批量）`hiddenIds`＝关掉某个子节点；生成 / 提示词节点 `hiddenIds`＝关掉**自家素材**。
  *
- * ⚠️ 只认"界面上确实还有那只眼睛"的条目（用户 2026-11-19 第五、六轮："隐藏都关掉了，
- * 节点上的图还是没恢复"）。历史数据里会留悬空 / 张冠李戴的 id —— 实测 `小猫钓鱼-02` 事故：
- * 承载节点（`__carrierOf`，执行落位产物）的 `hiddenIds` 装的是**它的源节点 id**，
- * 两者之间连边都没有；旧口径把源节点永久置灰，而源节点自己面板里那只眼睛却显示"已启用"。
+ * 多个下游（#1431 方案 C，用户 2026-12-28 确认）：**所有**下游都关了它的眼睛才算「未参与」；
+ * 只关了一部分的由 `upstreamUseOf` 标「1/2 下游在用」。`viewerId`：站在某个下游的面板里看，
+ * 它自己关掉的也算（面板里 @ 胶囊按这个下游的视角置灰）。
+ *
+ * ⚠️ 只认"界面上确实还有那只眼睛"的条目（用户 2026-11-19 第五、六轮）。历史数据里会留悬空 /
+ * 张冠李戴的 id（`小猫钓鱼-02` 事故：承载节点的 `hiddenIds` 装的是源节点 id）。
  * 故逐条校验：上游仍连着 / 仍是该容器子节点 / 等于自己且还有 `assetHash`；别人的 id 一律不算。
  */
-export function excludedNodeIds(graph: GraphSnapshot): Set<string> {
+export function excludedNodeIds(graph: GraphSnapshot, viewerId?: string): Set<string> {
   const parentOf = new Map<string, string | null>()
   for (const node of graph.nodes) parentOf.set(node.id, node.parentId ?? null)
-  const upstreamsOf = new Map<string, Set<string>>()
-  for (const edge of graph.edges) {
-    const set = upstreamsOf.get(edge.target) ?? new Set<string>()
-    set.add(edge.source)
-    upstreamsOf.set(edge.target, set)
-  }
+  const { consumers, hiddenBy } = upstreamHides(graph)
 
   const out = new Set<string>()
+  for (const [id, by] of hiddenBy) {
+    if (by.size >= (consumers.get(id)?.size ?? 0) || (viewerId && by.has(viewerId))) out.add(id)
+  }
   for (const node of graph.nodes) {
-    const data = node.data as { hiddenIds?: string[]; upstreamHidden?: string[]; assetHash?: string }
-    const upstreams = upstreamsOf.get(node.id)
-    for (const id of data.upstreamHidden ?? []) {
-      if (upstreams?.has(id)) out.add(id)
-    }
+    const data = node.data as { hiddenIds?: string[]; assetHash?: string }
     if (node.type === 'group' || node.type === 'batch') {
       for (const id of data.hiddenIds ?? []) {
         if (parentOf.get(id) === node.id) out.add(id)

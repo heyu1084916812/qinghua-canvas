@@ -115,6 +115,10 @@ export function ungroupNodes(store: CanvasStore, groupId: string): number {
     planId: `ungroup:${groupId}`,
     label: group.type === 'batch' ? '解除批量' : '解组',
   }
+  /* 整组连线（#1431）：先退回成员各自连线，解组时成员带着各自的边出来，而不是「离开整组 ⇒ 摘边」 */
+  if ((group.data as { linkMode?: string }).linkMode === 'whole') {
+    store.dispatch({ kind: 'group.setLinkMode', id: groupId, mode: 'members' }, tx)
+  }
   for (const id of ordered) store.dispatch({ kind: 'node.reparent', id, toParent: null }, tx)
   /**
    * 子节点这时已经不在组里（上一步逐个 reparent），所以删组不会级联删掉它们。

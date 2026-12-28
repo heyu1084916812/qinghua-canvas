@@ -120,6 +120,8 @@ export type Command =
   | { kind: 'edge.remove'; id: string }
   | { kind: 'edge.removeMany'; ids: readonly string[] }
   | { kind: 'container.reorder'; containerId: string; orderedChildIds: string[] }
+  /** 分组连线形态（#1431）：切到整组时补齐成员边、原来没连的成员在对应下游里设为隐藏（一步撤销） */
+  | { kind: 'group.setLinkMode'; id: string; mode: 'members' | 'whole' }
   /**
    * Agent 落计划：**多节点 + 连线一次落地**（设计文档 §3 / §5）。
    *

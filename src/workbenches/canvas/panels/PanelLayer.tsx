@@ -502,7 +502,7 @@ function buildPanelModel(node: NodeSnapshot, graph: ReturnType<typeof useGraph>)
   return {
     thumbs,
     collections,
-    offNodeIds: excludedNodeIds(graph),
+    offNodeIds: excludedNodeIds(graph, node.id),
     emptyHint: '连线上游节点，或拖入素材',
     /**
      * 提示词节点：面板只绑定**输入草稿**（`draft`），节点正文是结果（`text`）。

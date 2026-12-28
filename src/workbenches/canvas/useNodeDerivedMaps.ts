@@ -6,7 +6,7 @@ import { indexEdgesByTarget, upstreamsFrom } from '../../domain/canvas/graph/ups
 import { upstreamImagesOf } from '../../domain/canvas/graph/resultImages'
 import { resultImagesOf } from '../../domain/canvas/graph/resultImages'
 import { targetPortOf } from '../../domain/canvas/model/edge'
-import { excludedNodeIds } from '../../domain/canvas/graph/excludedNodes'
+import { excludedNodeIds, upstreamUseOf, type UpstreamUse } from '../../domain/canvas/graph/excludedNodes'
 import { promptSpec } from '../../domain/canvas/nodeSpecs/prompt'
 import { portDeclsOf } from '../../domain/canvas/nodeSpecs/ports'
 import { getSpec } from '../../domain/canvas/nodeSpecs/registry'
@@ -70,6 +70,8 @@ export interface NodeDerivedMaps {
   inputPortAssets: Map<string, Record<string, InputPortAsset[]>>
   /** 被某个消费者排除在本次输入之外的节点（对账 #1160；画布上按「未参与」置灰） */
   excluded: Set<string>
+  /** 只被部分下游隐藏的上游（#1431 方案 C；节点上标「1/2 下游在用」） */
+  upstreamUse: Map<string, UpstreamUse>
   /** 批量输入节点对应的下游输出节点目标（下游删除或清空素材时自动消失，#1382） */
   batchResultTargets: Map<string, { nodeId: string; assetHash: string }>
 }
@@ -182,6 +184,7 @@ export function useNodeDerivedMaps(graph: GraphSnapshot): NodeDerivedMaps {
   })
 
   const excluded = useStableGraphMemo(graph, (g) => excludedNodeIds(g))
+  const upstreamUse = useStableGraphMemo(graph, (g) => upstreamUseOf(g))
 
   const batchResultTargets = useStableGraphMemo(graph, (g) => {
     const idx = indexNodes(g.nodes)
@@ -223,6 +226,7 @@ export function useNodeDerivedMaps(graph: GraphSnapshot): NodeDerivedMaps {
     upstreamImageInputs,
     inputPortAssets,
     excluded,
+    upstreamUse,
     batchResultTargets,
   }
 }

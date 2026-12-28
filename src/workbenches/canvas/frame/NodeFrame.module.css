@@ -84,6 +84,21 @@
   pointer-events: none;
 }
 
+/* 部分下游隐藏（#1431 方案 C）：与「未参与」同一个徽标槽位，着一点焦点色表示「还有下游在用」 */
+.useBadgePartial {
+  background: color-mix(in srgb, var(--stroke-focus) 18%, var(--bg-subtle));
+  color: var(--text-2);
+}
+
+/* 选中隐藏它的那个下游：按那个下游的视角淡出，框改虚线（与「未参与」的整体置灰区分开） */
+.frame:has(> [data-node-use-badge='local']) {
+  border-style: dashed;
+}
+
+.frame:has(> [data-node-use-badge='local']) .body {
+  opacity: 0.6;
+}
+
 /*
  * ★ 分组：**节点框自己不许画底**（用户 2026-10-07 第 15 批图三：
  * 「打组的页面层级要在连线的下层，它遮住了连线」）。

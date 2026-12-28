@@ -109,7 +109,7 @@ export function useEdgeCut(options: {
     session?.overlay?.dispose()
     if (!session?.cut.size) return
     for (const {path,id} of session.edges) if (session.cut.has(id)) path.removeAttribute('data-knife-pending')
-    removeRef.current([...session.cut],session.planId)
+    removeRef.current(session.edges.filter(e=>session.cut.has(e.id)).flatMap(e=>e.ids),session.planId)
   }, [surfaceEl,recover])
 
   // 中断的是这一刀，不是已提交的切线；重新启用工具必须等待新的 pointerdown。

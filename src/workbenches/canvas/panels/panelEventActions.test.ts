@@ -148,4 +148,24 @@ describe('panelEventActions (#1327)', () => {
     const exec = callPanelEvent(store, 'gen-1', { type: 'runSameSource' })
     expect(exec.runSameSource).toHaveBeenCalledWith('gen-1')
   })
+
+describe('上游缩略图眼睛右键 = 在所有下游一起切换（#1431 方案 C）', () => {
+  it('跳过：写进每个下游的 upstreamHidden；包含：从每个下游清掉；只碰连着它的下游', () => {
+    const store = createCanvasStore({ platform: createMemoryPlatform(), projectId: 'p1', debounceMs: 0 })
+    for (const [id, x] of [['up', 0], ['a', 400], ['b', 400], ['z', 800]] as const) {
+      store.dispatch({ kind: 'node.create', projectId: 'p1', type: 'generation', id, at: { x, y: id === 'b' ? 300 : 0 } })
+    }
+    store.dispatch({ kind: 'edge.connect', source: 'up', target: 'a' })
+    store.dispatch({ kind: 'edge.connect', source: 'up', target: 'b' })
+    const hiddenOf = (id: string) =>
+      (store.getSnapshot().nodes.find((n) => n.id === id)?.data as { upstreamHidden?: string[] }).upstreamHidden ?? []
+    callPanelEvent(store, 'a', { type: 'setThumbEverywhere', id: 'up', hidden: true })
+    expect(hiddenOf('a')).toEqual(['up'])
+    expect(hiddenOf('b')).toEqual(['up'])
+    expect(hiddenOf('z')).toEqual([])
+    callPanelEvent(store, 'b', { type: 'setThumbEverywhere', id: 'up', hidden: false })
+    expect(hiddenOf('a')).toEqual([])
+    expect(hiddenOf('b')).toEqual([])
+  })
+})
 })
