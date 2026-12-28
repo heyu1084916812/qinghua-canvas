@@ -6,7 +6,7 @@ import { screenToWorld, toWorldRectInGraph } from '../../domain/canvas/geometry/
 import type { Point } from '../../domain/canvas/geometry/rect'
 import type { Channel } from '../../domain/project/channel'
 import { toBytes } from '../../platform/assets'
-import { adaptFlowTemplateForChannels } from './adaptFlowTemplateChannels'
+import { adaptFlowTemplateForChannels, type VisibleModelsOf } from './adaptFlowTemplateChannels'
 import type { StoragePort } from '../../platform/ports'
 import { createId } from '../../shared/id'
 import type { Command } from '../../state/commands'
@@ -112,9 +112,10 @@ export function insertFlowTemplateIntoCanvas(
   template: CanvasFlowTemplate,
   anchor?: Point,
   channels?: readonly Channel[],
+  visibleModelsOf?: VisibleModelsOf,
 ): string[] {
   const graph = store.getSnapshot()
-  const adapted = adaptFlowTemplateForChannels(template, channels)
+  const adapted = adaptFlowTemplateForChannels(template, channels, visibleModelsOf)
   const resolvedAnchor = anchor ?? resolveDefaultTemplateAnchor(store, adapted)
   const plan = buildInstantiateFlowTemplateCommands({ template: adapted, projectId: graph.projectId, anchor: resolvedAnchor })
   if (plan.commands.length === 0) return []
@@ -144,11 +145,12 @@ export async function insertFlowTemplateWithAssets(
   anchor?: Point,
   fetcher?: typeof fetch,
   channels?: readonly Channel[],
+  visibleModelsOf?: VisibleModelsOf,
 ): Promise<string[]> {
   if (template.bundledAssets?.length) {
     await hydrateFlowTemplateBundledAssets(template, storage, store.getSnapshot().projectId, fetcher)
   }
-  return insertFlowTemplateIntoCanvas(store, template, anchor, channels)
+  return insertFlowTemplateIntoCanvas(store, template, anchor, channels, visibleModelsOf)
 }
 
 export function useFlowTemplates() {

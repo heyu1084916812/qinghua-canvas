@@ -175,4 +175,52 @@ describe('insertFlowTemplateIntoCanvas', () => {
       })
     }
   })
+
+  /**
+   * #1432 用户实测：放入内置工作流后，提示词节点还是模板作者的「Deepseek 4.1 Flash」——
+   * 用户把它标成了不常用，模型菜单里根本没有它，却也没换成菜单里能选的模型。
+   */
+  describe('#1432 模型按用户模型清单对齐（菜单里选得到才算有）', () => {
+    const tpl = BUILTIN_FLOW_TEMPLATES.find((t) => t.id === 'builtin-ecom-full-loop')!
+    const channel = {
+      id: 'ch-mine',
+      name: '我的渠道',
+      protocol: 'openai-compatible',
+      baseUrl: 'https://api.test/v1',
+      enabled: true,
+      hasToken: true,
+      order: 0,
+      models: [
+        { id: 'deepseek-v4.1-flash', category: 'chat' as const, inputTypes: ['text' as const] },
+        { id: 'gemini-4-hydrogen', category: 'chat' as const, inputTypes: ['text' as const] },
+      ],
+      modelCache: [],
+      modelMap: { 'Deepseek 4.1 Flash': 'deepseek-v4.1-flash' },
+      createdAt: 1,
+      updatedAt: 1,
+    }
+    const prompts = (visible?: (category: string) => readonly string[]) => {
+      const store = createCanvasStore({ platform: createMemoryPlatform(), projectId: 'p-1432', debounceMs: 0 })
+      insertFlowTemplateIntoCanvas(store, tpl, { x: 0, y: 0 }, [channel] as never, visible)
+      return store.getSnapshot().nodes.filter((n) => n.type === 'prompt').map((n) => n.data as { channelId?: string; model?: string })
+    }
+
+    it('★ 模板模型被用户藏起来（不在清单里）→ 换成清单里第一个有渠道提供的模型', () => {
+      const out = prompts((category) => (category === 'chat' ? ['Gemini Neon', 'Gemini Hydrogen', 'GPT-6.3 Astra'] : []))
+      expect(out.length).toBeGreaterThan(0)
+      for (const data of out) expect(data).toMatchObject({ model: 'Gemini Hydrogen', channelId: 'ch-mine' })
+    })
+
+    it('模板模型就在清单里且有渠道 → 保持不变（只把渠道对齐到本机）', () => {
+      for (const data of prompts(() => ['Gemini Hydrogen', 'Deepseek 4.1 Flash'])) {
+        expect(data).toMatchObject({ model: 'Deepseek 4.1 Flash', channelId: 'ch-mine' })
+      }
+    })
+
+    it('清单里一个有渠道的都没有 → 原模型能跑就留着，不乱换', () => {
+      for (const data of prompts(() => ['Gemini Neon'])) {
+        expect(data).toMatchObject({ model: 'Deepseek 4.1 Flash', channelId: 'ch-mine' })
+      }
+    })
+  })
 })

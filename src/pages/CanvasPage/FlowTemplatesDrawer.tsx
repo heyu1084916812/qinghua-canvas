@@ -365,11 +365,13 @@ export function FlowTemplatesDrawer({
                       data-wf-insert={wf.id}
                       onClick={() => {
                         const channelList = channels?.getState().channels
+                        /** 模型按用户模型清单对齐（菜单 API 标签那份，#1432） */
+                        const visible = channels ? (category: Parameters<typeof channels.globalModelsOf>[0]) => channels.globalModelsOf(category).map((m) => m.id) : undefined
                         if (wf.bundledAssets?.length) {
-                          void insertFlowTemplateWithAssets(store, platform.storage, wf, undefined, undefined, channelList).catch((err) => {
+                          void insertFlowTemplateWithAssets(store, platform.storage, wf, undefined, undefined, channelList, visible).catch((err) => {
                             store.notify(err instanceof Error ? err.message : '加载内置工作流示例素材失败', 'error')
                           })
-                        } else insertFlowTemplateIntoCanvas(store, wf, undefined, channelList)
+                        } else insertFlowTemplateIntoCanvas(store, wf, undefined, channelList, visible)
                       }}
                     >
                       <Icon icon={Plus} px={13} />
